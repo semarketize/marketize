@@ -131,7 +131,20 @@ create index if not exists users_account_id_idx on public.users (account_id);
 create table if not exists public.audit_log (
   id         uuid primary key default gen_random_uuid(),
   -- Nulo quando o evento não pertence a uma conta (ex.: login de operador).
-  account_id uuid references public.accounts (id) on delete set null,
+  --
+  -- Sem chave estrangeira, deliberadamente. Duas razões, e as duas vieram de
+  -- teste que falhou:
+  --
+  --   1. Operador consultando um id de conta que não existe é exatamente o
+  --      padrão de enumeração que a auditoria precisa registrar. Com FK, o
+  --      registro seria recusado e a tentativa sumiria.
+  --   2. `on delete set null` reescreveria o histórico quando uma conta
+  --      fosse excluída — inclusive na exclusão por direito do titular
+  --      (LGPD), que é quando a trilha mais importa.
+  --
+  -- Auditoria é registro do que aconteceu, não filho relacional de quem
+  -- ainda existe.
+  account_id uuid,
   actor_id   uuid,
   actor_papel public.papel_usuario,
   action     text not null,

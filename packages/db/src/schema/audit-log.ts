@@ -1,5 +1,4 @@
 import { pgTable, uuid, text, jsonb, timestamptz } from './colunas.js';
-import { accounts } from './accounts.js';
 import { papelUsuario } from './users.js';
 
 /**
@@ -8,8 +7,13 @@ import { papelUsuario } from './users.js';
  */
 export const auditLog = pgTable('audit_log', {
   id: uuid('id').primaryKey().defaultRandom(),
-  /** Nulo quando o evento não pertence a uma conta, como o login de um operador. */
-  accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'set null' }),
+  /**
+   * Nulo quando o evento não pertence a uma conta, como o login de um
+   * operador. Sem chave estrangeira de propósito — ver migration 0001: o
+   * acesso a uma conta inexistente precisa ser registrável, e exclusão de
+   * conta não pode reescrever o histórico.
+   */
+  accountId: uuid('account_id'),
   actorId: uuid('actor_id'),
   actorPapel: papelUsuario('actor_papel'),
   action: text('action').notNull(),
