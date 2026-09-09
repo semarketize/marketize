@@ -20,12 +20,16 @@ Regra geral: **cada escolha aqui carrega informação.** Nada é decoração. Qu
 | `paper` | `#FFFFFF` | Superfície de conteúdo | — |
 | `mist` | `#F6F7F9` | Fundo do app, superfície recuada | 1,07:1 |
 | `line` | `#E8EAEE` | Divisores decorativos | 1,20:1 |
-| `line-strong` | `#8A919C` | Limite de controle: input, select, checkbox | 3,18:1 |
+| `line-strong` | `#7C838E` | Limite de controle: input, select, checkbox | 3,82:1 |
 | `muted` | `#6B7280` | Texto secundário | 4,83:1 |
 
 Os neutros têm viés frio deliberado (azul levemente acima do vermelho em cada valor) para conversarem com o azul da marca em vez de brigarem com ele.
 
 **Dois níveis de borda, e o motivo.** A WCAG 1.4.11 exige 3:1 no limite de um componente de interface. Nenhum cinza claro alcança isso: `#E8EAEE` dá 1,20:1 e mesmo `#9BA3B0` fica em 2,54:1. A borda de hairline elegante **reprova em campo de formulário**. Por isso `line` fica restrita a divisores — que são decorativos e isentos — e `line-strong` marca todo limite que a pessoa precisa enxergar para operar.
+
+**O valor de `line-strong` é ditado pela superfície mais escura, não pelo branco.** Era `#8A919C` até 09/09/2026, verificado apenas sobre `paper`, onde dava 3,18:1 — sobra de 0,18 sobre o mínimo. Sobre `mist`, que é o fundo do app, caía para 2,96:1; sobre `signal-50`, 2,88:1; sobre `signal-100`, 2,51:1. Ou seja: o token criado para resolver contraste de borda de campo reprovava em todo lugar exceto branco puro. `#7C838E` passa nas quatro superfícies (pior caso 3,02:1 sobre `signal-100`) e preserva a mesma distância entre canais — B +18 e G +7 sobre R —, então o viés frio não muda.
+
+O erro não foi o valor; foi ter verificado contra um fundo só. Por isso o contraste agora é calculado em teste (`packages/ui/test/contraste.test.ts`), cobrindo cada token contra cada superfície onde ele pode pousar. Os números desta tabela são verificados por esse teste — se divergirem, o CI falha.
 
 ### 1.2 Cor — azul da marca
 

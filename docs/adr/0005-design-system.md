@@ -1,6 +1,6 @@
 # ADR-0005 — Design system e identidade visual
 
-**Status:** Aceito · **Data:** 07/09/2026
+**Status:** Aceito · **Data:** 07/09/2026 · **Emendado em:** 09/09/2026 (decisão 4)
 
 ## Contexto
 
@@ -36,7 +36,15 @@ A atribuição usa três sinais redundantes: superfície `signal-50`, filete `si
 
 A WCAG 1.4.11 exige 3:1 no limite de um componente de interface. A escala de cinzas foi calculada inteira: nenhum tom claro alcança o limite — `#E8EAEE` dá 1,20:1, `#9BA3B0` dá 2,54:1, e o limiar real fica em torno de `#92949A`.
 
-A borda de hairline elegante que as referências usam **reprova em campo de formulário.** Solução: `line` `#E8EAEE` fica restrita a divisores decorativos, que são isentos; `line-strong` `#8A919C` (3,18:1) marca todo limite que a pessoa precisa enxergar para operar.
+A borda de hairline elegante que as referências usam **reprova em campo de formulário.** Solução: `line` `#E8EAEE` fica restrita a divisores decorativos, que são isentos; `line-strong` marca todo limite que a pessoa precisa enxergar para operar.
+
+**Emenda de 09/09/2026 — `line-strong` passa de `#8A919C` para `#7C838E`.**
+
+O valor original foi verificado contra `paper` apenas, onde dá 3,18:1 — sobra de 0,18 sobre o mínimo da WCAG 1.4.11. Contra as demais superfícies do próprio sistema ele reprova: `mist` 2,96:1, `signal-50` 2,88:1, `signal-100` 2,51:1. Como `mist` é o fundo do app, o token criado para resolver contraste de borda de campo falhava justamente no caso mais comum.
+
+`#7C838E` passa nas quatro superfícies, com pior caso de 3,02:1 sobre `signal-100`, e preserva a distância entre canais do original — B +18 e G +7 sobre R —, mantendo o viés frio.
+
+O erro não estava no valor e sim no método: um fundo só. A correção estrutural é que o contraste agora é calculado em teste, cobrindo cada token contra cada superfície onde pode pousar. Achado por `packages/ui/test/contraste.test.ts` na Fase 0, antes de existir qualquer componente — o retrabalho foi zero.
 
 Copiar a estética da referência sem esse ajuste seria copiar junto a falha dela.
 
@@ -76,7 +84,7 @@ Isso liga o ADR-0004 (streaming decidido por motivo técnico) a um requisito de 
 - Superfície administrativa inconfundível, o que reduz risco operacional
 
 ### Negativas e riscos
-- `line-strong` é visivelmente mais pesada que a hairline da referência. É o preço da conformidade; a alternativa seria um formulário que exclui parte dos usuários
+- `line-strong` é visivelmente mais pesada que a hairline da referência, e a emenda de 09/09 a deixou mais pesada ainda. É o preço da conformidade; a alternativa seria um formulário que exclui parte dos usuários
 - Uma família tipográfica só exige disciplina de peso e tamanho para criar hierarquia, sem apelar para contraste de família
 - Manter duas molduras adiciona um eixo de variação ao shell — contido, porque só a moldura muda
 - O ícone de marca continua divergente até ser regerado
