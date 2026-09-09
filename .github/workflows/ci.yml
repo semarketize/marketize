@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '22'
+
+jobs:
+  qualidade:
+    name: Tipos, lint e formato
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Conexão direta na 5432 (ADR-0001, Risco 2)
+        run: pnpm check:conexao-direta
+
+      - run: pnpm typecheck
+
+      - run: pnpm lint
+
+      - run: pnpm format:check
+
+  banco:
+    name: Migrations, RLS e isolamento
+    runs-on: ubuntu-latest
+
+    # Postgres real, não mock: RLS é imposta pelo motor do banco.
+    # Um mock provaria exatamente nada sobre isolamento.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: marketize_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      # Container efêmero por job: sem pooler porque não há concorrência de
+      # conexões para gerenciar. A regra do pooler vale para runtime, não aqui.
+      DATABASE_URL_TEST: postgresql://postgres:postgres@localhost:5432/marketize_test
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Aplicar migrations
+        run: pnpm db:migrate
+
+      - name: Toda tabela com account_id tem política de RLS
+        run: pnpm db:check-rls
+
+      - name: Testes
+        run: pnpm test
