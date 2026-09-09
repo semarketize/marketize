@@ -20,50 +20,58 @@ Ordenadas por dependência. Nenhuma task depende de algo posterior a ela.
 
 ## Scaffold
 
-- [ ] **T0.3 — Monorepo**
+- [x] **T0.3 — Monorepo**
   - Aceite: pnpm workspaces + Turborepo; TypeScript strict; ESLint e Prettier; `pnpm build` verde num scaffold vazio
   - Verificar: `pnpm install && pnpm build && pnpm lint`
   - Arquivos: `package.json`, `pnpm-workspace.yaml`, `turbo.json`, `tsconfig.base.json`
+  - **Evidência (09/09/2026):** `ebf3c7d`. `pnpm install`, `pnpm lint`, `pnpm format:check` e `pnpm typecheck` verdes. ESLint barra import de `@supabase/*` fora do adapter. Ressalva: `pnpm build` não tem alvo nenhum ainda — nenhum package define script `build`, porque nenhum produz artefato. Passa a valer com o primeiro app (T0.12).
 
-- [ ] **T0.4 — CI base**
+- [x] **T0.4 — CI base**
   - Aceite: pipeline roda install, typecheck, lint e test em cada push
   - Verificar: PR de teste com erro de tipo é barrado
   - Arquivos: `.github/workflows/ci.yml`
+  - **Evidência (09/09/2026):** `e27d2cd`. `.github/workflows/ci.yml` com dois jobs; job `banco` sobe Postgres 17 real como service. Ainda **não executado no GitHub** — falta o primeiro push.
 
 ---
 
 ## Banco e isolamento
 
-- [ ] **T0.5 — Projeto Supabase e conexão via pooler**
+- [x] **T0.5 — Projeto Supabase e conexão via pooler**
   - Aceite: `packages/db` conecta em modo transaction; string de conexão direta na 5432 não existe no código
   - Verificar: grep no CI falha se a porta direta aparecer
   - Arquivos: `packages/db/src/client.ts`, `.env.example`, CI
+  - **Evidência (09/09/2026):** `3676b33`. `packages/db/src/config.ts` recusa a porta 5432 em runtime fora de teste; `scripts/check-conexao-direta.mjs` barra no repositório. Check provocado: arquivo com a string → exit 1 com caminho e linha; removido → exit 0. Pegou de verdade o `.env.example` em `b2cb911`.
 
-- [ ] **T0.6 — Schema base com Drizzle**
+- [x] **T0.6 — Schema base com Drizzle**
   - Aceite: tabelas `accounts`, `users`, `audit_log`; `uuid` como PK, `timestamptz`, índice em `account_id`
   - Verificar: `pnpm db:migrate` aplica em banco limpo sem erro
   - Arquivos: `packages/db/src/schema/*.ts`, `packages/db/migrations/`
   - **Mesmo commit que T0.7** — tabela com `account_id` não nasce sem política
+  - **Evidência (09/09/2026):** `3676b33`. `accounts`, `users`, `audit_log`; uuid como PK, timestamptz, índice em `account_id`. `test/migrate.test.ts` (2 testes) prova aplicação em banco limpo, idempotência e recusa de migration editada.
 
-- [ ] **T0.7 — Políticas de RLS**
+- [x] **T0.7 — Políticas de RLS**
   - Aceite: RLS habilitada em toda tabela com `account_id`; helper `current_account_id()` derivando do JWT; papel administrativo com política própria, sem bypass silencioso
   - Verificar: teste de integração autentica como conta A e não enxerga dado da conta B
   - Arquivos: `packages/db/migrations/`, `packages/db/src/policies/`
+  - **Evidência (09/09/2026):** `3676b33`. Mesmo commit que T0.6. Papéis `marketize_cliente`, `marketize_operador`, `marketize_sistema` e `marketize_app` (noinherit, zero grants). `force row level security` em toda tabela. Operador lê por política nomeada, nunca BYPASSRLS.
 
-- [ ] **T0.8 — `db:check-rls` no CI**
+- [x] **T0.8 — `db:check-rls` no CI**
   - Aceite: o comando falha se existir tabela com `account_id` sem política
   - Verificar: **provocar a falha** — criar tabela sem política num branch e provar que o CI quebra. Um check que nunca falhou não está verificado
   - Arquivos: `packages/db/scripts/check-rls.ts`, CI
+  - **Evidência (09/09/2026):** `3676b33`. `test/check-rls.test.ts` (5 testes) **provoca a falha nas quatro formas** de quebrar: sem RLS, sem política, sem `force`, e tabela sem isenção declarada. Automatizado em vez de experimento manual — vale em todo commit futuro, não uma vez.
 
-- [ ] **T0.9 — Testes de isolamento com Postgres efêmero**
+- [x] **T0.9 — Testes de isolamento com Postgres efêmero**
   - Aceite: suíte que sobe Postgres, aplica migrations e prova isolamento entre contas
   - Verificar: `pnpm test` roda a suíte em CI limpo
   - Arquivos: `packages/db/test/isolation.test.ts`, config do Vitest
+  - **Evidência (09/09/2026):** `3676b33`. `test/isolamento.test.ts` (12 testes) contra Postgres 17 real via embedded-postgres. Conta A não lê nem altera dado da B; operador lê todas mas não escreve; cliente não lê `audit_log`; `set role` esquecido dá permission denied. Asserções sobre SQLSTATE, não sobre texto de mensagem.
 
-- [ ] **T0.10 — Contrato de auditoria**
+- [x] **T0.10 — Contrato de auditoria**
   - Aceite: `audit(actor, action, target, metadata)` implementado e gravando em `audit_log`
   - Verificar: teste prova que leitura administrativa de conta de cliente gera registro
   - Arquivos: `packages/core/src/audit/`
+  - **Evidência (09/09/2026):** `e9805ad`. Contrato em `packages/core/src/audit/`, implementação em `packages/db`. Leitura de operador e registro na **mesma transação** — `test/auditoria.test.ts` (5 testes) prova inclusive que a leitura volta atrás se a auditoria falhar. Achou e corrigiu FK indevida em `audit_log.account_id`.
 
 ---
 
@@ -94,10 +102,14 @@ Ordenadas por dependência. Nenhuma task depende de algo posterior a ela.
 
 ## Apps e deploy
 
-- [ ] **T0.15 — Base do design system**
-  - Aceite: `packages/ui` com tokens, config Tailwind compartilhada e 3 componentes base; tema claro e escuro
+- [~] **T0.15 — Base do design system** *(parcial)*
+  - Aceite: `packages/ui` com tokens, config Tailwind compartilhada e 3 componentes base; **tema claro apenas**
   - Verificar: os dois apps renderizam os componentes
   - Arquivos: `packages/ui/`
+  - **Correção (09/09/2026):** o texto original pedia "tema claro e escuro". O ADR-0005 é posterior e define **tema claro apenas na v1** — a moldura escura do gestor é marcação de contexto, não um tema. O ADR prevalece.
+  - **Feito:** tokens em `packages/ui/src/tokens.ts` e contraste calculado em `src/contraste.ts`, com 26 testes verificando cada token contra cada superfície e conferindo os números escritos em `docs/design-system.md` (`80dbe90`).
+  - **Achado:** `line-strong` reprovava a WCAG 1.4.11 em toda superfície que não fosse branco puro, inclusive no fundo do app. Corrigido para `#7C838E`; `docs/design-system.md` e ADR-0005 emendados.
+  - **Falta:** config Tailwind compartilhada e os 3 componentes base. O critério de aceite é "os dois apps renderizam", então depende de T0.12 e T0.13.
 
 - [ ] **T0.16 — Deploy na Cloudflare**
   - Aceite: os dois apps no ar via OpenNext, em `app.semarketize.com` e `gestor.semarketize.com`, com TLS e **builds separados**
