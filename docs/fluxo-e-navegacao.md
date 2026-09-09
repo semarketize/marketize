@@ -1,0 +1,325 @@
+# Fluxo e navegação — Marketize
+
+*Versão 1.0 · 09/09/2026 · Deriva de `PRD.md`, `design-system.md` e ADR-0007*
+
+## 0. Escopo e fronteira
+
+Este documento é o contrato de **sequência e lugar**: quais telas existem, o que a pessoa veio fazer em cada uma, em que ordem elas aparecem e o que acontece quando algo falha.
+
+O contrato de **forma** é o `design-system.md`. A fronteira é rígida e vale nos dois sentidos:
+
+> Este documento diz o que ocupa cada região, qual é a ação primária e o que fica escondido.
+> **Nunca diz um hex, um px ou um token.**
+
+As 12 leis de UX já estão traduzidas em decisão concreta no `design-system.md` §3. Aqui elas são **aplicadas e referenciadas por linha** — nunca re-listadas. Quando uma decisão de fluxo se apoia numa lei, a linha é citada.
+
+O "porquê" das seis escolhas estruturais está no **ADR-0007**. Este documento é a especificação que decorre delas.
+
+**Fora de escopo:** telas de WhatsApp (é conversa, não layout — Fase 9), tema escuro, assinatura premium, multi-usuário por conta.
+
+---
+
+## 1. O estado da conta é a espinha dorsal
+
+Tudo neste documento deriva daqui. O cliente não navega por menu na fase de ativação — ele navega pelo próprio estado.
+
+| Estado | O que já aconteceu | Próxima ação canônica |
+|---|---|---|
+| `cadastrada` | E-mail não verificado | Verificar e-mail |
+| `verificada` | Pode entrar, sem contexto | Responder o onboarding |
+| `contexto_parcial` | Onboarding começado e abandonado | Retomar do passo em que parou |
+| `contexto_completo` | Os 8 campos respondidos | Aguardar o plano estratégico (streaming) |
+| `plano_estrategico_pronto` | Estrategista entregou | Ler e aprovar o plano |
+| `plano_midia_pronto` | Gestor de Mídia entregou, fee revelado | Ler, aprovar, e ir para ativação |
+| `ativando` | Plano aprovado, requisitos pendentes | Completar as 3 linhas de `/ativar` |
+| `aguardando_pagamento_fee` | Requisitos completos, fee cobrado | Aguardar confirmação do webhook |
+| `ativa` | Campanha no ar | Nenhuma — a home vira dashboard |
+
+O `aguardando_pagamento_fee` é estado de primeira classe da máquina de campanha (`SPEC.md` §5.2) e **tem tela**, não é um spinner. A transição para `ativa` acontece exclusivamente por webhook server-side.
+
+---
+
+## 2. Job to be done por superfície
+
+Antes de qualquer tela, uma frase por superfície. Toda decisão de navegação responde a ela.
+
+**Cliente** — *"Descobrir qual é meu próximo passo e executá-lo sem falar com ninguém."*
+
+**Gestor** — *"Esvaziar a fila sem errar de conta."*
+
+A segunda frase tem duas metades e as duas importam: velocidade (a promessa de mediana < 4h úteis) e precisão de contexto (o operador enxerga todas as contas — errar de conta é o risco operacional mais caro do produto).
+
+---
+
+## 3. Inventário de telas — cliente
+
+`app.semarketize.com` · rotas em `apps/cliente/app/`
+
+| Rota | Job to be done | Componentes | Fase |
+|---|---|---|---|
+| `/entrar` | "Quero voltar pra onde eu estava." | `AuthForm` | 0 |
+| `/criar-conta` | "Quero começar sem falar com vendedor." | `AuthForm` | 0 |
+| `/verificar-email` | "Quero destravar minha conta agora." | Estado vazio com ação | 0 |
+| `/comecar` | "Quero contar do meu negócio sem escrever redação." | `OnboardingStep`, medidor de progresso | 1 |
+| `/` **Início** | "Quero saber qual é a única coisa que preciso fazer agora." | Slot de próximo passo · `MetricTile` · `CampaignStateBadge` | 2 |
+| `/plano/estrategico` | "Quero entender o que vão fazer pelo meu negócio e decidir." | `AgentOutput`, `PlanApproval` | 4 |
+| `/plano/midia` | "Quero ver onde meu dinheiro vai e quanto isso me custa." | `AgentOutput`, `PlanApproval`, `FeeBreakdown`, `UpsellPrompt` | 5 |
+| `/ativar` | "Quero colocar isso no ar e saber exatamente o que falta." | 3 linhas de requisito · `AdAccountConnect` · `FileUpload` · `FeeBreakdown` | 6-7 |
+| `/ativar/conectar` | "Quero autorizar sem medo de estar entregando minha conta." | Pré-enquadramento + modal Meta embutido | 6 |
+| `/ativar/pagamento` | "Quero pagar e ver a campanha subir." | `FeeBreakdown`, espera de webhook | 7 |
+| `/campanhas` | "Quero ver se está rodando e se está funcionando." | Tabela, `CampaignStateBadge`, `MetricTile` | 2 |
+| `/campanhas/{id}` | "Quero entender por que essa campanha está assim." | `MetricTile`, `AgentActivityLog`, `CampaignStateBadge`, pausar | 2, 6 |
+| `/solicitacoes` | "Quero saber se me responderam." | `RequestTimeline` | 2 |
+| `/solicitacoes/nova` | "Quero pedir uma mudança sem saber o nome técnico dela." | `RequestForm`, `FileUpload` | 2 |
+| `/negocio` | "Quero corrigir o que o sistema entendeu errado sobre mim." | `ContextEditor` | 1 |
+| `/negocio/criativos` | "Quero subir minha foto." | `FileUpload` | 2 |
+| `/negocio/conta-de-anuncios` | "Quero ver ou refazer a conexão." | `AdAccountConnect`, `SpendCapControl` | 6 |
+| `/negocio/cobrancas` | "Quero conferir o que já paguei." | `FeeBreakdown` (histórico) | 7 |
+| `/aprender` | "Quero aprender enquanto não decido." | `CourseNav`, `ProgressTrack` | 10 |
+| `/aprender/{modulo}/{aula}` | "Quero assistir e marcar como visto." | `LessonView`, `ProgressTrack` | 10 |
+
+---
+
+## 4. Inventário de telas — gestor
+
+`gestor.semarketize.com` · rotas em `apps/gestor/app/`
+
+### Nível global
+
+| Rota | Job to be done | Componentes | Fase |
+|---|---|---|---|
+| `/entrar` | "Quero entrar no painel de operação." | `AuthForm` (fluxo separado, RF-02) | 0 |
+| `/` **Fila** | "Quero esvaziar a fila sem estourar as 4h." | `DecisionCard`, barra de filtros | 3 |
+| `/fila/{id}` | "Quero decidir esta com contexto suficiente." | `DecisionCard`, `AgentOutput`, `RequestTimeline` | 3 |
+| `/contas` | "Quero achar a conta certa rápido." | Tabela, `AccountSwitcher` | 3 |
+| `/atividade` | "Quero ver o que os agentes andaram fazendo em tudo." | `AgentActivityLog` | 3 |
+| `/usuarios` | "Quero bloquear alguém agora." | `UserTable` | 3 |
+| `/autonomia` | "Quero definir o que os agentes fazem sozinhos por padrão." | `AutonomyControl` | 3 |
+| `/auditoria` | "Quero provar quem acessou o quê." | `AuditEntry`, filtros | 0, 3 |
+
+### Nível de conta
+
+Sempre com a barra de contexto visível (ADR-0007 §5).
+
+| Rota | Job to be done | Componentes | Fase |
+|---|---|---|---|
+| `/contas/{id}` | "Quero entender o estado desta conta em 5 segundos." | `MetricTile`, `CampaignStateBadge`, estado de ativação | 3 |
+| `/contas/{id}/campanhas` | "Quero ver e intervir nas campanhas dela." | Tabela, `CampaignStateBadge`, `SpendCapControl` | 3, 8 |
+| `/contas/{id}/solicitacoes` | "Quero o histórico dela." | `RequestTimeline` | 3 |
+| `/contas/{id}/contexto` | "Quero ver o que os agentes leram." | `ContextEditor` (edição auditada) | 3 |
+| `/contas/{id}/autonomia` | "Quero ligar ou desligar autonomia só nesta." | `AutonomyControl`, envelope do ADR-0006 | 3, 8 |
+| `/contas/{id}/atividade` | "Quero rastrear uma ação específica de agente." | `AgentActivityLog` | 3 |
+| `/contas/{id}/auditoria` | "Quero ver quem da equipe mexeu aqui." | `AuditEntry` | 3 |
+
+### Elemento de moldura, fora de qualquer rota
+
+O **`KillSwitch`** com o estado atual sempre legível, fixo no rodapé da sidebar. `design-system.md:274` determina que ele nunca fique escondido atrás de menu — então ele não é item de navegação, é parte do shell.
+
+---
+
+## 5. Navegação
+
+### 5.1 Menu do cliente — 5 itens, um grupo só
+
+1. **Início**
+2. **Campanhas**
+3. **Solicitações**
+4. **Meu negócio**
+5. **Aprender**
+
+Justificativa por posição serial (`design-system.md:182` — *"o que mais importa abre e fecha a lista"*):
+
+- **Início** abre porque é onde mora a ação pendente. Antes da ativação é a única tela que importa; depois, é onde a métrica aparece.
+- **Aprender** fecha porque é o item de retenção — precisa ser encontrável pela conta que cadastrou e não rodou campanha (o `ROADMAP.md` prevê exatamente esse uso para a área de membros), mas nunca pode competir com o caminho do dinheiro.
+- **Campanhas, Solicitações, Meu negócio** ficam no meio, na ordem em que a atenção do dono de negócio naturalmente cai: o resultado antes do pedido, o pedido antes do cadastro.
+
+Cinco itens dispensam cabeçalho de grupo — agrupar cinco coisas é ruído (Hick e Miller, `design-system.md:140-141`). Conta, perfil e sair moram no card de usuário do rodapé.
+
+**Não-itens, com o motivo registrado:**
+
+- **"Planos" não é item.** O plano é alcançado por Início enquanto pendente, e por Campanhas depois. Item permanente ficaria morto após a ativação — e item de menu morto ensina a pessoa a ignorar o menu.
+- **"Ajuda" não é item.** Ajuda é contextual, na linha que falhou, mais o WhatsApp.
+- **`AccountSwitcher` não existe no cliente.** O MVP é 1 usuário : 1 conta. Registrado aqui para ninguém adicionar por simetria com o gestor.
+
+### 5.2 Menu do gestor — 6 itens em 2 grupos
+
+**Operação**
+1. **Fila**
+2. **Contas**
+3. **Atividade dos agentes**
+
+**Administração**
+4. **Usuários**
+5. **Autonomia**
+6. **Auditoria**
+
+Justificativa:
+
+- **Fila** abre porque é o único item com promessa de tempo atrelada. Primazia para o que tem prazo.
+- **Auditoria** fecha porque é o item que se procura deliberadamente, quase sempre sob pressão. Recência é a segunda melhor posição de recall, e sob estresse a última posição é a mais rápida de varrer.
+- **Autonomia** fica enterrada no meio de propósito: é a configuração mais perigosa e a menos frequente. Posição de menor recall significa menos toque acidental.
+- Dois grupos, e não seis itens soltos, porque a fronteira Operação/Administração é real: o operador vive no primeiro, o administrador entra no segundo (proximidade e região comum, `design-system.md:178-179`).
+
+### 5.3 Navegação dentro do contexto de conta
+
+Ao entrar em `/contas/{id}`, a navegação global é **substituída** por um segundo nível — *Visão geral · Campanhas · Solicitações · Contexto · Autonomia · Auditoria*.
+
+**Substituída, não somada.** Duas listas simultâneas é exatamente onde o operador clica no item global achando que é da conta.
+
+O padrão visual é migalha mais abas — convenção conhecida, nunca invenção (Jakob, `design-system.md:172-173`).
+
+---
+
+## 6. Sequências de fluxo
+
+Cada sequência segue o mesmo formato: **gatilho → passos → ramificações → pontos de saída → o que fica salvo se abandonar.** O último campo é o que a maioria dos documentos de fluxo esquece, e é o que decide se o funil vaza.
+
+| # | Sequência | O que resolve | Métrica que serve |
+|---|---|---|---|
+| **F1** | Cadastro → verificação → onboarding em 3 passos → geração do plano | O maior volume de abandono bruto. Define autosave, retomada, e o que acontece se a pessoa fecha no passo 2 | Cadastro → onboarding > 60% |
+| **F2** | Plano estratégico streamando → aprovação → plano de mídia → fee revelado | O ponto de maior valor percebido. Define o tratamento dos ~40s de geração e onde a aprovação vive | Onboarding → plano aprovado > 50% |
+| **F3** | Ativação: conta conectada + criativo + fee pago → webhook → campanha no ar | **O gargalo.** Inclui os 4 estados de onboarding do ADR-0003 §8 e a bifurcação do Q6 | Plano aprovado → campanha ativa > 40% |
+| **F4** | Solicitação: envio → `autonomy_policy` → `auto` ou fila → devolutiva → notificação | Define como o cliente percebe a diferença entre "resolvido pela máquina" e "resolvido por gente" — e se confia nas duas | Sem toque humano > 30% |
+| **F5** | Fila do gestor: abrir → priorizar → decidir → devolutiva obrigatória → notificar | Define a ordenação padrão e o que precisa estar no `DecisionCard` para decidir sem abrir outra aba | Mediana < 4h úteis |
+| **F6** | Operador entra na conta de um cliente → age → sai | Barra de contexto, registro em `audit_log`, saída explícita. Fluxo de maior risco operacional | — (risco) |
+| **F7** | Campanha auto-criada → notificação → pausar direto da notificação | Exigido pelo ADR-0006 §8 (RF-43) e sem tela desenhada até aqui. Vale para cliente **e** operador | — (ADR-0006 Risco 1) |
+| **F8** | Ação destrutiva: bloquear usuário, kill switch, pausar tudo | Confirmação nomeando o objeto (`design-system.md:194`); perigo nunca adjacente à primária (`design-system.md:170`) | — (risco) |
+| **F9** | Conta abandonada volta pela régua D+3 / D+7 / D+14 | Onde a mensagem aterrissa. Não pode ser `/` genérico — abre no passo exato que faltava | Recuperação do funil |
+
+---
+
+## 7. O gargalo dos 40%
+
+`PRD.md` §10 projeta a maior queda do funil em **plano aprovado → campanha ativa (> 40%)**, e diz que ela "mede a fricção do fee e da conexão de conta". São três gates bloqueantes em sequência, logo depois do momento de maior entusiasmo.
+
+Cinco ataques, todos de fluxo:
+
+**1. Revelar o fee no plano de mídia, não depois.** O `FeeBreakdown` entra em `/plano/midia`, ao lado do orçamento, **antes** da aprovação. Descobrir o custo depois de já ter entregado acesso à conta de anúncios é vivido como armadilha, e queima a confiança recém-construída. Tesler (`design-system.md:137`): o cliente lê `R$ 400 · 20% sobre R$ 2.000`, nunca a tabela de faixas.
+
+**2. Pré-enquadrar a conexão antes do modal da Meta.** Uma tela nossa, três frases, antes de o `AdAccountConnect` abrir: o que a Marketize vai poder fazer, o que não vai, e que **a conta continua no nome do cliente** (ADR-0003 §8). O modal é da Meta — lá dentro não dá para explicar nada. É a cópia de maior alavancagem do produto inteiro.
+
+**3. Os quatro estados do ADR-0003 §8 viram quatro desfechos nomeados**, cada um com sua recuperação. Nada de erro genérico. O caso "Instagram pessoal, nunca converteu" **tira a pessoa da plataforma** — precisa de tela própria com o passo a passo da conversão, botão "já converti, tentar de novo", e caminho de socorro. É o ponto único mais provável de perda.
+
+**4. Escape humano na terceira falha.** Depois de duas tentativas falhas de conexão, a linha oferece **"Falar com alguém"**, que cria um `request` do tipo `conexao_conta` com o erro já anexado. Converte abandono silencioso em item de fila com prazo.
+
+**5. Paralelizar o que dá.** Criativo e conexão não dependem um do outro. Travar num não pode travar no outro (ADR-0007 §4).
+
+**Instrumentação exigida:** a tela `/ativar` emite evento por **linha** e por **desfecho**, não só "ativou / não ativou". Sem isso, os 40% viram um número sem diagnóstico e não dá para saber se o vilão é o fee, a Meta ou o criativo.
+
+> ### Bloqueio declarado — Q6
+> Se a base de cálculo do fee fechar em **"valor aportado"**, o cliente precisa abastecer a conta de anúncios **antes** de o fee ser calculável — numa plataforma que não é nossa. Os três requisitos deixam de ser paralelos: o fee passa a depender da conexão, e `/ativar` ganha um quarto item fora do nosso controle.
+> **As duas ramificações precisam estar desenhadas antes da Fase 6.**
+
+---
+
+## 8. Esqueleto de layout por arquétipo
+
+Cinco arquétipos cobrem as 34 telas. Cada tela do inventário declara a qual pertence.
+
+| Arquétipo | Topo | Ação primária | Segunda dobra | Escondido |
+|---|---|---|---|---|
+| **Painel de estado** (`/`, `/contas/{id}`) | Slot de próximo passo ou resumo do estado | A única pendência do momento | Métricas, checklist da jornada | Histórico, configuração |
+| **Documento com decisão** (`/plano/*`) | Título e atribuição de quem gerou | Barra fixa no rodapé da coluna de leitura | — (documento contínuo) | Versões anteriores |
+| **Lista ou fila** (`/`gestor, `/campanhas`, `/solicitacoes`) | Três números de cabeçalho e barra de filtros | A do primeiro item, não da página | Paginação | Filtros avançados |
+| **Formulário em passos** (`/comecar`) | Medidor de progresso | Avançar | — (um passo por vez) | Passos futuros |
+| **Detalhe com métrica** (`/campanhas/{id}`) | Identificação e estado | A ação mais provável naquele estado | Métricas, log do agente | Ações destrutivas, atrás de confirmação |
+
+Regras que valem para os cinco:
+
+- **Uma ação primária por tela** (`design-system.md:120`). Onde há três requisitos, só o bloqueante do momento é primário.
+- **Ação destrutiva nunca adjacente à primária** (`design-system.md:170`), sempre separada por espaçador.
+- **Os três estados são obrigatórios** — carregando, vazio e erro. Tela sem os três não está pronta (`design-system.md:326`).
+- **Estado vazio traz ação** (`design-system.md:195`). Ilustração sem saída é decoração.
+
+---
+
+## 9. Navegação entre superfícies
+
+Read-through, nunca impersonação (ADR-0007 §5). As quatro regras:
+
+1. **Barra de contexto permanente** com o nome por extenso: "Você está vendo dados de {nome}". Texto, não só cor.
+2. **Trocar de conta volta sempre para `/contas/{id}`**, nunca para a página equivalente da conta anterior.
+3. **Sair é explícito e nomeado**: "Sair da conta de {nome}". Não existe saída implícita clicando no logo.
+4. **O `audit_log` da sessão é visível ao próprio operador** dentro do contexto.
+
+---
+
+## 10. Estados de página
+
+Hoje só existem estados de componente. Estes são de página inteira, e faltavam por completo.
+
+| Estado | Quando | Comportamento |
+|---|---|---|
+| **404** | Rota inexistente | Volta para a home da superfície, nomeando o que não foi encontrado |
+| **403 / conta bloqueada** | Usuário bloqueado (RF-04) | Mensagem sem jargão, com canal de contato. Campanhas já foram pausadas pelo sistema |
+| **Sessão expirada** | Token vencido | Preserva a rota pretendida e retorna a ela depois do login |
+| **E-mail não verificado** | Antes de `verificada` | Bloqueia o app, oferece reenvio com limite de frequência |
+| **Offline** | Sem rede | Avisa e preserva rascunho local do que estava sendo escrito |
+| **Falha de streaming** | Stream do plano morre no meio | **Retoma de onde parou**, nunca reinicia. Reiniciar 40s de geração é o pior desfecho possível no momento de maior expectativa |
+| **Agente indisponível** | Erro ou recusa do modelo | Diz que o plano vai demorar mais, cria acompanhamento, não deixa a pessoa esperando em tela |
+| **Manutenção** | Deploy ou incidente | Página estática, sem depender do app |
+
+---
+
+## 11. Deep links e entradas laterais
+
+Toda entrada que não vem do menu. Para cada uma: onde aterrissa, e o que acontece se o estado já mudou.
+
+| Entrada | Aterrissa em | Se o estado já mudou |
+|---|---|---|
+| E-mail de verificação | `/verificar-email` → segue para `/comecar` | Já verificado: vai direto para a próxima pendência |
+| Notificação de campanha auto-criada (RF-43) | `/campanhas/{id}` com a ação de pausar em destaque | **Campanha já encerrada** (prazo de 14 dias do ADR-0006): mostra o resultado, sem oferecer pausar |
+| Régua de reativação D+3 / D+7 / D+14 | O passo exato que faltava, nunca `/` | Já ativou: cai no dashboard, e a régua é cancelada |
+| Link de devolutiva de solicitação | `/solicitacoes/{id}` | — |
+| Relatório de performance por WhatsApp | `/campanhas/{id}` | Campanha pausada: mostra o estado atual antes da métrica |
+
+**Regra geral:** link obsoleto nunca dá erro. Ele mostra o estado atual e oferece a ação que faz sentido agora.
+
+---
+
+## 12. Responsivo
+
+O breakpoint e o piso de suporte estão no `design-system.md` §1.6. O que este documento define é o **comportamento** abaixo dele — e as duas superfícies colapsam de formas diferentes, de propósito.
+
+**Cliente** — a sidebar de 5 itens vira fileira horizontal no topo. Com cinco itens curtos, cabe.
+
+**Gestor** — a sidebar de 6 itens em 2 grupos vira gaveta. Fileira horizontal não segura dois grupos sem virar rolagem lateral, que é onde se erra o alvo.
+
+**O `KillSwitch` fica fora da gaveta**, sempre visível. O cenário em que alguém abre o painel gestor no celular é justamente a emergência — enterrar o controle de emergência atrás de um toque a mais é o erro exato a não cometer.
+
+---
+
+## 13. Rastreabilidade
+
+| Tela | RF | Fase |
+|---|---|---|
+| `/entrar`, `/criar-conta`, `/verificar-email` | RF-01, RF-02 | 0 |
+| `/comecar`, `/negocio` | RF-06, RF-07, RF-08 | 1 |
+| `/` (cliente) | RF-09 | 2 |
+| `/campanhas`, `/campanhas/{id}` | RF-09, RF-28 | 2, 6 |
+| `/solicitacoes`, `/solicitacoes/nova` | RF-10, RF-11 | 2 |
+| `/negocio/criativos` | RF-12 | 2 |
+| `/plano/estrategico`, `/plano/midia` | RF-13, RF-20, RF-21, RF-22, RF-23 | 4, 5 |
+| `/ativar`, `/ativar/conectar` | RF-31 | 6 |
+| `/ativar/pagamento`, `/negocio/cobrancas` | RF-26, RF-28, RF-30 | 7 |
+| `/negocio/conta-de-anuncios` | RF-31, RF-34 | 6, 8 |
+| `/` (gestor), `/fila/{id}` | RF-14, RF-15 | 3 |
+| `/contas`, `/contas/{id}/*` | RF-05, RF-16 | 3 |
+| `/autonomia`, `/contas/{id}/autonomia` | RF-17, RF-24, RF-42 | 3, 8 |
+| `/atividade`, `/contas/{id}/atividade` | RF-18, RF-43 | 3 |
+| `/usuarios` | RF-04, RF-19 | 3 |
+| `/auditoria` | RF-05 | 0, 3 |
+| `/aprender/*` | RF-40, RF-41 | 10 |
+| `KillSwitch` (moldura) | RF-35 | 8 |
+
+**Sem tela, por serem backend puro:** RF-03, RF-25, RF-27, RF-29, RF-32, RF-33.
+**Sem tela, por serem canal WhatsApp:** RF-36 a RF-39 (Fase 9).
+
+---
+
+## 14. Regras de manutenção deste documento
+
+1. **Tela que exige componente fora do inventário do `design-system.md` §7 é sinal de replanejar a tela, não de criar componente.** Sem essa regra, 22 componentes viram 40 em três semanas.
+2. **Nenhum valor visual entra aqui.** Hex, px e token moram no design system.
+3. **Toda tela nova declara job-to-be-done, ação primária única e os três estados** antes de entrar no inventário.
+4. **As três jornadas do `PRD.md` §7 são a fonte dos testes E2E** de `SPEC.md` §7 (Playwright cobre ativação, solicitação e supervisão). Mudou a sequência aqui, muda o teste lá.

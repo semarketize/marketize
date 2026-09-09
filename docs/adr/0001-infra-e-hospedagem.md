@@ -1,0 +1,101 @@
+# ADR-0001 — Infraestrutura e hospedagem
+
+**Status:** Aceito · **Data:** 03/09/2026
+
+## Contexto
+
+A Marketize precisa de banco de dados, autenticação, hospedagem para dois apps Next.js e compute para os workers de agentes de IA. Restrições declaradas: menor custo em médio e longo prazo, liberdade de migração, padrão profissional, e evitar saturação do banco.
+
+Ativos já existentes: hospedagem Hostinger Business (suporta até 5 apps Node.js), conta Cloudflare, domínio `semarketize.com`.
+
+Projeção de usuários (MND seção 9): 100 no Ano 1, 500 no Ano 3, 5.000 no Ano 5, 15.000 no Ano 10.
+
+## Decisão
+
+**Motor de banco: PostgreSQL.**
+
+| Camada | Onde | Custo |
+|---|---|---|
+| Banco, Auth, RLS, Storage | Supabase — **1 projeto** | US$25/mês |
+| Os 2 apps Next.js, Queues, Cron | Cloudflare Workers (OpenNext 1.0 GA) | US$5/mês |
+| Workers de agente, cliente Google Ads | Hostinger Business (já pago) | R$0 marginal |
+| Site institucional | Hostinger Business | R$0 marginal |
+
+Total ≈ US$30/mês (~R$170).
+
+## Justificativa
+
+### Por que Postgres e não MongoDB
+
+Um fator decide sozinho: **Row-Level Security**. No Postgres o isolamento entre clientes é imposto pelo motor do banco — um bug de aplicação não vaza dado do cliente A para o B. Mongo não tem equivalente; o isolamento seria inteiramente app-layer. Para um produto com painel administrativo que acessa todas as contas e um gate de pagamento travando ativação de campanha, isso é regressão de segurança.
+
+Somado: o domínio é transacional (ACID no cálculo e confirmação de fee) e altamente relacional (conta → campanhas → solicitações → aprovações → auditoria). Onde falta schema fixo — logs de agente, payloads de Ads — `JSONB` resolve sem trazer um segundo motor.
+
+### Por que Supabase gerenciado e não VPS própria
+
+O break-even de self-hosting fica em torno de **200 mil usuários ou 200GB de dados**, e o primeiro ano de self-host consome 48–96h de DevOps. A projeção de **Ano 10 é 15.000 usuários** — o break-even não chega dentro de todo o horizonte modelado.
+
+Em proporção à receita: no Ano 5, ~R$1.400/mês é **0,07% de um ARR de R$24,1M**. Otimizar essa linha é otimizar a linha errada.
+
+Empresa grande não auto-gerencia banco para economizar; auto-gerencia quando a escala torna o preço gerenciado pior, ou por exigência regulatória. Nenhuma das duas se aplica aqui.
+
+### Por que Cloudflare e não Vercel
+
+O adapter OpenNext chegou a 1.0 GA em fevereiro de 2026 e é hoje a forma preferencial de rodar Next.js na Cloudflare. Além do custo menor (US$5 contra US$20/assento), traz **WAF, proteção contra DDoS e bot protection** na frente de `gestor.semarketize.com` — o ativo mais sensível do produto, já que o painel administrativo acessa todas as contas. Traz também Queues e Cron Triggers, que são a infraestrutura da ingestão de métricas e da régua de reativação.
+
+### Por que Hostinger Business para os workers
+
+O runtime dos Workers não é Node completo. O cliente Node do Google Ads usa gRPC, e a orquestração dos agentes pede processos longos. O Hostinger Business cobre exatamente essa lacuna com Node inteiro, a custo marginal zero.
+
+## Consequências
+
+### Positivas
+- Custo inicial ~R$170/mês, abaixo do alvo de RNF-15
+- RLS disponível como primitiva de isolamento desde a Fase 0
+- WAF e DDoS protegendo o painel administrativo sem custo adicional
+- Aproveita hospedagem já paga
+
+### Negativas e riscos aceitos
+
+**Risco 1 — Hospedagem compartilhada pode derrubar processo longo.** CPU e RAM são disputados no Hostinger Business.
+*Gatilho de saída:* se os workers de agente se mostrarem instáveis, migrar para VPS Hostinger (~R$55/mês). Movimento contido. Alternativa: o Google Ads também expõe API REST, o que permitiria rodar tudo na Cloudflare.
+
+**Risco 2 — Saturação do banco.** As causas reais são três: exaustão de conexões (a nº 1, corrigida com pooler em modo transaction — conectar serverless direto na porta 5432 é erro de configuração), Disk IO Budget esgotado (quase sempre query sem índice) e egress alto em apps media-heavy (não é o perfil; vídeo fica no YouTube).
+*Mitigação obrigatória na Fase 0:* pooler transaction mode, índices desenhados junto com o schema, alerta de IO e de conexões.
+*Observação:* nenhuma dessas causas é específica do Supabase — são realidades do Postgres. Numa máquina própria elas aparecem sem dashboard e sem pooler gerenciado.
+
+**Risco 3 — Ingestão de métricas de Ads mal feita.** É o maior risco de saturação real neste produto, e é decisão de arquitetura nossa, não do fornecedor.
+*Mitigação:* Cloudflare Queues com rate limit e retry, sync incremental. Varredura completa é proibida por contrato no `SPEC.md`.
+
+**Risco 4 — Limite de tamanho de Worker** (3 MiB no free, 10 MiB no pago) pode ser atingido por app Next.js com muitas dependências.
+*Mitigação:* monitorar tamanho de bundle no CI.
+
+## Liberdade de migração
+
+| Camada | Portabilidade |
+|---|---|
+| Schema, dados, políticas RLS | **Total** — `pg_dump`/`pg_restore`; RLS é DDL padrão |
+| Auth | Acoplada ao código, não ao dado → port em `packages/auth`; migrar = escrever 1 adapter |
+| Storage | Portável, e será pouco usado |
+| Realtime / Edge Functions | Mais acoplados → regra: lógica de negócio mora em `packages/core` |
+
+O Supabase é open source e self-hostável: migrar para VPS pode significar rodar a mesma stack via Docker, levando auth e storage junto — saída que nem Neon nem AWS RDS oferecem.
+
+**A liberdade vem da arquitetura, não do fornecedor.** Por isso o port de auth entra na Fase 0 mesmo que a permanência no Supabase dure anos.
+
+### Gatilhos objetivos de migração
+
+Revisar esta decisão quando **qualquer um** ocorrer:
+- Conta de banco acima de R$2.000/mês sustentada por 3 meses
+- Volume de dados acima de 100GB
+- Necessidade de read replica ou de compliance específico não atendido
+
+## Alternativas consideradas
+
+| Alternativa | Por que não |
+|---|---|
+| Tudo em VPS Hostinger | Assume backup/PITR/HA/patching do banco que trava ativação de campanha atrás de pagamento. Economia de ~R$100/mês contra 48–96h de DevOps e risco operacional |
+| Supabase + Vercel | Vercel custa US$20/assento e não traz WAF. Descartada após identificar os ativos Cloudflare e Hostinger |
+| Neon + auth separado | Bom DX, mas fragmenta em 3 fornecedores (banco, auth, storage) sem ganho correspondente |
+| AWS RDS + ECS | Piso de ~R$670/mês e complexidade alta. Faz sentido no Ano 5, não no Ano 1 |
+| Postgres + Mongo híbrido | Dobra superfície operacional para resolver o que JSONB já resolve |

@@ -1,0 +1,128 @@
+# Tasks — Fase 0 (Fundação)
+
+Ordenadas por dependência. Nenhuma task depende de algo posterior a ela.
+
+---
+
+## Calendário (dia 1, em paralelo ao código)
+
+- [ ] **T0.1 — Solicitar developer token do Google Ads**
+  - Aceite: solicitação submetida, brand verification iniciada no projeto Google Cloud
+  - Verificar: número de protocolo registrado neste arquivo
+  - Não é código. Latência de fila, não de engenharia — por isso é a primeira
+
+- [ ] **T0.2 — Auditar escopo real dos tokens Meta**
+  - Aceite: documentado o que o app Meta atual permite de fato sobre contas de **terceiros**, não sobre as próprias
+  - Verificar: chamada real de leitura contra uma conta de cliente, resultado registrado
+  - Alimenta o dimensionamento das Fases 7 e 8
+
+---
+
+## Scaffold
+
+- [ ] **T0.3 — Monorepo**
+  - Aceite: pnpm workspaces + Turborepo; TypeScript strict; ESLint e Prettier; `pnpm build` verde num scaffold vazio
+  - Verificar: `pnpm install && pnpm build && pnpm lint`
+  - Arquivos: `package.json`, `pnpm-workspace.yaml`, `turbo.json`, `tsconfig.base.json`
+
+- [ ] **T0.4 — CI base**
+  - Aceite: pipeline roda install, typecheck, lint e test em cada push
+  - Verificar: PR de teste com erro de tipo é barrado
+  - Arquivos: `.github/workflows/ci.yml`
+
+---
+
+## Banco e isolamento
+
+- [ ] **T0.5 — Projeto Supabase e conexão via pooler**
+  - Aceite: `packages/db` conecta em modo transaction; string de conexão direta na 5432 não existe no código
+  - Verificar: grep no CI falha se a porta direta aparecer
+  - Arquivos: `packages/db/src/client.ts`, `.env.example`, CI
+
+- [ ] **T0.6 — Schema base com Drizzle**
+  - Aceite: tabelas `accounts`, `users`, `audit_log`; `uuid` como PK, `timestamptz`, índice em `account_id`
+  - Verificar: `pnpm db:migrate` aplica em banco limpo sem erro
+  - Arquivos: `packages/db/src/schema/*.ts`, `packages/db/migrations/`
+  - **Mesmo commit que T0.7** — tabela com `account_id` não nasce sem política
+
+- [ ] **T0.7 — Políticas de RLS**
+  - Aceite: RLS habilitada em toda tabela com `account_id`; helper `current_account_id()` derivando do JWT; papel administrativo com política própria, sem bypass silencioso
+  - Verificar: teste de integração autentica como conta A e não enxerga dado da conta B
+  - Arquivos: `packages/db/migrations/`, `packages/db/src/policies/`
+
+- [ ] **T0.8 — `db:check-rls` no CI**
+  - Aceite: o comando falha se existir tabela com `account_id` sem política
+  - Verificar: **provocar a falha** — criar tabela sem política num branch e provar que o CI quebra. Um check que nunca falhou não está verificado
+  - Arquivos: `packages/db/scripts/check-rls.ts`, CI
+
+- [ ] **T0.9 — Testes de isolamento com Postgres efêmero**
+  - Aceite: suíte que sobe Postgres, aplica migrations e prova isolamento entre contas
+  - Verificar: `pnpm test` roda a suíte em CI limpo
+  - Arquivos: `packages/db/test/isolation.test.ts`, config do Vitest
+
+- [ ] **T0.10 — Contrato de auditoria**
+  - Aceite: `audit(actor, action, target, metadata)` implementado e gravando em `audit_log`
+  - Verificar: teste prova que leitura administrativa de conta de cliente gera registro
+  - Arquivos: `packages/core/src/audit/`
+
+---
+
+## Autenticação
+
+- [ ] **T0.11 — Port de auth**
+  - Aceite: interface em `packages/auth` com adapter Supabase por trás; **nenhum app importa o SDK do Supabase diretamente**
+  - Verificar: regra de dependência no lint falha se um app importar o SDK
+  - Arquivos: `packages/auth/src/port.ts`, `packages/auth/src/adapters/supabase.ts`
+
+- [ ] **T0.12 — Cadastro e login do cliente**
+  - Aceite: cadastro com verificação de e-mail; sessão emitindo JWT com `account_id`
+  - Verificar: E2E de cadastro → verificação → login
+  - Arquivos: `apps/cliente/app/(auth)/`
+
+- [ ] **T0.13 — Login do operador, separado**
+  - Aceite: fluxo próprio no app gestor, com papel `operador` ou `admin`
+  - Verificar: E2E de login de operador
+  - Arquivos: `apps/gestor/app/(auth)/`
+
+- [ ] **T0.14 — Provar a separação de superfícies**
+  - Aceite: credencial de cliente **não** autentica no gestor, e credencial de operador não ganha dados de cliente sem passar por auditoria
+  - Verificar: teste que tenta o cruzamento e espera recusa
+  - Arquivos: `e2e/separacao-de-superficies.spec.ts`
+  - Este teste é o que impede a fronteira de erodir depois
+
+---
+
+## Apps e deploy
+
+- [ ] **T0.15 — Base do design system**
+  - Aceite: `packages/ui` com tokens, config Tailwind compartilhada e 3 componentes base; tema claro e escuro
+  - Verificar: os dois apps renderizam os componentes
+  - Arquivos: `packages/ui/`
+
+- [ ] **T0.16 — Deploy na Cloudflare**
+  - Aceite: os dois apps no ar via OpenNext, em `app.semarketize.com` e `gestor.semarketize.com`, com TLS e **builds separados**
+  - Verificar: os dois domínios respondendo em produção
+  - Arquivos: `apps/*/wrangler.toml`, `apps/*/open-next.config.ts`, DNS
+
+- [ ] **T0.17 — Verificação de bundle**
+  - Aceite: CI falha se rota ou query administrativa aparecer no bundle do cliente; tamanho do Worker medido e reportado
+  - Verificar: provocar a falha adicionando um import administrativo no app cliente
+  - Arquivos: `scripts/check-bundle.ts`, CI
+
+- [ ] **T0.18 — Alertas de saturação**
+  - Aceite: alerta de Disk IO e de contagem de conexões configurado no Supabase, com destino definido
+  - Verificar: disparar o alerta de teste e confirmar recebimento
+  - Este é o sistema de alerta antecipado do risco de saturação registrado no ADR-0001
+
+---
+
+## Fechamento da fase
+
+- [ ] **T0.19 — Verificar os critérios de aceite da Fase 0**
+  - Aceite: todos os itens do `ROADMAP.md` Fase 0 marcados **com evidência** — saída de teste, log de CI ou verificação manual registrada
+  - Verificar: `gsd-verify-work`
+  - Nada é marcado por "parece certo"
+
+- [ ] **T0.20 — Gate de segurança da fase**
+  - Aceite: `gsd-secure-phase` sem achado aberto de severidade alta
+  - Verificar: `SECURITY.md` da fase gerado e revisado

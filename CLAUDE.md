@@ -1,0 +1,105 @@
+# Marketize
+
+Agência de marketing operada por agentes de IA para negócio físico local (restaurante, clínica, loja, barbearia). Monetiza por fee sobre o investimento em mídia do cliente, sem taxa de adesão.
+
+Duas superfícies: **`app.semarketize.com`** (cliente — cadastro grátis, visualização, solicitações) e **`gestor.semarketize.com`** (operação — supervisão, aprovação, acesso a todas as contas).
+
+**Estágio: documentado, sem código.** A Fase 0 ainda não começou.
+
+---
+
+## Onde procurar o quê
+
+Não leia todos os docs por padrão. Abra o que a tarefa exige.
+
+| Pergunta | Arquivo |
+|---|---|
+| O que o produto faz, para quem, requisitos RF/RNF | `PRD.md` |
+| Decomposição em módulos, contratos, estratégia de teste | `SPEC.md` |
+| Ordem de construção, critérios de aceite por fase | `ROADMAP.md` |
+| O que fazer agora | `tasks/todo.md` |
+| Cores, tipografia, componentes, regras de interface | `docs/design-system.md` |
+| Telas, menus, sequência de uso, estados de página | `docs/fluxo-e-navegacao.md` |
+| **Por que** uma decisão foi tomada | `docs/adr/` |
+| Modelo de negócio, faixas de fee, projeções | `marketize-modelo-de-negocio.md` |
+| Referência visual renderizada | `docs/design-system-reference.html` |
+
+**Antes de propor arquitetura, verifique se já existe ADR sobre o assunto.** Re-derivar uma decisão fechada é o desperdício mais caro aqui.
+
+---
+
+## Decisões travadas
+
+Não contrarie nenhuma em silêncio. Se achar que uma está errada, diga — mas explicitamente.
+
+**Infra e stack** (ADR-0001)
+TypeScript strict · Next.js 15 App Router · monorepo pnpm + Turborepo · PostgreSQL no Supabase · Drizzle ORM · Tailwind + shadcn/ui.
+Apps rodam em **Cloudflare Workers** via OpenNext. Workers de agente rodam em **Hostinger Business** (Node completo, por causa do gRPC do Google Ads). Vercel foi descartado.
+
+**Postgres, não MongoDB** (ADR-0001) — a RLS impõe isolamento no motor do banco. Mongo não tem equivalente.
+
+**Arquitetura** (ADR-0002)
+Dois apps Next.js separados no monorepo, com builds independentes. O bundle do cliente nunca contém código, rota ou query administrativa.
+
+**Agentes** (ADR-0004)
+Modelo `claude-opus-5`. **Não são loop agêntico:** o Estrategista é chamada única com saída estruturada; o Gestor de Mídia é tool runner com **ferramentas somente-leitura**. O agente emite *intenção*; quem executa é o nosso código, depois do motor de autonomia.
+
+**Ads** (ADR-0003, emendado pelo ADR-0006)
+Meta já liberada para contas de terceiros. Token do Google Ads pendente. Ordem obrigatória: leitura → fee → escrita.
+
+**Design** (ADR-0005)
+Azul `#2727FA` · Geist como família única, sem monoespaçada · tema claro apenas na v1.
+
+> **Azul é a cor de ação, não preto.** A referência visual do projeto (Zeely) usa botão preto — aqui o botão primário é `signal-600` `#2727FA`. Esse é o erro mais provável de cometer sem contexto.
+
+---
+
+## Invariantes
+
+Violar qualquer um destes quebra o produto, o CI ou a conformidade.
+
+**Segurança e dados**
+- Tabela com `account_id` sem política de RLS **quebra o CI** (`pnpm db:check-rls`)
+- `service_role` nunca chega ao browser — uso exclusivamente server-side
+- Todo acesso de operador a dado de cliente grava em `audit_log`
+- Conexão ao banco sempre via pooler em modo transaction, nunca direto na 5432
+
+**Dinheiro**
+- Campanha só transiciona para `ativa` por webhook server-side; nenhum caminho vindo do cliente
+- Fee nunca calculado a partir de valor informado pelo cliente — sempre verificado por API
+- Todo webhook é idempotente
+
+**Agentes e Ads**
+- `alterar_publico` e `trocar_criativo` nunca são automáticos no MVP, mesmo com política adulterada
+- `criar_campanha` automático (ADR-0006) só executa dentro do envelope: ≤20% da verba por campanha, ≤40% acumulado no mês, ≤2/semana, prazo máximo de 14 dias, criativo aprovado exigido
+- Varredura completa na API de Ads é proibida — só ingestão incremental por watermark
+- Teto de gasto verificado **antes** da chamada de escrita, não depois
+
+**Interface**
+- Card não tem sombra; sombra só onde há altura real (dropdown, modal, toast)
+- Nenhum rótulo em caixa-alta
+- Cor nunca transmite estado sozinha — sempre acompanhada de forma ou texto
+- Contraste é calculado por código, nunca estimado
+- Componente sem estado de carregamento, vazio e erro não está pronto
+
+---
+
+## Convenções
+
+- **Idioma:** domínio e interface em pt-BR; nomes técnicos de API em inglês
+- **Fluxo:** GSD por fase — `discuss → spec → plan → execute → code-review → secure → verify`
+- **Commits atômicos.** `gsd-secure-phase` é gate obrigatório nas fases 0, 3, 7 e 8
+- Dinheiro em `numeric(14,2)`, nunca float. Números em `tabular-nums`, sempre com `R$` e duas casas
+
+---
+
+## Pendências abertas
+
+| # | O quê | Prazo |
+|---|---|---|
+| Q6 | **Base de cálculo do fee** — valor aportado, orçamento planejado ou spend realizado. Muda modelo de dados e máquina de estado. Com o ADR-0006, define também se a criação autônoma entra na base de cálculo — conflito de interesse | Bloqueante antes das Fases 7 **e 8** |
+| Q7 | **Destino do upsell premium no MVP** — o agente oferece criativo premium, mas a assinatura está fora do escopo | Antes da Fase 5 |
+| — | Ícone da logo está em `#2153DD`, divergente do sistema (`#2727FA`). Precisa ser regerado | Antes do primeiro deploy |
+| — | Confirmar que Geist carrega em produção; há fallback declarado para a pilha de sistema | Fase 0 |
+
+Detalhe de Q6 e Q7 em `PRD.md` seção 11.

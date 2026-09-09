@@ -1,0 +1,23 @@
+# Dependências
+node_modules/
+
+# Build
+.next/
+.open-next/
+.turbo/
+dist/
+out/
+*.tsbuildinfo
+
+# Ambiente — nunca commitar segredo
+.env
+.env.*
+!.env.example
+
+# Testes
+coverage/
+playwright-report/
+test-results/
+
+# Sistema
+.DS_Store

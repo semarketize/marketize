@@ -1,0 +1,13 @@
+node_modules/
+.next/
+.open-next/
+.turbo/
+dist/
+coverage/
+pnpm-lock.yaml
+docs/design-system-reference.html
+
+# Documentação é escrita à mão. Reformatar tabela de markdown é ruído de diff.
+*.md
+docs/**
+tasks/**
