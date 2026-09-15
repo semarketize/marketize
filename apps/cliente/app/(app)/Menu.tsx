@@ -4,31 +4,50 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { Avatar, Icone, Moldura, type GrupoDeMenu } from '@marketize/ui';
-import { Aprender, Avancar, Campanhas, Inicio, Negocio, Solicitacoes } from '@marketize/ui/icones';
-import { CONTA_DEMO, SOLICITACOES } from '@marketize/fixtures';
+import { Aprender, Inicio, Negocio, Projetos, Avancar } from '@marketize/ui/icones';
+import { CONTA_DEMO } from '@marketize/fixtures';
 
 /**
- * fluxo-e-navegacao.md §5.1 — cinco itens, um grupo só.
+ * fluxo-e-navegacao.md §5.1 — quatro itens, um grupo só.
  *
- * A ordem é argumentada por posição serial, não por gosto: **Início** abre
- * porque é onde mora a ação pendente; **Aprender** fecha porque é retenção e
- * nunca pode competir com o caminho do dinheiro; o meio segue a ordem em que
- * a atenção do dono de negócio cai — resultado, depois pedido, depois
- * cadastro.
+ * Revisão de 15/09/2026: eram cinco. Direção do produto — registrada aqui e
+ * ainda não propagada para o resto dos documentos, que precisam seguir.
  *
- * Cinco itens dispensam cabeçalho de grupo: agrupar cinco coisas é ruído.
+ * **Solicitações saiu do menu principal.** A rota `/solicitacoes` continua
+ * existindo, mas deixa de ser item de primeiro nível: o histórico de pedidos
+ * vai morar nas configurações do negócio (ainda não construído). O motivo é
+ * a mudança de fluxo que vem depois desta: "nova solicitação" a partir de
+ * Início deixa de abrir um formulário e passa a criar um projeto — e aí
+ * Solicitações como conceito de menu perde razão de existir.
  *
- * Os ícones acompanham o rótulo e nunca o substituem (§1.9). Só Solicitações
- * leva contador: é o único item do cliente onde algo fica esperando por ele.
+ * **Campanhas virou Projetos.** Não é só rótulo: é uma biblioteca — tudo que
+ * o negócio já criou, não só o que está no ar. A rota ainda é `/campanhas`
+ * porque a reestruturação de conteúdo é passo futuro; por ora só o item do
+ * menu muda de nome e de ícone.
+ *
+ * **Meu negócio muda de sentido, ainda não de conteúdo.** Passa a ser o
+ * "universo do negócio" — marca, produtos, site: o que o cliente adiciona
+ * sobre o próprio negócio. Isso é diferente de configurações (que vira algo
+ * como um perfil, incluindo o histórico de solicitações). A tela de
+ * `/negocio` continua a mesma por ora; a divisão de conteúdo é discussão
+ * futura, registrada aqui para não se perder.
+ *
+ * A ordem permanece por posição serial: **Início** abre porque é onde mora a
+ * ação pendente; **Aprender** fecha porque é retenção e nunca pode competir
+ * com o caminho do dinheiro; o meio segue a ordem em que a atenção do dono
+ * de negócio cai.
+ *
+ * Quatro itens dispensam cabeçalho de grupo, como cinco dispensavam.
+ *
+ * Nenhum item leva contador agora — Solicitações era o único que levava, e
+ * saiu do menu. Se Projetos precisar de um sinal de "coisa esperando",
+ * decide-se quando o histórico for redesenhado.
  */
-const PENDENTES = SOLICITACOES.filter((s) => s.estado === 'pendente').length;
-
 const GRUPOS: GrupoDeMenu[] = [
   {
     itens: [
       { rotulo: 'Início', href: '/', icone: Inicio },
-      { rotulo: 'Campanhas', href: '/campanhas', icone: Campanhas },
-      { rotulo: 'Solicitações', href: '/solicitacoes', icone: Solicitacoes, contador: PENDENTES },
+      { rotulo: 'Projetos', href: '/campanhas', icone: Projetos },
       { rotulo: 'Meu negócio', href: '/negocio', icone: Negocio },
       { rotulo: 'Aprender', href: '/aprender', icone: Aprender },
     ],

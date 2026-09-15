@@ -15,8 +15,12 @@
  * `lucide-react` direto numa tela.
  */
 export {
-  // Navegação do cliente — fluxo-e-navegacao.md §5.1
+  // Navegação do cliente — fluxo-e-navegacao.md §5.1 (revisão de 15/09/2026:
+  // 4 itens, Projetos substitui Campanhas no menu). `Campanhas` e
+  // `Solicitacoes` continuam exportados: as telas /campanhas e /solicitacoes
+  // seguem existindo, só saíram do menu principal.
   House as Inicio,
+  FolderKanban as Projetos,
   Megaphone as Campanhas,
   MessageSquareText as Solicitacoes,
   Store as Negocio,

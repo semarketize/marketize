@@ -119,27 +119,52 @@ O **`KillSwitch`** com o estado atual sempre legível, fixo no rodapé da sideba
 
 ## 5. Navegação
 
-### 5.1 Menu do cliente — 5 itens, um grupo só
+### 5.1 Menu do cliente — 4 itens, um grupo só
+
+> **Revisão de 15/09/2026.** Eram cinco; a mudança veio de uma direção de
+> produto dada diretamente, ainda **não** propagada para `PRD.md`, `SPEC.md`
+> nem `ROADMAP.md` — quem for planejar a partir deles precisa saber que este
+> parágrafo é o mais atual. O que mudou de conteúdo (não só de rótulo) está
+> descrito logo abaixo de cada item; o resto desta seção é a justificativa
+> antiga, ainda válida no que não foi tocado.
 
 1. **Início**
-2. **Campanhas**
-3. **Solicitações**
-4. **Meu negócio**
-5. **Aprender**
+2. **Projetos**
+3. **Meu negócio**
+4. **Aprender**
 
-Justificativa por posição serial (`design-system.md:182` — *"o que mais importa abre e fecha a lista"*):
+**Solicitações saiu do menu.** A rota continua existindo, mas deixa de ser
+item de primeiro nível — o histórico de pedidos vai morar nas configurações
+do negócio (ainda não construídas). O motivo é a mudança de fluxo que essa
+revisão antecipa: "nova solicitação" a partir de Início deixa de abrir um
+formulário e passa a **criar um projeto** — discussão de fluxo ainda em
+aberto, registrada aqui para não se perder, não decidida.
+
+**Campanhas virou Projetos.** Não é só rótulo: passa a ser uma biblioteca —
+tudo que o negócio já criou, não só o que está no ar. A rota de código
+continua `/campanhas` por ora; a reestruturação de conteúdo é passo futuro.
+
+**Meu negócio muda de sentido, ainda não de conteúdo.** Passa a ser o
+"universo do negócio" — marca, produtos, site: o que o cliente adiciona
+sobre o próprio negócio para a gente ter mais informação. Isso é diferente
+de configurações, que passa a ser algo como um perfil (incluindo o
+histórico de solicitações). A tela de hoje não foi redesenhada para essa
+divisão — é direção, não implementação.
+
+Justificativa por posição serial (`design-system.md:182` — *"o que mais importa abre e fecha a lista"*), que continua valendo:
 
 - **Início** abre porque é onde mora a ação pendente. Antes da ativação é a única tela que importa; depois, é onde a métrica aparece.
 - **Aprender** fecha porque é o item de retenção — precisa ser encontrável pela conta que cadastrou e não rodou campanha (o `ROADMAP.md` prevê exatamente esse uso para a área de membros), mas nunca pode competir com o caminho do dinheiro.
-- **Campanhas, Solicitações, Meu negócio** ficam no meio, na ordem em que a atenção do dono de negócio naturalmente cai: o resultado antes do pedido, o pedido antes do cadastro.
+- **Projetos, Meu negócio** ficam no meio, na ordem em que a atenção do dono de negócio naturalmente cai: o resultado antes do cadastro.
 
-Cinco itens dispensam cabeçalho de grupo — agrupar cinco coisas é ruído (Hick e Miller, `design-system.md:140-141`). Conta, perfil e sair moram no card de usuário do rodapé.
+Quatro itens dispensam cabeçalho de grupo, como cinco dispensavam (Hick e Miller, `design-system.md:140-141`). Conta, perfil e sair moram no card de usuário do rodapé.
 
 **Não-itens, com o motivo registrado:**
 
-- **"Planos" não é item.** O plano é alcançado por Início enquanto pendente, e por Campanhas depois. Item permanente ficaria morto após a ativação — e item de menu morto ensina a pessoa a ignorar o menu.
+- **"Planos" não é item.** O plano é alcançado por Início enquanto pendente, e por Projetos depois. Item permanente ficaria morto após a ativação — e item de menu morto ensina a pessoa a ignorar o menu.
 - **"Ajuda" não é item.** Ajuda é contextual, na linha que falhou, mais o WhatsApp.
 - **`AccountSwitcher` não existe no cliente.** O MVP é 1 usuário : 1 conta. Registrado aqui para ninguém adicionar por simetria com o gestor.
+- **Nenhum item leva contador agora.** Solicitações era o único que levava, e saiu do menu. Se Projetos precisar de um sinal de "coisa esperando", decide-se quando o histórico for redesenhado.
 
 ### 5.2 Menu do gestor — 6 itens em 2 grupos
 

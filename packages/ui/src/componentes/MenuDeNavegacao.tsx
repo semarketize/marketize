@@ -152,6 +152,7 @@ function Contador({
 export function MarcaDaMoldura({
   superficie,
   altura = 20,
+  className,
 }: {
   superficie: 'cliente' | 'gestor';
   /**
@@ -164,6 +165,9 @@ export function MarcaDaMoldura({
    * espreme a barra, pequeno demais desperdiça a sidebar.
    */
   altura?: number;
+  /** Espaçamento é decisão de quem compõe — a sidebar e a barra do celular
+   * precisam de respiros diferentes abaixo da marca. */
+  className?: string;
 }) {
   const escura = superficie === 'gestor';
 
@@ -172,7 +176,7 @@ export function MarcaDaMoldura({
     // cabem na mesma linha dentro dos 248px da sidebar, e quebrar é melhor que
     // encolher qualquer um dos dois — o rótulo da superfície não pode ficar
     // ilegível, e a marca é justamente o que se quis destacar.
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 amplo:px-3">
+    <div className={cn('flex flex-wrap items-center gap-x-2 gap-y-1.5 amplo:px-3', className)}>
       <Logotipo tom={escura ? 'branco' : 'azul'} altura={altura} />
       {escura ? (
         // O rótulo da superfície é texto, não cor: quem abre as duas abas

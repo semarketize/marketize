@@ -74,7 +74,7 @@ export function Moldura({
       <nav
         aria-label="Navegação principal"
         className={cn(
-          'hidden shrink-0 flex-col gap-6 px-4 py-6 amplo:flex amplo:w-(--medida-sidebar)',
+          'hidden shrink-0 flex-col px-4 py-6 amplo:flex amplo:w-(--medida-sidebar)',
           'amplo:sticky amplo:top-0 amplo:h-dvh amplo:self-start',
           escura ? 'bg-shell-dark text-paper' : 'border-r border-line bg-paper',
         )}
@@ -84,20 +84,28 @@ export function Moldura({
           superfície onde a marca fica visível o tempo todo durante o uso, e
           tem largura sobrando; a barra do celular divide a linha com o botão
           de menu já em 360px.
+
+          `mb-8` (32px) em vez do `gap-6` (24px) uniforme que o `<nav>` usava
+          antes: pedido explícito de um respiro maior entre a marca e o
+          primeiro item do que entre os próprios itens do menu — a marca
+          precisa ler como cabeçalho da sidebar, não como mais um item da
+          lista. O `gap-6` que sobrava para lista→rodapé virou `mb-6` na faixa
+          rolável, para não mudar o que não foi pedido.
         */}
-        <MarcaDaMoldura superficie={superficie} altura={30} />
+        <MarcaDaMoldura superficie={superficie} altura={30} className="mb-8" />
 
         {/*
           Só esta faixa rola, e só quando a janela é baixa demais para os itens
-          — com cinco ou seis, praticamente nunca. A marca fica presa em cima e
-          o rodapé embaixo, que é o que garante o KillSwitch sempre alcançável.
+          — com quatro ou seis, praticamente nunca. A marca fica presa em cima
+          e o rodapé embaixo, que é o que garante o KillSwitch sempre
+          alcançável.
 
           `min-h-0` é obrigatório: em coluna flex o tamanho mínimo padrão é o
           do conteúdo, então sem isso a faixa cresceria em vez de rolar e
           empurraria o rodapé para fora da janela. `overscroll-contain` impede
           que a rolagem dela continue na página ao chegar no fim.
         */}
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div className="mb-6 min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <ListaDeGrupos grupos={grupos} caminhoAtual={caminhoAtual} Link={Link} escura={escura} />
         </div>
 
