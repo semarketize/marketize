@@ -10,7 +10,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { criarConexao } from '../src/client.js';
+import { criarConexao } from '../src/client';
 
 const PASTA = join(dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
 

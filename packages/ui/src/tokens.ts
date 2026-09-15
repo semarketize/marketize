@@ -79,7 +79,17 @@ export const layout = {
   paddingConteudo: '32px',
   /** Formulário e texto de leitura. Medida máxima de 65 caracteres (§1.4). */
   larguraDeLeitura: '720px',
-  /** §1.6 — breakpoint único. */
+  /**
+   * Cartão isolado no centro da tela: entrar, criar conta, 404.
+   *
+   * Existe como token porque a auditoria encontrou 420px e 480px escritos à
+   * mão em quatro arquivos — dois valores para a mesma coisa, nenhum na
+   * escala. Um só, derivado da medida de leitura: metade dos 720px arredonda
+   * para 360, estreito demais para um formulário de três campos; 480 é a
+   * largura em que 65 caracteres ainda cabem no corpo de 15px.
+   */
+  larguraDeCartao: '480px',
+  /** §1.6 — breakpoint único: o ponto onde a moldura muda. */
   breakpoint: '860px',
   pisoDeSuporte: '360px',
   /** §4 — alvo de toque mínimo. */
@@ -94,7 +104,14 @@ export const layout = {
  * carrega em produção (pendência aberta no CLAUDE.md).
  */
 export const tipografia = {
-  familia: "'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif",
+  /**
+   * `--fonte-geist` é definida por quem carrega a fonte — os apps, via
+   * `next/font`. O design system declara o contrato, não o carregamento:
+   * assim o package não depende do Next, e a pilha de fallback vale mesmo
+   * se o carregamento falhar.
+   */
+  familia:
+    "var(--fonte-geist), 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif",
   escala: {
     /** Corpo em 15px, não nos 14px habituais: o público é dono de restaurante, não desenvolvedor. */
     tituloDePagina: { tamanho: '28px', entrelinha: '1.2', peso: '600' },
@@ -123,6 +140,122 @@ export const movimento = {
   padrao: '160ms',
   lento: '200ms',
   curva: 'cubic-bezier(0, 0, 0.2, 1)',
+} as const;
+
+/**
+ * §1.9 — ícones. Lucide, traço 1.5.
+ *
+ * A escala é curta de propósito. Ícone não é ilustração: ele repete em forma
+ * o que o rótulo já diz, para a leitura ficar mais rápida — nunca para
+ * substituir o rótulo. Quatro tamanhos cobrem os quatro papéis reais, e um
+ * quinto só convidaria a decidir por gosto.
+ *
+ * `acao` e `inline` valem 16px e continuam separados porque significam coisas
+ * diferentes: um vive dentro de botão, outro dentro de texto corrido. Se um
+ * dia o alinhamento óptico exigir divergir, o lugar de mudar já existe.
+ */
+export const icone = {
+  /** Alinhado ao peso do corpo em 400. Traço mais grosso pesa mais que o texto ao lado. */
+  traco: '1.5',
+  escala: {
+    /** Item de menu, ao lado do rótulo. */
+    menu: '20px',
+    /** Dentro de botão ou chip. */
+    acao: '16px',
+    /** Dentro de texto corrido, alinhado ao corpo de 15px. */
+    inline: '16px',
+    /** Cabeçalho de seção vazia, marcador de tipo em lista. */
+    destaque: '24px',
+  },
+} as const;
+
+/**
+ * §1.10 — mídia.
+ *
+ * Proporções nomeadas em vez de livres porque miniatura de criativo é
+ * conteúdo do cliente, e conteúdo do cliente chega em qualquer dimensão. Sem
+ * proporção fixa, uma grade de criativos vira uma escada.
+ *
+ * A superfície de espera é `line`, e não `mist`: `mist` é o fundo do app, então
+ * uma caixa pintada de `mist` desaparece em toda tela que não seja um card
+ * branco — foi o que a revisão da vitrine pegou, com a miniatura vazia
+ * invisível. `line` dá 1,20:1 sobre `paper` e 1,12:1 sobre `mist`: visível nas
+ * duas sem gritar, que é o comportamento certo para uma espera.
+ *
+ * Ela nunca recebe texto — o rótulo da mídia mora fora da caixa. Sobre ela, o
+ * contraste dependeria da imagem que vai chegar, que é justamente o que não se
+ * pode calcular por código.
+ */
+export const midia = {
+  proporcao: {
+    /** Criativo de feed, avatar em conteúdo. */
+    quadrado: '1 / 1',
+    /** Vídeo, aula, prévia de página. */
+    paisagem: '16 / 9',
+    /** Story e Reels — o formato que o público de fato usa. */
+    retrato: '4 / 5',
+    /** Faixa de topo, cabeçalho de curso. */
+    capa: '3 / 1',
+  },
+  superficieDeEspera: cor.line,
+  /**
+   * O véu que torna calculável o contraste sobre uma foto.
+   *
+   * O §1.10 proíbe texto sobre a superfície de espera com um argumento que
+   * vale igualmente para a foto que vai substituí-la: "o contraste dependeria
+   * da imagem, que é justamente o que não se pode calcular por código". Numa
+   * miniatura isso encerra o assunto — o rótulo mora fora da caixa.
+   *
+   * Na coluna de mídia da tela de entrada não encerra: a marca precisa pousar
+   * *sobre* a imagem, e uma foto de cliente pode chegar clara ou escura.
+   *
+   * A saída não é estimar, é limitar. Escurecendo a mídia em 70% de `ink`, o
+   * resultado mais claro que a composição consegue produzir é o de uma foto
+   * branca inteira — `#545454`, que dá 7,57:1 com texto branco. Qualquer foto
+   * real é mais escura que branco puro, logo qualquer foto real passa. O pior
+   * caso deixou de depender da imagem, e por isso voltou a ser calculável.
+   *
+   * **Por que 0,70 e não 0,65.** O véu é gradiente: sobe de transparente no
+   * topo até o alfa cheio na faixa de baixo, onde a marca pousa. A 0,65 a
+   * faixa cheia passava com 6,29:1, mas o trecho ainda em rampa reprovava —
+   * 4,41:1 a 85% do alfa. Uma garantia que só vale se a marca estiver no
+   * pixel certo não é garantia. A 0,70 o trecho em rampa dá 5,17:1 e a
+   * conformidade para de depender de posicionamento.
+   *
+   * `test/contraste.test.ts` prende os dois números. Clarear este valor sem
+   * refazer a conta reabre exatamente o buraco que ele fecha.
+   */
+  veu: {
+    cor: cor.ink,
+    opacidade: 0.7,
+  },
+} as const;
+
+/**
+ * §1.11 — densidade e composição.
+ *
+ * A largura mínima de cartão é o número que governa toda grade. Abaixo dela a
+ * miniatura fica pequena demais para dizer o que mostra, e um cartão de mídia
+ * que não comunica a mídia perdeu a razão de existir. Como as grades usam
+ * `minmax()` sobre este valor, elas se adaptam ao contêiner sem precisar de
+ * um segundo breakpoint — o que preserva a regra de ponto único do §1.6.
+ */
+export const grade = {
+  /** Igual a `espaco.4`: a grade respira na mesma escala que o resto. */
+  gutter: espaco[4],
+  larguraMinimaDeCartao: '260px',
+} as const;
+
+/**
+ * §1.11 — altura de linha em lista e tabela.
+ *
+ * Duas densidades, não três. A compacta vale exatamente o alvo de toque
+ * mínimo (§4): é o piso, e chamá-la de compacta deixa explícito que não há
+ * nada abaixo dela.
+ */
+export const densidade = {
+  confortavel: '56px',
+  compacta: layout.alvoDeToque,
 } as const;
 
 /** §4 — foco sempre visível. */

@@ -1,0 +1,313 @@
+import Link from 'next/link';
+import {
+  Alerta,
+  AreaCarregando,
+  Botao,
+  CabecalhoDePagina,
+  CartaoDeMidia,
+  Carrossel,
+  Esqueleto,
+  GradeDeCartoes,
+  Icone,
+  Jornada,
+  Medidor,
+  Metrica,
+  SecaoDePagina,
+  Selo,
+  aparenciaDeBotao,
+  elo,
+  type PassoDaJornada,
+} from '@marketize/ui';
+import { Adicionar, Seguir } from '@marketize/ui/icones';
+import { ATIVIDADE, AULAS, CAMPANHAS, CONTA_DEMO } from '@marketize/fixtures';
+import { lerEstado, type PropsDePagina } from '../_dev/estado';
+
+export const metadata = { title: 'Início · Marketize' };
+
+/**
+ * Arquétipo "painel de estado" (fluxo-e-navegacao.md §8). Uma rota, dois modos
+ * (ADR-0007 §1): antes da ativação a tela é a tarefa pendente; depois, é o
+ * resultado.
+ *
+ * Job to be done: "Quero saber qual é a única coisa que preciso fazer agora."
+ * Por isso, no modo pendente, o título **é** essa coisa — não uma saudação.
+ * Saudação ocupa a linha de maior peso da tela para dizer nada.
+ */
+export default async function Inicio({ searchParams }: PropsDePagina) {
+  const estado = lerEstado(await searchParams);
+
+  if (estado === 'carregando') return <InicioCarregando />;
+  if (estado === 'erro') return <InicioComErro />;
+  if (estado === 'vazio') return <AntesDaAtivacao />;
+  return <DepoisDaAtivacao />;
+}
+
+/* ─────────────────────────── Antes da ativação ─────────────────────────── */
+
+const PASSOS: PassoDaJornada[] = [
+  {
+    rotulo: 'Sobre o negócio',
+    estado: 'atual',
+    detalhe: (
+      <>
+        São 8 perguntas em 3 blocos curtos, cerca de 4 minutos. É o que os agentes leem para montar
+        sua estratégia — sem isso não dá para gerar o plano. Você pode parar no meio e voltar
+        depois: o que já foi respondido fica salvo.
+      </>
+    ),
+    acao: (
+      // `items-start` para o botão medir o próprio rótulo, e não a coluna:
+      // botão esticado na largura toda perde hierarquia — tudo que é largo
+      // parece igualmente importante.
+      <div className="flex flex-col items-start gap-3">
+        <Link href="/comecar" className={aparenciaDeBotao({ variante: 'primaria', tamanho: 'lg' })}>
+          Começar o questionário
+        </Link>
+      </div>
+    ),
+  },
+  { rotulo: 'Plano estratégico', estado: 'futuro' },
+  { rotulo: 'Plano de mídia e fee', estado: 'futuro' },
+  { rotulo: 'Conta de anúncios', estado: 'futuro' },
+  { rotulo: 'Campanha no ar', estado: 'futuro' },
+];
+
+function AntesDaAtivacao() {
+  return (
+    <div className="flex flex-col gap-12">
+      <div className="max-w-(--medida-largura-de-leitura)">
+        {/* Sem sobrancelha com o nome da conta: ele já está no card de usuário
+            do rodapé, e rótulo repetido acima do título é decoração. */}
+        <header className="mb-8">
+          <h1 className="text-titulo-de-pagina font-semibold text-ink">
+            Falta contar sobre o seu negócio
+          </h1>
+          <p className="mt-3 max-w-[62ch] text-corpo text-muted">
+            É o único passo que depende de você agora. Do resto os agentes cuidam, e você aprova
+            antes de qualquer coisa ir para o ar.
+          </p>
+        </header>
+
+        {/*
+          O medidor vem antes da jornada, não depois: o ADR-0007 §2 concede
+          progresso na largada, e a concessão só funciona se for a primeira
+          coisa lida. Depois da lista, ela viraria resumo do que já se viu.
+        */}
+        <div className="mb-10 max-w-(--medida-largura-de-cartao)">
+          <Medidor rotulo="Sua conta" de={1} ate={5} descricao="1 de 5 passos" />
+        </div>
+
+        <Jornada passos={PASSOS} />
+      </div>
+
+      {/*
+        A única seção extra, e ela tem conteúdo de verdade. Vale porque o passo
+        pendente depende do cliente e pode demorar: dar o que fazer enquanto
+        isso é retenção honesta. Carrossel, não grade — é navegável e nada aqui
+        é crítico (§1.11).
+      */}
+      <SecaoDePagina
+        titulo="Enquanto isso, entenda o terreno"
+        descricao="Aulas curtas sobre o que faz um anúncio funcionar para negócio de bairro."
+        acao={
+          <Link href="/aprender" className={elo}>
+            Ver todas
+          </Link>
+        }
+      >
+        <Carrossel rotulo="Aulas em destaque">
+          {AULAS.map((aula) => (
+            <div key={aula.id} className="w-64">
+              <CartaoDeMidia
+                titulo={aula.titulo}
+                descricao={`${aula.modulo} · ${aula.duracao}`}
+                imagem={aula.capa}
+                alt={`Capa do módulo ${aula.modulo}`}
+                proporcao="paisagem"
+                href="/aprender"
+                Link={Link}
+              />
+            </div>
+          ))}
+        </Carrossel>
+      </SecaoDePagina>
+
+      <p className="max-w-(--medida-largura-de-leitura) border-t border-line pt-6 text-apoio text-muted">
+        Precisa de algo fora dessa ordem?{' '}
+        <Link href="/solicitacoes" className={elo}>
+          Envie uma solicitação
+        </Link>
+        .
+      </p>
+    </div>
+  );
+}
+
+/* ─────────────────────────── Depois da ativação ────────────────────────── */
+
+const NO_AR = CAMPANHAS.filter((c) => c.estado === 'ativa');
+
+function DepoisDaAtivacao() {
+  return (
+    <div className="flex flex-col gap-12">
+      <CabecalhoDePagina
+        titulo="Início"
+        descricao={`${CONTA_DEMO.nome} · ${CONTA_DEMO.cidade}`}
+        acao={
+          <Link href="/solicitacoes" className={aparenciaDeBotao({ variante: 'primaria' })}>
+            <Icone de={Adicionar} tamanho="acao" />
+            Nova solicitação
+          </Link>
+        }
+      />
+
+      {/*
+        Quatro métricas, não seis. O §3 (Hick e Miller) limita o que se compara
+        de relance, e verba, custo, resultados e fee são os quatro números que o
+        dono do negócio de fato usa para decidir.
+      */}
+      <section aria-label="Resumo do mês" className="grade-de-cartoes">
+        <Metrica rotulo="Verba do mês" valor={CONTA_DEMO.verbaMensal} apoio="setembro" />
+        <Metrica
+          rotulo="Custo por resultado"
+          valor="R$ 4,14"
+          variacao="12%"
+          sentido="desceu"
+          leitura="boa"
+          apoio="últimos 7 dias"
+        />
+        <Metrica rotulo="Resultados" valor="171" apoio="desde 01/09" />
+        <Metrica rotulo="Fee do mês" valor={CONTA_DEMO.feeAplicado} apoio={CONTA_DEMO.faixaDeFee} />
+      </section>
+
+      <SecaoDePagina
+        titulo="No ar agora"
+        descricao="O que está rodando e o que cada campanha trouxe."
+        acao={
+          <Link href="/campanhas" className={elo}>
+            Ver todas
+          </Link>
+        }
+      >
+        <GradeDeCartoes>
+          {NO_AR.map((campanha) => (
+            <CartaoDeMidia
+              key={campanha.id}
+              titulo={campanha.nome}
+              // "Meta · R$ 612,40" lia como *meta*, o objetivo — ambiguidade
+              // cara logo ao lado de um número de dinheiro. O gasto abre a
+              // linha; a plataforma vai para o rodapé, onde é contexto.
+              descricao={`${campanha.gasto} gastos de ${campanha.verba}`}
+              imagem={campanha.criativo}
+              alt={`Criativo da campanha ${campanha.nome}`}
+              href="/campanhas"
+              Link={Link}
+              selo={
+                campanha.criadaPorAgente ? (
+                  <Selo tom="automatico">Criada pelo agente</Selo>
+                ) : (
+                  <Selo tom="aprovado">No ar</Selo>
+                )
+              }
+              rodape={
+                <p className="text-apoio text-muted tabular-nums">
+                  {campanha.resultados} resultados · {campanha.custoPorResultado} cada · anúncios{' '}
+                  {campanha.plataforma}
+                </p>
+              }
+            />
+          ))}
+        </GradeDeCartoes>
+      </SecaoDePagina>
+
+      <SecaoDePagina
+        titulo="O que os agentes fizeram"
+        descricao="Toda ação fica registrada, inclusive a que eles decidiram não tomar."
+        acao={
+          <Link href="/campanhas" className={elo}>
+            Ver o histórico
+          </Link>
+        }
+      >
+        <ul className="flex flex-col">
+          {ATIVIDADE.slice(0, 3).map((entrada) => (
+            <li
+              key={entrada.id}
+              className="flex flex-col gap-1 border-b border-line py-4 last:border-b-0"
+            >
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="text-corpo font-medium text-ink">{entrada.acao}</span>
+                {entrada.desfecho === 'executada' ? (
+                  <Selo tom="automatico">Executada automaticamente</Selo>
+                ) : entrada.desfecho === 'aguardando' ? (
+                  <Selo tom="pendente">Aguardando você</Selo>
+                ) : (
+                  <Selo tom="rejeitado">Bloqueada pela política</Selo>
+                )}
+                <span className="ml-auto text-micro text-muted">{entrada.quando}</span>
+              </div>
+              <p className="max-w-[68ch] text-apoio text-muted">{entrada.detalhe}</p>
+            </li>
+          ))}
+        </ul>
+      </SecaoDePagina>
+    </div>
+  );
+}
+
+/* ────────────────────────── Carregando e erro ──────────────────────────── */
+
+function InicioCarregando() {
+  return (
+    <AreaCarregando rotulo="Carregando seu painel">
+      <div className="flex flex-col gap-12">
+        <div className="flex flex-col gap-3">
+          <Esqueleto className="h-8 w-56" />
+          <Esqueleto className="h-4 w-72" />
+        </div>
+
+        {/* O esqueleto tem a forma do resultado (§4): quatro métricas e uma
+            grade de cartões, nas mesmas posições que o conteúdo vai ocupar. */}
+        <div className="grade-de-cartoes">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="flex flex-col gap-2">
+              <Esqueleto className="h-4 w-28" />
+              <Esqueleto className="h-8 w-36" />
+            </div>
+          ))}
+        </div>
+
+        <GradeDeCartoes>
+          {[0, 1].map((i) => (
+            <CartaoDeMidia key={i} titulo="" carregando />
+          ))}
+        </GradeDeCartoes>
+      </div>
+    </AreaCarregando>
+  );
+}
+
+function InicioComErro() {
+  return (
+    <div className="max-w-(--medida-largura-de-leitura) flex flex-col gap-6">
+      <CabecalhoDePagina titulo="Início" />
+
+      {/* "Erro é direção" (§4): diz o que houve, o que já está garantido, e
+          qual é o próximo movimento de quem está lendo. */}
+      <Alerta tom="erro">
+        Não consegui carregar os dados das suas campanhas. O que está no ar continua rodando — isto
+        afeta só esta tela.
+      </Alerta>
+
+      <div className="flex flex-wrap items-center gap-4">
+        <Botao variante="primaria">
+          <Icone de={Seguir} tamanho="acao" />
+          Tentar de novo
+        </Botao>
+        <Link href="/solicitacoes" className={elo}>
+          Avisar a equipe
+        </Link>
+      </div>
+    </div>
+  );
+}

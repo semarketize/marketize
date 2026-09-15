@@ -1,0 +1,103 @@
+import type { ReactNode } from 'react';
+import { cn } from '../cn';
+
+export type DensidadeDeTabela = 'confortavel' | 'compacta';
+
+export type ColunaDeTabela<T> = {
+  chave: string;
+  rotulo: string;
+  /** Números vão à direita (§4). Texto fica à esquerda. */
+  numerica?: boolean;
+  /** Some abaixo do breakpoint. Use para o que é contexto, nunca para a identidade da linha. */
+  secundaria?: boolean;
+  celula: (item: T) => ReactNode;
+};
+
+/**
+ * Tabela — docs/design-system.md §4 e §1.11.
+ *
+ * `<table>` de verdade, com `<th scope>`: uma grade de `<div>`s obriga quem usa
+ * leitor de tela a decorar em qual coluna está, e a tabela de contas do gestor
+ * é onde se erra de conta — o risco que o ADR-0002 inteiro existe para conter.
+ *
+ * Linhas em `raio.estrutura` (0). O §1.5 reserva raio para dizer o que a coisa
+ * é, e linha de tabela é estrutura, não contêiner nem controle.
+ *
+ * Sem zebra. O fundo alternado resolve o rastreamento horizontal que a altura
+ * de linha por token já resolve, e cria uma segunda cor de superfície que toda
+ * célula colorida passaria a ter de considerar no cálculo de contraste.
+ *
+ * A rolagem lateral mora num contêiner próprio, não na página: o §12 rejeita
+ * rolagem lateral de página, e uma tabela larga é justamente o caso em que ela
+ * apareceria sem querer.
+ */
+export function Tabela<T>({
+  rotulo,
+  colunas,
+  itens,
+  chaveDe,
+  densidade = 'confortavel',
+  vazio,
+  className,
+}: {
+  /** Nomeia a tabela para o leitor de tela. Vira `<caption>` visualmente oculto. */
+  rotulo: string;
+  colunas: Array<ColunaDeTabela<T>>;
+  itens: T[];
+  chaveDe: (item: T) => string;
+  densidade?: DensidadeDeTabela;
+  /** O que mostrar quando não há linhas. Um `NadaPendente` ou `EstadoVazio`. */
+  vazio?: ReactNode;
+  className?: string;
+}) {
+  if (itens.length === 0 && vazio !== undefined) return <>{vazio}</>;
+
+  const altura =
+    densidade === 'compacta' ? 'h-(--densidade-compacta)' : 'h-(--densidade-confortavel)';
+
+  return (
+    <div className={cn('w-full overflow-x-auto', className)}>
+      <table className="w-full border-collapse text-corpo">
+        <caption className="sr-only">{rotulo}</caption>
+
+        <thead>
+          <tr className="border-b border-line-strong">
+            {colunas.map((coluna) => (
+              <th
+                key={coluna.chave}
+                scope="col"
+                className={cn(
+                  'px-3 py-2 text-apoio font-medium whitespace-nowrap text-muted',
+                  coluna.numerica === true ? 'text-right' : 'text-left',
+                  coluna.secundaria === true && 'hidden amplo:table-cell',
+                )}
+              >
+                {coluna.rotulo}
+              </th>
+            ))}
+          </tr>
+        </thead>
+
+        <tbody>
+          {itens.map((item) => (
+            <tr key={chaveDe(item)} className="border-b border-line last:border-b-0">
+              {colunas.map((coluna) => (
+                <td
+                  key={coluna.chave}
+                  className={cn(
+                    'px-3 align-middle text-ink',
+                    altura,
+                    coluna.numerica === true && 'text-right tabular-nums',
+                    coluna.secundaria === true && 'hidden amplo:table-cell',
+                  )}
+                >
+                  {coluna.celula(item)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

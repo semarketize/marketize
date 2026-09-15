@@ -1,0 +1,131 @@
+import Link from 'next/link';
+import {
+  BarraDeAprovacao,
+  BlocoDoAgente,
+  Botao,
+  CabecalhoDePagina,
+  Card,
+  Icone,
+  Medidor,
+  MemoriaDeCalculo,
+  SecaoDePagina,
+  TituloDeCard,
+  elo,
+} from '@marketize/ui';
+import { Avancar, Fee } from '@marketize/ui/icones';
+import { FEE, PLANO_DE_MIDIA } from '@marketize/fixtures';
+
+export const metadata = { title: 'Plano de mídia · Marketize' };
+
+/**
+ * Arquétipo "documento com decisão", Fase 5.
+ *
+ * O fee aparece **antes** da aprovação, e essa é a primeira das cinco
+ * investidas contra o gargalo dos 40% (fluxo-e-navegacao.md §7). Guardá-lo
+ * para depois produziria o pior momento possível: a pessoa aprova, se anima, e
+ * então descobre uma cobrança — que é exatamente onde a confiança quebra.
+ *
+ * Por isso a memória de cálculo não fica num acordeão nem atrás de um "ver
+ * detalhes": ela é uma seção inteira, aberta, acima da barra de aprovação.
+ */
+export default function PlanoDeMidia() {
+  return (
+    <div className="flex flex-col gap-10">
+      <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-10">
+        <CabecalhoDePagina
+          titulo="Seu plano de mídia"
+          descricao="Onde cada real da sua verba vai, e quanto a Marketize cobra por operar isso."
+        />
+
+        <BlocoDoAgente agente={PLANO_DE_MIDIA.agente} quando={PLANO_DE_MIDIA.quando}>
+          <p className="text-titulo-de-card font-medium">{PLANO_DE_MIDIA.resumo}</p>
+
+          <div className="mt-6 flex flex-col gap-5">
+            {PLANO_DE_MIDIA.campanhas.map((campanha) => (
+              <section
+                key={campanha.nome}
+                aria-label={campanha.nome}
+                className="rounded-campo bg-paper p-5"
+              >
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                  <h2 className="text-titulo-de-card font-medium text-ink">{campanha.nome}</h2>
+                  <span className="text-secao font-semibold text-ink tabular-nums">
+                    {campanha.verba}
+                  </span>
+                </div>
+
+                <p className="mt-1 text-apoio text-muted">{campanha.objetivo}</p>
+
+                {/*
+                A barra mostra a fatia da verba. É o medidor, não um gráfico: a
+                pergunta aqui é "quanto disso vai para cá", e uma barra responde
+                melhor que uma fatia de pizza numa comparação de dois.
+              */}
+                <div className="mt-4">
+                  <Medidor
+                    // Só "Fatia da verba": o nome da campanha já é o título
+                    // logo acima, e a `<section>` com `aria-label` dá o mesmo
+                    // contexto a quem lê por leitor de tela. Repetir o nome no
+                    // rótulo seria a mesma informação duas vezes na mesma caixa.
+                    rotulo="Fatia da verba"
+                    de={campanha.porcentagem}
+                    ate={100}
+                    descricao={`${campanha.porcentagem}% da verba`}
+                  />
+                </div>
+
+                <p className="mt-4 max-w-[62ch] text-apoio text-ink">{campanha.justificativa}</p>
+              </section>
+            ))}
+          </div>
+        </BlocoDoAgente>
+
+        <SecaoDePagina
+          titulo="O que você paga"
+          descricao="Dois pagamentos, para dois lugares diferentes. A verba nunca passa pela Marketize."
+        >
+          <Card className="flex flex-col gap-5">
+            <div className="flex items-center gap-3">
+              <Icone de={Fee} tamanho="destaque" className="text-signal-600" />
+              <TituloDeCard>Memória de cálculo</TituloDeCard>
+            </div>
+
+            <MemoriaDeCalculo linhas={FEE.linhas} total={FEE.total} rodape={FEE.rodape} />
+
+            <p className="text-apoio text-muted">
+              Quer entender como a faixa funciona?{' '}
+              <Link href="/aprender/fundamentos/verba-e-fee" className={elo}>
+                São seis minutos de aula
+              </Link>
+              .
+            </p>
+          </Card>
+        </SecaoDePagina>
+      </div>
+
+      {/*
+        A barra fica FORA da coluna de leitura: presa nos 720px ela lê como um
+        painel flutuando no meio da página, e não como a barra daquela tela.
+        O texto continua limitado; só a superfície acompanha o conteúdo.
+      */}
+      <BarraDeAprovacao
+        resumo={
+          <>
+            <TituloDeCard>R$ 2.000,00 de verba · R$ 400,00 de fee</TituloDeCard>
+            <span className="block">Aprovar leva à ativação. Nada sobe antes do pagamento.</span>
+          </>
+        }
+        primaria={
+          <Link
+            href="/ativar"
+            className="inline-flex items-center gap-2 rounded-controle bg-signal-600 px-6 py-3 text-corpo font-medium text-paper transition-colors duration-(--movimento-rapido) ease-out hover:bg-signal-700 active:bg-signal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-600"
+          >
+            Aprovar o plano
+            <Icone de={Avancar} tamanho="acao" />
+          </Link>
+        }
+        secundaria={<Botao>Pedir um ajuste</Botao>}
+      />
+    </div>
+  );
+}

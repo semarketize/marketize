@@ -4,7 +4,7 @@
  * quando alguém tentasse buscar na trilha e não achasse.
  */
 import { describe, expect, it } from 'vitest';
-import { idDoAtor, papelDoAtor, referenciaDoAlvo, type Ator } from '../src/audit/index.js';
+import { idDoAtor, papelDoAtor, referenciaDoAlvo, type Ator } from '../src/audit/index';
 
 const usuario: Ator = { tipo: 'usuario', id: 'u-1', accountId: 'c-1' };
 const operador: Ator = { tipo: 'operador', id: 'o-1', papel: 'operador' };

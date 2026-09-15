@@ -1,0 +1,242 @@
+'use client';
+
+import { useState, type ReactNode } from 'react';
+import { cn } from '../cn';
+import { ListaDeGrupos, ItemLink, MarcaDaMoldura } from './MenuDeNavegacao';
+import { itemAtivo, type ComponenteDeLink, type GrupoDeMenu, type Superficie } from './menu-tipos';
+import { PularParaConteudo } from './PularParaConteudo';
+
+/**
+ * A moldura das duas superfícies — docs/design-system.md §6 e
+ * fluxo-e-navegacao.md §5 e §12.
+ *
+ * A diferença entre cliente e gestor é **só a moldura**: sidebar e barra
+ * superior. O conteúdo é idêntico nas duas. O motivo está no §6: o operador
+ * acessa todas as contas de clientes, e num print, numa tela compartilhada
+ * ou numa troca rápida de aba, nunca pode haver dúvida sobre qual ferramenta
+ * está na mão. Mesma lógica de ambiente de staging com barra colorida.
+ */
+export function Moldura({
+  superficie,
+  grupos,
+  caminhoAtual,
+  Link,
+  rodape,
+  children,
+}: {
+  superficie: Superficie;
+  grupos: GrupoDeMenu[];
+  caminhoAtual: string;
+  Link: ComponenteDeLink;
+  rodape?: ReactNode;
+  children: ReactNode;
+}) {
+  const escura = superficie === 'gestor';
+  const [gavetaAberta, setGavetaAberta] = useState(false);
+
+  return (
+    <div className="relative flex min-h-dvh flex-col bg-mist amplo:flex-row">
+      <PularParaConteudo />
+
+      <BarraDoCelular
+        superficie={superficie}
+        grupos={grupos}
+        caminhoAtual={caminhoAtual}
+        Link={Link}
+        rodape={rodape}
+        gavetaAberta={gavetaAberta}
+        aoAlternarGaveta={() => setGavetaAberta((aberta) => !aberta)}
+        aoNavegar={() => setGavetaAberta(false)}
+      />
+
+      {/*
+        A sidebar não rola com a página.
+        
+        Antes ela era um item de flex comum e subia junto com o conteúdo: numa
+        tela longa, os cinco itens de menu saíam de vista — e no gestor saía
+        junto o KillSwitch, que o §12 do fluxo-e-navegacao.md exige **sempre
+        visível**. Quem abre o painel numa emergência não pode precisar rolar
+        até o topo para interromper a escrita dos agentes.
+
+        `sticky`, e não `fixed`: fixed tiraria a sidebar do fluxo e obrigaria a
+        compensar a largura no `main` à mão. Também não se transformou o
+        `main` em contêiner de rolagem próprio (`h-dvh` + `overflow-y-auto`),
+        que é a outra saída comum — isso quebraria a rolagem nativa da página:
+        restauração de posição ao voltar, âncoras e o recolhimento da barra de
+        endereço no celular.
+
+        `self-start` é o detalhe que faz funcionar: como item de flex, a
+        sidebar herda `align-items: stretch` e fica com a altura do documento
+        inteiro — e um elemento sticky do tamanho do contêiner não tem para
+        onde deslizar. Alinhada ao topo e com `h-dvh`, ela passa a ocupar
+        exatamente a janela.
+      */}
+      <nav
+        aria-label="Navegação principal"
+        className={cn(
+          'hidden shrink-0 flex-col gap-6 px-4 py-6 amplo:flex amplo:w-(--medida-sidebar)',
+          'amplo:sticky amplo:top-0 amplo:h-dvh amplo:self-start',
+          escura ? 'bg-shell-dark text-paper' : 'border-r border-line bg-paper',
+        )}
+      >
+        {/*
+          Maior do que na barra do celular, de propósito. A sidebar é a única
+          superfície onde a marca fica visível o tempo todo durante o uso, e
+          tem largura sobrando; a barra do celular divide a linha com o botão
+          de menu já em 360px.
+        */}
+        <MarcaDaMoldura superficie={superficie} altura={30} />
+
+        {/*
+          Só esta faixa rola, e só quando a janela é baixa demais para os itens
+          — com cinco ou seis, praticamente nunca. A marca fica presa em cima e
+          o rodapé embaixo, que é o que garante o KillSwitch sempre alcançável.
+
+          `min-h-0` é obrigatório: em coluna flex o tamanho mínimo padrão é o
+          do conteúdo, então sem isso a faixa cresceria em vez de rolar e
+          empurraria o rodapé para fora da janela. `overscroll-contain` impede
+          que a rolagem dela continue na página ao chegar no fim.
+        */}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <ListaDeGrupos grupos={grupos} caminhoAtual={caminhoAtual} Link={Link} escura={escura} />
+        </div>
+
+        {rodape}
+      </nav>
+
+      {/* `tabIndex={-1}` para que o skip link consiga mover o foco para cá:
+          um elemento sem foco programável recebe o link, mas não o foco. */}
+      <main id="conteudo" tabIndex={-1} className="min-w-0 flex-1 px-6 py-8 amplo:px-8">
+        {children}
+      </main>
+    </div>
+  );
+}
+
+/**
+ * Abaixo do breakpoint as duas superfícies colapsam de formas diferentes, de
+ * propósito (fluxo-e-navegacao.md §12).
+ *
+ * Cliente: cinco itens curtos viram fileira horizontal — cabe.
+ * Gestor: seis itens em dois grupos viram gaveta, porque fileira não segura
+ * dois grupos sem virar rolagem lateral, que é onde se erra o alvo.
+ */
+function BarraDoCelular({
+  superficie,
+  grupos,
+  caminhoAtual,
+  Link,
+  rodape,
+  gavetaAberta,
+  aoAlternarGaveta,
+  aoNavegar,
+}: {
+  superficie: Superficie;
+  grupos: GrupoDeMenu[];
+  caminhoAtual: string;
+  Link: ComponenteDeLink;
+  rodape?: ReactNode;
+  gavetaAberta: boolean;
+  aoAlternarGaveta: () => void;
+  aoNavegar: () => void;
+}) {
+  const escura = superficie === 'gestor';
+
+  return (
+    <div
+      className={cn(
+        'flex flex-col gap-3 px-4 py-3 amplo:hidden',
+        escura ? 'bg-shell-dark' : 'border-b border-line bg-paper',
+      )}
+    >
+      <div className="flex items-center justify-between gap-3">
+        <MarcaDaMoldura superficie={superficie} />
+
+        {escura ? (
+          <button
+            type="button"
+            onClick={aoAlternarGaveta}
+            aria-expanded={gavetaAberta}
+            aria-controls="gaveta-do-gestor"
+            className="alvo-de-toque rounded-controle px-3 py-2 text-apoio text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-600"
+          >
+            {gavetaAberta ? 'Fechar menu' : 'Menu'}
+          </button>
+        ) : null}
+      </div>
+
+      {escura ? (
+        <>
+          {/*
+            O KillSwitch fica FORA da gaveta, sempre visível (§12). Quem abre
+            o painel gestor no celular está numa emergência, e enterrar o
+            controle de emergência atrás de um toque a mais é o erro exato a
+            não cometer.
+          */}
+          {rodape}
+
+          <nav id="gaveta-do-gestor" aria-label="Navegação principal" hidden={!gavetaAberta}>
+            <ListaDeGrupos
+              grupos={grupos}
+              caminhoAtual={caminhoAtual}
+              Link={Link}
+              escura
+              aoNavegar={aoNavegar}
+            />
+          </nav>
+        </>
+      ) : (
+        <nav aria-label="Navegação principal" className="-mx-1">
+          {/*
+            Quebra de linha, não rolagem lateral.
+
+            O §12 assume que os cinco itens cabem numa fileira; medido a
+            390px, a fileira pede 498px e o contêiner tem 366 — dois itens
+            ficavam escondidos, e a barra de rolagem cobria os visíveis. O
+            próprio documento rejeita a rolagem lateral no gestor porque "é
+            onde se erra o alvo"; o argumento vale igual aqui.
+
+            Quebrar mantém os cinco alcançáveis e a decisão de não usar gaveta
+            no cliente, que é o que o §12 de fato quis.
+          */}
+          <div className="flex flex-wrap gap-1 px-1">
+            {grupos.flatMap((grupo) =>
+              grupo.itens.map((item) => (
+                <ItemLink
+                  key={item.href}
+                  item={item}
+                  ativo={itemAtivo(item.href, caminhoAtual)}
+                  escura={false}
+                  Link={Link}
+                />
+              )),
+            )}
+          </div>
+        </nav>
+      )}
+    </div>
+  );
+}
+
+export function CabecalhoDePagina({
+  titulo,
+  descricao,
+  acao,
+}: {
+  titulo: string;
+  descricao?: string;
+  acao?: ReactNode;
+}) {
+  return (
+    // Sem margem externa: espaçamento é decisão de quem compõe a página, e a
+    // margem embutida somava com o `gap` do contêiner — 80px de vão morto sob
+    // o título, encontrado na revisão visual.
+    <header className="flex flex-wrap items-start justify-between gap-4">
+      <div className="flex max-w-[65ch] flex-col gap-2">
+        <h1 className="text-titulo-de-pagina font-semibold text-ink">{titulo}</h1>
+        {descricao !== undefined ? <p className="text-corpo text-muted">{descricao}</p> : null}
+      </div>
+      {acao}
+    </header>
+  );
+}

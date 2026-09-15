@@ -1,7 +1,7 @@
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
-import { resolverUrlDoBanco } from './config.js';
-import * as schema from './schema/index.js';
+import { resolverUrlDoBanco } from './config';
+import * as schema from './schema/index';
 
 export type Banco = ReturnType<typeof criarBanco>;
 export type Conexao = postgres.Sql;

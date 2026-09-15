@@ -1,0 +1,4 @@
+@import '@marketize/ui/estilos.css';
+
+/* O Tailwind precisa enxergar as classes usadas fora deste app. */
+@source '../../../packages/ui/src';

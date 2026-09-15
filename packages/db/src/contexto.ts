@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import type { Banco } from './client.js';
+import type { Banco } from './client';
 
 /**
  * O contexto de uma requisição, do ponto de vista do banco.

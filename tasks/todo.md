@@ -109,7 +109,15 @@ Ordenadas por dependência. Nenhuma task depende de algo posterior a ela.
   - **Correção (09/09/2026):** o texto original pedia "tema claro e escuro". O ADR-0005 é posterior e define **tema claro apenas na v1** — a moldura escura do gestor é marcação de contexto, não um tema. O ADR prevalece.
   - **Feito:** tokens em `packages/ui/src/tokens.ts` e contraste calculado em `src/contraste.ts`, com 26 testes verificando cada token contra cada superfície e conferindo os números escritos em `docs/design-system.md` (`80dbe90`).
   - **Achado:** `line-strong` reprovava a WCAG 1.4.11 em toda superfície que não fosse branco puro, inclusive no fundo do app. Corrigido para `#7C838E`; `docs/design-system.md` e ADR-0005 emendados.
-  - **Falta:** config Tailwind compartilhada e os 3 componentes base. O critério de aceite é "os dois apps renderizam", então depende de T0.12 e T0.13.
+  - **Feito (10/09/2026):** config via `@theme` em `tokens.css` (Tailwind v4 é CSS-first, não há `tailwind.config`), e não 3 mas 25 componentes, com 137 testes. Os dois apps renderizam.
+  - **Camada visual acrescentada (ADR-0008):** o design system não especificava ícones, mídia nem densidade — três vãos reais. Fechados com tokens (`icone`, `midia`, `grade`, `densidade`), 12 componentes novos e as seções §1.9 a §1.11 do `docs/design-system.md`.
+  - **Achado 2:** `muted` sobre `signal-50` dá 4,38:1 e reprova a 1.4.3 — a superfície de conteúdo de IA não aceita texto secundário. Registrado como asserção invertida em `contraste.test.ts`; a cor não mudou.
+  - **Achado 3:** adotar `tailwind-merge` sem configuração resolvia `text-corpo text-muted` para `text-muted`, apagando o tamanho da fonte em silêncio. A config agora deriva dos tokens, e `cn.test.ts` prende o comportamento.
+  - **Achado 4:** a superfície de espera da miniatura era `mist`, igual ao fundo do app — a caixa existia e não se via. Corrigida para `line`, achada na revisão da vitrine.
+  - **Feito (12/09/2026):** `/entrar` remodelada em duas colunas acima de 860px, com login por Google. Produziu quatro peças de sistema, não só uma tela: token `midia.veu`, utilitário `veu-de-midia`, componente `CampoDeSenha` e um encaixe `acessorio` no `Campo`. 166 testes no pacote.
+  - **Achado 5:** a marca branca sobre foto de cliente não tem contraste calculável — é o caso que o §1.10 declarava impossível de verificar. Resolvido limitando em vez de estimar: um véu opaco corta a dependência da imagem, e o pior caso passa a ser o de uma foto branca inteira. O primeiro valor testado (65%) passava na faixa cheia com 6,29:1 e **reprovava** no trecho em rampa do gradiente, com 4,41:1. O teste foi escrito antes de o número ser escolhido e foi ele que escolheu: 70%, que dá 7,57:1 e 5,17:1.
+  - **Falta:** as 17 telas existentes elevadas ao padrão novo (aguarda revisão da vitrine em `/estilo`).
+  - **Falta:** `CampoDeSenha` aplicado em `/criar-conta` e no login do gestor. Uma linha em cada, e no cadastro vale mais que em `/entrar` — quem está **inventando** uma senha erra mais que quem digita a de sempre.
 
 - [ ] **T0.16 — Deploy na Cloudflare**
   - Aceite: os dois apps no ar via OpenNext, em `app.semarketize.com` e `gestor.semarketize.com`, com TLS e **builds separados**
@@ -128,13 +136,40 @@ Ordenadas por dependência. Nenhuma task depende de algo posterior a ela.
 
 ---
 
+## Interface do cliente
+
+Abertas pela remodelagem de `/entrar` (12/09/2026). A tela está pronta e no ar
+em desenvolvimento; estas três são o que ela deixou apontando para o vazio.
+
+- [ ] **T0.19 — Foto da coluna de entrada**
+  - Aceite: arquivo na pasta da rota e o import estático ligado; `/entrar` acima de 860px mostra a foto com a marca legível sobre ela
+  - Verificar: abrir `/entrar` em 1440px e em 860px; conferir que a marca não some sobre a região clara da foto
+  - Arquivos: `apps/cliente/app/(auth)/entrar/PainelDeMidia.tsx` e o arquivo da imagem
+  - **Não é código.** A constante `FOTO` no topo do arquivo tem as duas linhas exatas para descomentar, e o véu, a posição da marca e o contraste já estão dimensionados para ela — é por isso que a caixa existe antes da foto. Hoje a coluna mostra a superfície de espera escurecida: espaço reservado honesto, não tela pronta
+  - Import estático, **não** caminho em `/public`: assim o `next/image` conhece as dimensões em build e a coluna não pisca enquanto decodifica
+
+- [ ] **T0.20 — Termos de uso e Política de privacidade**
+  - Aceite: `/termos` e `/privacidade` existem e respondem
+  - Verificar: os dois links do rodapé de `/entrar` deixam de cair no 404
+  - Arquivos: `apps/cliente/app/termos/page.tsx`, `apps/cliente/app/privacidade/page.tsx`
+  - Os links já estão no rodapé, apontando para rotas que não existem. Conteúdo é jurídico, não de engenharia — a LGPD obriga a política antes do primeiro cadastro real, então isto **bloqueia o deploy** (T0.16), não a fase
+
+- [ ] **T0.21 — Recuperação de senha**
+  - Aceite: `/esqueci-senha` pede o e-mail, dispara o link de redefinição e a redefinição funciona
+  - Verificar: E2E de esqueci → e-mail → nova senha → login com a nova
+  - Arquivos: `apps/cliente/app/(auth)/esqueci-senha/`
+  - Depende de **T0.11**: sem o port de auth não há o que disparar
+  - **Não está no PRD.** A RF-01 prevê cadastro com e-mail e senha e verificação, e nada sobre recuperação. É um vão do documento, não uma escolha: sem isto, um erro de digitação na senha tranca a conta para sempre. O link já está sob o campo de senha em `/entrar`, apontando para o vazio — vale registrar a RF faltante no `PRD.md` junto com esta task
+
+---
+
 ## Fechamento da fase
 
-- [ ] **T0.19 — Verificar os critérios de aceite da Fase 0**
+- [ ] **T0.22 — Verificar os critérios de aceite da Fase 0**
   - Aceite: todos os itens do `ROADMAP.md` Fase 0 marcados **com evidência** — saída de teste, log de CI ou verificação manual registrada
   - Verificar: `gsd-verify-work`
   - Nada é marcado por "parece certo"
 
-- [ ] **T0.20 — Gate de segurança da fase**
+- [ ] **T0.23 — Gate de segurança da fase**
   - Aceite: `gsd-secure-phase` sem achado aberto de severidade alta
   - Verificar: `SECURITY.md` da fase gerado e revisado

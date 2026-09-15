@@ -1,9 +1,9 @@
 import { eq } from 'drizzle-orm';
 import type { Ator } from '@marketize/core/audit';
-import { auditoriaEm } from './audit/auditoria-em-postgres.js';
-import type { Banco } from './client.js';
-import { comContexto } from './contexto.js';
-import { accounts, users, type Account, type Usuario } from './schema/index.js';
+import { auditoriaEm } from './audit/auditoria-em-postgres';
+import type { Banco } from './client';
+import { comContexto } from './contexto';
+import { accounts, users, type Account, type Usuario } from './schema/index';
 
 /**
  * Todo acesso de operador a dado de cliente passa por aqui.

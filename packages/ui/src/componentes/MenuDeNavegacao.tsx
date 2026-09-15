@@ -1,0 +1,186 @@
+import { cn } from '../cn';
+import { Icone } from './Icone';
+import { Logotipo } from './Logotipo';
+import { itemAtivo, type ComponenteDeLink, type GrupoDeMenu, type ItemDeMenu } from './menu-tipos';
+
+/**
+ * A lista de itens, usada nos dois lugares onde a navegação aparece: a
+ * sidebar do desktop e a gaveta do celular. Existe separada para que os dois
+ * não divirjam — a versão anterior tinha o item duplicado em dois trechos, e
+ * duas cópias da mesma marcação sempre acabam com estilos diferentes.
+ */
+export function ListaDeGrupos({
+  grupos,
+  caminhoAtual,
+  Link,
+  escura,
+  aoNavegar,
+}: {
+  grupos: GrupoDeMenu[];
+  caminhoAtual: string;
+  Link: ComponenteDeLink;
+  escura: boolean;
+  aoNavegar?: () => void;
+}) {
+  return (
+    // O gap entre grupos mora aqui, e não no contêiner de fora: a gaveta do
+    // celular não tem o mesmo invólucro da sidebar, e os grupos saíam colados.
+    <div className="flex flex-col gap-6">
+      {grupos.map((grupo, indice) => (
+        <div key={grupo.titulo ?? indice} className="flex flex-col gap-1">
+          {grupo.titulo !== undefined ? (
+            <p
+              className={cn(
+                'px-3 pb-1 text-micro font-medium',
+                escura ? 'text-paper/60' : 'text-muted',
+              )}
+            >
+              {grupo.titulo}
+            </p>
+          ) : null}
+
+          {grupo.itens.map((item) => (
+            <ItemLink
+              key={item.href}
+              item={item}
+              ativo={itemAtivo(item.href, caminhoAtual)}
+              escura={escura}
+              Link={Link}
+              {...(aoNavegar !== undefined ? { aoNavegar } : {})}
+            />
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function ItemLink({
+  item,
+  ativo,
+  escura,
+  Link,
+  aoNavegar,
+}: {
+  item: ItemDeMenu;
+  ativo: boolean;
+  escura: boolean;
+  Link: ComponenteDeLink;
+  aoNavegar?: () => void;
+}) {
+  return (
+    <Link
+      href={item.href}
+      // "Cor nunca transmite estado sozinha" (§4, WCAG 1.4.1). A pílula azul
+      // é a pista para quem enxerga; `aria-current` é a mesma informação para
+      // quem navega por leitor de tela, que anuncia "página atual".
+      {...(ativo ? { 'aria-current': 'page' as const } : {})}
+      {...(aoNavegar !== undefined ? { onClick: aoNavegar } : {})}
+      className={cn(
+        'alvo-de-toque flex items-center gap-3 rounded-controle px-3 py-2 text-corpo whitespace-nowrap',
+        'transition-colors duration-(--movimento-rapido) ease-out',
+        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-600',
+        ativo
+          ? // Ativo em pílula, azul: azul é o que a pessoa pode acionar, e o
+            // item ativo é um deles (§1.2).
+            'bg-signal-600 font-medium text-paper'
+          : escura
+            ? 'text-paper/80 hover:bg-paper/10'
+            : 'text-ink hover:bg-mist',
+      )}
+    >
+      {/* §1.9 — acompanha o rótulo, nunca o substitui. Decorativo por isso. */}
+      {item.icone !== undefined ? <Icone de={item.icone} tamanho="menu" /> : null}
+
+      <span className="flex-1">{item.rotulo}</span>
+
+      {item.contador !== undefined && item.contador > 0 ? (
+        <Contador valor={item.contador} rotulo={item.rotulo} ativo={ativo} escura={escura} />
+      ) : null}
+    </Link>
+  );
+}
+
+/**
+ * O número precisa dizer de quê.
+ *
+ * Um "3" sozinho ao lado de "Fila" é claro para quem enxerga a posição e
+ * ambíguo para quem ouve — o leitor de tela anunciaria "Fila 3", que tanto
+ * pode ser três pendências quanto o terceiro item do menu. O rótulo acessível
+ * resolve, e o número visível continua curto.
+ */
+function Contador({
+  valor,
+  rotulo,
+  ativo,
+  escura,
+}: {
+  valor: number;
+  rotulo: string;
+  ativo: boolean;
+  escura: boolean;
+}) {
+  const excedeu = valor > 99;
+
+  return (
+    <span
+      className={cn(
+        'min-w-5 rounded-controle px-1.5 py-0.5 text-center text-micro font-medium tabular-nums',
+        ativo
+          ? 'bg-paper/20 text-paper'
+          : escura
+            ? 'bg-paper/15 text-paper'
+            : 'bg-signal-100 text-signal-800',
+      )}
+    >
+      <span aria-hidden>{excedeu ? '99+' : valor}</span>
+      <span className="sr-only">
+        {valor} {valor === 1 ? 'item pendente' : 'itens pendentes'} em {rotulo}
+      </span>
+    </span>
+  );
+}
+
+/**
+ * §6 — sinal permanente de contexto, em qualquer largura.
+ *
+ * O logotipo por extenso, não o símbolo: a moldura é o único lugar onde a
+ * marca aparece durante o uso, e num print ou numa tela compartilhada o nome
+ * escrito é o que remove a dúvida. O símbolo sozinho exigiria reconhecimento
+ * prévio, que um cliente na primeira semana não tem.
+ */
+export function MarcaDaMoldura({
+  superficie,
+  altura = 20,
+}: {
+  superficie: 'cliente' | 'gestor';
+  /**
+   * Altura do logotipo em px. A largura acompanha pela proporção do arquivo.
+   *
+   * Existe porque os dois lugares que exibem a marca têm espaço muito
+   * diferente: a sidebar do desktop tem 248px de largura e uma coluna inteira
+   * para respirar, enquanto a barra do celular divide a linha com o botão de
+   * menu a partir de 360px. Um valor só serviria mal aos dois — grande demais
+   * espreme a barra, pequeno demais desperdiça a sidebar.
+   */
+  altura?: number;
+}) {
+  const escura = superficie === 'gestor';
+
+  return (
+    // `flex-wrap` para o gestor: no desktop o logotipo maior e a pílula não
+    // cabem na mesma linha dentro dos 248px da sidebar, e quebrar é melhor que
+    // encolher qualquer um dos dois — o rótulo da superfície não pode ficar
+    // ilegível, e a marca é justamente o que se quis destacar.
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 amplo:px-3">
+      <Logotipo tom={escura ? 'branco' : 'azul'} altura={altura} />
+      {escura ? (
+        // O rótulo da superfície é texto, não cor: quem abre as duas abas
+        // lado a lado precisa distinguir sem depender do fundo escuro.
+        <span className="rounded-controle bg-paper/15 px-2 py-0.5 text-micro text-paper">
+          Gestor
+        </span>
+      ) : null}
+    </div>
+  );
+}

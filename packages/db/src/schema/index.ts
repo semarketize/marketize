@@ -1,3 +1,3 @@
-export * from './accounts.js';
-export * from './users.js';
-export * from './audit-log.js';
+export * from './accounts';
+export * from './users';
+export * from './audit-log';

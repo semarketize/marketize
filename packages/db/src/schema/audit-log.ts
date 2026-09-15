@@ -1,5 +1,5 @@
-import { pgTable, uuid, text, jsonb, timestamptz } from './colunas.js';
-import { papelUsuario } from './users.js';
+import { pgTable, uuid, text, jsonb, timestamptz } from './colunas';
+import { papelUsuario } from './users';
 
 /**
  * Append-only: sem grant e sem política de update ou delete (ver migration

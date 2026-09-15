@@ -1,1 +1,1 @@
-export * as audit from './audit/index.js';
+export * as audit from './audit/index';

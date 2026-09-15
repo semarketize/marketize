@@ -12,7 +12,7 @@
  *   3. Ao menos uma política — RLS habilitada sem política nega tudo, o que
  *      é seguro mas quebra o produto silenciosamente.
  */
-import { criarConexao } from '../src/client.js';
+import { criarConexao } from '../src/client';
 
 /** Tabelas sem dado de cliente. Cada entrada precisa de justificativa. */
 const ISENTAS: Record<string, string> = {

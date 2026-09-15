@@ -10,9 +10,9 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { beforeAll, afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { criarBanco, criarConexao, type Banco, type Conexao } from '../src/client.js';
-import * as acessoDeOperador from '../src/acesso-operador.js';
-import { subirPostgresEfemero, type BancoEfemero } from './postgres-efemero.js';
+import { criarBanco, criarConexao, type Banco, type Conexao } from '../src/client';
+import * as acessoDeOperador from '../src/acesso-operador';
+import { subirPostgresEfemero, type BancoEfemero } from './postgres-efemero';
 
 const MIGRATIONS = join(dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
 

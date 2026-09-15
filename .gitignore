@@ -21,3 +21,9 @@ test-results/
 
 # Sistema
 .DS_Store
+
+# Gerado pelo Next a cada build
+next-env.d.ts
+
+# Capturas e snapshots do Playwright — efêmeros, não fazem parte do produto
+.playwright-mcp/

@@ -52,6 +52,11 @@ Azul `#2727FA` · Geist como família única, sem monoespaçada · tema claro ap
 
 > **Azul é a cor de ação, não preto.** A referência visual do projeto (Zeely) usa botão preto — aqui o botão primário é `signal-600` `#2727FA`. Esse é o erro mais provável de cometer sem contexto.
 
+**Camada visual** (ADR-0008)
+Ícones Lucide com traço 1.5, importados **só** do conjunto curado em `@marketize/ui/icones` — nunca de `lucide-react` direto. Quatro proporções de mídia nomeadas. Grade por `minmax`, sem segundo breakpoint. Composição em três níveis: `CabecalhoDePagina` → `SecaoDePagina` → `Card`.
+
+> Da referência copiamos densidade, mídia e composição. **Não a paleta.**
+
 ---
 
 ## Invariantes
@@ -79,8 +84,11 @@ Violar qualquer um destes quebra o produto, o CI ou a conformidade.
 - Card não tem sombra; sombra só onde há altura real (dropdown, modal, toast)
 - Nenhum rótulo em caixa-alta
 - Cor nunca transmite estado sozinha — sempre acompanhada de forma ou texto
-- Contraste é calculado por código, nunca estimado
+- **Ícone nunca carrega significado sozinho** — item de menu é ícone *mais* rótulo; botão só-ícone exige `aria-label`
+- Contraste é calculado por código, nunca estimado, e **contra toda superfície onde o elemento pousa** — validar contra branco só foi o que causou as duas falhas já registradas
+- Miniatura reserva o espaço antes de a imagem chegar; a superfície de espera nunca recebe texto
 - Componente sem estado de carregamento, vazio e erro não está pronto
+- `packages/fixtures` é andaime: nenhum código de produção importa de lá
 
 ---
 

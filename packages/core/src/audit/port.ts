@@ -1,4 +1,4 @@
-import type { EventoDeAuditoria } from './tipos.js';
+import type { EventoDeAuditoria } from './tipos';
 
 /**
  * O port. A implementação em Postgres vive em @marketize/db, porque o

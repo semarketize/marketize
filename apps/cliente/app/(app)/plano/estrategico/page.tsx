@@ -1,0 +1,100 @@
+import Link from 'next/link';
+import {
+  BarraDeAprovacao,
+  BlocoDoAgente,
+  Botao,
+  CabecalhoDePagina,
+  Card,
+  Icone,
+  SecaoDePagina,
+  TituloDeCard,
+} from '@marketize/ui';
+import { Avancar } from '@marketize/ui/icones';
+import { CONTA_DEMO, PLANO_ESTRATEGICO } from '@marketize/fixtures';
+
+export const metadata = { title: 'Plano estratégico · Marketize' };
+
+/**
+ * Arquétipo "documento com decisão" (fluxo-e-navegacao.md §8), Fase 4.
+ *
+ * Página própria e barra fixa (ADR-0007 §3). O plano é longo e se lê inteiro
+ * antes de decidir; aprovar dentro de um card no meio de outra tela convidaria
+ * ao clique sem leitura, e uma barra só no fim obrigaria a rolar de volta —
+ * que é como se produz aprovação por cansaço.
+ *
+ * Todo o conteúdo gerado vive dentro de `BlocoDoAgente`, com os três sinais de
+ * atribuição do §4. A seção "o que não vamos fazer" fica lá dentro junto com o
+ * resto de propósito: ela é decisão do agente tanto quanto as outras, e é a
+ * que mais gera pergunta.
+ */
+export default function PlanoEstrategico() {
+  return (
+    <div className="flex flex-col gap-10">
+      <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-10">
+        <CabecalhoDePagina
+          titulo="Seu plano estratégico"
+          descricao={`Para ${CONTA_DEMO.nome}, a partir do que você contou. Leia com calma — nada vai para o ar antes de você aprovar.`}
+        />
+
+        <BlocoDoAgente agente={PLANO_ESTRATEGICO.agente} quando={PLANO_ESTRATEGICO.quando}>
+          <p className="text-titulo-de-card font-medium">{PLANO_ESTRATEGICO.resumo}</p>
+
+          <div className="mt-6 flex flex-col gap-6">
+            {PLANO_ESTRATEGICO.secoes.map((secao) => (
+              <section key={secao.titulo}>
+                <h2 className="text-titulo-de-card font-medium text-ink">{secao.titulo}</h2>
+                <p className="mt-2 text-corpo">{secao.corpo}</p>
+              </section>
+            ))}
+          </div>
+        </BlocoDoAgente>
+
+        <SecaoDePagina
+          titulo="O que acontece depois que você aprovar"
+          descricao="Nenhum passo gasta dinheiro sem você ver a conta antes."
+        >
+          <Card className="flex flex-col gap-4">
+            {[
+              'O Gestor de Mídia monta o plano de mídia: quanto vai para cada campanha.',
+              'Você vê o fee calculado sobre a sua verba, com a memória de cálculo.',
+              'Só então conectamos a conta de anúncios e as campanhas sobem.',
+            ].map((passo, indice) => (
+              <p key={passo} className="flex items-start gap-3 text-corpo text-ink">
+                <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-controle border border-line-strong text-micro tabular-nums text-muted">
+                  {indice + 1}
+                </span>
+                <span className="max-w-[58ch]">{passo}</span>
+              </p>
+            ))}
+          </Card>
+        </SecaoDePagina>
+
+        {/*
+        Sem botão de rejeitar (ADR-0007 §3): rejeitar não é desfecho útil — o
+        cliente não quer *não ter plano*, quer um plano diferente. "Pedir
+        ajuste" abre conversa com o agente; "Rejeitar" produziria um beco.
+      */}
+      </div>
+
+      {/* Fora da coluna de leitura — ver o comentário em /plano/midia. */}
+      <BarraDeAprovacao
+        resumo={
+          <>
+            <TituloDeCard>Plano estratégico</TituloDeCard>
+            <span className="block">Aprovar libera o plano de mídia, com a verba e o fee.</span>
+          </>
+        }
+        primaria={
+          <Link
+            href="/plano/midia"
+            className="inline-flex items-center gap-2 rounded-controle bg-signal-600 px-6 py-3 text-corpo font-medium text-paper transition-colors duration-(--movimento-rapido) ease-out hover:bg-signal-700 active:bg-signal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-600"
+          >
+            Aprovar e ver o plano de mídia
+            <Icone de={Avancar} tamanho="acao" />
+          </Link>
+        }
+        secundaria={<Botao>Pedir um ajuste</Botao>}
+      />
+    </div>
+  );
+}

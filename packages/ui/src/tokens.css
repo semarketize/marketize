@@ -1,0 +1,112 @@
+/* GERADO por scripts/gerar-css.ts a partir de src/tokens.ts. Não edite à mão. */
+@import 'tailwindcss';
+
+@theme {
+  /* Cor — docs/design-system.md §1.1 a §1.3 e §6 */
+  --color-ink: #0A0A0A;
+  --color-paper: #FFFFFF;
+  --color-mist: #F6F7F9;
+  --color-line: #E8EAEE;
+  --color-line-strong: #7C838E;
+  --color-muted: #6B7280;
+  --color-signal-50: #F3F3FB;
+  --color-signal-100: #E3E3F7;
+  --color-signal-200: #C3C3F3;
+  --color-signal-500: #4C4CFB;
+  --color-signal-600: #2727FA;
+  --color-signal-700: #0909DF;
+  --color-signal-800: #0909AF;
+  --color-pendente: #B45309;
+  --color-aprovado: #15803D;
+  --color-rejeitado: #B91C1C;
+  --color-shell-dark: #1A1D24;
+
+  /* Raio — §1.5, codifica o que a coisa é */
+  --radius-controle: 999px;
+  --radius-container: 16px;
+  --radius-campo: 12px;
+  --radius-midia: 8px;
+  --radius-estrutura: 0;
+
+  /* Espaço — §1.6, base de 8px */
+  --spacing-1: 4px;
+  --spacing-2: 8px;
+  --spacing-3: 12px;
+  --spacing-4: 16px;
+  --spacing-6: 24px;
+  --spacing-8: 32px;
+  --spacing-12: 48px;
+  --spacing-16: 64px;
+
+  /* Breakpoint — §1.6, único, e os padrões do Tailwind apagados */
+  --breakpoint-*: initial;
+  --breakpoint-amplo: 860px;
+
+  /* Medidas de layout — §1.6 */
+  --medida-sidebar: 248px;
+  --medida-padding-conteudo: 32px;
+  --medida-largura-de-leitura: 720px;
+  --medida-largura-de-cartao: 480px;
+  --medida-piso-de-suporte: 360px;
+  --medida-alvo-de-toque: 44px;
+
+  /* Tipografia — §1.4, Geist como família única */
+  --font-sans: var(--fonte-geist), 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --text-titulo-de-pagina: 28px;
+  --text-titulo-de-pagina--line-height: 1.2;
+  --text-titulo-de-pagina--font-weight: 600;
+  --text-secao: 20px;
+  --text-secao--line-height: 1.3;
+  --text-secao--font-weight: 600;
+  --text-titulo-de-card: 16px;
+  --text-titulo-de-card--line-height: 1.4;
+  --text-titulo-de-card--font-weight: 500;
+  --text-corpo: 15px;
+  --text-corpo--line-height: 1.55;
+  --text-corpo--font-weight: 400;
+  --text-apoio: 13px;
+  --text-apoio--line-height: 1.5;
+  --text-apoio--font-weight: 400;
+  --text-micro: 12px;
+  --text-micro--line-height: 1.4;
+  --text-micro--font-weight: 500;
+
+  /* Sombra — §1.7, só onde há altura real. Card não entra. */
+  --shadow-dropdown: 0 4px 12px rgba(10, 10, 10, 0.08);
+  --shadow-modal: 0 16px 48px rgba(10, 10, 10, 0.16);
+  --shadow-toast: 0 8px 24px rgba(10, 10, 10, 0.12);
+
+  /* Movimento — §1.8 */
+  --movimento-rapido: 120ms;
+  --movimento-padrao: 160ms;
+  --movimento-lento: 200ms;
+  --movimento-curva: cubic-bezier(0, 0, 0.2, 1);
+
+  /* Foco — §4, sempre visível */
+  --foco-espessura: 2px;
+  --foco-offset: 2px;
+  --foco-cor: #2727FA;
+
+  /* Ícone — §1.9, Lucide com traço 1.5. Nunca sozinho: sempre com rótulo. */
+  --icone-traco: 1.5;
+  --icone-menu: 20px;
+  --icone-acao: 16px;
+  --icone-inline: 16px;
+  --icone-destaque: 24px;
+
+  /* Mídia — §1.10, proporção fixa para o conteúdo do cliente não virar escada */
+  --aspect-quadrado: 1 / 1;
+  --aspect-paisagem: 16 / 9;
+  --aspect-retrato: 4 / 5;
+  --aspect-capa: 3 / 1;
+  --midia-superficie-de-espera: #E8EAEE;
+  --midia-veu: rgb(10 10 10 / 0.7);
+
+  /* Grade — §1.11, minmax sobre a largura mínima dispensa segundo breakpoint */
+  --grade-gutter: 16px;
+  --grade-largura-minima-de-cartao: 260px;
+
+  /* Densidade — §1.11, a compacta é o alvo de toque mínimo */
+  --densidade-confortavel: 56px;
+  --densidade-compacta: 44px;
+}

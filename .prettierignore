@@ -11,3 +11,8 @@ docs/design-system-reference.html
 *.md
 docs/**
 tasks/**
+# Gerado por scripts/gerar-css.ts. O Prettier minusculava os hexadecimais e
+# quebrava o teste de sincronia com tokens.ts — formatar arquivo gerado é
+# editá-lo por procuração.
+packages/ui/src/tokens.css
+.playwright-mcp/

@@ -1,0 +1,93 @@
+import Link from 'next/link';
+import { Logotipo, cn, elo } from '@marketize/ui';
+import { PainelDeMidia } from './PainelDeMidia';
+import { FormularioDeEntrada } from './FormularioDeEntrada';
+
+export const metadata = { title: 'Entrar · Marketize' };
+
+/** Rotas ainda não construídas. Ficam num lugar só para o dia em que existirem. */
+const LEGAL = [
+  { href: '/termos', rotulo: 'Termos de uso' },
+  { href: '/privacidade', rotulo: 'Política de privacidade' },
+];
+
+/**
+ * Job to be done: "Quero voltar pra onde eu estava."
+ *
+ * Duas colunas acima de 860px, uma abaixo — e a moldura é local, não a
+ * `MolduraDeAutenticacao` compartilhada. `/criar-conta` continua na moldura
+ * de coluna única com o painel da jornada ao lado: ela tem outro trabalho a
+ * fazer, que é responder "no que estou entrando" antes de pedir a senha.
+ * Quem chega aqui já respondeu isso.
+ *
+ * **Sem `Card`.** A coluna direita já é `paper`, então um cartão branco sobre
+ * branco não desenha fronteira nenhuma — seria borda por hábito. O §1.11 é
+ * explícito: agrupar por espaço em branco primeiro, cartão só quando o grupo
+ * precisa de fronteira real. Aqui a própria coluna é a fronteira.
+ *
+ * Tudo alinhado à esquerda, inclusive o rodapé. Formulário centralizado
+ * obriga o olho a reencontrar o início de cada campo.
+ */
+export default function Entrar() {
+  return (
+    <div className="grid min-h-dvh amplo:grid-cols-2">
+      <PainelDeMidia />
+
+      {/*
+        `bg-paper` sobrepondo o `mist` do layout de autenticação: a coluna do
+        formulário é superfície de conteúdo, não fundo de app. É o que faz a
+        divisão entre as duas metades ser lida como divisão.
+      */}
+      <div className="flex min-h-dvh flex-col bg-paper px-6 py-10 amplo:px-16">
+        {/*
+          A marca aparece **uma vez** por tela. No desktop ela vive sobre a
+          foto; aqui, só no celular, onde aquela coluna não existe. As duas
+          instâncias nunca coexistem — logotipo repetido na mesma tela é como
+          marca vira papel de parede.
+        */}
+        <Logotipo altura={30} className="mb-10 amplo:hidden" />
+
+        <main className="flex flex-1 items-center">
+          <div className="w-full max-w-(--medida-largura-de-cartao)">
+            <div className="mb-8">
+              <h1 className="text-titulo-de-pagina font-semibold text-ink">Entrar</h1>
+              <p className="mt-3 text-corpo text-muted">Você volta para onde parou.</p>
+            </div>
+
+            <FormularioDeEntrada />
+
+            <p className="mt-8 text-apoio text-muted">
+              Ainda não tem conta?{' '}
+              <Link href="/criar-conta" className={elo}>
+                Criar conta grátis
+              </Link>
+            </p>
+          </div>
+        </main>
+
+        {/*
+          Ancorado no fim da coluna pelo `flex-1` do bloco acima, e não por
+          posicionamento absoluto: numa janela baixa ele desce junto com o
+          conteúdo em vez de cobrir o formulário.
+        */}
+        <footer className="mt-10 w-full max-w-(--medida-largura-de-cartao)">
+          <ul className="flex flex-wrap gap-x-6 gap-y-2">
+            {LEGAL.map((item) => (
+              <li key={item.href}>
+                {/*
+                  Continua azul, e em `elo`, apesar de o rodapé da referência
+                  ser cinza. O §1.2 é uma regra e não um gosto: azul é o que a
+                  pessoa pode acionar. Um link cinza aqui ensinaria, na
+                  primeira tela do produto, que a regra tem exceções.
+                */}
+                <Link href={item.href} className={cn(elo, 'text-apoio')}>
+                  {item.rotulo}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </footer>
+      </div>
+    </div>
+  );
+}

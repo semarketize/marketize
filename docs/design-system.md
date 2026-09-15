@@ -121,6 +121,77 @@ Sem fade-up em scroll. Sem animação de entrada por seção. `prefers-reduced-m
 
 ---
 
+### 1.9 Ícones
+
+**Lucide, traço 1.5.** O traço não é absoluto: o Lucide o escala junto com o tamanho, então 1.5 no viewBox de 24 vira cerca de 1px visual num ícone de 16px. É o que faz o ícone pesar como o corpo de 15px ao lado, em vez de pesar mais.
+
+| Papel | Tamanho | Onde |
+|---|---|---|
+| `menu` | 20px | Item de navegação, ao lado do rótulo |
+| `acao` | 16px | Dentro de botão ou chip |
+| `inline` | 16px | Dentro de texto corrido |
+| `destaque` | 24px | Cabeçalho de seção vazia, marcador de tipo |
+
+`acao` e `inline` valem o mesmo e continuam separados porque significam coisas diferentes. Se um dia o alinhamento óptico exigir divergir, o lugar de mudar já existe.
+
+**A regra que governa tudo: o ícone nunca carrega significado sozinho.** É o §1.3 ("cor nunca sozinha") aplicado a outro canal. Item de menu é ícone **mais** rótulo. Botão sem texto exige `aria-label` e tooltip. Na dúvida, o ícone é decorativo — e por isso o componente `Icone` nasce `aria-hidden`: quem quer que ele signifique algo precisa dizer isso explicitamente, e é aí que se para para pensar se ele basta. Quase nunca basta.
+
+**O conjunto é curado.** O Lucide traz mais de seis mil glifos; o pacote reexporta uma lista fechada em `packages/ui/src/icones.ts`, nomeada pelo **significado no domínio** e não pelo desenho — `Campanhas`, não `Megafone`. Assim trocar o glifo um dia é uma linha, e a troca chega a todas as telas de uma vez. Importar `lucide-react` direto numa tela não é permitido: é como a interface acumula três desenhos diferentes para a mesma ideia.
+
+---
+
+### 1.10 Mídia e imagem
+
+Criativo é conteúdo do cliente, e conteúdo do cliente chega em qualquer dimensão. Sem proporção fixa, uma grade de criativos vira uma escada.
+
+| Proporção | Valor | Onde |
+|---|---|---|
+| `quadrado` | 1 / 1 | Criativo de feed, avatar em conteúdo |
+| `retrato` | 4 / 5 | Story e Reels — o formato que o público de fato usa |
+| `paisagem` | 16 / 9 | Vídeo, aula, prévia de página |
+| `capa` | 3 / 1 | Faixa de topo, cabeçalho de curso |
+
+**A caixa nasce com a proporção final, antes de a imagem chegar.** O §4 já proíbe salto de layout ("nada pisca, nada salta de posição") e mídia é a maior fonte desse salto: cada imagem que decodifica empurra a página.
+
+O recorte é por `object-cover`, nunca deformação — um criativo esticado comunica menos que um recortado, e a caixa já tem a proporção em que o anúncio vai rodar.
+
+**Superfície de espera:** `line`. Não `mist`: `mist` é o fundo do app, e uma caixa pintada de `mist` desaparece em toda tela que não seja um card branco. `line` dá 1,20:1 sobre `paper` e 1,12:1 sobre `mist` — visível nas duas sem gritar. Ela **nunca recebe texto**: o rótulo da mídia mora fora da caixa, porque sobre ela o contraste dependeria da imagem que vai chegar, que é o único valor que não se pode calcular por código.
+
+Raio `midia` (8px) em miniatura e avatar. Avatar não é círculo: o §1.5 reserva o totalmente arredondado ao que se aperta, e um avatar circular numa lista convida ao clique que ele não atende.
+
+**Ilustração continua fora** (§4). O que entra é **prévia**: a forma esmaecida do que vai aparecer ali, usada em estado vazio. Não é a mesma coisa — a prévia muda de tela para tela porque o conteúdo muda, enquanto uma ilustração seria a mesma em todas. É o raciocínio do "skeleton com a forma do conteúdo final" aplicado ao vazio.
+
+---
+
+### 1.11 Densidade e composição de página
+
+**Grade de cartões.** Largura mínima de cartão: **260px**. Abaixo disso a miniatura fica pequena demais para dizer o que mostra, e um cartão de mídia que não comunica a mídia perdeu a razão de existir. Gutter de 16px, igual a `espaco.4`.
+
+A grade usa `repeat(auto-fill, minmax(min(260px, 100%), 1fr))` e **não tem breakpoint**. Isso não é economia: responder ao contêiner é mais preciso que responder à janela, porque a mesma grade ocupa larguras diferentes com e sem sidebar. O `min(..., 100%)` é o que impede o estouro no piso de 360px. **O §1.6 continua com ponto único, e nenhum segundo breakpoint foi necessário.**
+
+**Densidade de linha**, em lista e tabela:
+
+| Densidade | Altura | Onde |
+|---|---|---|
+| `confortavel` | 56px | Padrão — listas que se leem |
+| `compacta` | 44px | Tabelas longas de operação |
+
+A compacta vale exatamente o alvo de toque mínimo (§4): é o piso, e chamá-la de compacta deixa explícito que não há nada abaixo dela.
+
+**Hierarquia de página**, de fora para dentro:
+
+1. `CabecalhoDePagina` — um por tela. Título, descrição, e a ação primária à direita.
+2. `SecaoDePagina` — agrupa por assunto. Título de seção com ação secundária à direita.
+3. `Card` — só quando o grupo precisa de fronteira real.
+
+O §3 já dá a regra: "agrupar por espaço em branco primeiro. Card só quando o grupo precisa de fronteira real. É o antídoto ao 'tudo virou card'." A seção agrupa por espaço; quem precisa de fronteira põe `Card` dentro dela.
+
+**Carrossel.** O §12 do `fluxo-e-navegacao.md` rejeita rolagem lateral **na navegação**, "que é onde se erra o alvo". Em conteúdo a rolagem é o gesto que a pessoa quer, não o sintoma de algo que não coube. O que a torna aceitável é o contrato: a fileira é região focável e nomeada, as setas desabilitam nas pontas em vez de sumirem, não há rotação automática nem laço, e — a cláusula que importa — **nada crítico vive só dentro dele**. Um carrossel esconde conteúdo por definição; o que precisa ser visto vai para uma grade.
+
+**Tabela** é `<table>` com `<th scope>`, não grade de `<div>`. Uma grade obriga quem usa leitor de tela a decorar em qual coluna está, e a tabela de contas do gestor é onde se erra de conta — o risco que o ADR-0002 inteiro existe para conter. Linhas em `raio.estrutura` (0). Sem zebra: o fundo alternado resolve um rastreamento que a altura de linha já resolve, e criaria uma segunda superfície que toda célula colorida passaria a ter de considerar no contraste.
+
+---
+
 ## 2. Botões
 
 | Variante | Fundo | Borda | Texto | Uso |
@@ -196,7 +267,9 @@ Justifica o acabamento — com ressalva: beleza aumenta a *percepção* de usabi
 
 ## 4. Regras de interface
 
-**Atribuição.** Conteúdo de agente é marcado por superfície `signal-50`, filete `signal-600` de 2px à esquerda e rótulo textual nomeando quem gerou. Ação automática mostra qual política a permitiu.
+**Atribuição.** Conteúdo de agente é marcado por superfície `signal-50`, ícone de atribuição e rótulo textual nomeando quem gerou — três sinais redundantes, nunca a cor sozinha (ADR-0005 decisão 3, emendada em 11/09/2026). O bloco de página inteira leva borda completa em `signal-200`; aninhado num card, dispensa a borda para não empilhar duas molduras. Ação automática mostra qual política a permitiu.
+
+Resposta escrita por uma **pessoa** da equipe não usa nenhum desses sinais: superfície neutra e rótulo próprio. Atribuir a um agente o que alguém escreveu à mão é pior que não atribuir nada.
 
 **Consentimento.** Ação irreversível pede confirmação **nomeando o objeto**: "Bloquear a conta da Padaria Souza?" — nunca "Tem certeza?".
 

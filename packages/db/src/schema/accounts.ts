@@ -1,4 +1,4 @@
-import { pgTable, uuid, text, timestamptz } from './colunas.js';
+import { pgTable, uuid, text, timestamptz } from './colunas';
 
 export const accounts = pgTable('accounts', {
   id: uuid('id').primaryKey().defaultRandom(),

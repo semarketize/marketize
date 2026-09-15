@@ -12,11 +12,11 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { beforeAll, afterAll, describe, expect, it } from 'vitest';
-import { criarBanco, criarConexao, type Banco, type Conexao } from '../src/client.js';
-import { comContexto } from '../src/contexto.js';
-import { accounts, users, auditLog } from '../src/schema/index.js';
-import { subirPostgresEfemero, type BancoEfemero } from './postgres-efemero.js';
-import { recusaDoBanco, PRIVILEGIO_INSUFICIENTE, VIOLACAO_DE_CHECK } from './recusa.js';
+import { criarBanco, criarConexao, type Banco, type Conexao } from '../src/client';
+import { comContexto } from '../src/contexto';
+import { accounts, users, auditLog } from '../src/schema/index';
+import { subirPostgresEfemero, type BancoEfemero } from './postgres-efemero';
+import { recusaDoBanco, PRIVILEGIO_INSUFICIENTE, VIOLACAO_DE_CHECK } from './recusa';
 
 const MIGRATIONS = join(dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
 

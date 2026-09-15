@@ -9,8 +9,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { beforeAll, afterAll, describe, expect, it } from 'vitest';
-import { criarConexao, type Conexao } from '../src/client.js';
-import { subirPostgresEfemero, type BancoEfemero } from './postgres-efemero.js';
+import { criarConexao, type Conexao } from '../src/client';
+import { subirPostgresEfemero, type BancoEfemero } from './postgres-efemero';
 
 const executar = promisify(execFile);
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');

@@ -1,5 +1,5 @@
-import { pgEnum, pgTable, uuid, text, timestamptz } from './colunas.js';
-import { accounts } from './accounts.js';
+import { pgEnum, pgTable, uuid, text, timestamptz } from './colunas';
+import { accounts } from './accounts';
 
 export const papelUsuario = pgEnum('papel_usuario', ['cliente', 'operador', 'admin']);
 

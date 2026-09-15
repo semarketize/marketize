@@ -1,0 +1,167 @@
+import Link from 'next/link';
+import {
+  Alerta,
+  Botao,
+  CabecalhoDePagina,
+  Card,
+  Esqueleto,
+  Icone,
+  MemoriaDeCalculo,
+  SecaoDePagina,
+  TituloDeCard,
+  elo,
+} from '@marketize/ui';
+import { Fee, Seguranca } from '@marketize/ui/icones';
+import { FEE } from '@marketize/fixtures';
+import { lerEstado, type PropsDePagina } from '../../../_dev/estado';
+
+export const metadata = { title: 'Pagar o fee · Marketize' };
+
+/**
+ * Fase 7. O gate de pagamento antes de as campanhas subirem.
+ *
+ * Duas coisas aqui são invariante, não escolha de tela:
+ *
+ * **O valor não vem do cliente.** O fee é calculado sobre verba verificada por
+ * API — esta página só exibe um número que já foi conferido do outro lado. Não
+ * há campo editável de verba aqui, e não pode haver.
+ *
+ * **A campanha não sobe por esta tela.** A transição para `ativa` acontece por
+ * webhook server-side, nunca por um caminho que sai do navegador do cliente.
+ * Por isso o estado "carregando" desta página é uma espera de verdade — ela
+ * aguarda o provedor confirmar, e diz isso em vez de fingir progresso.
+ *
+ * **Nota sobre a Q6.** A base de cálculo do fee segue em aberto (PRD §11.1).
+ * Esta tela foi construída na leitura do ADR-0007 §4 — fee sobre a verba
+ * aprovada no plano de mídia. Se a decisão virar "valor aportado na conta de
+ * anúncio", a ordem muda: o aporte passa a vir antes, e esta tela ganha um
+ * estado de espera a mais.
+ */
+export default async function Pagamento({ searchParams }: PropsDePagina) {
+  const estado = lerEstado(await searchParams);
+
+  if (estado === 'carregando') return <AguardandoConfirmacao />;
+  if (estado === 'erro') return <PagamentoComErro />;
+
+  return (
+    <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-10">
+      <CabecalhoDePagina
+        titulo="Pagar o fee"
+        descricao="Uma cobrança só, antes de as campanhas subirem. Depois disso, nada é cobrado automaticamente."
+      />
+
+      <SecaoDePagina titulo="O que está sendo cobrado">
+        <Card className="flex flex-col gap-5">
+          <div className="flex items-center gap-3">
+            <Icone de={Fee} tamanho="destaque" className="text-signal-600" />
+            <TituloDeCard>Memória de cálculo</TituloDeCard>
+          </div>
+
+          <MemoriaDeCalculo linhas={FEE.linhas} total={FEE.total} rodape={FEE.rodape} />
+        </Card>
+      </SecaoDePagina>
+
+      <SecaoDePagina
+        titulo="Como você prefere pagar"
+        descricao="O PIX confirma na hora. O cartão pode levar alguns minutos."
+      >
+        <div className="grid gap-(--grade-gutter) amplo:grid-cols-2">
+          <Card className="flex flex-col gap-3">
+            <TituloDeCard>PIX</TituloDeCard>
+            <p className="text-apoio text-muted">
+              Confirmação imediata. As campanhas entram na fila de subida assim que o pagamento cai.
+            </p>
+            <div className="mt-1">
+              <Botao variante="primaria">Gerar código PIX</Botao>
+            </div>
+          </Card>
+
+          <Card className="flex flex-col gap-3">
+            <TituloDeCard>Cartão de crédito</TituloDeCard>
+            <p className="text-apoio text-muted">
+              Cobrança única, sem recorrência. Você recebe o comprovante por e-mail.
+            </p>
+            <div className="mt-1">
+              <Botao>Pagar com cartão</Botao>
+            </div>
+          </Card>
+        </div>
+      </SecaoDePagina>
+
+      <Card className="flex items-start gap-3 border-signal-200 bg-signal-50">
+        <Icone de={Seguranca} tamanho="destaque" className="mt-0.5 shrink-0 text-signal-600" />
+        <p className="max-w-[58ch] text-corpo text-ink">
+          Este é o fee da Marketize. A verba de R$ 2.000,00 continua sendo paga por você direto à
+          Meta, com o seu cartão —{' '}
+          <Link href="/aprender/fundamentos/verba-e-fee" className={elo}>
+            a diferença entre os dois está explicada aqui
+          </Link>
+          .
+        </p>
+      </Card>
+    </div>
+  );
+}
+
+/**
+ * A espera pelo webhook.
+ *
+ * Acima de 10 segundos o §3 (Doherty) manda sair do spinner e ir para segundo
+ * plano com notificação — é o que esta tela faz: diz que pode fechar, e
+ * promete o aviso. Um spinner girando enquanto o provedor confirma treina a
+ * pessoa a ficar olhando para uma tela que não depende dela.
+ */
+function AguardandoConfirmacao() {
+  return (
+    <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-8">
+      <CabecalhoDePagina
+        titulo="Esperando a confirmação do pagamento"
+        descricao="Assim que o provedor confirmar, as campanhas entram na fila de subida. Isso não depende mais de você."
+      />
+
+      <Card className="flex flex-col gap-4">
+        <div className="flex flex-col gap-3">
+          <Esqueleto className="h-4 w-48" />
+          <Esqueleto className="h-8 w-40" />
+        </div>
+
+        <p className="max-w-[58ch] text-corpo text-muted">
+          Pode fechar esta página. A gente avisa por e-mail quando estiver no ar — e o estado da
+          conta também muda sozinho no seu início.
+        </p>
+      </Card>
+
+      <p className="text-apoio text-muted">
+        Pagou por PIX e já faz mais de cinco minutos?{' '}
+        <Link href="/solicitacoes" className={elo}>
+          Avise a equipe com o comprovante
+        </Link>
+        .
+      </p>
+    </div>
+  );
+}
+
+function PagamentoComErro() {
+  return (
+    <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-6">
+      <CabecalhoDePagina titulo="Pagar o fee" />
+
+      {/*
+        Numa tela de dinheiro, a primeira coisa que o erro precisa dizer é se
+        cobrou ou não. Tudo o mais vem depois disso.
+      */}
+      <Alerta tom="erro">
+        Não consegui falar com o provedor de pagamento. Nada foi cobrado — se você viu uma cobrança,
+        ela não veio daqui.
+      </Alerta>
+
+      <div className="flex flex-wrap items-center gap-4">
+        <Botao variante="primaria">Tentar de novo</Botao>
+        <Link href="/solicitacoes" className={elo}>
+          Falar com a equipe
+        </Link>
+      </div>
+    </div>
+  );
+}

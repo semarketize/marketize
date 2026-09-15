@@ -1,0 +1,273 @@
+/* Folha que os apps importam. `tokens.css` é gerado; isto é escrito à mão. */
+@import './tokens.css';
+
+@layer base {
+  html {
+    /* §1.4 — Geist, família única. */
+    font-family: var(--font-sans);
+    /* §4 — números tabulares em toda a interface. Dinheiro e métrica em
+       coluna precisam alinhar por dígito, não por largura de glifo. */
+    font-variant-numeric: tabular-nums;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-mist);
+    color: var(--color-ink);
+    font-size: var(--text-corpo);
+    line-height: var(--text-corpo--line-height);
+  }
+
+  /* §1.8 — `prefers-reduced-motion` desliga tudo que não for essencial para
+     compreender a mudança. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/**
+ * §4 — alvo de toque mínimo de 44px.
+ *
+ * Há um conflito real entre duas regras do design system: botão `sm` tem
+ * 32px de altura (§2) e o alvo de toque mínimo é 44px (§4). Resolver
+ * engordando o botão quebraria a escala; resolver ignorando o mínimo
+ * excluiria quem usa o dedo.
+ *
+ * A saída é separar o que se vê do que se acerta: a área clicável cresce
+ * por um pseudo-elemento invisível, só onde o ponteiro é grosso. Em mouse,
+ * o botão continua com 32px e nada muda.
+ */
+@utility alvo-de-toque {
+  position: relative;
+
+  @media (pointer: coarse) {
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 50% 0 0 0;
+      min-height: var(--medida-alvo-de-toque);
+      transform: translateY(-50%);
+    }
+  }
+}
+
+/**
+ * §4 — foco sempre visível.
+ *
+ * Os tokens `--foco-*` existiam sem governar nada: cada componente escrevia
+ * `focus-visible:outline-2 focus-visible:outline-offset-2
+ * focus-visible:outline-signal-600` à mão, e mudar `foco.espessura` em
+ * `tokens.ts` não mudava um pixel na tela. Um token que ninguém lê é
+ * documentação, não sistema.
+ *
+ * `focus-visible` e não `focus`: o anel precisa aparecer para quem navega por
+ * teclado sem pintar a tela a cada clique de mouse.
+ */
+@utility foco-visivel {
+  &:focus-visible {
+    outline: var(--foco-espessura) solid var(--foco-cor);
+    outline-offset: var(--foco-offset);
+  }
+}
+
+/**
+ * §1.11 — grade de cartões.
+ *
+ * `auto-fill` com `minmax` sobre a largura mínima de cartão responde ao
+ * **contêiner**, não à janela. É por isso que o design system continua com um
+ * breakpoint só (§1.6): a mesma grade ocupa larguras diferentes com e sem
+ * sidebar, e um breakpoint de janela erraria as duas.
+ *
+ * O `min(..., 100%)` é o que impede o estouro no piso de suporte de 360px:
+ * sem ele, uma coluna de 260px dentro de um contêiner de 240px rola
+ * lateralmente em vez de encolher.
+ */
+@utility grade-de-cartoes {
+  display: grid;
+  gap: var(--grade-gutter);
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(var(--grade-largura-minima-de-cartao), 100%), 1fr)
+  );
+}
+
+/**
+ * §1.11 — fileira rolável do carrossel.
+ *
+ * O §12 de fluxo-e-navegacao.md rejeita rolagem lateral **na navegação**,
+ * porque é onde se erra o alvo. Conteúdo é outro caso: aqui a rolagem é o
+ * próprio gesto, não um efeito colateral de não caber. O que a torna
+ * aceitável é o resto do contrato do componente — teclado, setas e a regra de
+ * que nada crítico vive só dentro dele.
+ *
+ * A barra some no desktop porque as setas já dizem que há mais; no toque ela
+ * permanece, que é onde a barra é a única pista.
+ */
+@utility fileira-rolavel {
+  display: flex;
+  gap: var(--grade-gutter);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+  overscroll-behavior-x: contain;
+
+  & > * {
+    scroll-snap-align: start;
+    flex: 0 0 auto;
+  }
+}
+
+/**
+ * §1.8 e §3 — o único movimento da interface que não responde a um toque.
+ *
+ * O medidor preenche da esquerda ao montar. Ele existe porque o ADR-0007 §2
+ * concede progresso na largada pelo gradiente de meta: ver a barra *chegar* na
+ * posição comunica "você já andou isto" de um jeito que a barra já parada não
+ * comunica. É deliberadamente o único: entrada animada por seção é decoração,
+ * e o §1.8 a proíbe.
+ *
+ * `@starting-style` em vez de JavaScript — o componente continua renderizando
+ * no servidor, e navegador sem suporte simplesmente mostra a barra já cheia,
+ * que é o estado correto. O bloco global de `prefers-reduced-motion` desliga a
+ * transição junto com todas as outras.
+ */
+@utility preenchimento-do-medidor {
+  transition: width var(--movimento-lento) var(--movimento-curva);
+
+  @starting-style {
+    width: 0;
+  }
+}
+
+/**
+ * §1.8 — abertura e fechamento, o movimento que responde a um toque.
+ *
+ * A altura anima por `grid-template-rows: 0fr -> 1fr`, e não por `max-height`
+ * com um palpite generoso: o palpite ou corta o conteúdo alto ou faz a
+ * animação parecer lenta no conteúdo baixo, porque o tempo é sempre gasto
+ * percorrendo a altura inventada. Com `fr` o navegador anima a altura real.
+ *
+ * `interpolate-size` resolveria o mesmo com `height: auto`, mas ainda não tem
+ * suporte suficiente para ser a única saída.
+ */
+@utility revelavel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition:
+    grid-template-rows var(--movimento-padrao) var(--movimento-curva),
+    opacity var(--movimento-rapido) var(--movimento-curva);
+  opacity: 0;
+
+  &[data-aberto='sim'] {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+
+  /* O filho precisa de `min-height: 0` para poder ser espremido a zero. */
+  & > * {
+    min-height: 0;
+    overflow: hidden;
+  }
+}
+
+/**
+ * §1.7 — o modal é a única camada com altura real além de dropdown e toast,
+ * e por isso a única que anima escala.
+ *
+ * `@starting-style` com `transition-behavior: allow-discrete` é o que permite
+ * animar a entrada de um `<dialog>`: sem `allow-discrete`, `display` salta de
+ * `none` para `block` e a transição de opacidade nunca chega a começar.
+ */
+@utility modal-do-sistema {
+  opacity: 0;
+  transform: translateY(8px) scale(0.98);
+  /**
+   * O modal nunca passa da janela, e a folga de 10dvh deixa o backdrop
+   * visível nas bordas — sem ela o modal alto encosta nas quatro quinas e
+   * perde a leitura de "camada sobre a página".
+   *
+   * O teto de 48rem é o que impede um modal largo de virar uma coluna de
+   * texto altíssima num monitor grande: passado esse ponto, o conteúdo é
+   * documento e o lugar dele é uma rota (ADR-0007, decisão 3).
+   */
+  max-height: min(90dvh, 48rem);
+  transition:
+    opacity var(--movimento-padrao) var(--movimento-curva),
+    transform var(--movimento-padrao) var(--movimento-curva),
+    overlay var(--movimento-padrao) allow-discrete,
+    display var(--movimento-padrao) allow-discrete;
+
+  &[open] {
+    /**
+     * `display` só dentro da guarda `[open]`, e este detalhe não é estilo:
+     * é o que impede o modal de aparecer fechado.
+     *
+     * O navegador esconde o dialog por `dialog:not([open]) { display: none }`
+     * na folha do próprio agente. Na cascata, a origem do autor precede a do
+     * agente antes de qualquer conta de especificidade — então um simples
+     * `flex` escrito na classe do `<dialog>` venceria essa regra e deixaria
+     * o modal visível o tempo todo. Declarando o display só aqui, o estado
+     * fechado continua entregue ao navegador.
+     *
+     * A coluna é o que permite ao corpo rolar sozinho enquanto cabeçalho e
+     * rodapé ficam parados: sem ela, um modal alto empurraria as ações para
+     * fora da janela — e as ações são "Aprovar" e "Cancelar".
+     */
+    display: flex;
+    flex-direction: column;
+    opacity: 1;
+    transform: translateY(0) scale(1);
+
+    @starting-style {
+      opacity: 0;
+      transform: translateY(8px) scale(0.98);
+    }
+  }
+
+  &::backdrop {
+    background-color: rgb(10 10 10 / 0.4);
+    opacity: 0;
+    transition:
+      opacity var(--movimento-padrao) var(--movimento-curva),
+      overlay var(--movimento-padrao) allow-discrete,
+      display var(--movimento-padrao) allow-discrete;
+  }
+
+  &[open]::backdrop {
+    opacity: 1;
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+}
+
+/**
+ * §1.10 — o véu que torna calculável o contraste sobre uma foto.
+ *
+ * Mora aqui, e não numa classe arbitrária na tela, porque a garantia de
+ * acessibilidade está no *conjunto* — a cor, a opacidade e a altura da faixa
+ * cheia. `test/contraste.test.ts` prova o pior caso assumindo esses três
+ * juntos; deixar cada tela remontar o gradiente à mão é deixar cada tela
+ * quebrar a prova por conta própria.
+ *
+ * A rampa sobe de transparente no topo até o alfa cheio, e a faixa de baixo
+ * fica **inteira** na opacidade máxima: é ali, e só ali, que a marca pousa.
+ * Os 34% são generosos de propósito — o teto do conteúdo tem folga para
+ * crescer sem sair da região verificada.
+ */
+@utility veu-de-midia {
+  background-image: linear-gradient(
+    to top,
+    var(--midia-veu) 0%,
+    var(--midia-veu) 34%,
+    transparent 100%
+  );
+}

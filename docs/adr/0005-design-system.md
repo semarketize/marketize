@@ -30,7 +30,13 @@ Rampa tonal derivada e verificada: `signal-600` #2727FA no repouso (7,62:1 com t
 
 Uma versão anterior desta decisão usava o azul como marcador semântico de "isto foi gerado pelo agente". Foi descartada por dois motivos: o azul passou a ser cor de ação, e — mais importante — **informação transmitida só por cor viola a WCAG 1.4.1.**
 
-A atribuição usa três sinais redundantes: superfície `signal-50`, filete `signal-600` de 2px à esquerda, e rótulo textual nomeando quem gerou. Num produto onde o agente influencia gasto de mídia do cliente, saber o que veio da máquina é requisito de confiança, não detalhe estético.
+A atribuição usa três sinais redundantes: superfície `signal-50`, ícone de atribuição, e rótulo textual nomeando quem gerou. Num produto onde o agente influencia gasto de mídia do cliente, saber o que veio da máquina é requisito de confiança, não detalhe estético.
+
+**Emenda de 11/09/2026 — o segundo sinal deixa de ser o filete.** A versão original usava um filete `signal-600` de 2px à esquerda. Ele cumpria a redundância e lia mal: borda pesada num lado só parece sombra cortada, e dentro de um card produz caixa-dentro-de-caixa. O **ícone** ocupa o mesmo papel — é forma, não cor, então sobrevive ao daltonismo e à impressão em preto e branco — sem desenhar uma aresta que não delimita nada. O bloco de página inteira ganhou borda completa em `signal-200`, que é o token que o §1.2 já reservava a borda em superfície tingida.
+
+A emenda mexe na **geometria, não no princípio**: continuam sendo três sinais redundantes, e nenhum deles é a cor sozinha.
+
+**Correção que veio junto.** A mesma caixa vinha sendo usada para a resposta escrita por uma pessoa da equipe, o que atribuía a um agente o que alguém escreveu à mão. Atribuição errada é pior que atribuição ausente — ela afirma algo falso sobre quem decidiu. Resposta humana passa a ter bloco próprio, em superfície neutra e sem nenhum sinal de IA.
 
 ### 4. Dois níveis de borda, por exigência de acessibilidade
 

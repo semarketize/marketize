@@ -15,6 +15,8 @@ export default tseslint.config(
       '**/.turbo/**',
       '**/dist/**',
       '**/coverage/**',
+      // Gerado pelo Next a cada build. Não é nosso código e é sobrescrito.
+      '**/next-env.d.ts',
     ],
   },
 
@@ -30,6 +32,25 @@ export default tseslint.config(
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
       ],
       eqeqeq: ['error', 'always'],
+
+      // O Tailwind v3 aceitava `w-[--token]`; o v4 exige `w-(--token)` ou
+      // `w-[var(--token)]`. A sintaxe antiga não gera erro nenhum — a classe
+      // simplesmente não existe, e o estilo some em silêncio. Foi assim que a
+      // sidebar ficou com 207px em vez dos 248px do token, e só um teste em
+      // navegador pegou. Esta regra faz a falha ser de compilação.
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'Literal[value=/\\[--[a-z][a-z0-9-]*\\]/]',
+          message:
+            'Sintaxe do Tailwind v3: use w-(--token) ou w-[var(--token)]. Com colchetes puros a classe não é gerada e o estilo some sem erro.',
+        },
+        {
+          selector: 'TemplateElement[value.raw=/\\[--[a-z][a-z0-9-]*\\]/]',
+          message:
+            'Sintaxe do Tailwind v3: use w-(--token) ou w-[var(--token)]. Com colchetes puros a classe não é gerada e o estilo some sem erro.',
+        },
+      ],
     },
   },
 

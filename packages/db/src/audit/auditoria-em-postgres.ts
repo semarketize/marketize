@@ -1,7 +1,7 @@
 import { idDoAtor, papelDoAtor, referenciaDoAlvo } from '@marketize/core/audit';
 import type { Auditoria, EventoDeAuditoria } from '@marketize/core/audit';
-import type { BancoComContexto } from '../contexto.js';
-import { auditLog } from '../schema/index.js';
+import type { BancoComContexto } from '../contexto';
+import { auditLog } from '../schema/index';
 
 /**
  * Implementação do port de auditoria sobre a transação corrente.
