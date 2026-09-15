@@ -93,7 +93,20 @@ export function Acordeao({
               </button>
             </h3>
 
-            <div id={idConteudo} className="revelavel" data-aberto={estaAberto ? 'sim' : 'nao'}>
+            {/*
+              `inert` é o que de fato fecha o passo. A utilidade `revelavel`
+              esconde por altura e opacidade, que são propriedades visuais: sem
+              isto, os links e botões do passo fechado continuavam recebendo Tab
+              e sendo anunciados pelo leitor de tela. Quem navega por teclado
+              atravessava conteúdo invisível, e quem usa leitor de tela ouvia um
+              passo que a tela dizia estar fechado.
+            */}
+            <div
+              id={idConteudo}
+              inert={!estaAberto}
+              className="revelavel"
+              data-aberto={estaAberto ? 'sim' : 'nao'}
+            >
               <div>
                 {/* O recuo alinha o conteúdo com o título, não com o marcador. */}
                 <div className="px-5 pb-5 pl-[3.75rem]">{passo.conteudo}</div>

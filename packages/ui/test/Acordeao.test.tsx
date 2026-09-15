@@ -72,4 +72,40 @@ describe('Acordeao', () => {
     // partir, e o conteúdo apareceria de um salto.
     expect(screen.getByText('Conteúdo A')).toBeInTheDocument();
   });
+
+  /**
+   * Estar no DOM e estar alcançável são coisas diferentes, e é aí que este
+   * componente falhava: a utilidade `revelavel` esconde por altura e opacidade,
+   * que são propriedades visuais. O passo fechado continuava recebendo Tab e
+   * sendo anunciado — quem navega por teclado atravessava campos invisíveis, e
+   * quem usa leitor de tela ouvia um passo que a tela dizia estar fechado.
+   */
+  it('o passo fechado não recebe foco nem é anunciado', () => {
+    const comControles: PassoDoAcordeao[] = [
+      { id: 'a', titulo: 'Sobre o negócio', conteudo: <button>Salvar negócio</button> },
+      { id: 'b', titulo: 'Quem são seus clientes', conteudo: <button>Salvar clientes</button> },
+    ];
+    render(<Acordeao rotulo="Blocos" passos={comControles} />);
+
+    // O primeiro está aberto: alcançável.
+    expect(screen.getByText('Salvar negócio').closest('[inert]')).toBeNull();
+
+    // O segundo está fechado: presente, porém inerte para teclado e para
+    // leitor de tela.
+    expect(screen.getByText('Salvar clientes').closest('[inert]')).not.toBeNull();
+  });
+
+  it('abrir um passo devolve o conteúdo dele ao teclado', async () => {
+    const usuario = userEvent.setup();
+    const comControles: PassoDoAcordeao[] = [
+      { id: 'a', titulo: 'Sobre o negócio', conteudo: <button>Salvar negócio</button> },
+      { id: 'b', titulo: 'Quem são seus clientes', conteudo: <button>Salvar clientes</button> },
+    ];
+    render(<Acordeao rotulo="Blocos" passos={comControles} />);
+
+    await usuario.click(screen.getByRole('button', { name: /Quem são seus clientes/ }));
+
+    expect(screen.getByText('Salvar clientes').closest('[inert]')).toBeNull();
+    expect(screen.getByText('Salvar negócio').closest('[inert]')).not.toBeNull();
+  });
 });

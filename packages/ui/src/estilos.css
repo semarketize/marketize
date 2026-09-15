@@ -156,6 +156,11 @@
  *
  * `interpolate-size` resolveria o mesmo com `height: auto`, mas ainda não tem
  * suporte suficiente para ser a única saída.
+ *
+ * **Isto esconde dos olhos, não do teclado.** Altura e opacidade são
+ * propriedades visuais: o conteúdo fechado continua no fluxo de Tab e na
+ * árvore de acessibilidade. Quem usa esta utilidade precisa marcar o
+ * contêiner com `inert` no estado fechado — é o que o `Acordeao` faz.
  */
 @utility revelavel {
   display: grid;
