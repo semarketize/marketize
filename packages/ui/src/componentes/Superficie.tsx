@@ -158,7 +158,7 @@ function BarraDoCelular({
             onClick={aoAlternarGaveta}
             aria-expanded={gavetaAberta}
             aria-controls="gaveta-do-gestor"
-            className="alvo-de-toque rounded-controle px-3 py-2 text-apoio text-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-600"
+            className="alvo-de-toque rounded-controle px-3 py-2 text-apoio text-paper foco-visivel"
           >
             {gavetaAberta ? 'Fechar menu' : 'Menu'}
           </button>

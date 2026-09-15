@@ -128,7 +128,9 @@ export function EnvioDeArquivo({
           className={cn(
             aparenciaDeBotao({ tamanho: 'sm' }),
             'cursor-pointer',
-            'peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-signal-600',
+            // O focável é o input em `sr-only` logo acima; quem mostra o anel
+            // é este rótulo, que é irmão dele.
+            'foco-visivel',
           )}
         >
           Escolher arquivos
@@ -157,7 +159,7 @@ export function EnvioDeArquivo({
                     'alvo-de-toque grid size-7 shrink-0 place-items-center rounded-controle',
                     'text-muted transition-colors duration-(--movimento-rapido) ease-out',
                     'hover:bg-mist hover:text-rejeitado',
-                    'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-600',
+                    'foco-visivel',
                   )}
                 >
                   {/* Nomeia o objeto, não a ação (§4): "Remover" sozinho não diz o quê. */}

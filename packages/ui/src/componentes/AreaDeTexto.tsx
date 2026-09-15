@@ -80,7 +80,7 @@ export function AreaDeTexto({
           'w-full resize-y rounded-campo border bg-paper px-3 py-2.5 text-corpo text-ink',
           'placeholder:text-muted',
           'transition-colors duration-(--movimento-rapido) ease-out',
-          'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-600',
+          'foco-visivel',
           'disabled:cursor-not-allowed disabled:bg-mist disabled:text-muted',
           erro !== undefined || excedeu ? 'border-rejeitado' : 'border-line-strong',
           className,

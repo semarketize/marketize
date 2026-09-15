@@ -73,7 +73,7 @@ export function Seletor({
             'w-full appearance-none rounded-campo border bg-paper text-ink',
             rotuloOculto ? 'h-8 pl-3 pr-8 text-apoio' : 'h-11 pl-3 pr-10 text-corpo',
             'transition-colors duration-(--movimento-rapido) ease-out hover:bg-mist',
-            'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-600',
+            'foco-visivel',
             'disabled:cursor-not-allowed disabled:bg-mist disabled:text-muted',
             erro !== undefined ? 'border-rejeitado' : 'border-line-strong',
             className,

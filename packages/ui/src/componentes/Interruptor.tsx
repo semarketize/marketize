@@ -71,7 +71,7 @@ export function Interruptor({
           className={cn(
             'alvo-de-toque relative inline-flex h-6 w-10 shrink-0 items-center rounded-controle',
             'transition-colors duration-(--movimento-rapido) ease-out',
-            'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-600',
+            'foco-visivel',
             ligado ? 'bg-signal-600' : 'bg-line-strong',
             'disabled:cursor-not-allowed disabled:bg-line',
           )}

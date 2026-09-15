@@ -71,9 +71,20 @@
  * teclado sem pintar a tela a cada clique de mouse.
  */
 @utility foco-visivel {
-  &:focus-visible {
+  /* O segundo seletor cobre o controle cujo elemento focável é invisível e
+     cujo anel pertence a um irmão — um `<input type="file">` em `sr-only` com
+     o `<label>` fazendo as vezes de botão. Ele só casa quando existe de fato
+     um `.peer` irmão em foco, então não tem efeito em nenhum outro lugar. É o
+     mesmo seletor que a variante `peer-focus-visible` do Tailwind gera. */
+  &:focus-visible,
+  &:is(:where(.peer):focus-visible ~ *) {
     outline: var(--foco-espessura) solid var(--foco-cor);
-    outline-offset: var(--foco-offset);
+    /* O afastamento é o único número que varia com o contexto: o anel entra
+       para dentro onde o controle encosta na borda do contêiner, e se afasta
+       onde o alvo foi esticado por `::before` até a borda do cartão. Espessura
+       e cor não variam nunca — quem precisar mudar uma delas está desenhando
+       um foco fora do sistema. */
+    outline-offset: var(--foco-offset-local, var(--foco-offset));
   }
 }
 

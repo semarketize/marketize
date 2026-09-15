@@ -78,10 +78,7 @@ export function Carrossel({
         tabIndex={0}
         role="group"
         aria-label={rotulo}
-        className={cn(
-          'fileira-rolavel -mx-1 scroll-px-1 px-1 py-1',
-          'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-600',
-        )}
+        className={cn('fileira-rolavel -mx-1 scroll-px-1 px-1 py-1', 'foco-visivel')}
       >
         {children}
       </div>
@@ -125,7 +122,7 @@ function SetaDoCarrossel({
         'border border-line-strong bg-paper text-ink',
         'transition-colors duration-(--movimento-rapido) ease-out hover:bg-mist',
         'disabled:border-line disabled:bg-mist disabled:text-muted',
-        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-600',
+        'foco-visivel',
       )}
     >
       {/*

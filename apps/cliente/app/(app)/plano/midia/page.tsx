@@ -118,7 +118,7 @@ export default function PlanoDeMidia() {
         primaria={
           <Link
             href="/ativar"
-            className="inline-flex items-center gap-2 rounded-controle bg-signal-600 px-6 py-3 text-corpo font-medium text-paper transition-colors duration-(--movimento-rapido) ease-out hover:bg-signal-700 active:bg-signal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-600"
+            className="inline-flex items-center gap-2 rounded-controle bg-signal-600 px-6 py-3 text-corpo font-medium text-paper transition-colors duration-(--movimento-rapido) ease-out hover:bg-signal-700 active:bg-signal-800 foco-visivel"
           >
             Aprovar o plano
             <Icone de={Avancar} tamanho="acao" />

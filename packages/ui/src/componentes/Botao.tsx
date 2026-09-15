@@ -50,7 +50,7 @@ const BASE = cn(
   'alvo-de-toque inline-flex items-center justify-center gap-2 rounded-controle',
   'font-medium whitespace-nowrap select-none',
   'transition-colors duration-(--movimento-rapido) ease-out',
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-600',
+  'foco-visivel',
 );
 
 const TAMANHO: Record<TamanhoDeBotao, string> = {

@@ -22,7 +22,7 @@ export default async function DetalheDaCampanha({ params }: { params: Promise<{ 
       {/* Migalha, não seta solta: dizer *para onde* volta é o que a seta sozinha não faz. */}
       <Link
         href="/campanhas"
-        className="inline-flex w-fit items-center gap-2 text-apoio text-muted transition-colors duration-(--movimento-rapido) ease-out hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-600"
+        className="inline-flex w-fit items-center gap-2 text-apoio text-muted transition-colors duration-(--movimento-rapido) ease-out hover:text-ink foco-visivel"
       >
         <Icone de={Voltar} tamanho="acao" />
         Todas as campanhas

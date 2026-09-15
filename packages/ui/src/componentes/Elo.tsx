@@ -17,7 +17,7 @@ import { cn } from '../cn';
 export const elo = cn(
   'rounded-sm font-medium text-signal-600 underline underline-offset-4',
   'hover:text-signal-700',
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-600',
+  'foco-visivel',
 );
 
 export function Elo({

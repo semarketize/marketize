@@ -79,7 +79,7 @@ export function ItemLink({
       className={cn(
         'alvo-de-toque flex items-center gap-3 rounded-controle px-3 py-2 text-corpo whitespace-nowrap',
         'transition-colors duration-(--movimento-rapido) ease-out',
-        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-600',
+        'foco-visivel',
         ativo
           ? // Ativo em pílula, azul: azul é o que a pessoa pode acionar, e o
             // item ativo é um deles (§1.2).

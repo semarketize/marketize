@@ -69,8 +69,9 @@ export function CartaoDeMidia({
             <Link
               href={href}
               className={cn(
-                'rounded-campo outline-offset-4',
-                'focus-visible:outline-2 focus-visible:outline-signal-600',
+                // Afastado pelo mesmo motivo do CartaoDeAcao: o alvo é o
+                // cartão inteiro, esticado pelo `::before` logo abaixo.
+                'rounded-campo foco-visivel [--foco-offset-local:4px]',
                 // Estica o alvo até as bordas do cartão sem duplicar o link.
                 'before:absolute before:inset-0 before:rounded-container before:content-[""]',
               )}

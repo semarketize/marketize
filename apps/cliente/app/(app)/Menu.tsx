@@ -73,7 +73,7 @@ function CardDeUsuario() {
   return (
     <Link
       href="/negocio"
-      className="group flex items-center gap-3 rounded-container border border-line p-3 transition-colors duration-(--movimento-rapido) ease-out hover:border-line-strong hover:bg-mist focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-600"
+      className="group flex items-center gap-3 rounded-container border border-line p-3 transition-colors duration-(--movimento-rapido) ease-out hover:border-line-strong hover:bg-mist foco-visivel"
     >
       <Avatar nome={CONTA_DEMO.nome} tamanho="md" />
 

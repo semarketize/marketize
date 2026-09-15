@@ -60,7 +60,7 @@ export default async function Cobrancas({ searchParams }: PropsDePagina) {
     <div className="flex flex-col gap-10">
       <Link
         href="/negocio"
-        className="inline-flex w-fit items-center gap-2 text-apoio text-muted transition-colors duration-(--movimento-rapido) ease-out hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-600"
+        className="inline-flex w-fit items-center gap-2 text-apoio text-muted transition-colors duration-(--movimento-rapido) ease-out hover:text-ink foco-visivel"
       >
         <Icone de={Voltar} tamanho="acao" />
         Meu negócio

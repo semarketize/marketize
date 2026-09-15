@@ -73,8 +73,10 @@ export function CartaoDeAcao({
           <Link
             href={href}
             className={cn(
-              'rounded-campo outline-offset-4',
-              'focus-visible:outline-2 focus-visible:outline-signal-600',
+              // O anel se afasta porque o alvo real é o cartão inteiro,
+              // esticado pelo `::before` abaixo — colado no texto, ele
+              // contornaria o título em vez do que se aperta.
+              'rounded-campo foco-visivel [--foco-offset-local:4px]',
               'before:absolute before:inset-0 before:rounded-container before:content-[""]',
             )}
           >

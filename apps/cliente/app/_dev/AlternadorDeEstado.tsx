@@ -35,7 +35,7 @@ export function AlternadorDeEstado() {
             className={cn(
               'rounded-controle px-2.5 py-1 text-micro',
               'transition-colors duration-(--movimento-rapido) ease-out',
-              'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-600',
+              'foco-visivel',
               ativo ? 'bg-signal-600 font-medium text-paper' : 'text-muted hover:bg-mist',
             )}
           >

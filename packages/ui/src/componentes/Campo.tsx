@@ -79,7 +79,7 @@ export function Campo({
             'h-11 w-full rounded-campo border bg-paper px-3 text-corpo text-ink',
             'placeholder:text-muted',
             'transition-colors duration-(--movimento-rapido) ease-out',
-            'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-600',
+            'foco-visivel',
             'disabled:cursor-not-allowed disabled:bg-mist disabled:text-muted',
             erro !== undefined ? 'border-rejeitado' : 'border-line-strong',
             // O texto para antes do acessório em vez de correr por baixo dele.

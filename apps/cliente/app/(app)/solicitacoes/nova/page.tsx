@@ -10,7 +10,7 @@ export default function NovaSolicitacao() {
     <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-8">
       <Link
         href="/solicitacoes"
-        className="inline-flex w-fit items-center gap-2 text-apoio text-muted transition-colors duration-(--movimento-rapido) ease-out hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-600"
+        className="inline-flex w-fit items-center gap-2 text-apoio text-muted transition-colors duration-(--movimento-rapido) ease-out hover:text-ink foco-visivel"
       >
         <Icone de={Voltar} tamanho="acao" />
         Minhas solicitações

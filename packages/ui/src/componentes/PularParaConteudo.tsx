@@ -19,7 +19,7 @@ export function PularParaConteudo({ alvo = '#conteudo' }: { alvo?: string }) {
         focus-visible:z-50 focus-visible:inline-flex focus-visible:h-11 focus-visible:items-center
         focus-visible:rounded-controle focus-visible:bg-signal-600 focus-visible:px-4
         focus-visible:text-corpo focus-visible:font-medium focus-visible:text-paper
-        focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-600
+        foco-visivel
       "
     >
       Pular para o conteúdo

@@ -62,7 +62,7 @@ export function CampoDeSenha({ rotulo = 'Senha', ...resto }: PropsDeCampoDeSenha
             'alvo-de-toque grid size-9 place-items-center rounded-controle',
             'text-muted transition-colors duration-(--movimento-rapido) ease-out',
             'hover:bg-mist hover:text-ink',
-            'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-600',
+            'foco-visivel',
           )}
         >
           {/*

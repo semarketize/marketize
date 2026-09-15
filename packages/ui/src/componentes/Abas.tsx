@@ -89,7 +89,7 @@ export function Abas({
               className={cn(
                 'relative flex shrink-0 items-center gap-2 px-3 pb-3 pt-1 text-corpo whitespace-nowrap',
                 'transition-colors duration-(--movimento-rapido) ease-out',
-                'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-600',
+                'foco-visivel',
                 selecionada ? 'font-medium text-ink' : 'text-muted hover:text-ink',
               )}
             >
@@ -131,7 +131,7 @@ export function Abas({
         // `tabIndex={0}` porque o painel pode não ter nada focável dentro, e
         // sem isso a seta não leva a pessoa a lugar nenhum.
         tabIndex={0}
-        className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-600"
+        className="foco-visivel"
       >
         {children}
       </div>

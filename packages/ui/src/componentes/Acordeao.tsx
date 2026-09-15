@@ -63,7 +63,10 @@ export function Acordeao({
                 className={cn(
                   'flex w-full items-center gap-4 px-5 py-4 text-left',
                   'transition-colors duration-(--movimento-rapido) ease-out hover:bg-mist',
-                  'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-signal-600',
+                  // Para dentro: o cabeçalho ocupa a largura inteira e encosta
+                  // na borda do acordeão, então um anel para fora seria
+                  // cortado pelo contêiner.
+                  'foco-visivel [--foco-offset-local:-2px]',
                 )}
               >
                 <Marcador numero={indice + 1} concluido={passo.concluido === true} />

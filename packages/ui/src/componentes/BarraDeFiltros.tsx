@@ -55,7 +55,7 @@ export function BarraDeFiltros({
               className={cn(
                 'alvo-de-toque inline-flex h-8 items-center gap-2 rounded-controle px-3 text-apoio',
                 'transition-colors duration-(--movimento-rapido) ease-out',
-                'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal-600',
+                'foco-visivel',
                 selecionado
                   ? 'bg-signal-100 font-medium text-signal-800'
                   : 'bg-paper text-ink border border-line-strong hover:bg-mist',
