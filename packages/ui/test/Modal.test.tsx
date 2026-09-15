@@ -162,9 +162,7 @@ describe('Modal', () => {
      * modal e a pessoa perde a posição de leitura que tinha antes de abrir.
      */
     it('trava enquanto aberto e devolve ao fechar', () => {
-      const { rerender } = render(
-        <Modal aberto titulo="Conectar conta" aoFechar={() => {}} />,
-      );
+      const { rerender } = render(<Modal aberto titulo="Conectar conta" aoFechar={() => {}} />);
       expect(document.body.style.overflow).toBe('hidden');
 
       rerender(<Modal aberto={false} titulo="Conectar conta" aoFechar={() => {}} />);

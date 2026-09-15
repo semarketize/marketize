@@ -129,6 +129,11 @@ export function Conexao() {
         aberto={modalAberto}
         titulo="Conectar com a Meta"
         descricao="Esta é a janela que a Meta abre. Enquanto o OAuth real não existe, escolha um desfecho para ver como a tela responde."
+        // A janela real da Meta não fecha por clique fora, e aqui fechar
+        // significa "recusado" — um desfecho que consome a tentativa e empurra
+        // a pessoa para mais perto do escape humano. Desistir continua possível
+        // pelo Esc e pelo X, que são gestos deliberados.
+        fecharNoBackdrop={false}
         aoFechar={() => responder('recusado')}
         acoes={
           <>

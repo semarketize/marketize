@@ -36,12 +36,16 @@ export function Modal({
   tamanho = 'md',
   fecharNoBackdrop = true,
   focoInicial,
+  papel = 'dialog',
   className,
 }: {
   aberto: boolean;
   /** Nomeia o modal e o objeto da ação. Vira o nome acessível do diálogo. */
   titulo: string;
-  descricao?: string;
+  // `| undefined` explícito por `exactOptionalPropertyTypes`: sem isto, quem
+  // envolve o Modal não consegue repassar a própria descrição opcional. Mesmo
+  // padrão de `erro` em `Campo`, `AreaDeTexto` e `Seletor`.
+  descricao?: string | undefined;
   aoFechar: () => void;
   /** Botões do rodapé. A destrutiva nunca encosta na primária (§3, Fitts). */
   acoes?: ReactNode;
@@ -60,6 +64,14 @@ export function Modal({
    * confirmação. Aponte para um campo quando o modal pedir digitação.
    */
   focoInicial?: RefObject<HTMLElement | null>;
+  /**
+   * `alertdialog` para o que interrompe pedindo uma decisão — confirmação
+   * destrutiva. O leitor de tela anuncia a descrição junto com o nome em vez
+   * de esperar o foco chegar nela, que é o comportamento certo quando a
+   * pergunta é "isto apaga algo". Use `Confirmacao` em vez de passar isto
+   * à mão: lá a regra vem montada.
+   */
+  papel?: 'dialog' | 'alertdialog';
   className?: string;
 }) {
   const dialogo = useRef<HTMLDialogElement>(null);
@@ -99,6 +111,7 @@ export function Modal({
       // sozinho focaria o primeiro focável — que aqui é o botão de fechar, e
       // anunciar a saída antes da pergunta é o avesso de uma confirmação.
       tabIndex={-1}
+      role={papel}
       aria-labelledby={idTitulo}
       aria-describedby={descricao !== undefined ? idDescricao : undefined}
       // `cancel` cobre o Esc, que fecha o dialog sem passar pelo nosso botão —
@@ -119,8 +132,7 @@ export function Modal({
         gestoComecouNoBackdrop.current = evento.target === dialogo.current;
       }}
       onClick={(evento) => {
-        const cliqueNoVazio =
-          evento.target === dialogo.current && gestoComecouNoBackdrop.current;
+        const cliqueNoVazio = evento.target === dialogo.current && gestoComecouNoBackdrop.current;
         gestoComecouNoBackdrop.current = false;
         if (fecharNoBackdrop && cliqueNoVazio) aoFechar();
       }}

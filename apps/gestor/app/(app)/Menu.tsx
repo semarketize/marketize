@@ -84,7 +84,7 @@ export function Menu({ children }: { children: ReactNode }) {
         // estado sempre legível (design-system.md §7).
         <KillSwitch
           interrompido={interrompido}
-          alvo="todas as contas"
+          alvo="em todas as contas"
           onAlternar={setInterrompido}
         />
       }

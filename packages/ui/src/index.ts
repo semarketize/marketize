@@ -51,6 +51,7 @@ export type { PassoDoAcordeao } from './componentes/Acordeao';
 export { Abas } from './componentes/Abas';
 export type { Aba } from './componentes/Abas';
 export { Modal } from './componentes/Modal';
+export { Confirmacao } from './componentes/Confirmacao';
 export { BlocoDoAgente, BlocoDaEquipe } from './componentes/BlocoDoAgente';
 export type { Agente, VarianteDoBloco } from './componentes/BlocoDoAgente';
 export { MemoriaDeCalculo } from './componentes/MemoriaDeCalculo';

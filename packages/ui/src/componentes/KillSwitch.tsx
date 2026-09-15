@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Botao } from './Botao';
+import { Confirmacao } from './Confirmacao';
 import { cn } from '../cn';
 
 /**
@@ -21,6 +22,12 @@ import { cn } from '../cn';
  * No celular ele fica **fora da gaveta** (§12): quem abre o painel gestor no
  * telefone está numa emergência, e enterrar o controle de emergência atrás
  * de um toque a mais é o erro exato a não cometer.
+ *
+ * A confirmação era um bloco inline que nascia dentro da própria sidebar, sem
+ * papel declarado e sem mover o foco: para quem usa leitor de tela, o botão
+ * trocava de significado em silêncio. Agora é a `Confirmacao` — mesma regra do
+ * §4 que o resto do produto usa, e o controle mais perigoso deixa de ter uma
+ * implementação só dele.
  */
 export function KillSwitch({
   interrompido,
@@ -28,7 +35,12 @@ export function KillSwitch({
   onAlternar,
 }: {
   interrompido: boolean;
-  /** O que exatamente será interrompido. Vai no texto da confirmação. */
+  /**
+   * Onde a interrupção vale, **com a preposição já contraída**: "em todas as
+   * contas", "na conta da Padaria Souza". Entra direto na pergunta, e o
+   * componente não tem como adivinhar a contração — montar "em" + alvo aqui
+   * dentro produzia "em a conta da Padaria Souza".
+   */
   alvo: string;
   onAlternar: (proximo: boolean) => void;
 }) {
@@ -47,45 +59,32 @@ export function KillSwitch({
         </p>
       </div>
 
-      {confirmando ? (
-        <div className="flex flex-col gap-2">
-          <p className="text-apoio text-paper/80">
-            {interrompido
-              ? `Retomar a escrita dos agentes em ${alvo}?`
-              : `Interromper a escrita dos agentes em ${alvo}?`}
-          </p>
-          <div className="flex flex-col gap-2">
-            <Botao
-              tamanho="sm"
-              variante={interrompido ? 'secundaria' : 'perigo'}
-              onClick={() => {
-                onAlternar(!interrompido);
-                setConfirmando(false);
-              }}
-            >
-              {interrompido ? 'Retomar escrita' : 'Interromper escrita'}
-            </Botao>
-            {/* Espaçador entre destrutiva e a saída: ação destrutiva nunca
-                adjacente à alternativa (§Von Restorff / fluxo §8). */}
-            <Botao
-              tamanho="sm"
-              variante="fantasma"
-              className="text-paper hover:bg-paper/10"
-              onClick={() => setConfirmando(false)}
-            >
-              Cancelar
-            </Botao>
-          </div>
-        </div>
-      ) : (
-        <Botao
-          tamanho="sm"
-          variante={interrompido ? 'secundaria' : 'perigo'}
-          onClick={() => setConfirmando(true)}
-        >
-          {interrompido ? 'Retomar escrita' : 'Interromper escrita'}
-        </Botao>
-      )}
+      <Botao
+        tamanho="sm"
+        variante={interrompido ? 'secundaria' : 'perigo'}
+        onClick={() => setConfirmando(true)}
+      >
+        {interrompido ? 'Retomar escrita' : 'Interromper escrita'}
+      </Botao>
+
+      <Confirmacao
+        aberto={confirmando}
+        acao={interrompido ? 'Retomar' : 'Interromper'}
+        objeto={`a escrita dos agentes ${alvo}`}
+        descricao={
+          interrompido
+            ? 'Os agentes voltam a alterar campanhas dentro da política de autonomia.'
+            : 'Nenhum agente altera campanha até alguém retomar. As campanhas no ar continuam rodando.'
+        }
+        confirmar={interrompido ? 'Retomar escrita' : 'Interromper escrita'}
+        // Retomar não destrói nada: devolve o produto ao estado normal.
+        destrutiva={!interrompido}
+        aoConfirmar={() => {
+          onAlternar(!interrompido);
+          setConfirmando(false);
+        }}
+        aoFechar={() => setConfirmando(false)}
+      />
     </div>
   );
 }
