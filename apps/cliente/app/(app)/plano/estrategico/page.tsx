@@ -7,7 +7,6 @@ import {
   Card,
   Icone,
   SecaoDePagina,
-  TituloDeCard,
 } from '@marketize/ui';
 import { Avancar } from '@marketize/ui/icones';
 import { CONTA_DEMO, PLANO_ESTRATEGICO } from '@marketize/fixtures';
@@ -80,7 +79,11 @@ export default function PlanoEstrategico() {
       <BarraDeAprovacao
         resumo={
           <>
-            <TituloDeCard>Plano estratégico</TituloDeCard>
+            {/* Resumo da barra, não cabeçalho de seção — ver a nota em
+                /plano/midia. */}
+            <span className="block text-titulo-de-card font-medium text-ink">
+              Plano estratégico
+            </span>
             <span className="block">Aprovar libera o plano de mídia, com a verba e o fee.</span>
           </>
         }

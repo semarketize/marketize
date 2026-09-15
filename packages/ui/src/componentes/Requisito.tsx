@@ -19,6 +19,11 @@ export type EstadoDoRequisito = 'pendente' | 'cumprido' | 'em_analise';
  *
  * Estado por ícone, cor **e** texto (§1.3) — e o texto é o que sobra quando a
  * pessoa imprime a tela ou não distingue as cores.
+ *
+ * **Renderiza um `<li>`, então precisa de um `<ol>` em volta.** A lista fica
+ * com quem chama porque só ele sabe quantos requisitos existem; um `<li>` sem
+ * lista é HTML inválido e o leitor de tela para de anunciar "3 itens", que é
+ * metade do que a tela comunica.
  */
 export function Requisito({
   numero,

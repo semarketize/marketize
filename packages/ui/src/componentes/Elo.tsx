@@ -23,10 +23,23 @@ export const elo = cn(
 export function Elo({
   className,
   children,
+  target,
+  rel,
   ...resto
 }: AnchorHTMLAttributes<HTMLAnchorElement> & { children: ReactNode }) {
   return (
-    <a {...resto} className={cn(elo, className)}>
+    <a
+      {...resto}
+      target={target}
+      // `target="_blank"` sem `rel` dá à página de destino uma referência para
+      // esta aba via `window.opener`, e com ela o poder de trocar o endereço
+      // daqui por outro. Num produto que abre link para a Meta e para o Google
+      // no meio de um fluxo de conexão de conta, isso é caminho de phishing —
+      // e é exatamente o tipo de descuido que passa despercebido por não ter
+      // sintoma visível. Quem precisar de outro `rel` continua mandando o seu.
+      rel={rel ?? (target === '_blank' ? 'noopener noreferrer' : undefined)}
+      className={cn(elo, className)}
+    >
       {children}
     </a>
   );

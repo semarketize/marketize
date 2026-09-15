@@ -136,7 +136,9 @@ export function Detalhe({ campanha }: { campanha: Campanha }) {
 
           <Card className="flex flex-wrap items-center justify-between gap-4">
             <div className="max-w-[52ch]">
-              <TituloDeCard>Quer trocar este criativo?</TituloDeCard>
+              {/* Direto no painel da aba, sem seção entre ele e o h1 da
+                  página: o degrau que falta é o do meio. */}
+              <TituloDeCard como="h2">Quer trocar este criativo?</TituloDeCard>
               <p className="mt-1 text-apoio text-muted">
                 Troca de criativo nunca é automática. Você escolhe entre os aprovados e a gente
                 aplica.

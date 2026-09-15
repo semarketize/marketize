@@ -43,6 +43,13 @@ export type PropsDeMiniatura =
  * A superfície de espera nunca recebe texto. O rótulo da mídia mora fora da
  * caixa — sobre ela, o contraste dependeria da imagem, que é justamente o que
  * não se pode calcular por código.
+ *
+ * **Não trata imagem que falha ao carregar**, e isso é deliberado: `onError` é
+ * um handler, e handler obrigaria `'use client'` num componente que aparece em
+ * toda grade de criativo — empurraria a superfície de mídia inteira para o
+ * bundle do cliente para cobrir um caso que o servidor pode evitar não
+ * entregando URL quebrada. Se o caso aparecer de verdade, o lugar de resolver é
+ * a origem da URL.
  */
 export function Miniatura({
   src,

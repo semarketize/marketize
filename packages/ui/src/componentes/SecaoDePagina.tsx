@@ -32,7 +32,13 @@ export function SecaoDePagina({
   className?: string;
 }) {
   return (
-    <section className={cn('flex flex-col gap-4', className)}>
+    // `aria-label` é o que faz esta `<section>` virar uma landmark de fato:
+    // uma section sem nome acessível não entra na lista de regiões do leitor
+    // de tela, e a pessoa perde justamente o atalho que a composição em três
+    // níveis existe para oferecer. `aria-label` e não `aria-labelledby` porque
+    // este é um Server Component e `useId` não roda aqui — e o título já é uma
+    // string, então não se perde nada.
+    <section aria-label={titulo} className={cn('flex flex-col gap-4', className)}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
         <div className="flex max-w-[65ch] flex-col gap-1">
           <h2 className="text-secao font-semibold text-ink">{titulo}</h2>

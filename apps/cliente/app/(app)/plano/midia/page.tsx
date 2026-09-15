@@ -111,7 +111,13 @@ export default function PlanoDeMidia() {
       <BarraDeAprovacao
         resumo={
           <>
-            <TituloDeCard>R$ 2.000,00 de verba · R$ 400,00 de fee</TituloDeCard>
+            {/* Tipografia de título, mas não um cabeçalho: isto resume a
+                ação da barra, não abre uma seção do documento. Como heading,
+                aparecia na lista de cabeçalhos do leitor de tela como se
+                fosse parte do plano. */}
+            <span className="block text-titulo-de-card font-medium text-ink">
+              R$ 2.000,00 de verba · R$ 400,00 de fee
+            </span>
             <span className="block">Aprovar leva à ativação. Nada sobe antes do pagamento.</span>
           </>
         }
