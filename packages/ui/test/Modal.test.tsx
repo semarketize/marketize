@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useRef } from 'react';
+import { StrictMode, useRef } from 'react';
 import { Modal } from '../src/componentes/Modal';
 import { Botao } from '../src/componentes/Botao';
 
@@ -204,6 +204,35 @@ describe('Modal', () => {
 
     expect(faixaQueRola).toHaveClass('overflow-y-auto');
     expect(faixaQueRola).not.toContainElement(aprovar);
+  });
+
+  /**
+   * O padrão que o próprio JSDoc do Modal recomenda — montar sob condição,
+   * para o conteúdo nascer limpo a cada abertura — e que estava quebrado.
+   *
+   * A limpeza do efeito chama `close()`, e `close()` dispara o evento `close`,
+   * que a rede de segurança acima interpreta como "fecharam por fora" e
+   * repassa a quem chama. Quem chama desmonta o modal, e ele pisca e some
+   * antes de terminar de abrir. Em desenvolvimento o React roda todo efeito
+   * duas vezes de propósito (efeito → limpeza → efeito) justamente para expor
+   * acoplamentos assim; aqui o teste força a mesma sequência remontando.
+   */
+  it('montado já aberto, não avisa fechamento que ele mesmo provocou', () => {
+    const aoFechar = vi.fn();
+
+    // `StrictMode` é o que reproduz: dentro dele o React monta, roda o efeito,
+    // roda a limpeza e roda o efeito de novo, com o componente ainda montado —
+    // exatamente a sequência do navegador em desenvolvimento. Um `unmount()`
+    // comum não serve: ali o React já desligou os handlers antes de o `close`
+    // chegar, e o teste passava com e sem a correção.
+    render(
+      <StrictMode>
+        <Modal aberto titulo="Ler notificação" aoFechar={aoFechar} />
+      </StrictMode>,
+    );
+
+    expect(aoFechar).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
   it('o clique no botão de fechar avisa quem chama', async () => {

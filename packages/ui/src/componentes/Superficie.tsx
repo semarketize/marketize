@@ -75,7 +75,18 @@ export function Moldura({
         aria-label="Navegação principal"
         className={cn(
           'hidden shrink-0 flex-col px-4 py-6 amplo:flex amplo:w-(--medida-sidebar)',
-          'amplo:sticky amplo:top-0 amplo:h-dvh amplo:self-start',
+          // `z-30` junto do sticky, e isto não é enfeite: `position: sticky`
+          // **cria contexto de empilhamento por si só**, mesmo sem z-index. Sem
+          // o número aqui, o contexto inteiro da sidebar ficava com z-index
+          // automático e era pintado antes do `<main>`, que vem depois no DOM —
+          // então qualquer card `relative` do conteúdo passava por cima, e um
+          // popover aberto no rodapé aparecia recortado pelos cartões de
+          // campanha. Medido: 52 pontos do painel cobertos antes, zero depois.
+          //
+          // O z-index de dentro da sidebar não resolvia isso de jeito nenhum:
+          // preso ao contexto dela, ele só ordena irmãos, nunca a sidebar
+          // contra o conteúdo.
+          'amplo:sticky amplo:top-0 amplo:z-30 amplo:h-dvh amplo:self-start',
           escura ? 'bg-shell-dark text-paper' : 'border-r border-line bg-paper',
         )}
       >

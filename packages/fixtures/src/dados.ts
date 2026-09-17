@@ -144,33 +144,44 @@ export const CAMPANHAS: Campanha[] = [
  * objeto. Mistura lida e não lida de propósito: é o caso comum, e o painel
  * precisa diferenciar os dois por mais do que cor (§4, WCAG 1.4.1).
  *
- * `s2` não tem `href`: nem toda notificação aponta para algo — um aviso do
- * sistema, por exemplo, só se lê.
+ * As três origens estão representadas porque cada uma se lê diferente: `equipe`
+ * é gente escrevendo pelo painel gestor e abre conversa; `agente` leva
+ * atribuição de IA (§4); `sistema` só informa. A mensagem da equipe é longa de
+ * propósito — é o caso que motivou existir uma leitura separada do resumo.
  */
 export const NOTIFICACOES: Notificacao[] = [
   {
     id: 'n1',
-    titulo: 'Campanha pausada automaticamente',
-    corpo: 'Pão na chapa — bairro Savassi atingiu o teto de gasto do dia.',
+    titulo: 'Recebemos suas fotos novas da vitrine',
+    resumo: 'Duas servem para anúncio; a terceira está escura demais.',
+    mensagem:
+      'Olhamos as três fotos que você subiu ontem.\n\nAs duas da vitrine com o pão saindo do forno ficaram ótimas — já estão aprovadas e entram na campanha de Pão na chapa ainda hoje. A terceira, a do balcão de bolos, está escura demais para anúncio: o Instagram comprime a imagem e ela fica pior ainda no feed.\n\nSe der, tira outra do balcão de manhã, com a luz da rua entrando. Não precisa de equipamento nenhum, o celular resolve. Qualquer dúvida é só responder por aqui.',
     quando: 'há 20min',
     lida: false,
-    href: '/campanhas/c1',
+    origem: 'equipe',
   },
   {
     id: 'n2',
-    titulo: 'Pedido de troca de criativo respondido',
-    corpo: 'Aprovamos as fotos novas da vitrine. Já estão no ar.',
+    titulo: 'Verba de Pão na chapa ajustada',
+    resumo: 'De R$ 26,00 para R$ 32,00 por dia, dentro da política.',
+    mensagem:
+      'Subi a verba diária de "Pão na chapa — bairro Savassi" de R$ 26,00 para R$ 32,00.\n\nO motivo: nos últimos sete dias o custo por resultado ficou 12% abaixo da meta, e a campanha gastava toda a verba antes das 18h — ou seja, deixava de aparecer justamente no fim da tarde, que é quando o seu público procura padaria.\n\nO ajuste cabe no envelope de autonomia e não muda o seu fee: a verba do mês continua a mesma, só distribuída melhor ao longo do dia.',
     quando: 'há 2h',
     lida: false,
-    href: '/solicitacoes',
+    origem: 'agente',
+    agente: 'Gestor de Mídia',
+    destino: { href: '/campanhas/c1', rotulo: 'Ver a campanha' },
   },
   {
     id: 'n3',
     titulo: 'Cobrança do fee de setembro disponível',
-    corpo: 'R$ 400,00 — 20% sobre R$ 2.000,00 de verba.',
+    resumo: 'R$ 400,00 — 20% sobre R$ 2.000,00 de verba.',
+    mensagem:
+      'A cobrança do fee de setembro está disponível: R$ 400,00, que é 20% sobre os R$ 2.000,00 de verba do mês.\n\nA memória de cálculo completa fica na página de cobranças, com o valor verificado direto na conta de anúncios.',
     quando: 'ontem',
     lida: true,
-    href: '/negocio/cobrancas',
+    origem: 'sistema',
+    destino: { href: '/negocio/cobrancas', rotulo: 'Ver a cobrança' },
   },
 ];
 

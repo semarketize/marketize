@@ -90,6 +90,17 @@ export function Modal({
   const abertoAgora = useRef(aberto);
   abertoAgora.current = aberto;
 
+  // Fechamento provocado pela nossa própria limpeza não é notícia para
+  // ninguém — e confundir os dois quebrava o modal montado já aberto.
+  //
+  // Em desenvolvimento o React roda todo efeito duas vezes (efeito → limpeza →
+  // efeito) para expor exatamente este tipo de acoplamento. A limpeza chamava
+  // `close()`, o `close` avisava quem chama, quem chama desmontava o modal — e
+  // ele piscava e sumia antes de terminar de abrir. Só aparecia no padrão que
+  // o comentário acima recomenda, montar sob condição, que até agora nenhuma
+  // tela usava.
+  const fechandoPorLimpeza = useRef(false);
+
   useEffect(() => {
     const alvo = dialogo.current;
     if (alvo === null || !aberto) return;
@@ -100,7 +111,22 @@ export function Modal({
 
     return () => {
       destravarRolagemDoFundo();
-      if (alvo.open) alvo.close();
+      if (alvo.open) {
+        fechandoPorLimpeza.current = true;
+        alvo.close();
+        // A marca **não** se apaga aqui: `close()` não dispara o evento na
+        // hora. A especificação enfileira uma tarefa, então o `close` chega
+        // depois desta linha, e apagar a marca agora a deixaria em `false`
+        // justamente quando o handler fosse lê-la — foi o que fez a primeira
+        // tentativa de correção passar no teste e continuar quebrada no
+        // navegador, porque o happy-dom dispara o evento na hora.
+        //
+        // `setTimeout` de zero entra na mesma fila, atrás do `close`: quando
+        // ele roda, o evento já passou.
+        window.setTimeout(() => {
+          fechandoPorLimpeza.current = false;
+        }, 0);
+      }
     };
   }, [aberto, focoInicial]);
 
@@ -126,6 +152,7 @@ export function Modal({
       // extensão. Sem isto o dialog fecha e quem chama segue achando que está
       // aberto — estado travado, e o próximo clique não reabre nada.
       onClose={() => {
+        if (fechandoPorLimpeza.current) return;
         if (abertoAgora.current) aoFechar();
       }}
       onMouseDown={(evento) => {

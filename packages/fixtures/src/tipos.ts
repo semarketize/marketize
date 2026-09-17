@@ -52,16 +52,34 @@ export type Campanha = {
   criativo: string;
 };
 
+/**
+ * Quem mandou. Decide como a mensagem é atribuída na leitura e se cabe
+ * responder: `equipe` é gente do outro lado (mandou pelo painel gestor) e
+ * abre conversa; `agente` e `sistema` informam, e não há a quem responder.
+ */
+export type OrigemDaNotificacao = 'equipe' | 'agente' | 'sistema';
+
 export type Notificacao = {
   id: string;
   titulo: string;
-  corpo: string;
+  /** Uma linha, para a lista do painel. */
+  resumo: string;
+  /**
+   * O texto inteiro, para a leitura.
+   *
+   * Existe separado do `resumo` porque mensagem de gente não cabe numa linha
+   * de lista — e cortar com reticências o que um operador escreveu é perder
+   * justamente o conteúdo que fez valer a pena notificar.
+   */
+  mensagem: string;
   /** Relativo, já formatado — "há 2h", "ontem". Data absoluta é do backend. */
   quando: string;
   lida: boolean;
-  /** Para onde "ler mais" leva. Ausente quando a notificação não tem destino
-   * próprio — um aviso geral, por exemplo. */
-  href?: string;
+  origem: OrigemDaNotificacao;
+  /** Quem assina, quando a origem é `agente` (§4 — atribuição de IA). */
+  agente?: 'Estrategista' | 'Gestor de Mídia';
+  /** O objeto de que a notificação fala, quando ela fala de um. */
+  destino?: { href: string; rotulo: string };
 };
 
 export type Solicitacao = {

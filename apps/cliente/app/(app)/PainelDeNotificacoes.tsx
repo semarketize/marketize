@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useId, useRef, useState } from 'react';
 import { Icone, Popover, cn } from '@marketize/ui';
 import { Confirmar, Notificacoes as IconeDeSino } from '@marketize/ui/icones';
@@ -35,9 +34,11 @@ import type { Notificacao } from '@marketize/fixtures';
  */
 export function PainelDeNotificacoes({
   notificacoes,
+  aoAbrir,
   aoMarcarComoLida,
 }: {
   notificacoes: Notificacao[];
+  aoAbrir: (notificacao: Notificacao) => void;
   aoMarcarComoLida: (id: string) => void;
 }) {
   const [aberto, setAberto] = useState(false);
@@ -103,6 +104,14 @@ export function PainelDeNotificacoes({
               <ItemDeNotificacao
                 key={notificacao.id}
                 notificacao={notificacao}
+                aoAbrir={() => {
+                  // Fecha o painel antes de abrir a leitura: deixar os dois
+                  // abertos empilharia um modal sobre um popover que continua
+                  // ouvindo cliques fora — e o primeiro clique dentro do modal
+                  // fecharia o painel por baixo, sem ninguém ver.
+                  setAberto(false);
+                  aoAbrir(notificacao);
+                }}
                 aoMarcarComoLida={() => aoMarcarComoLida(notificacao.id)}
               />
             ))}
@@ -115,34 +124,36 @@ export function PainelDeNotificacoes({
 
 function ItemDeNotificacao({
   notificacao,
+  aoAbrir,
   aoMarcarComoLida,
 }: {
   notificacao: Notificacao;
+  aoAbrir: () => void;
   aoMarcarComoLida: () => void;
 }) {
-  const { titulo, corpo, quando, lida, href } = notificacao;
+  const { titulo, resumo, quando, lida } = notificacao;
 
   return (
     <li className="relative border-b border-line last:border-b-0">
       <div className="flex items-start gap-2 px-4 py-3">
-        {href !== undefined ? (
-          <Link
-            href={href}
-            onClick={aoMarcarComoLida}
-            className={cn(
-              'min-w-0 flex-1 rounded-campo foco-visivel [--foco-offset-local:-2px]',
-              // Estica o alvo até a linha inteira, como em CartaoDeMidia — o
-              // botão de marcar como lida sai por cima via `relative z-10`.
-              'before:absolute before:inset-0 before:content-[""]',
-            )}
-          >
-            <ConteudoDaNotificacao titulo={titulo} corpo={corpo} quando={quando} lida={lida} />
-          </Link>
-        ) : (
-          <div className="min-w-0 flex-1">
-            <ConteudoDaNotificacao titulo={titulo} corpo={corpo} quando={quando} lida={lida} />
-          </div>
-        )}
+        {/*
+          Botão, não link: clicar abre a leitura aqui mesmo, e só de dentro
+          dela se decide ir para o objeto. A notificação pode ser uma mensagem
+          inteira da equipe — mandar direto para uma campanha pularia o texto
+          que motivou avisar.
+        */}
+        <button
+          type="button"
+          onClick={aoAbrir}
+          className={cn(
+            'min-w-0 flex-1 rounded-campo text-left foco-visivel [--foco-offset-local:-2px]',
+            // Estica o alvo até a linha inteira, como em CartaoDeMidia — o
+            // botão de marcar como lida sai por cima via `relative z-10`.
+            'before:absolute before:inset-0 before:content-[""]',
+          )}
+        >
+          <ConteudoDaNotificacao titulo={titulo} resumo={resumo} quando={quando} lida={lida} />
+        </button>
 
         {!lida ? (
           <button
@@ -165,12 +176,12 @@ function ItemDeNotificacao({
  */
 function ConteudoDaNotificacao({
   titulo,
-  corpo,
+  resumo,
   quando,
   lida,
 }: {
   titulo: string;
-  corpo: string;
+  resumo: string;
   quando: string;
   lida: boolean;
 }) {
@@ -185,7 +196,7 @@ function ConteudoDaNotificacao({
           {titulo}
         </span>
       </span>
-      <p className="mt-0.5 line-clamp-2 text-apoio text-muted">{corpo}</p>
+      <p className="mt-0.5 line-clamp-2 text-apoio text-muted">{resumo}</p>
       <p className="mt-1 text-micro text-muted">{quando}</p>
     </>
   );

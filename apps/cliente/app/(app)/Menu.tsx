@@ -8,6 +8,7 @@ import { Aprender, Avancar, Inicio, Negocio, Projetos } from '@marketize/ui/icon
 import { CONTA_DEMO, NOTIFICACOES, type Notificacao } from '@marketize/fixtures';
 import { FERRAMENTAS } from './ferramentas/ferramentas';
 import { PainelDeNotificacoes } from './PainelDeNotificacoes';
+import { LeitorDeNotificacao } from './LeitorDeNotificacao';
 
 /**
  * fluxo-e-navegacao.md §5.1 — quatro itens sem categoria, mais grupos
@@ -92,6 +93,10 @@ export function Menu({ children }: { children: ReactNode }) {
   // seu próprio estado. `Menu` só existe uma vez, então é o único lugar onde
   // "notificações lidas" pode morar sem as duas cópias visuais divergirem.
   const [notificacoes, setNotificacoes] = useState<Notificacao[]>(NOTIFICACOES);
+  // A leitura mora aqui pelo mesmo motivo que a lista: `rodape` é renderizado
+  // duas vezes, e um modal por instância significaria dois modais no DOM
+  // disputando quem abre.
+  const [lendo, setLendo] = useState<Notificacao | null>(null);
 
   function marcarComoLida(id: string): void {
     setNotificacoes((atual) =>
@@ -101,32 +106,47 @@ export function Menu({ children }: { children: ReactNode }) {
     );
   }
 
+  // Abrir para ler **é** ter lido: exigir os dois cliques deixaria o contador
+  // mentindo sobre o que a pessoa já viu.
+  function abrirNotificacao(notificacao: Notificacao): void {
+    marcarComoLida(notificacao.id);
+    setLendo(notificacao);
+  }
+
   return (
-    <Moldura
-      superficie="cliente"
-      grupos={GRUPOS}
-      caminhoAtual={caminho}
-      Link={({ href, className, onClick, 'aria-current': paginaAtual, children: filhos }) => (
-        // `exactOptionalPropertyTypes` recusa `onClick={undefined}`: o spread
-        // condicional omite a prop em vez de passá-la vazia.
-        <Link
-          href={href}
-          className={className}
-          {...(paginaAtual ? { 'aria-current': paginaAtual } : {})}
-          {...(onClick ? { onClick } : {})}
-        >
-          {filhos}
-        </Link>
-      )}
-      rodape={
-        <div className="flex flex-col gap-2">
-          <PainelDeNotificacoes notificacoes={notificacoes} aoMarcarComoLida={marcarComoLida} />
-          <CardDeUsuario />
-        </div>
-      }
-    >
-      {children}
-    </Moldura>
+    <>
+      <Moldura
+        superficie="cliente"
+        grupos={GRUPOS}
+        caminhoAtual={caminho}
+        Link={({ href, className, onClick, 'aria-current': paginaAtual, children: filhos }) => (
+          // `exactOptionalPropertyTypes` recusa `onClick={undefined}`: o spread
+          // condicional omite a prop em vez de passá-la vazia.
+          <Link
+            href={href}
+            className={className}
+            {...(paginaAtual ? { 'aria-current': paginaAtual } : {})}
+            {...(onClick ? { onClick } : {})}
+          >
+            {filhos}
+          </Link>
+        )}
+        rodape={
+          <div className="flex flex-col gap-2">
+            <PainelDeNotificacoes
+              notificacoes={notificacoes}
+              aoAbrir={abrirNotificacao}
+              aoMarcarComoLida={marcarComoLida}
+            />
+            <CardDeUsuario />
+          </div>
+        }
+      >
+        {children}
+      </Moldura>
+
+      <LeitorDeNotificacao notificacao={lendo} aoFechar={() => setLendo(null)} />
+    </>
   );
 }
 

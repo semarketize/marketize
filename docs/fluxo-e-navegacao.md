@@ -185,11 +185,30 @@ sino abre um `Popover` ancorado no próprio rodapé, sem escurecer o resto da
 tela (não é `Modal`: quem abre continua podendo interagir com o que está por
 trás). Vazio, diz "Nada por aqui ainda"; com itens, cada um mostra título,
 corpo, quando, e distingue lido de não lido por **ponto azul mais peso de
-fonte mais texto** — nunca só a cor (§4, WCAG 1.4.1). Clicar no corpo navega
-ao objeto (a RF-43 já previa isso: `/campanhas/{id}` para campanha
-auto-criada) e marca como lida; um botão à parte marca como lida sem navegar.
-Sem backend, "lida" é estado de sessão, como o resto do produto sobre
-fixtures.
+fonte mais texto** — nunca só a cor (§4, WCAG 1.4.1). Um botão à parte marca
+como lida sem abrir nada. Sem backend, "lida" é estado de sessão, como o resto
+do produto sobre fixtures.
+
+**Clicar numa notificação abre um modal de leitura, não navega.** O painel
+mostra de cada notificação só uma linha, e nem toda notificação é aviso curto:
+quando a equipe escreve pelo painel gestor, é mensagem de gente para gente, e
+mandar a pessoa direto para uma campanha pularia justamente o texto que
+motivou avisar. A leitura tem três formas, conforme quem escreveu — e isso não
+é escolha estética, é o §4:
+
+| Origem | Como se lê | O que se pode fazer |
+|---|---|---|
+| `equipe` | `BlocoDaEquipe`, neutro | Responder, ali mesmo |
+| `agente` | `BlocoDoAgente`, com os três sinais de atribuição | Ir ao objeto |
+| `sistema` | Texto simples, sem fingir ser nenhum dos dois | Ir ao objeto |
+
+Responder só aparece onde há alguém para responder: um campo embaixo de um
+aviso automático prometeria uma conversa que não acontece. O envio falha com
+mensagem honesta, como o formulário de solicitação — marcar como lida é estado
+desta tela e pode ser local; entregar um texto a outra pessoa, não.
+
+Abrir para ler **é** ter lido: exigir os dois cliques deixaria o contador
+mentindo sobre o que a pessoa já viu.
 
 A rota `/notificacoes` (que existiu brevemente como tela de "em breve") foi
 removida — o painel substitui a ideia de central.
