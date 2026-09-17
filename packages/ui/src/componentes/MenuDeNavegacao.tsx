@@ -25,13 +25,17 @@ export function ListaDeGrupos({
   return (
     // O gap entre grupos mora aqui, e não no contêiner de fora: a gaveta do
     // celular não tem o mesmo invólucro da sidebar, e os grupos saíam colados.
-    <div className="flex flex-col gap-6">
+    //
+    // 16px e não 24: o título da categoria já separa os grupos por si: ele é a
+    // fronteira. Com 24 o espaço somava ao título e a lista ficava esparramada,
+    // que é o oposto do que uma categoria existe para fazer.
+    <div className="flex flex-col gap-4">
       {grupos.map((grupo, indice) => (
         <div key={grupo.titulo ?? indice} className="flex flex-col gap-1">
           {grupo.titulo !== undefined ? (
             <p
               className={cn(
-                'px-3 pb-1 text-micro font-medium',
+                'px-3 pt-1 pb-0.5 text-micro font-medium',
                 escura ? 'text-paper/60' : 'text-muted',
               )}
             >
@@ -81,8 +85,19 @@ export function ItemLink({
     </>
   );
 
+  // Densidade do menu, deliberadamente menor que a do conteúdo.
+  //
+  // O §1.4 fixa o corpo em 15px porque "o público é dono de restaurante, não
+  // desenvolvedor" — e isso vale para o texto que se **lê**. Item de menu não
+  // se lê, se reconhece: a pessoa mira um alvo que já sabe onde fica. Com nove
+  // itens em duas categorias mais o rodapé, o corpo de 15px empurrava a lista
+  // para além da janela em telas de 900px de altura.
+  //
+  // O que não encolhe é a área de acerto: `alvo-de-toque` mantém os 44px do §4
+  // onde o ponteiro é grosso, então o item fica menor para o olho e continua do
+  // mesmo tamanho para o dedo.
   const base = cn(
-    'alvo-de-toque flex items-center gap-3 rounded-controle px-3 py-2 text-corpo',
+    'alvo-de-toque flex items-center gap-2.5 rounded-controle px-3 py-1.5 text-apoio',
     'transition-colors duration-(--movimento-rapido) ease-out',
   );
 

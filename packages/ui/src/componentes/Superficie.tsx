@@ -204,6 +204,16 @@ function BarraDoCelular({
               escura={escura}
               aoNavegar={aoNavegar}
             />
+
+            {/*
+              O rodapé do cliente entra **dentro** da gaveta, e o do gestor
+              não. Não é assimetria por descuido: o do gestor é o KillSwitch,
+              que o §12 exige sempre visível; o do cliente é notificações e o
+              card de conta, que não têm urgência nenhuma e só seriam ruído
+              permanente ocupando a barra do celular. Sem isto eles
+              simplesmente não existiriam abaixo do breakpoint.
+            */}
+            {!escura && rodape !== undefined ? <div className="mt-4">{rodape}</div> : null}
           </nav>
         </>
       ) : (

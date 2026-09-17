@@ -78,19 +78,17 @@ export const layout = {
   /**
    * Largura da sidebar.
    *
-   * Eram 248px, medidos para cinco rótulos curtos. Com a categoria "Marketize
-   * Tools" entraram nomes que descrevem a ferramenta em vez de nomeá-la em uma
-   * palavra, e o maior deles — "Gerenciador de anúncios" — pede 170px de texto;
-   * somados o ícone, os dois gaps e os paddings do item e do `<nav>`, dá 258px.
-   * A 248 o nome era cortado por reticências, que é esconder justamente a
-   * informação que o item existe para dar.
+   * Chegou a ir para 264px quando a categoria "Marketize Tools" trouxe nomes
+   * que descrevem a ferramenta em vez de nomeá-la em uma palavra: a 15px,
+   * "Gerenciador de anúncios" pedia 258px e o nome era cortado por reticências.
+   * Baixar a densidade do menu para 13px resolveu o mesmo problema pela outra
+   * ponta — o pior rótulo passou a pedir 231px — e a largura voltou aos 248,
+   * com 17px de folga medidos em navegador.
    *
-   * 264 é o primeiro valor que acomoda o pior caso com folga, medido em
-   * navegador e não estimado. Continua abaixo de um quinto de uma janela de
-   * 1280px, que é o limite a partir do qual a moldura começa a disputar espaço
-   * com o conteúdo.
+   * Registrado porque a tentação de alargar volta toda vez que um rótulo não
+   * cabe, e alargar a moldura é sempre tirar espaço do conteúdo.
    */
-  sidebar: '264px',
+  sidebar: '248px',
   paddingConteudo: '32px',
   /** Formulário e texto de leitura. Medida máxima de 65 caracteres (§1.4). */
   larguraDeLeitura: '720px',
@@ -173,8 +171,16 @@ export const icone = {
   /** Alinhado ao peso do corpo em 400. Traço mais grosso pesa mais que o texto ao lado. */
   traco: '1.5',
   escala: {
-    /** Item de menu, ao lado do rótulo. */
-    menu: '20px',
+    /**
+     * Item de menu, ao lado do rótulo.
+     *
+     * Eram 20px. Baixou para 18 quando o menu do cliente cresceu para nove
+     * itens em duas categorias: a 20 o ícone competia com o rótulo em peso e
+     * a lista ocupava altura demais para caber junto com o rodapé. O ícone
+     * repete em forma o que o rótulo já diz (§1.9) — quando ele briga por
+     * atenção com a palavra, está grande demais.
+     */
+    menu: '18px',
     /** Dentro de botão ou chip. */
     acao: '16px',
     /** Dentro de texto corrido, alinhado ao corpo de 15px. */

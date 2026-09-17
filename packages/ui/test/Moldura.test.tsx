@@ -297,6 +297,32 @@ describe('a sidebar fica fixa enquanto a página rola', () => {
      * de itens colados nos principais, e a divisão que motivou o grupo some
      * exatamente na tela onde o espaço é mais escasso.
      */
+    /**
+     * Assimetria deliberada: o rodapé do gestor é o KillSwitch, que o §12 exige
+     * sempre visível e por isso fica fora da gaveta; o do cliente é
+     * notificações e o card de conta, que não têm urgência nenhuma. Fora da
+     * gaveta eles seriam ruído permanente na barra do celular — e sem entrar
+     * nela, simplesmente não existiriam abaixo do breakpoint.
+     */
+    it('o rodapé do cliente entra na gaveta, em vez de sumir no celular', async () => {
+      render(
+        <Moldura
+          superficie="cliente"
+          grupos={MENU_DO_CLIENTE_COM_CATEGORIA}
+          caminhoAtual="/"
+          Link={LinkSimples}
+          rodape={<p>Padaria Souza</p>}
+        >
+          <p>conteúdo</p>
+        </Moldura>,
+      );
+
+      await userEvent.click(screen.getByRole('button', { name: 'Menu' }));
+
+      const gaveta = document.getElementById('gaveta-de-navegacao');
+      expect(within(gaveta as HTMLElement).getByText('Padaria Souza')).toBeInTheDocument();
+    });
+
     it('a gaveta preserva o título da categoria', async () => {
       render(
         <Moldura

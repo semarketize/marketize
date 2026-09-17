@@ -37,6 +37,9 @@ export {
   AtSign as Gerenciagram,
   Target as GerenciadorDeAnuncios,
 
+  // Rodapé do menu do cliente, ao lado do card de usuário.
+  Bell as Notificacoes,
+
   // Navegação do gestor — §5.2
   Inbox as Fila,
   Building2 as Contas,

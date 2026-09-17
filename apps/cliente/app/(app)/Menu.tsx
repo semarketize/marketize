@@ -14,6 +14,7 @@ import {
   Gerenciagram,
   Inicio,
   Negocio,
+  Notificacoes as IconeDeNotificacoes,
   Projetos,
 } from '@marketize/ui/icones';
 import { CONTA_DEMO } from '@marketize/fixtures';
@@ -138,10 +139,44 @@ export function Menu({ children }: { children: ReactNode }) {
           {filhos}
         </Link>
       )}
-      rodape={<CardDeUsuario />}
+      rodape={
+        <div className="flex flex-col gap-2">
+          <Notificacoes />
+          <CardDeUsuario />
+        </div>
+      }
     >
       {children}
     </Moldura>
+  );
+}
+
+/**
+ * Notificações mora no rodapé, encostado no card de usuário, e não na lista de
+ * navegação.
+ *
+ * Os dois respondem à mesma pergunta — "o que é meu?" — e por isso ficam
+ * juntos, longe do que a pessoa veio fazer. Na lista de cima, notificação
+ * competiria com Início e Projetos por atenção todos os dias, sendo que só
+ * importa quando há algo novo.
+ *
+ * Ainda não há tela. A RF-43 descreve a notificação de campanha criada
+ * sozinha, mas o destino dela é `/campanhas/{id}` — uma central que reúna o
+ * histórico não existe, então o item anuncia em vez de prometer, igual às
+ * ferramentas.
+ */
+function Notificacoes() {
+  return (
+    <span
+      aria-disabled="true"
+      className="alvo-de-toque flex items-center gap-2.5 rounded-controle px-3 py-1.5 text-apoio text-muted"
+    >
+      <Icone de={IconeDeNotificacoes} tamanho="menu" />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate">Notificações</span>
+        <span className="text-micro text-muted">Em breve</span>
+      </span>
+    </span>
   );
 }
 

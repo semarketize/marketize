@@ -43,7 +43,7 @@
   --breakpoint-amplo: 860px;
 
   /* Medidas de layout — §1.6 */
-  --medida-sidebar: 264px;
+  --medida-sidebar: 248px;
   --medida-padding-conteudo: 32px;
   --medida-largura-de-leitura: 720px;
   --medida-largura-de-cartao: 480px;
@@ -89,7 +89,7 @@
 
   /* Ícone — §1.9, Lucide com traço 1.5. Nunca sozinho: sempre com rótulo. */
   --icone-traco: 1.5;
-  --icone-menu: 20px;
+  --icone-menu: 18px;
   --icone-acao: 16px;
   --icone-inline: 16px;
   --icone-destaque: 24px;

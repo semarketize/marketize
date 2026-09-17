@@ -37,9 +37,15 @@ describe('Icone', () => {
     const { container } = render(<Icone de={Campanhas} tamanho="menu" />);
     const svg = container.querySelector('svg');
 
-    expect(svg).toHaveAttribute('width', '20');
-    expect(svg).toHaveAttribute('height', '20');
-    expect(icone.escala.menu).toBe('20px');
+    // Derivado do token, não chumbado: o valor da escala é decisão de design e
+    // já mudou uma vez (20px → 18px, quando o menu do cliente ganhou
+    // categorias). O que este teste tem de proteger é a **conversão** — que
+    // nenhuma unidade vaze para o atributo —, não o número escolhido.
+    const esperado = String(parseFloat(icone.escala.menu));
+
+    expect(svg).toHaveAttribute('width', esperado);
+    expect(svg).toHaveAttribute('height', esperado);
+    expect(icone.escala.menu).toMatch(/^\d+px$/);
   });
 
   it('usa o traço do token, não o padrão do Lucide', () => {

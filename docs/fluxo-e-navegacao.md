@@ -159,8 +159,32 @@ item vira link.
 
 O aviso fica **embaixo** do rótulo, e isso foi medido: com o marcador ao lado,
 "Gerenciador de anúncios" pedia 334px numa sidebar de 248 e o nome da
-ferramenta quebrava em duas linhas. A sidebar foi para 264px (o pior rótulo
-pede 258) e o aviso desceu uma linha.
+ferramenta quebrava em duas linhas.
+
+**Rodapé — Notificações e o card de conta.** Os dois respondem à mesma
+pergunta ("o que é meu?") e por isso ficam juntos, embaixo, longe do que a
+pessoa veio fazer. Notificação na lista de cima competiria com Início e
+Projetos por atenção todo dia, sendo que só importa quando há algo novo.
+Notificações também é *em breve*: a RF-43 descreve a notificação de campanha
+criada sozinha, mas o destino dela é `/campanhas/{id}` — uma central que reúna
+o histórico não existe.
+
+**Densidade do menu, menor que a do conteúdo.** O item usa 13px e ícone de
+18px, contra os 15px do corpo. O §1.4 fixa o corpo em 15 porque "o público é
+dono de restaurante, não desenvolvedor", e isso vale para o texto que se
+**lê**; item de menu não se lê, se reconhece — a pessoa mira um alvo que já
+sabe onde fica. Com nove itens em duas categorias mais o rodapé, 15px
+empurrava a lista para além da janela numa tela de 900px de altura. A área de
+acerto não encolheu junto: `alvo-de-toque` mantém os 44px do §4 onde o
+ponteiro é grosso, então o item ficou menor para o olho e do mesmo tamanho
+para o dedo.
+
+A sidebar continua em **248px**. Chegou a ir para 264 quando os rótulos longos
+não cabiam a 15px; baixar a densidade resolveu o mesmo problema pela outra
+ponta (o pior rótulo passou a pedir 231px) e a largura voltou, com 17px de
+folga medidos em navegador. Fica registrado porque a tentação de alargar volta
+toda vez que um rótulo não cabe — e alargar a moldura é sempre tirar espaço do
+conteúdo.
 
 **Solicitações saiu do menu.** A rota continua existindo, mas deixa de ser
 item de primeiro nível — o histórico de pedidos vai morar nas configurações
@@ -349,6 +373,12 @@ O breakpoint e o piso de suporte estão no `design-system.md` §1.6. O que este 
 > é sobre grupos, não sobre quem está olhando, então quando o cliente ganhou
 > "Marketize Tools" ele passou a cair no mesmo caso. O KillSwitch continua
 > fora da gaveta, e isso segue valendo só para o gestor.
+>
+> O rodapé do **cliente**, ao contrário, entra **dentro** da gaveta. A
+> assimetria é deliberada: o rodapé do gestor é o KillSwitch, que precisa estar
+> sempre à vista; o do cliente é notificação e card de conta, que não têm
+> urgência e fora da gaveta virariam ruído permanente na barra do celular. Sem
+> entrar nela, não existiriam abaixo do breakpoint.
 
 ---
 
