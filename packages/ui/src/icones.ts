@@ -13,7 +13,17 @@
  *
  * Acrescentar aqui é barato e esperado. O que não se deve fazer é importar
  * `lucide-react` direto numa tela.
+ *
+ * **Uma exceção deliberada: `Gerenciagram`.** O Lucide removeu o Instagram
+ * junto com os demais glifos de marca — não existe mais no pacote. Pedido
+ * explícito foi que o ícone fosse idêntico ao logo, não um "parecido" dentro
+ * do conjunto curado, e por isso vem de `GlifoDoInstagram`, desenhado à mão
+ * e não do Lucide. Ele ainda satisfaz o mesmo tipo `LucideIcon` — `Icone.tsx`
+ * não sabe a diferença — mas a fonte diverge do resto desta lista de
+ * propósito, e é o único caso onde isso acontece.
  */
+export { GlifoDoInstagram as Gerenciagram } from './componentes/GlifoDoInstagram';
+
 export {
   // Navegação do cliente — fluxo-e-navegacao.md §5.1 (revisão de 15/09/2026:
   // 4 itens, Projetos substitui Campanhas no menu). `Campanhas` e
@@ -28,13 +38,11 @@ export {
 
   // Marketize Tools — funcionalidades anunciadas no menu do cliente antes de
   // existirem (fluxo-e-navegacao.md §5.1). Nomeados pelo que a ferramenta faz,
-  // não pela plataforma que ela opera: `Instagram` foi removido do Lucide junto
-  // com os demais ícones de marca, e depender de glifo de marca já era contra a
-  // regra deste arquivo.
+  // não pela plataforma que ela opera — `Gerenciagram` é a exceção registrada
+  // acima, e vem de outro arquivo, não desta lista.
   ImagePlus as GeradorDeImagens,
   SquarePlay as GeradorDeVideos,
   Radar as AnaliseDeConcorrentes,
-  Camera as Gerenciagram,
   Target as GerenciadorDeAnuncios,
 
   // Rodapé do menu do cliente, ao lado do card de usuário.
