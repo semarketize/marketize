@@ -9,8 +9,9 @@ import {
   SecaoDePagina,
   Selo,
   aparenciaDeBotao,
+  elo,
 } from '@marketize/ui';
-import { PROJETOS, type Projeto } from '@marketize/fixtures';
+import { CRIATIVOS, PROJETOS, type Criativo, type Projeto } from '@marketize/fixtures';
 import { lerEstado, type PropsDePagina } from '../../_dev/estado';
 
 export const metadata = { title: 'Projetos · Marketize' };
@@ -46,6 +47,18 @@ function resumoDe(projeto: Projeto): string {
   // Um projeto recém-criado ainda não produziu nada, e "0 criativos · 0
   // anúncios" seria três zeros dizendo a mesma coisa que uma frase diz melhor.
   return partes.length === 0 ? 'Ainda sem nada dentro' : partes.join(' · ');
+}
+
+/**
+ * De que trabalho esta peça saiu.
+ *
+ * A galeria existe para dar a entrada **por peça** na mesma biblioteca que os
+ * cartões de cima dão por trabalho — e o que a torna útil, em vez de uma
+ * parede de imagens soltas, é justamente essa volta: da peça para o projeto
+ * que a pediu.
+ */
+function projetoDaPeca(criativoId: string): Projeto | undefined {
+  return PROJETOS.find((projeto) => projeto.criativos.includes(criativoId));
 }
 
 export default async function Projetos({ searchParams }: PropsDePagina) {
@@ -90,7 +103,60 @@ export default async function Projetos({ searchParams }: PropsDePagina) {
           </GradeDeCartoes>
         </SecaoDePagina>
       ) : null}
+
+      {/*
+        A mesma biblioteca, entrada pelo outro lado: por peça, não por
+        trabalho. Quem lembra da imagem e não do projeto chega por aqui — e o
+        cartão devolve o caminho de volta ao trabalho que a pediu.
+
+        Não é a galeria de /negocio/criativos com outro nome: lá se **cuida**
+        do acervo (filtrar por aprovação, subir arquivo novo), aqui se **vê** o
+        que a Marketize produziu e de onde saiu. Por isso esta não tem filtro
+        nem envio, e aquela não mostra projeto.
+      */}
+      <SecaoDePagina
+        titulo="Tudo que já foi feito"
+        descricao="Cada peça criada até agora. Clique para ver de que projeto ela saiu."
+        acao={
+          <Link href="/negocio/criativos" className={elo}>
+            Gerenciar criativos
+          </Link>
+        }
+      >
+        <GradeDeCartoes>
+          {CRIATIVOS.map((criativo) => (
+            <PecaDaGaleria key={criativo.id} criativo={criativo} />
+          ))}
+        </GradeDeCartoes>
+      </SecaoDePagina>
     </div>
+  );
+}
+
+function PecaDaGaleria({ criativo }: { criativo: Criativo }) {
+  const projeto = projetoDaPeca(criativo.id);
+
+  return (
+    <CartaoDeMidia
+      titulo={criativo.nome}
+      // Proporção quadrada como no resto da biblioteca: numa grade, misturar
+      // retrato com paisagem desalinha os rótulos e a leitura vira escada.
+      proporcao="quadrado"
+      imagem={criativo.imagem}
+      alt={criativo.nome}
+      {...(projeto !== undefined
+        ? { descricao: projeto.nome, href: `/projetos/${projeto.id}`, Link }
+        : // Peça sem projeto: mostra, mas não promete um destino que não
+          // existe. Acontece com o que foi enviado solto em Meu negócio.
+          { descricao: 'Ainda não usada em nenhum projeto' })}
+      selo={
+        criativo.aprovado ? (
+          <Selo tom="aprovado">Aprovado</Selo>
+        ) : (
+          <Selo tom="pendente">Em revisão</Selo>
+        )
+      }
+    />
   );
 }
 
