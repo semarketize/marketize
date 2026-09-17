@@ -34,7 +34,7 @@ export {
   ImagePlus as GeradorDeImagens,
   SquarePlay as GeradorDeVideos,
   Radar as AnaliseDeConcorrentes,
-  AtSign as Gerenciagram,
+  Camera as Gerenciagram,
   Target as GerenciadorDeAnuncios,
 
   // Rodapé do menu do cliente, ao lado do card de usuário.
