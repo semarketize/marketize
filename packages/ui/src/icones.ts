@@ -20,7 +20,7 @@ export {
   // `Solicitacoes` continuam exportados: as telas /campanhas e /solicitacoes
   // seguem existindo, só saíram do menu principal.
   House as Inicio,
-  FolderKanban as Projetos,
+  Library as Projetos,
   Megaphone as Campanhas,
   MessageSquareText as Solicitacoes,
   Store as Negocio,
