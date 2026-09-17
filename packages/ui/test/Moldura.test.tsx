@@ -38,7 +38,7 @@ const MENU_DO_CLIENTE_COM_CATEGORIA: GrupoDeMenu[] = [
   { itens: [{ rotulo: 'Início', href: '/' }] },
   {
     titulo: 'Marketize Tools',
-    itens: [{ rotulo: 'Gerador de imagens', href: '/ferramentas/imagens', emBreve: true }],
+    itens: [{ rotulo: 'Gerador de imagens', href: '/ferramentas/imagens' }],
   },
 ];
 

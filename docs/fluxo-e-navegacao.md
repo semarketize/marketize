@@ -150,24 +150,37 @@ de mapa.
 9. **Gerenciador de anúncios** — *em breve*
 
 As cinco ainda não existem, e aparecem mesmo assim: o menu também é onde se
-anuncia o que vem. **Nenhuma é link.** O §5.1 avisa mais abaixo que "item de
-menu morto ensina a pessoa a ignorar o menu", e um link que abre 404 é
-exatamente isso — então o item não recebe clique nem Tab, traz `aria-disabled`
-e diz "Em breve" **em texto**, não em cor (§4, WCAG 1.4.1). O `href` de cada uma
-registra o destino planejado; no dia em que a tela nascer, tira-se a marca e o
-item vira link.
+anuncia o que vem. **São links comuns, sem marca de "em breve" no item.** Cada
+uma leva a `/ferramentas/{slug}`, uma tela que explica o que a ferramenta vai
+fazer e oferece o caminho que **já** funciona hoje — pedir para a equipe, que
+cai em `/solicitacoes/nova`.
 
-O aviso fica **embaixo** do rótulo, e isso foi medido: com o marcador ao lado,
-"Gerenciador de anúncios" pedia 334px numa sidebar de 248 e o nome da
-ferramenta quebrava em duas linhas.
+Isso é o que separa anunciar de prometer no vazio. O §4 diz que "vazio é
+convite" e que estado vazio sem saída é decoração: uma página que só escreve
+"em breve" é exatamente essa decoração, porque a pessoa clicou querendo fazer
+algo e sai sem ter feito nada. Numa agência operada por agentes, a resposta
+honesta para "ainda não dá para gerar a imagem sozinho" é "peça e a gente faz"
+— que é o produto funcionando, não um consolo.
+
+Nenhuma data é prometida em nenhuma das telas. Prazo inventado só cria uma
+segunda decepção quando passa.
+
+A lista das ferramentas mora em um módulo só
+(`app/(app)/ferramentas/ferramentas.ts`), de onde o menu monta os itens e a
+rota resolve o slug. Enquanto eram duas listas, bastava renomear uma ferramenta
+de um lado para o menu apontar para uma página inexistente. Slug desconhecido
+cai no 404 da superfície. Quando uma ferramenta nascer de verdade, ela ganha
+rota própria e sai desta lista — é assim que a rota dinâmica encolhe sozinha
+até desaparecer.
 
 **Rodapé — Notificações e o card de conta.** Os dois respondem à mesma
 pergunta ("o que é meu?") e por isso ficam juntos, embaixo, longe do que a
 pessoa veio fazer. Notificação na lista de cima competiria com Início e
 Projetos por atenção todo dia, sendo que só importa quando há algo novo.
-Notificações também é *em breve*: a RF-43 descreve a notificação de campanha
-criada sozinha, mas o destino dela é `/campanhas/{id}` — uma central que reúna
-o histórico não existe.
+Notificações leva a `/notificacoes`, que usa a mesma tela de "em breve" pelo
+mesmo motivo: a RF-43 descreve a notificação de campanha criada sozinha, mas o
+destino dela é `/campanhas/{id}` — o que não existe é o lugar que **reúne** o
+histórico.
 
 **Densidade do menu, menor que a do conteúdo.** O item usa 13px e ícone de
 18px, contra os 15px do corpo. O §1.4 fixa o corpo em 15 porque "o público é

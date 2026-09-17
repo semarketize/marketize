@@ -101,36 +101,6 @@ export function ItemLink({
     'transition-colors duration-(--movimento-rapido) ease-out',
   );
 
-  if (item.emBreve === true) {
-    // Não é link, e isso é o ponto: o §5.1 avisa que item de menu morto ensina
-    // a pessoa a ignorar o menu. Um `<span>` não recebe clique nem Tab, então
-    // ninguém é levado a um destino que não existe — e `aria-disabled` diz a
-    // mesma coisa a quem navega por leitor de tela, que sem isso encontraria
-    // um texto solto sem entender por que não reage.
-    //
-    // O aviso vai **embaixo** do rótulo, não ao lado, e isso foi medido e não
-    // estimado: na sidebar de 248px, "Gerenciador de anúncios" com o marcador
-    // ao lado pedia 334px e quebrava o nome da ferramenta em duas linhas. O
-    // rótulo sozinho cabe em 226px, então descer o aviso devolve cada nome a
-    // uma linha só e ainda tira cinco repetições da mesma etiqueta do campo de
-    // visão.
-    return (
-      <span
-        aria-disabled="true"
-        className={cn(base, 'whitespace-nowrap', escura ? 'text-paper/50' : 'text-muted')}
-      >
-        {item.icone !== undefined ? <Icone de={item.icone} tamanho="menu" /> : null}
-
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate">{item.rotulo}</span>
-          <span className={cn('text-micro', escura ? 'text-paper/40' : 'text-muted')}>
-            Em breve
-          </span>
-        </span>
-      </span>
-    );
-  }
-
   return (
     <Link
       href={item.href}

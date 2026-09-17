@@ -5,19 +5,15 @@ import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { Avatar, Icone, Moldura, type GrupoDeMenu } from '@marketize/ui';
 import {
-  AnaliseDeConcorrentes,
   Aprender,
   Avancar,
-  GeradorDeImagens,
-  GeradorDeVideos,
-  GerenciadorDeAnuncios,
-  Gerenciagram,
   Inicio,
   Negocio,
   Notificacoes as IconeDeNotificacoes,
   Projetos,
 } from '@marketize/ui/icones';
 import { CONTA_DEMO } from '@marketize/fixtures';
+import { FERRAMENTAS } from './ferramentas/ferramentas';
 
 /**
  * fluxo-e-navegacao.md §5.1 — quatro itens sem categoria, mais grupos
@@ -76,46 +72,19 @@ const GRUPOS: GrupoDeMenu[] = [
   },
   {
     titulo: 'Marketize Tools',
-    // As cinco ainda não existem. Aparecem mesmo assim porque o menu também é
-    // onde se anuncia o que vem — mas nenhuma é link: `emBreve` tira o clique,
-    // tira o Tab e escreve "Em breve" ao lado. O §5.1 avisa que item de menu
-    // morto ensina a pessoa a ignorar o menu, e um link que abre 404 é
-    // exatamente isso.
+    // Montado a partir de `FERRAMENTAS`, que é a mesma lista que a rota
+    // resolve: enquanto eram duas, bastava renomear uma ferramenta de um lado
+    // para o menu apontar para uma página inexistente.
     //
-    // O `href` de cada uma é o destino planejado, não uma rota existente: no
-    // dia em que a tela nascer, tira-se `emBreve` e o item já sabe para onde ir.
-    itens: [
-      {
-        rotulo: 'Gerador de imagens',
-        href: '/ferramentas/imagens',
-        icone: GeradorDeImagens,
-        emBreve: true,
-      },
-      {
-        rotulo: 'Gerador de vídeos',
-        href: '/ferramentas/videos',
-        icone: GeradorDeVideos,
-        emBreve: true,
-      },
-      {
-        rotulo: 'Análise de concorrentes',
-        href: '/ferramentas/concorrentes',
-        icone: AnaliseDeConcorrentes,
-        emBreve: true,
-      },
-      {
-        rotulo: 'Gerenciagram',
-        href: '/ferramentas/gerenciagram',
-        icone: Gerenciagram,
-        emBreve: true,
-      },
-      {
-        rotulo: 'Gerenciador de anúncios',
-        href: '/ferramentas/anuncios',
-        icone: GerenciadorDeAnuncios,
-        emBreve: true,
-      },
-    ],
+    // Os itens são links comuns, sem marca de "em breve". Quem clica chega
+    // numa tela que explica o que vem e oferece o caminho que já funciona —
+    // pedir para a equipe. O §5.1 alerta contra item de menu morto, e morto é
+    // o que abre 404: este abre uma tela que responde.
+    itens: FERRAMENTAS.map((ferramenta) => ({
+      rotulo: ferramenta.nome,
+      href: `/ferramentas/${ferramenta.slug}`,
+      icone: ferramenta.icone,
+    })),
   },
 ];
 
@@ -167,16 +136,13 @@ export function Menu({ children }: { children: ReactNode }) {
  */
 function Notificacoes() {
   return (
-    <span
-      aria-disabled="true"
-      className="alvo-de-toque flex items-center gap-2.5 rounded-controle px-3 py-1.5 text-apoio text-muted"
+    <Link
+      href="/notificacoes"
+      className="alvo-de-toque flex items-center gap-2.5 rounded-controle px-3 py-1.5 text-apoio text-ink transition-colors duration-(--movimento-rapido) ease-out hover:bg-mist foco-visivel"
     >
       <Icone de={IconeDeNotificacoes} tamanho="menu" />
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate">Notificações</span>
-        <span className="text-micro text-muted">Em breve</span>
-      </span>
-    </span>
+      Notificações
+    </Link>
   );
 }
 
