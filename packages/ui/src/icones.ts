@@ -23,7 +23,7 @@ export {
   Library as Projetos,
   Megaphone as Campanhas,
   MessageSquareText as Solicitacoes,
-  Store as Negocio,
+  Briefcase as Negocio,
   GraduationCap as Aprender,
 
   // Marketize Tools — funcionalidades anunciadas no menu do cliente antes de
@@ -32,7 +32,7 @@ export {
   // com os demais ícones de marca, e depender de glifo de marca já era contra a
   // regra deste arquivo.
   ImagePlus as GeradorDeImagens,
-  Clapperboard as GeradorDeVideos,
+  SquarePlay as GeradorDeVideos,
   Radar as AnaliseDeConcorrentes,
   AtSign as Gerenciagram,
   Target as GerenciadorDeAnuncios,
