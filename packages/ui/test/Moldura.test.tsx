@@ -33,6 +33,15 @@ const MENU_DO_GESTOR: GrupoDeMenu[] = [
   { titulo: 'Administração', itens: [{ rotulo: 'Auditoria', href: '/auditoria' }] },
 ];
 
+/** O cliente depois de ganhar a categoria "Marketize Tools" — dois grupos. */
+const MENU_DO_CLIENTE_COM_CATEGORIA: GrupoDeMenu[] = [
+  { itens: [{ rotulo: 'Início', href: '/' }] },
+  {
+    titulo: 'Marketize Tools',
+    itens: [{ rotulo: 'Gerador de imagens', href: '/ferramentas/imagens', emBreve: true }],
+  },
+];
+
 describe('itemAtivo', () => {
   it('a home só é ativa em igualdade — por prefixo, `/` casaria com tudo', () => {
     expect(itemAtivo('/', '/')).toBe(true);
@@ -140,7 +149,7 @@ describe('Moldura', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Menu' }));
 
-    const gaveta = document.getElementById('gaveta-do-gestor');
+    const gaveta = document.getElementById('gaveta-de-navegacao');
     expect(gaveta).not.toBeNull();
     await userEvent.click(within(gaveta as HTMLElement).getByRole('link', { name: 'Auditoria' }));
 
@@ -160,7 +169,7 @@ describe('Moldura', () => {
       </Moldura>,
     );
 
-    const gaveta = document.getElementById('gaveta-do-gestor');
+    const gaveta = document.getElementById('gaveta-de-navegacao');
     const controles = screen.getAllByRole('button', { name: 'Interromper escrita' });
 
     // Quem abre o painel gestor no celular está numa emergência. Enterrar o
@@ -242,5 +251,68 @@ describe('a sidebar fica fixa enquanto a página rola', () => {
     // Em coluna flex o mínimo padrão é o tamanho do conteúdo: sem `min-h-0` a
     // faixa cresce em vez de rolar e empurra o rodapé para fora da janela.
     expect(faixa?.className).toContain('min-h-0');
+  });
+
+  /**
+   * Quem decide fileira ou gaveta é o número de grupos, não a superfície.
+   *
+   * O §12 escrevia a regra como "cliente é fileira, gestor é gaveta", porque
+   * na época o cliente tinha um grupo só. O argumento que o documento dá para
+   * a gaveta do gestor é sobre grupos — a fileira achata os títulos, que são
+   * justamente o mapa que fez a lista ser dividida. Quando o cliente ganhou
+   * "Marketize Tools", caiu no mesmo caso.
+   */
+  describe('fileira ou gaveta, decidido pelo número de grupos', () => {
+    it('um grupo só continua em fileira, sem botão de menu', () => {
+      render(
+        <Moldura superficie="cliente" grupos={MENU_DO_CLIENTE} caminhoAtual="/" Link={LinkSimples}>
+          <p>conteúdo</p>
+        </Moldura>,
+      );
+
+      expect(screen.queryByRole('button', { name: 'Menu' })).not.toBeInTheDocument();
+    });
+
+    it('o cliente com categoria passa a usar gaveta, como o gestor', async () => {
+      render(
+        <Moldura
+          superficie="cliente"
+          grupos={MENU_DO_CLIENTE_COM_CATEGORIA}
+          caminhoAtual="/"
+          Link={LinkSimples}
+        >
+          <p>conteúdo</p>
+        </Moldura>,
+      );
+
+      const menu = screen.getByRole('button', { name: 'Menu' });
+      expect(menu).toHaveAttribute('aria-expanded', 'false');
+
+      await userEvent.click(menu);
+      expect(menu).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    /**
+     * O título é o que a fileira perdia. Sem ele a categoria vira um amontoado
+     * de itens colados nos principais, e a divisão que motivou o grupo some
+     * exatamente na tela onde o espaço é mais escasso.
+     */
+    it('a gaveta preserva o título da categoria', async () => {
+      render(
+        <Moldura
+          superficie="cliente"
+          grupos={MENU_DO_CLIENTE_COM_CATEGORIA}
+          caminhoAtual="/"
+          Link={LinkSimples}
+        >
+          <p>conteúdo</p>
+        </Moldura>,
+      );
+
+      await userEvent.click(screen.getByRole('button', { name: 'Menu' }));
+
+      const gaveta = document.getElementById('gaveta-de-navegacao');
+      expect(within(gaveta as HTMLElement).getByText('Marketize Tools')).toBeInTheDocument();
+    });
   });
 });

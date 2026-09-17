@@ -93,4 +93,74 @@ describe('ItemLink', () => {
     expect(screen.getByText('99+')).toBeInTheDocument();
     expect(screen.getByRole('link')).toHaveAccessibleName('Fila 128 itens pendentes em Fila');
   });
+
+  /**
+   * A regra que este estado existe para não violar: o §5.1 avisa que "item de
+   * menu morto ensina a pessoa a ignorar o menu". Anunciar uma ferramenta que
+   * ainda não existe é legítimo; deixá-la clicável para abrir um 404 é o que
+   * treina a pessoa a desconfiar do menu inteiro.
+   */
+  describe('funcionalidade anunciada antes de existir', () => {
+    it('não é link — não há destino para levar ninguém', () => {
+      render(
+        <ItemLink
+          item={{ rotulo: 'Gerador de imagens', href: '/ferramentas/imagens', emBreve: true }}
+          ativo={false}
+          escura={false}
+          Link={Link}
+        />,
+      );
+
+      expect(screen.queryByRole('link')).not.toBeInTheDocument();
+      expect(screen.getByText('Gerador de imagens')).toBeInTheDocument();
+    });
+
+    /**
+     * §4 e WCAG 1.4.1 — cor nunca transmite estado sozinha. Sem a palavra
+     * escrita, um item acinzentado é indistinguível de um item comum para quem
+     * não percebe a diferença de tom, e a pessoa fica clicando em algo que
+     * nunca reage.
+     */
+    it('diz em texto que ainda não chegou, não só em cor', () => {
+      render(
+        <ItemLink
+          item={{ rotulo: 'Gerenciagram', href: '/ferramentas/gerenciagram', emBreve: true }}
+          ativo={false}
+          escura={false}
+          Link={Link}
+        />,
+      );
+
+      expect(screen.getByText('Em breve')).toBeInTheDocument();
+    });
+
+    it('se anuncia indisponível a quem navega por leitor de tela', () => {
+      render(
+        <ItemLink
+          item={{ rotulo: 'Gerador de vídeos', href: '/ferramentas/videos', emBreve: true }}
+          ativo={false}
+          escura={false}
+          Link={Link}
+        />,
+      );
+
+      expect(
+        screen.getByText('Gerador de vídeos').closest('[aria-disabled="true"]'),
+      ).not.toBeNull();
+    });
+
+    it('sem a marca, o mesmo item volta a ser link', () => {
+      render(
+        <ItemLink
+          item={{ rotulo: 'Gerador de imagens', href: '/ferramentas/imagens' }}
+          ativo={false}
+          escura={false}
+          Link={Link}
+        />,
+      );
+
+      expect(screen.getByRole('link', { name: 'Gerador de imagens' })).toBeInTheDocument();
+      expect(screen.queryByText('Em breve')).not.toBeInTheDocument();
+    });
+  });
 });

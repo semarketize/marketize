@@ -18,10 +18,31 @@ export type ItemDeMenu = {
    * treina o olho a ignorar contadores justamente onde eles importam.
    */
   contador?: number;
+  /**
+   * Anuncia uma funcionalidade que ainda não existe.
+   *
+   * O §5.1 avisa que "item de menu morto ensina a pessoa a ignorar o menu", e
+   * um link que leva a lugar nenhum é exatamente isso. Marcado assim, o item
+   * deixa de ser link: não recebe clique, não recebe Tab e diz **em texto** que
+   * ainda não chegou. Ele continua ocupando lugar na lista de propósito — é um
+   * anúncio deliberado do que vem, não um destino.
+   *
+   * O `href` continua obrigatório mesmo aqui: documenta para onde o item vai
+   * quando existir, e serve de chave estável na lista. No dia em que a tela
+   * existir, some esta linha e o item vira link — a mudança é uma palavra.
+   */
+  emBreve?: boolean;
 };
 
 export type GrupoDeMenu = {
-  /** Ausente quando há um grupo só — agrupar cinco coisas é ruído (§Hick e Miller). */
+  /**
+   * Ausente no primeiro grupo, de propósito.
+   *
+   * O que a pessoa usa todo dia não precisa de rótulo de categoria — quatro
+   * itens no topo se leem de uma vez (§Hick e Miller). O título passa a valer
+   * a partir do segundo grupo, quando a lista cresce o bastante para que a
+   * pessoa precise de um mapa em vez de uma lista.
+   */
   titulo?: string;
   itens: ItemDeMenu[];
 };

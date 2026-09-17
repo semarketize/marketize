@@ -119,19 +119,48 @@ O **`KillSwitch`** com o estado atual sempre legível, fixo no rodapé da sideba
 
 ## 5. Navegação
 
-### 5.1 Menu do cliente — 4 itens, um grupo só
+### 5.1 Menu do cliente — 4 itens principais, mais categorias
 
-> **Revisão de 15/09/2026.** Eram cinco; a mudança veio de uma direção de
-> produto dada diretamente, ainda **não** propagada para `PRD.md`, `SPEC.md`
-> nem `ROADMAP.md` — quem for planejar a partir deles precisa saber que este
-> parágrafo é o mais atual. O que mudou de conteúdo (não só de rótulo) está
-> descrito logo abaixo de cada item; o resto desta seção é a justificativa
-> antiga, ainda válida no que não foi tocado.
+> **Revisão de 15 e 17/09/2026.** Eram cinco itens num grupo só; a mudança veio
+> de uma direção de produto dada diretamente, ainda **não** propagada para
+> `PRD.md`, `SPEC.md` nem `ROADMAP.md` — quem for planejar a partir deles
+> precisa saber que este parágrafo é o mais atual. O que mudou de conteúdo (não
+> só de rótulo) está descrito logo abaixo de cada item; o resto desta seção é a
+> justificativa antiga, ainda válida no que não foi tocado.
+
+**Principais — sem título de categoria:**
 
 1. **Início**
 2. **Projetos**
 3. **Meu negócio**
 4. **Aprender**
+
+Não levam rótulo de categoria de propósito: são o que a pessoa usa todo dia, e
+quatro itens se leem de uma vez. Um título em cima deles só empurraria o
+primeiro item para baixo e obrigaria o olho a ler um cabeçalho antes de chegar
+ao que importa. Categoria serve para quando a lista cresce a ponto de precisar
+de mapa.
+
+**Categoria "Marketize Tools":**
+
+5. **Gerador de imagens** — *em breve*
+6. **Gerador de vídeos** — *em breve*
+7. **Análise de concorrentes** — *em breve*
+8. **Gerenciagram** — *em breve*
+9. **Gerenciador de anúncios** — *em breve*
+
+As cinco ainda não existem, e aparecem mesmo assim: o menu também é onde se
+anuncia o que vem. **Nenhuma é link.** O §5.1 avisa mais abaixo que "item de
+menu morto ensina a pessoa a ignorar o menu", e um link que abre 404 é
+exatamente isso — então o item não recebe clique nem Tab, traz `aria-disabled`
+e diz "Em breve" **em texto**, não em cor (§4, WCAG 1.4.1). O `href` de cada uma
+registra o destino planejado; no dia em que a tela nascer, tira-se a marca e o
+item vira link.
+
+O aviso fica **embaixo** do rótulo, e isso foi medido: com o marcador ao lado,
+"Gerenciador de anúncios" pedia 334px numa sidebar de 248 e o nome da
+ferramenta quebrava em duas linhas. A sidebar foi para 264px (o pior rótulo
+pede 258) e o aviso desceu uma linha.
 
 **Solicitações saiu do menu.** A rota continua existindo, mas deixa de ser
 item de primeiro nível — o histórico de pedidos vai morar nas configurações
@@ -311,6 +340,15 @@ O breakpoint e o piso de suporte estão no `design-system.md` §1.6. O que este 
 **Gestor** — a sidebar de 6 itens em 2 grupos vira gaveta. Fileira horizontal não segura dois grupos sem virar rolagem lateral, que é onde se erra o alvo.
 
 **O `KillSwitch` fica fora da gaveta**, sempre visível. O cenário em que alguém abre o painel gestor no celular é justamente a emergência — enterrar o controle de emergência atrás de um toque a mais é o erro exato a não cometer.
+
+> **Revisão de 17/09/2026.** A regra acima era "cliente é fileira, gestor é
+> gaveta". Quem decide, na verdade, é o **número de grupos**: a fileira achata
+> os grupos num amontoado e faz os títulos sumirem — que é justamente o mapa
+> que motivou dividir a lista. Um grupo só continua em fileira; dois ou mais
+> viram gaveta. O argumento que este documento já dava para a gaveta do gestor
+> é sobre grupos, não sobre quem está olhando, então quando o cliente ganhou
+> "Marketize Tools" ele passou a cair no mesmo caso. O KillSwitch continua
+> fora da gaveta, e isso segue valendo só para o gestor.
 
 ---
 

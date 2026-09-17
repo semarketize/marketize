@@ -68,6 +68,54 @@ export function ItemLink({
   Link: ComponenteDeLink;
   aoNavegar?: () => void;
 }) {
+  const conteudo = (
+    <>
+      {/* §1.9 — acompanha o rótulo, nunca o substitui. Decorativo por isso. */}
+      {item.icone !== undefined ? <Icone de={item.icone} tamanho="menu" /> : null}
+
+      <span className="flex-1">{item.rotulo}</span>
+
+      {item.contador !== undefined && item.contador > 0 ? (
+        <Contador valor={item.contador} rotulo={item.rotulo} ativo={ativo} escura={escura} />
+      ) : null}
+    </>
+  );
+
+  const base = cn(
+    'alvo-de-toque flex items-center gap-3 rounded-controle px-3 py-2 text-corpo',
+    'transition-colors duration-(--movimento-rapido) ease-out',
+  );
+
+  if (item.emBreve === true) {
+    // Não é link, e isso é o ponto: o §5.1 avisa que item de menu morto ensina
+    // a pessoa a ignorar o menu. Um `<span>` não recebe clique nem Tab, então
+    // ninguém é levado a um destino que não existe — e `aria-disabled` diz a
+    // mesma coisa a quem navega por leitor de tela, que sem isso encontraria
+    // um texto solto sem entender por que não reage.
+    //
+    // O aviso vai **embaixo** do rótulo, não ao lado, e isso foi medido e não
+    // estimado: na sidebar de 248px, "Gerenciador de anúncios" com o marcador
+    // ao lado pedia 334px e quebrava o nome da ferramenta em duas linhas. O
+    // rótulo sozinho cabe em 226px, então descer o aviso devolve cada nome a
+    // uma linha só e ainda tira cinco repetições da mesma etiqueta do campo de
+    // visão.
+    return (
+      <span
+        aria-disabled="true"
+        className={cn(base, 'whitespace-nowrap', escura ? 'text-paper/50' : 'text-muted')}
+      >
+        {item.icone !== undefined ? <Icone de={item.icone} tamanho="menu" /> : null}
+
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate">{item.rotulo}</span>
+          <span className={cn('text-micro', escura ? 'text-paper/40' : 'text-muted')}>
+            Em breve
+          </span>
+        </span>
+      </span>
+    );
+  }
+
   return (
     <Link
       href={item.href}
@@ -77,8 +125,8 @@ export function ItemLink({
       {...(ativo ? { 'aria-current': 'page' as const } : {})}
       {...(aoNavegar !== undefined ? { onClick: aoNavegar } : {})}
       className={cn(
-        'alvo-de-toque flex items-center gap-3 rounded-controle px-3 py-2 text-corpo whitespace-nowrap',
-        'transition-colors duration-(--movimento-rapido) ease-out',
+        base,
+        'whitespace-nowrap',
         'foco-visivel',
         ativo
           ? // Ativo em pílula, azul: azul é o que a pessoa pode acionar, e o
@@ -89,18 +137,10 @@ export function ItemLink({
             : 'text-ink hover:bg-mist',
       )}
     >
-      {/* §1.9 — acompanha o rótulo, nunca o substitui. Decorativo por isso. */}
-      {item.icone !== undefined ? <Icone de={item.icone} tamanho="menu" /> : null}
-
-      <span className="flex-1">{item.rotulo}</span>
-
-      {item.contador !== undefined && item.contador > 0 ? (
-        <Contador valor={item.contador} rotulo={item.rotulo} ativo={ativo} escura={escura} />
-      ) : null}
+      {conteudo}
     </Link>
   );
 }
-
 /**
  * O número precisa dizer de quê.
  *
@@ -172,10 +212,12 @@ export function MarcaDaMoldura({
   const escura = superficie === 'gestor';
 
   return (
-    // `flex-wrap` para o gestor: no desktop o logotipo maior e a pílula não
-    // cabem na mesma linha dentro dos 248px da sidebar, e quebrar é melhor que
-    // encolher qualquer um dos dois — o rótulo da superfície não pode ficar
-    // ilegível, e a marca é justamente o que se quis destacar.
+    // `flex-wrap` para o gestor: a 248px o logotipo maior e a pílula não cabiam
+    // na mesma linha e a pílula descia. Com a sidebar em 264 os dois passaram a
+    // caber, mas a quebra continua aqui como rede — se a fonte do sistema vier
+    // maior ou o rótulo da superfície crescer, quebrar é melhor que encolher
+    // qualquer um dos dois: o rótulo não pode ficar ilegível, e a marca é
+    // justamente o que se quis destacar.
     <div className={cn('flex flex-wrap items-center gap-x-2 gap-y-1.5 amplo:px-3', className)}>
       <Logotipo tom={escura ? 'branco' : 'azul'} altura={altura} />
       {escura ? (

@@ -26,6 +26,17 @@ export {
   Store as Negocio,
   GraduationCap as Aprender,
 
+  // Marketize Tools — funcionalidades anunciadas no menu do cliente antes de
+  // existirem (fluxo-e-navegacao.md §5.1). Nomeados pelo que a ferramenta faz,
+  // não pela plataforma que ela opera: `Instagram` foi removido do Lucide junto
+  // com os demais ícones de marca, e depender de glifo de marca já era contra a
+  // regra deste arquivo.
+  ImagePlus as GeradorDeImagens,
+  Clapperboard as GeradorDeVideos,
+  Radar as AnaliseDeConcorrentes,
+  AtSign as Gerenciagram,
+  Target as GerenciadorDeAnuncios,
+
   // Navegação do gestor — §5.2
   Inbox as Fila,
   Building2 as Contas,

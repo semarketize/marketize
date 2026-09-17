@@ -122,12 +122,20 @@ export function Moldura({
 }
 
 /**
- * Abaixo do breakpoint as duas superfícies colapsam de formas diferentes, de
- * propósito (fluxo-e-navegacao.md §12).
+ * Abaixo do breakpoint a moldura colapsa de duas formas, e quem decide qual é
+ * o **número de grupos**, não a superfície (fluxo-e-navegacao.md §12).
  *
- * Cliente: cinco itens curtos viram fileira horizontal — cabe.
- * Gestor: seis itens em dois grupos viram gaveta, porque fileira não segura
- * dois grupos sem virar rolagem lateral, que é onde se erra o alvo.
+ * Um grupo só vira fileira horizontal: os itens cabem e não há título a
+ * perder. Dois ou mais viram gaveta, porque a fileira achata os grupos num
+ * amontoado — os títulos somem, que é justamente o mapa que fez a lista ser
+ * dividida, e a fileira ou estoura em rolagem lateral (onde se erra o alvo)
+ * ou ocupa meia tela de itens antes do conteúdo começar.
+ *
+ * O §12 escrevia esta regra como "cliente é fileira, gestor é gaveta", porque
+ * na época o cliente tinha cinco itens num grupo só. O argumento que o
+ * documento dá para a gaveta do gestor é sobre grupos, não sobre quem está
+ * olhando — então quando o cliente ganhou o grupo "Marketize Tools", ele
+ * passou a cair no mesmo caso.
  */
 function BarraDoCelular({
   superficie,
@@ -149,6 +157,7 @@ function BarraDoCelular({
   aoNavegar: () => void;
 }) {
   const escura = superficie === 'gestor';
+  const usaGaveta = grupos.length > 1;
 
   return (
     <div
@@ -160,35 +169,39 @@ function BarraDoCelular({
       <div className="flex items-center justify-between gap-3">
         <MarcaDaMoldura superficie={superficie} />
 
-        {escura ? (
+        {usaGaveta ? (
           <button
             type="button"
             onClick={aoAlternarGaveta}
             aria-expanded={gavetaAberta}
-            aria-controls="gaveta-do-gestor"
-            className="alvo-de-toque rounded-controle px-3 py-2 text-apoio text-paper foco-visivel"
+            aria-controls="gaveta-de-navegacao"
+            className={cn(
+              'alvo-de-toque rounded-controle px-3 py-2 text-apoio foco-visivel',
+              escura ? 'text-paper' : 'text-ink hover:bg-mist',
+            )}
           >
             {gavetaAberta ? 'Fechar menu' : 'Menu'}
           </button>
         ) : null}
       </div>
 
-      {escura ? (
+      {usaGaveta ? (
         <>
           {/*
             O KillSwitch fica FORA da gaveta, sempre visível (§12). Quem abre
             o painel gestor no celular está numa emergência, e enterrar o
             controle de emergência atrás de um toque a mais é o erro exato a
-            não cometer.
+            não cometer. Vale só para o gestor: o rodapé do cliente é o card
+            de usuário, que não tem urgência nenhuma.
           */}
-          {rodape}
+          {escura ? rodape : null}
 
-          <nav id="gaveta-do-gestor" aria-label="Navegação principal" hidden={!gavetaAberta}>
+          <nav id="gaveta-de-navegacao" aria-label="Navegação principal" hidden={!gavetaAberta}>
             <ListaDeGrupos
               grupos={grupos}
               caminhoAtual={caminhoAtual}
               Link={Link}
-              escura
+              escura={escura}
               aoNavegar={aoNavegar}
             />
           </nav>
@@ -198,14 +211,13 @@ function BarraDoCelular({
           {/*
             Quebra de linha, não rolagem lateral.
 
-            O §12 assume que os cinco itens cabem numa fileira; medido a
-            390px, a fileira pede 498px e o contêiner tem 366 — dois itens
-            ficavam escondidos, e a barra de rolagem cobria os visíveis. O
-            próprio documento rejeita a rolagem lateral no gestor porque "é
-            onde se erra o alvo"; o argumento vale igual aqui.
+            O §12 assumia que os itens cabiam numa fileira; medido a 390px, a
+            fileira pedia 498px e o contêiner tem 366 — dois itens ficavam
+            escondidos, e a barra de rolagem cobria os visíveis. O próprio
+            documento rejeita a rolagem lateral no gestor porque "é onde se
+            erra o alvo"; o argumento vale igual aqui.
 
-            Quebrar mantém os cinco alcançáveis e a decisão de não usar gaveta
-            no cliente, que é o que o §12 de fato quis.
+            Este ramo só roda com um grupo — daí não haver título a exibir.
           */}
           <div className="flex flex-wrap gap-1 px-1">
             {grupos.flatMap((grupo) =>
@@ -214,8 +226,9 @@ function BarraDoCelular({
                   key={item.href}
                   item={item}
                   ativo={itemAtivo(item.href, caminhoAtual)}
-                  escura={false}
+                  escura={escura}
                   Link={Link}
+                  {...(aoNavegar !== undefined ? { aoNavegar } : {})}
                 />
               )),
             )}

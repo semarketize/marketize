@@ -75,7 +75,22 @@ export const espaco = {
 } as const;
 
 export const layout = {
-  sidebar: '248px',
+  /**
+   * Largura da sidebar.
+   *
+   * Eram 248px, medidos para cinco rótulos curtos. Com a categoria "Marketize
+   * Tools" entraram nomes que descrevem a ferramenta em vez de nomeá-la em uma
+   * palavra, e o maior deles — "Gerenciador de anúncios" — pede 170px de texto;
+   * somados o ícone, os dois gaps e os paddings do item e do `<nav>`, dá 258px.
+   * A 248 o nome era cortado por reticências, que é esconder justamente a
+   * informação que o item existe para dar.
+   *
+   * 264 é o primeiro valor que acomoda o pior caso com folga, medido em
+   * navegador e não estimado. Continua abaixo de um quinto de uma janela de
+   * 1280px, que é o limite a partir do qual a moldura começa a disputar espaço
+   * com o conteúdo.
+   */
+  sidebar: '264px',
   paddingConteudo: '32px',
   /** Formulário e texto de leitura. Medida máxima de 65 caracteres (§1.4). */
   larguraDeLeitura: '720px',

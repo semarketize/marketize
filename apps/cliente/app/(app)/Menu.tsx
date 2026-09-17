@@ -4,14 +4,33 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { Avatar, Icone, Moldura, type GrupoDeMenu } from '@marketize/ui';
-import { Aprender, Inicio, Negocio, Projetos, Avancar } from '@marketize/ui/icones';
+import {
+  AnaliseDeConcorrentes,
+  Aprender,
+  Avancar,
+  GeradorDeImagens,
+  GeradorDeVideos,
+  GerenciadorDeAnuncios,
+  Gerenciagram,
+  Inicio,
+  Negocio,
+  Projetos,
+} from '@marketize/ui/icones';
 import { CONTA_DEMO } from '@marketize/fixtures';
 
 /**
- * fluxo-e-navegacao.md §5.1 — quatro itens, um grupo só.
+ * fluxo-e-navegacao.md §5.1 — quatro itens sem categoria, mais grupos
+ * nomeados abaixo deles.
  *
- * Revisão de 15/09/2026: eram cinco. Direção do produto — registrada aqui e
- * ainda não propagada para o resto dos documentos, que precisam seguir.
+ * Revisão de 15/09/2026: eram cinco itens num grupo só. Direção do produto —
+ * registrada aqui e ainda não propagada para o resto dos documentos, que
+ * precisam seguir.
+ *
+ * **Por que os quatro primeiros não têm título de grupo.** São o que a pessoa
+ * usa todo dia; um rótulo de categoria em cima deles só empurraria o primeiro
+ * item para baixo e faria o olho ler um cabeçalho antes de chegar ao que
+ * importa. Categoria serve para quando a lista cresce a ponto de precisar de
+ * mapa — que é o caso do que vem depois.
  *
  * **Solicitações saiu do menu principal.** A rota `/solicitacoes` continua
  * existindo, mas deixa de ser item de primeiro nível: o histórico de pedidos
@@ -45,11 +64,56 @@ import { CONTA_DEMO } from '@marketize/fixtures';
  */
 const GRUPOS: GrupoDeMenu[] = [
   {
+    // Sem título: é o que a pessoa usa todo dia, e quatro itens se leem de uma
+    // vez. Um rótulo aqui só empurraria o primeiro item para baixo.
     itens: [
       { rotulo: 'Início', href: '/', icone: Inicio },
       { rotulo: 'Projetos', href: '/campanhas', icone: Projetos },
       { rotulo: 'Meu negócio', href: '/negocio', icone: Negocio },
       { rotulo: 'Aprender', href: '/aprender', icone: Aprender },
+    ],
+  },
+  {
+    titulo: 'Marketize Tools',
+    // As cinco ainda não existem. Aparecem mesmo assim porque o menu também é
+    // onde se anuncia o que vem — mas nenhuma é link: `emBreve` tira o clique,
+    // tira o Tab e escreve "Em breve" ao lado. O §5.1 avisa que item de menu
+    // morto ensina a pessoa a ignorar o menu, e um link que abre 404 é
+    // exatamente isso.
+    //
+    // O `href` de cada uma é o destino planejado, não uma rota existente: no
+    // dia em que a tela nascer, tira-se `emBreve` e o item já sabe para onde ir.
+    itens: [
+      {
+        rotulo: 'Gerador de imagens',
+        href: '/ferramentas/imagens',
+        icone: GeradorDeImagens,
+        emBreve: true,
+      },
+      {
+        rotulo: 'Gerador de vídeos',
+        href: '/ferramentas/videos',
+        icone: GeradorDeVideos,
+        emBreve: true,
+      },
+      {
+        rotulo: 'Análise de concorrentes',
+        href: '/ferramentas/concorrentes',
+        icone: AnaliseDeConcorrentes,
+        emBreve: true,
+      },
+      {
+        rotulo: 'Gerenciagram',
+        href: '/ferramentas/gerenciagram',
+        icone: Gerenciagram,
+        emBreve: true,
+      },
+      {
+        rotulo: 'Gerenciador de anúncios',
+        href: '/ferramentas/anuncios',
+        icone: GerenciadorDeAnuncios,
+        emBreve: true,
+      },
     ],
   },
 ];
