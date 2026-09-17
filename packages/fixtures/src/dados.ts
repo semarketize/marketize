@@ -6,6 +6,7 @@ import type {
   Criativo,
   EntradaDeAtividade,
   EntradaDeAuditoria,
+  Notificacao,
   Operador,
   Solicitacao,
 } from './tipos';
@@ -135,6 +136,41 @@ export const CAMPANHAS: Campanha[] = [
     resultados: 0,
     custoPorResultado: '—',
     criativo: imagemFicticia('Salgados'),
+  },
+];
+
+/**
+ * fluxo-e-navegacao.md §11 e RF-43 — o que chega por fora e leva de volta ao
+ * objeto. Mistura lida e não lida de propósito: é o caso comum, e o painel
+ * precisa diferenciar os dois por mais do que cor (§4, WCAG 1.4.1).
+ *
+ * `s2` não tem `href`: nem toda notificação aponta para algo — um aviso do
+ * sistema, por exemplo, só se lê.
+ */
+export const NOTIFICACOES: Notificacao[] = [
+  {
+    id: 'n1',
+    titulo: 'Campanha pausada automaticamente',
+    corpo: 'Pão na chapa — bairro Savassi atingiu o teto de gasto do dia.',
+    quando: 'há 20min',
+    lida: false,
+    href: '/campanhas/c1',
+  },
+  {
+    id: 'n2',
+    titulo: 'Pedido de troca de criativo respondido',
+    corpo: 'Aprovamos as fotos novas da vitrine. Já estão no ar.',
+    quando: 'há 2h',
+    lida: false,
+    href: '/solicitacoes',
+  },
+  {
+    id: 'n3',
+    titulo: 'Cobrança do fee de setembro disponível',
+    corpo: 'R$ 400,00 — 20% sobre R$ 2.000,00 de verba.',
+    quando: 'ontem',
+    lida: true,
+    href: '/negocio/cobrancas',
   },
 ];
 

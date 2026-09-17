@@ -26,6 +26,7 @@ export type {
   EntradaDeAuditoria,
   EstadoDaCampanha,
   EstadoDaConta,
+  Notificacao,
   Operador,
   Solicitacao,
 } from './tipos';
@@ -40,6 +41,7 @@ export {
   CONTAS,
   CONTA_DEMO,
   CRIATIVOS,
+  NOTIFICACOES,
   OPERADORES,
   SOLICITACOES,
 } from './dados';

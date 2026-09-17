@@ -266,6 +266,42 @@
 }
 
 /**
+ * §1.7 — o popover é a terceira camada com altura real, e a mais leve das
+ * três: sombra de 4px/8% contra os 16px/16% do modal. A diferença de peso diz
+ * o que a camada é antes de a pessoa ler o conteúdo — modal interrompe,
+ * popover se consulta de passagem.
+ *
+ * Sem `::backdrop`: o `Popover` abre por `.show()`, não `.showModal()`, então
+ * não existe camada de fundo para animar aqui.
+ *
+ * `display` só sob `[open]`, pelo mesmo motivo do `modal-do-sistema`: a
+ * origem do autor precede a do agente na cascata antes de qualquer conta de
+ * especificidade, então um `flex` solto na classe do componente venceria a
+ * regra do navegador que esconde `dialog:not([open])` — e o painel ficaria
+ * visível mesmo fechado.
+ */
+@utility popover-do-sistema {
+  opacity: 0;
+  transform: scale(0.98);
+  transition:
+    opacity var(--movimento-rapido) var(--movimento-curva),
+    transform var(--movimento-rapido) var(--movimento-curva),
+    overlay var(--movimento-rapido) allow-discrete,
+    display var(--movimento-rapido) allow-discrete;
+
+  &[open] {
+    display: flex;
+    opacity: 1;
+    transform: scale(1);
+
+    @starting-style {
+      opacity: 0;
+      transform: scale(0.98);
+    }
+  }
+}
+
+/**
  * §1.10 — o véu que torna calculável o contraste sobre uma foto.
  *
  * Mora aqui, e não numa classe arbitrária na tela, porque a garantia de

@@ -2,18 +2,12 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Avatar, Icone, Moldura, type GrupoDeMenu } from '@marketize/ui';
-import {
-  Aprender,
-  Avancar,
-  Inicio,
-  Negocio,
-  Notificacoes as IconeDeNotificacoes,
-  Projetos,
-} from '@marketize/ui/icones';
-import { CONTA_DEMO } from '@marketize/fixtures';
+import { Aprender, Avancar, Inicio, Negocio, Projetos } from '@marketize/ui/icones';
+import { CONTA_DEMO, NOTIFICACOES, type Notificacao } from '@marketize/fixtures';
 import { FERRAMENTAS } from './ferramentas/ferramentas';
+import { PainelDeNotificacoes } from './PainelDeNotificacoes';
 
 /**
  * fluxo-e-navegacao.md §5.1 — quatro itens sem categoria, mais grupos
@@ -55,9 +49,10 @@ import { FERRAMENTAS } from './ferramentas/ferramentas';
  *
  * Quatro itens dispensam cabeçalho de grupo, como cinco dispensavam.
  *
- * Nenhum item leva contador agora — Solicitações era o único que levava, e
- * saiu do menu. Se Projetos precisar de um sinal de "coisa esperando",
- * decide-se quando o histórico for redesenhado.
+ * Nenhum item da lista leva contador — Solicitações era o único que levava, e
+ * saiu do menu. O sino de notificações no rodapé (`PainelDeNotificacoes`) tem
+ * o seu próprio, porque ali a espera de fato existe (§4: contador só onde algo
+ * fica esperando pela pessoa).
  */
 const GRUPOS: GrupoDeMenu[] = [
   {
@@ -91,6 +86,21 @@ const GRUPOS: GrupoDeMenu[] = [
 export function Menu({ children }: { children: ReactNode }) {
   const caminho = usePathname();
 
+  // Mora aqui, e não dentro de `PainelDeNotificacoes`, porque `Moldura`
+  // renderiza `rodape` duas vezes — sidebar do desktop e gaveta do celular —
+  // e cada ocorrência de um componente é uma instância própria do React, com
+  // seu próprio estado. `Menu` só existe uma vez, então é o único lugar onde
+  // "notificações lidas" pode morar sem as duas cópias visuais divergirem.
+  const [notificacoes, setNotificacoes] = useState<Notificacao[]>(NOTIFICACOES);
+
+  function marcarComoLida(id: string): void {
+    setNotificacoes((atual) =>
+      atual.map((notificacao) =>
+        notificacao.id === id ? { ...notificacao, lida: true } : notificacao,
+      ),
+    );
+  }
+
   return (
     <Moldura
       superficie="cliente"
@@ -110,39 +120,13 @@ export function Menu({ children }: { children: ReactNode }) {
       )}
       rodape={
         <div className="flex flex-col gap-2">
-          <Notificacoes />
+          <PainelDeNotificacoes notificacoes={notificacoes} aoMarcarComoLida={marcarComoLida} />
           <CardDeUsuario />
         </div>
       }
     >
       {children}
     </Moldura>
-  );
-}
-
-/**
- * Notificações mora no rodapé, encostado no card de usuário, e não na lista de
- * navegação.
- *
- * Os dois respondem à mesma pergunta — "o que é meu?" — e por isso ficam
- * juntos, longe do que a pessoa veio fazer. Na lista de cima, notificação
- * competiria com Início e Projetos por atenção todos os dias, sendo que só
- * importa quando há algo novo.
- *
- * Ainda não há tela. A RF-43 descreve a notificação de campanha criada
- * sozinha, mas o destino dela é `/campanhas/{id}` — uma central que reúna o
- * histórico não existe, então o item anuncia em vez de prometer, igual às
- * ferramentas.
- */
-function Notificacoes() {
-  return (
-    <Link
-      href="/notificacoes"
-      className="alvo-de-toque flex items-center gap-2.5 rounded-controle px-3 py-1.5 text-apoio text-ink transition-colors duration-(--movimento-rapido) ease-out hover:bg-mist foco-visivel"
-    >
-      <Icone de={IconeDeNotificacoes} tamanho="menu" />
-      Notificações
-    </Link>
   );
 }
 

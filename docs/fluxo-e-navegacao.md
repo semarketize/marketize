@@ -177,10 +177,22 @@ até desaparecer.
 pergunta ("o que é meu?") e por isso ficam juntos, embaixo, longe do que a
 pessoa veio fazer. Notificação na lista de cima competiria com Início e
 Projetos por atenção todo dia, sendo que só importa quando há algo novo.
-Notificações leva a `/notificacoes`, que usa a mesma tela de "em breve" pelo
-mesmo motivo: a RF-43 descreve a notificação de campanha criada sozinha, mas o
-destino dela é `/campanhas/{id}` — o que não existe é o lugar que **reúne** o
-histórico.
+
+**Revisão de 17/09/2026: abre um painel, não uma página.** Notificação é algo
+que se **consulta de passagem** — a pessoa quer ver o que aconteceu e voltar
+para o que estava fazendo, não abandonar a tela para chegar numa central. O
+sino abre um `Popover` ancorado no próprio rodapé, sem escurecer o resto da
+tela (não é `Modal`: quem abre continua podendo interagir com o que está por
+trás). Vazio, diz "Nada por aqui ainda"; com itens, cada um mostra título,
+corpo, quando, e distingue lido de não lido por **ponto azul mais peso de
+fonte mais texto** — nunca só a cor (§4, WCAG 1.4.1). Clicar no corpo navega
+ao objeto (a RF-43 já previa isso: `/campanhas/{id}` para campanha
+auto-criada) e marca como lida; um botão à parte marca como lida sem navegar.
+Sem backend, "lida" é estado de sessão, como o resto do produto sobre
+fixtures.
+
+A rota `/notificacoes` (que existiu brevemente como tela de "em breve") foi
+removida — o painel substitui a ideia de central.
 
 **Densidade do menu, menor que a do conteúdo.** O item usa 13px e ícone de
 18px, contra os 15px do corpo. O §1.4 fixa o corpo em 15 porque "o público é

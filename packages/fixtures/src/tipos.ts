@@ -52,6 +52,18 @@ export type Campanha = {
   criativo: string;
 };
 
+export type Notificacao = {
+  id: string;
+  titulo: string;
+  corpo: string;
+  /** Relativo, já formatado — "há 2h", "ontem". Data absoluta é do backend. */
+  quando: string;
+  lida: boolean;
+  /** Para onde "ler mais" leva. Ausente quando a notificação não tem destino
+   * próprio — um aviso geral, por exemplo. */
+  href?: string;
+};
+
 export type Solicitacao = {
   id: string;
   contaId: string;
