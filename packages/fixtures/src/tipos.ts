@@ -94,6 +94,47 @@ export type Solicitacao = {
   automatica: boolean;
 };
 
+/**
+ * O estado de um projeto — fluxo-e-navegacao.md §5.1 (revisão de 17/09/2026).
+ *
+ * Deliberadamente **não** é o estado da campanha: um projeto pode estar
+ * concluído com a campanha encerrada, ou no ar sem anúncio nenhum, só com
+ * posts. Amarrar os dois faria o projeto virar outro nome para campanha, que é
+ * exatamente o que a separação existe para evitar.
+ */
+export type EstadoDoProjeto = 'em_producao' | 'no_ar' | 'concluido';
+
+/**
+ * Um trabalho agrupado — o que o negócio pediu e tudo que aquilo produziu.
+ *
+ * É a peça que faltava entre "solicitação" (o pedido) e "campanha" (um dos
+ * resultados). Um projeto de Dia das Mães rende criativos, uma campanha de
+ * anúncio e posts; olhar só a campanha perde os outros dois, e olhar criativo
+ * por criativo perde o motivo de eles existirem.
+ *
+ * As ligações são por id, não por objeto embutido: o mesmo criativo pode
+ * aparecer em mais de um projeto, e duplicá-lo aqui faria duas cópias
+ * divergirem na primeira edição.
+ */
+export type Projeto = {
+  id: string;
+  nome: string;
+  /** O que este trabalho quer conseguir, em uma frase. */
+  objetivo: string;
+  estado: EstadoDoProjeto;
+  criadoEm: string;
+  /** Imagem de capa da biblioteca — normalmente o criativo principal. */
+  capa: string;
+  criativos: string[];
+  campanhas: string[];
+  /**
+   * Quantos posts orgânicos saíram daqui. Número e não lista porque o
+   * Gerenciagram ainda não existe: quando existir, vira `string[]` como os
+   * outros, e a conta passa a sair do tamanho do array.
+   */
+  posts: number;
+};
+
 export type Criativo = {
   id: string;
   contaId: string;

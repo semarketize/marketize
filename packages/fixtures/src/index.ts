@@ -26,8 +26,10 @@ export type {
   EntradaDeAuditoria,
   EstadoDaCampanha,
   EstadoDaConta,
+  EstadoDoProjeto,
   Notificacao,
   Operador,
+  Projeto,
   Solicitacao,
 } from './tipos';
 
@@ -43,5 +45,6 @@ export {
   CRIATIVOS,
   NOTIFICACOES,
   OPERADORES,
+  PROJETOS,
   SOLICITACOES,
 } from './dados';

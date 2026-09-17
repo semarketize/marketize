@@ -184,7 +184,7 @@ function DepoisDaAtivacao() {
         titulo="No ar agora"
         descricao="O que está rodando e o que cada campanha trouxe."
         acao={
-          <Link href="/campanhas" className={elo}>
+          <Link href="/anuncios" className={elo}>
             Ver todas
           </Link>
         }
@@ -200,7 +200,7 @@ function DepoisDaAtivacao() {
               descricao={`${campanha.gasto} gastos de ${campanha.verba}`}
               imagem={campanha.criativo}
               alt={`Criativo da campanha ${campanha.nome}`}
-              href="/campanhas"
+              href={`/anuncios/${campanha.id}`}
               Link={Link}
               selo={
                 campanha.criadaPorAgente ? (
@@ -224,7 +224,7 @@ function DepoisDaAtivacao() {
         titulo="O que os agentes fizeram"
         descricao="Toda ação fica registrada, inclusive a que eles decidiram não tomar."
         acao={
-          <Link href="/campanhas" className={elo}>
+          <Link href="/anuncios" className={elo}>
             Ver o histórico
           </Link>
         }

@@ -2,7 +2,6 @@ import {
   AnaliseDeConcorrentes,
   GeradorDeImagens,
   GeradorDeVideos,
-  GerenciadorDeAnuncios,
   Gerenciagram,
   type LucideIcon,
 } from '@marketize/ui/icones';
@@ -15,9 +14,15 @@ import type { ProporcaoDeMidia } from '@marketize/ui';
  * resolve o slug aqui. Enquanto eram duas listas, bastava alguém renomear uma
  * ferramenta num lado para o menu apontar para uma página que não existe.
  *
- * Nenhuma existe ainda, e todas são clicáveis: quem clica chega numa tela que
- * explica o que vem e oferece o caminho que **já** funciona — pedir para a
- * equipe fazer. É a diferença entre anunciar e prometer no vazio.
+ * Nenhuma **desta lista** existe ainda, e todas são clicáveis: quem clica
+ * chega numa tela que explica o que vem e oferece o caminho que **já**
+ * funciona — pedir para a equipe fazer. É a diferença entre anunciar e
+ * prometer no vazio.
+ *
+ * O Gerenciador de anúncios saiu daqui em 17/09/2026: ele nasceu de verdade,
+ * recebeu as campanhas que viviam em `/campanhas` e ganhou rota própria em
+ * `/anuncios`. Era o comportamento previsto — é assim que esta lista encolhe
+ * sozinha até desaparecer, uma ferramenta de cada vez.
  */
 export type Ferramenta = {
   slug: string;
@@ -71,14 +76,6 @@ export const FERRAMENTAS: Ferramenta[] = [
     enquantoIsso: 'Peça um calendário de posts e a equipe prepara junto com as campanhas.',
     icone: Gerenciagram,
     previa: 'retrato',
-  },
-  {
-    slug: 'anuncios',
-    nome: 'Gerenciador de anúncios',
-    promessa: 'Ajustar verba, público e horário das suas campanhas direto na tela, sem pedir.',
-    enquantoIsso: 'Peça o ajuste e a equipe aplica — toda mudança aparece em Projetos.',
-    icone: GerenciadorDeAnuncios,
-    previa: 'paisagem',
   },
 ];
 

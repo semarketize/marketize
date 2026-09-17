@@ -15,7 +15,7 @@ import {
 import { CAMPANHAS, type Campanha } from '@marketize/fixtures';
 import { lerEstado, type PropsDePagina } from '../../_dev/estado';
 
-export const metadata = { title: 'Campanhas · Marketize' };
+export const metadata = { title: 'Gerenciador de anúncios · Marketize' };
 
 /** O selo e seu texto. Estado nunca chega só por cor (§1.3). */
 function seloDe(campanha: Campanha) {
@@ -39,7 +39,7 @@ export default async function Campanhas({ searchParams }: PropsDePagina) {
   return (
     <div className="flex flex-col gap-12">
       <CabecalhoDePagina
-        titulo="Campanhas"
+        titulo="Gerenciador de anúncios"
         descricao="O que está no ar, quanto custou e o que trouxe de retorno."
       />
 
@@ -92,7 +92,7 @@ function CartaoDeCampanha({ campanha }: { campanha: Campanha }) {
       descricao={`${campanha.gasto} gastos de ${campanha.verba}`}
       imagem={campanha.criativo}
       alt={`Criativo da campanha ${campanha.nome}`}
-      href="/campanhas"
+      href="/anuncios"
       Link={Link}
       selo={seloDe(campanha)}
       rodape={
@@ -111,7 +111,7 @@ function CampanhasVazio() {
   return (
     <div className="flex flex-col gap-8">
       <CabecalhoDePagina
-        titulo="Campanhas"
+        titulo="Gerenciador de anúncios"
         descricao="O que está no ar, quanto custou e o que trouxe de retorno."
       />
 
@@ -169,7 +169,7 @@ function CampanhasCarregando() {
 function CampanhasComErro() {
   return (
     <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-6">
-      <CabecalhoDePagina titulo="Campanhas" />
+      <CabecalhoDePagina titulo="Gerenciador de anúncios" />
 
       <Alerta tom="erro">
         Não consegui buscar os números na plataforma de anúncios. As campanhas continuam rodando

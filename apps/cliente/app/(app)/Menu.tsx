@@ -4,7 +4,14 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { Avatar, Icone, Moldura, type GrupoDeMenu } from '@marketize/ui';
-import { Aprender, Avancar, Inicio, Negocio, Projetos } from '@marketize/ui/icones';
+import {
+  Aprender,
+  Avancar,
+  GerenciadorDeAnuncios,
+  Inicio,
+  Negocio,
+  Projetos,
+} from '@marketize/ui/icones';
 import { CONTA_DEMO, NOTIFICACOES, type Notificacao } from '@marketize/fixtures';
 import { FERRAMENTAS } from './ferramentas/ferramentas';
 import { PainelDeNotificacoes } from './PainelDeNotificacoes';
@@ -31,10 +38,13 @@ import { LeitorDeNotificacao } from './LeitorDeNotificacao';
  * Início deixa de abrir um formulário e passa a criar um projeto — e aí
  * Solicitações como conceito de menu perde razão de existir.
  *
- * **Campanhas virou Projetos.** Não é só rótulo: é uma biblioteca — tudo que
- * o negócio já criou, não só o que está no ar. A rota ainda é `/campanhas`
- * porque a reestruturação de conteúdo é passo futuro; por ora só o item do
- * menu muda de nome e de ícone.
+ * **Campanhas virou Projetos, e agora de fato.** Em 17/09/2026 a
+ * reestruturação saiu do papel: `/projetos` é a biblioteca do que o negócio
+ * criou — cada projeto reunindo seus criativos, anúncios e posts — e as
+ * campanhas foram para `/anuncios`, o Gerenciador de anúncios, que deixou de
+ * ser "em breve" no mesmo movimento. A separação se paga num caso concreto:
+ * existe projeto sem anúncio nenhum, e numa lista de campanhas ele não
+ * apareceria.
  *
  * **Meu negócio muda de sentido, ainda não de conteúdo.** Passa a ser o
  * "universo do negócio" — marca, produtos, site: o que o cliente adiciona
@@ -61,7 +71,7 @@ const GRUPOS: GrupoDeMenu[] = [
     // vez. Um rótulo aqui só empurraria o primeiro item para baixo.
     itens: [
       { rotulo: 'Início', href: '/', icone: Inicio },
-      { rotulo: 'Projetos', href: '/campanhas', icone: Projetos },
+      { rotulo: 'Projetos', href: '/projetos', icone: Projetos },
       { rotulo: 'Meu negócio', href: '/negocio', icone: Negocio },
       { rotulo: 'Aprender', href: '/aprender', icone: Aprender },
     ],
@@ -76,11 +86,17 @@ const GRUPOS: GrupoDeMenu[] = [
     // numa tela que explica o que vem e oferece o caminho que já funciona —
     // pedir para a equipe. O §5.1 alerta contra item de menu morto, e morto é
     // o que abre 404: este abre uma tela que responde.
-    itens: FERRAMENTAS.map((ferramenta) => ({
-      rotulo: ferramenta.nome,
-      href: `/ferramentas/${ferramenta.slug}`,
-      icone: ferramenta.icone,
-    })),
+    itens: [
+      // O Gerenciador de anúncios não sai de `FERRAMENTAS` porque aquela lista
+      // é só do que ainda não existe. Ele nasceu: tem rota própria e leva às
+      // campanhas de verdade, não a uma tela de "em breve".
+      { rotulo: 'Gerenciador de anúncios', href: '/anuncios', icone: GerenciadorDeAnuncios },
+      ...FERRAMENTAS.map((ferramenta) => ({
+        rotulo: ferramenta.nome,
+        href: `/ferramentas/${ferramenta.slug}`,
+        icone: ferramenta.icone,
+      })),
+    ],
   },
 ];
 

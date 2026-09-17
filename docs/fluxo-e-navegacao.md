@@ -67,8 +67,10 @@ A segunda frase tem duas metades e as duas importam: velocidade (a promessa de m
 | `/ativar` | "Quero colocar isso no ar e saber exatamente o que falta." | 3 linhas de requisito · `AdAccountConnect` · `FileUpload` · `FeeBreakdown` | 6-7 |
 | `/ativar/conectar` | "Quero autorizar sem medo de estar entregando minha conta." | Pré-enquadramento + modal Meta embutido | 6 |
 | `/ativar/pagamento` | "Quero pagar e ver a campanha subir." | `FeeBreakdown`, espera de webhook | 7 |
-| `/campanhas` | "Quero ver se está rodando e se está funcionando." | Tabela, `CampaignStateBadge`, `MetricTile` | 2 |
-| `/campanhas/{id}` | "Quero entender por que essa campanha está assim." | `MetricTile`, `AgentActivityLog`, `CampaignStateBadge`, pausar | 2, 6 |
+| `/projetos` | "Quero achar aquilo que a gente fez em maio." | `CartaoDeMidia`, `Selo` | 2 |
+| `/projetos/{id}` | "Quero ver tudo que saiu deste trabalho, junto." | `Metrica`, `CartaoDeMidia`, `Selo` | 2 |
+| `/anuncios` | "Quero ver se está rodando e se está funcionando." | Tabela, `CampaignStateBadge`, `MetricTile` | 2 |
+| `/anuncios/{id}` | "Quero entender por que essa campanha está assim." | `MetricTile`, `AgentActivityLog`, `CampaignStateBadge`, pausar | 2, 6 |
 | `/solicitacoes` | "Quero saber se me responderam." | `RequestTimeline` | 2 |
 | `/solicitacoes/nova` | "Quero pedir uma mudança sem saber o nome técnico dela." | `RequestForm`, `FileUpload` | 2 |
 | `/negocio` | "Quero corrigir o que o sistema entendeu errado sobre mim." | `ContextEditor` | 1 |
@@ -239,7 +241,25 @@ aberto, registrada aqui para não se perder, não decidida.
 
 **Campanhas virou Projetos.** Não é só rótulo: passa a ser uma biblioteca —
 tudo que o negócio já criou, não só o que está no ar. A rota de código
-continua `/campanhas` por ora; a reestruturação de conteúdo é passo futuro.
+foi para `/anuncios` em 17/09/2026, quando a reestruturação saiu do papel.
+
+**O que separa projeto de campanha.** Um projeto reúne um trabalho inteiro —
+os criativos que saíram dele, o anúncio que subiu e os posts publicados — e
+`/projetos/{id}` é onde as três coisas aparecem lado a lado. A campanha é só
+uma das saídas possíveis, e por isso mora no Gerenciador de anúncios, que é
+onde se opera mídia paga.
+
+A separação se paga num caso concreto que a fixture cobre de propósito: existe
+projeto **sem anúncio nenhum**, só com criativo e post orgânico. Numa lista de
+campanhas, um trabalho desses simplesmente não apareceria. O detalhe do projeto
+também não repete os controles de verba e pausa — linka para o gerenciador,
+porque duplicar o botão de pausar em duas telas é como duas telas passam a
+discordar sobre o mesmo estado.
+
+**O Gerenciador de anúncios deixou de ser "em breve" no mesmo movimento.** Ele
+recebeu o conteúdo que vivia em `/campanhas`, ganhou rota própria e saiu da
+lista de ferramentas por nascer — que era exatamente o comportamento previsto
+quando aquela lista foi criada.
 
 **Meu negócio muda de sentido, ainda não de conteúdo.** Passa a ser o
 "universo do negócio" — marca, produtos, site: o que o cliente adiciona
@@ -342,9 +362,9 @@ Cinco arquétipos cobrem as 34 telas. Cada tela do inventário declara a qual pe
 |---|---|---|---|---|
 | **Painel de estado** (`/`, `/contas/{id}`) | Slot de próximo passo ou resumo do estado | A única pendência do momento | Métricas, checklist da jornada | Histórico, configuração |
 | **Documento com decisão** (`/plano/*`) | Título e atribuição de quem gerou | Barra fixa no rodapé da coluna de leitura | — (documento contínuo) | Versões anteriores |
-| **Lista ou fila** (`/`gestor, `/campanhas`, `/solicitacoes`) | Três números de cabeçalho e barra de filtros | A do primeiro item, não da página | Paginação | Filtros avançados |
+| **Lista ou fila** (`/`gestor, `/anuncios`, `/solicitacoes`) | Três números de cabeçalho e barra de filtros | A do primeiro item, não da página | Paginação | Filtros avançados |
 | **Formulário em passos** (`/comecar`) | Medidor de progresso | Avançar | — (um passo por vez) | Passos futuros |
-| **Detalhe com métrica** (`/campanhas/{id}`) | Identificação e estado | A ação mais provável naquele estado | Métricas, log do agente | Ações destrutivas, atrás de confirmação |
+| **Detalhe com métrica** (`/anuncios/{id}`) | Identificação e estado | A ação mais provável naquele estado | Métricas, log do agente | Ações destrutivas, atrás de confirmação |
 
 Regras que valem para os cinco:
 
@@ -390,10 +410,10 @@ Toda entrada que não vem do menu. Para cada uma: onde aterrissa, e o que aconte
 | Entrada | Aterrissa em | Se o estado já mudou |
 |---|---|---|
 | E-mail de verificação | `/verificar-email` → segue para `/comecar` | Já verificado: vai direto para a próxima pendência |
-| Notificação de campanha auto-criada (RF-43) | `/campanhas/{id}` com a ação de pausar em destaque | **Campanha já encerrada** (prazo de 14 dias do ADR-0006): mostra o resultado, sem oferecer pausar |
+| Notificação de campanha auto-criada (RF-43) | `/anuncios/{id}` com a ação de pausar em destaque | **Campanha já encerrada** (prazo de 14 dias do ADR-0006): mostra o resultado, sem oferecer pausar |
 | Régua de reativação D+3 / D+7 / D+14 | O passo exato que faltava, nunca `/` | Já ativou: cai no dashboard, e a régua é cancelada |
 | Link de devolutiva de solicitação | `/solicitacoes/{id}` | — |
-| Relatório de performance por WhatsApp | `/campanhas/{id}` | Campanha pausada: mostra o estado atual antes da métrica |
+| Relatório de performance por WhatsApp | `/anuncios/{id}` | Campanha pausada: mostra o estado atual antes da métrica |
 
 **Regra geral:** link obsoleto nunca dá erro. Ele mostra o estado atual e oferece a ação que faz sentido agora.
 
@@ -433,7 +453,8 @@ O breakpoint e o piso de suporte estão no `design-system.md` §1.6. O que este 
 | `/entrar`, `/criar-conta`, `/verificar-email` | RF-01, RF-02 | 0 |
 | `/comecar`, `/negocio` | RF-06, RF-07, RF-08 | 1 |
 | `/` (cliente) | RF-09 | 2 |
-| `/campanhas`, `/campanhas/{id}` | RF-09, RF-28 | 2, 6 |
+| `/anuncios`, `/anuncios/{id}` | RF-09, RF-28 | 2, 6 |
+| `/projetos`, `/projetos/{id}` | — (conceito novo, sem RF) | 2 |
 | `/solicitacoes`, `/solicitacoes/nova` | RF-10, RF-11 | 2 |
 | `/negocio/criativos` | RF-12 | 2 |
 | `/plano/estrategico`, `/plano/midia` | RF-13, RF-20, RF-21, RF-22, RF-23 | 4, 5 |
