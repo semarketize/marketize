@@ -11,8 +11,9 @@ import {
   aparenciaDeBotao,
   elo,
 } from '@marketize/ui';
-import { CRIATIVOS, PROJETOS, type Criativo, type Projeto } from '@marketize/fixtures';
+import { CRIATIVOS, PROJETOS, type Projeto } from '@marketize/fixtures';
 import { lerEstado, type PropsDePagina } from '../../_dev/estado';
+import { GaleriaDePecas } from '../GaleriaDePecas';
 
 export const metadata = { title: 'Projetos · Marketize' };
 
@@ -123,40 +124,14 @@ export default async function Projetos({ searchParams }: PropsDePagina) {
           </Link>
         }
       >
-        <GradeDeCartoes>
-          {CRIATIVOS.map((criativo) => (
-            <PecaDaGaleria key={criativo.id} criativo={criativo} />
-          ))}
-        </GradeDeCartoes>
+        <GaleriaDePecas
+          pecas={CRIATIVOS.map((criativo) => {
+            const projeto = projetoDaPeca(criativo.id);
+            return { criativo, ...(projeto !== undefined ? { projeto } : {}) };
+          })}
+        />
       </SecaoDePagina>
     </div>
-  );
-}
-
-function PecaDaGaleria({ criativo }: { criativo: Criativo }) {
-  const projeto = projetoDaPeca(criativo.id);
-
-  return (
-    <CartaoDeMidia
-      titulo={criativo.nome}
-      // Proporção quadrada como no resto da biblioteca: numa grade, misturar
-      // retrato com paisagem desalinha os rótulos e a leitura vira escada.
-      proporcao="quadrado"
-      imagem={criativo.imagem}
-      alt={criativo.nome}
-      {...(projeto !== undefined
-        ? { descricao: projeto.nome, href: `/projetos/${projeto.id}`, Link }
-        : // Peça sem projeto: mostra, mas não promete um destino que não
-          // existe. Acontece com o que foi enviado solto em Meu negócio.
-          { descricao: 'Ainda não usada em nenhum projeto' })}
-      selo={
-        criativo.aprovado ? (
-          <Selo tom="aprovado">Aprovado</Selo>
-        ) : (
-          <Selo tom="pendente">Em revisão</Selo>
-        )
-      }
-    />
   );
 }
 

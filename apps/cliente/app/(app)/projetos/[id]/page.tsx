@@ -13,6 +13,7 @@ import {
 } from '@marketize/ui';
 import { Voltar } from '@marketize/ui/icones';
 import { CAMPANHAS, CRIATIVOS, PROJETOS, type Projeto } from '@marketize/fixtures';
+import { GaleriaDePecas } from '../../GaleriaDePecas';
 
 export function generateStaticParams() {
   return PROJETOS.map((projeto) => ({ id: projeto.id }));
@@ -95,24 +96,12 @@ export default async function ProjetoAberto({ params }: { params: Promise<{ id: 
             real do criativo importa onde ela é o assunto — na galeria dele,
             não num resumo do projeto.
           */}
-          <GradeDeCartoes>
-            {criativos.map((criativo) => (
-              <CartaoDeMidia
-                key={criativo.id}
-                titulo={criativo.nome}
-                imagem={criativo.imagem}
-                alt={criativo.nome}
-                proporcao="quadrado"
-                selo={
-                  criativo.aprovado ? (
-                    <Selo tom="aprovado">Aprovado</Selo>
-                  ) : (
-                    <Selo tom="pendente">Em análise</Selo>
-                  )
-                }
-              />
-            ))}
-          </GradeDeCartoes>
+          <GaleriaDePecas
+            pecas={criativos.map((criativo) => ({
+              criativo,
+              projeto: { id: projeto.id, nome: projeto.nome },
+            }))}
+          />
         </SecaoDePagina>
       ) : null}
 

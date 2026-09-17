@@ -256,6 +256,29 @@ também não repete os controles de verba e pausa — linka para o gerenciador,
 porque duplicar o botão de pausar em duas telas é como duas telas passam a
 discordar sobre o mesmo estado.
 
+**Projeto abre rota; imagem abre camada.** O critério não é novo — é o mesmo
+do ADR-0007, que recusou modal para o plano porque modal "não segura documento
+longo com rolagem, não é linkável de e-mail nem de WhatsApp, e não sobrevive a
+um refresh". Aplicado aqui:
+
+| | Projeto | Imagem |
+|---|---|---|
+| O que é | Estratégia, anúncios, peças — interligado | Uma peça, sozinha |
+| Alguém manda o endereço por WhatsApp? | Sim | Não |
+| Onde a pessoa quer voltar depois | Ao trabalho | À mesma posição da grade |
+| **Padrão** | **Rota** (`/projetos/{id}`) | **Camada** (visor sobre a galeria) |
+
+O visor é o mesmo nas três galerias — biblioteca, detalhe do projeto e acervo
+em `/negocio/criativos`. A peça é a mesma; clicar nela abrir coisas diferentes
+conforme a tela seria a inconsistência que o padrão existe para evitar. O que
+muda é só o que a peça tem a oferecer: com projeto de origem, ganha "Ver o
+projeto"; sem, não ganha um botão que não leva a lugar nenhum.
+
+Na grade a peça é quadrada, no visor ela tem a proporção real. Não é
+contradição: na grade o assunto é a coleção, e alinhar os rótulos vale mais;
+no visor o assunto é a peça, e recortá-la comeria justamente o que a pessoa
+abriu para ver.
+
 **O Gerenciador de anúncios deixou de ser "em breve" no mesmo movimento.** Ele
 recebeu o conteúdo que vivia em `/campanhas`, ganhou rota própria e saiu da
 lista de ferramentas por nascer — que era exatamente o comportamento previsto

@@ -17,6 +17,11 @@ import type { ComponenteDeLink } from './menu-tipos';
  * o link de verdade e um pseudo-elemento estica a área clicável até a borda.
  * É o oposto de pôr `onClick` na `<div>`: o alvo cresce sem que o cartão deixe
  * de ser um link navegável por teclado, anunciado uma vez só.
+ *
+ * `aoAbrir` faz o mesmo com um `<button>`, para o cartão que abre uma camada
+ * em vez de mudar de endereço. ADR-0007 dá o critério: rota para o que é longo,
+ * linkável e precisa sobreviver a um refresh; camada para a consulta rápida
+ * que devolve a pessoa de onde ela veio.
  */
 export function CartaoDeMidia({
   titulo,
@@ -29,6 +34,7 @@ export function CartaoDeMidia({
   rodape,
   href,
   Link,
+  aoAbrir,
   className,
 }: {
   titulo: string;
@@ -43,16 +49,27 @@ export function CartaoDeMidia({
   rodape?: ReactNode;
   href?: string;
   Link?: ComponenteDeLink;
+  /**
+   * Abre uma camada sobre a página em vez de navegar — um visor de imagem,
+   * por exemplo.
+   *
+   * Existe separado de `href` porque a diferença é semântica, não de gosto:
+   * navegação é `<a>` e ação é `<button>` (§1.9). Um cartão que abre modal
+   * disfarçado de link promete um endereço que não existe, e quebra o
+   * "abrir em nova aba" que qualquer pessoa tenta num link.
+   */
+  aoAbrir?: () => void;
   className?: string;
 }) {
   const navegavel = href !== undefined && Link !== undefined;
+  const abrivel = !navegavel && aoAbrir !== undefined;
 
   return (
     <article
       className={cn(
         'group relative flex flex-col gap-3 rounded-container border border-line bg-paper p-3',
         'transition-colors duration-(--movimento-rapido) ease-out',
-        navegavel && 'hover:border-line-strong focus-within:border-signal-600',
+        (navegavel || abrivel) && 'hover:border-line-strong focus-within:border-signal-600',
         className,
       )}
     >
@@ -78,6 +95,17 @@ export function CartaoDeMidia({
             >
               {titulo}
             </Link>
+          ) : abrivel ? (
+            <button
+              type="button"
+              onClick={aoAbrir}
+              className={cn(
+                'rounded-campo text-left foco-visivel [--foco-offset-local:4px]',
+                'before:absolute before:inset-0 before:rounded-container before:content-[""]',
+              )}
+            >
+              {titulo}
+            </button>
           ) : (
             titulo
           )}

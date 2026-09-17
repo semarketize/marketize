@@ -1,15 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import {
-  BarraDeFiltros,
-  CartaoDeMidia,
-  EnvioDeArquivo,
-  GradeDeCartoes,
-  Selo,
-  type ArquivoEscolhido,
-} from '@marketize/ui';
+import { BarraDeFiltros, EnvioDeArquivo, type ArquivoEscolhido } from '@marketize/ui';
 import { CRIATIVOS } from '@marketize/fixtures';
+import { GaleriaDePecas } from '../../GaleriaDePecas';
 
 /**
  * A galeria de criativos do negócio.
@@ -43,25 +37,13 @@ export function Galeria() {
         aoEscolher={setFiltro}
       />
 
-      <GradeDeCartoes>
-        {visiveis.map((criativo) => (
-          <CartaoDeMidia
-            key={criativo.id}
-            titulo={criativo.nome}
-            descricao={criativo.formato}
-            imagem={criativo.imagem}
-            alt={criativo.nome}
-            proporcao="quadrado"
-            selo={
-              criativo.aprovado ? (
-                <Selo tom="aprovado">Aprovado</Selo>
-              ) : (
-                <Selo tom="pendente">Em revisão</Selo>
-              )
-            }
-          />
-        ))}
-      </GradeDeCartoes>
+      {/*
+        Mesmo visor da biblioteca: a peça é a mesma, e clicar nela numa tela e
+        não na outra seria a inconsistência que o padrão existe para evitar.
+        Aqui ela não carrega projeto — este é o acervo do negócio, não o
+        resultado de um trabalho.
+      */}
+      <GaleriaDePecas pecas={visiveis.map((criativo) => ({ criativo }))} />
 
       <EnvioDeArquivo
         rotulo="Adicionar criativos"
