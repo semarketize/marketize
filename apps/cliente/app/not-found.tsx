@@ -30,7 +30,7 @@ export default function NaoEncontrado() {
             Ir para o início
           </Link>
 
-          <Elo href="/solicitacoes">Pedir ajuda à equipe</Elo>
+          <Elo href="/solicitacoes/nova">Pedir ajuda à equipe</Elo>
         </div>
       </div>
     </div>

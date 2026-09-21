@@ -16,7 +16,7 @@ import { Conexao, Fee, Voltar } from '@marketize/ui/icones';
 export const metadata = { title: 'Conta de anúncios · Marketize' };
 
 /**
- * `/negocio/conta-de-anuncios` — fluxo-e-navegacao.md §3.
+ * `/configuracoes/conta-de-anuncios` — fluxo-e-navegacao.md §3.
  *
  * Duas coisas moram aqui, e a segunda é a que justifica a rota existir: a
  * conexão e o **teto de gasto**. O teto é controle de dinheiro do cliente
@@ -118,7 +118,7 @@ export default function ContaDeAnuncios() {
         <p className="max-w-[58ch] text-corpo text-ink">
           Este teto vale para a <strong className="font-medium">verba de anúncio</strong>, que você
           paga direto à Meta. O fee da Marketize é calculado sobre ela e aparece em{' '}
-          <Link href="/negocio/cobrancas" className={elo}>
+          <Link href="/configuracoes/cobrancas" className={elo}>
             Cobranças
           </Link>
           .

@@ -12,7 +12,7 @@ import {
   Negocio,
   Projetos,
 } from '@marketize/ui/icones';
-import { CONTA_DEMO, NOTIFICACOES, type Notificacao } from '@marketize/fixtures';
+import { CONTA_DEMO, NOTIFICACOES, PERFIL_DEMO, type Notificacao } from '@marketize/fixtures';
 import { FERRAMENTAS } from './ferramentas/ferramentas';
 import { PainelDeNotificacoes } from './PainelDeNotificacoes';
 import { LeitorDeNotificacao } from './LeitorDeNotificacao';
@@ -31,12 +31,12 @@ import { LeitorDeNotificacao } from './LeitorDeNotificacao';
  * importa. Categoria serve para quando a lista cresce a ponto de precisar de
  * mapa — que é o caso do que vem depois.
  *
- * **Solicitações saiu do menu principal.** A rota `/solicitacoes` continua
- * existindo, mas deixa de ser item de primeiro nível: o histórico de pedidos
- * vai morar nas configurações do negócio (ainda não construído). O motivo é
- * a mudança de fluxo que vem depois desta: "nova solicitação" a partir de
- * Início deixa de abrir um formulário e passa a criar um projeto — e aí
- * Solicitações como conceito de menu perde razão de existir.
+ * **Solicitações saiu do menu principal, e agora tem endereço novo.** O
+ * histórico mora em `/configuracoes/solicitacoes`; o formulário continua em
+ * `/solicitacoes/nova`, alcançável de qualquer tela pelo botão de ajuda que
+ * flutua no canto. O motivo da saída foi a mudança de fluxo que veio junto:
+ * "nova solicitação" em Início virou "criar novo", que abre um projeto — e aí
+ * Solicitações como item de menu perdeu razão de existir.
  *
  * **Campanhas virou Projetos, e agora de fato.** Em 17/09/2026 a
  * reestruturação saiu do papel: `/projetos` é a biblioteca do que o negócio
@@ -46,12 +46,17 @@ import { LeitorDeNotificacao } from './LeitorDeNotificacao';
  * existe projeto sem anúncio nenhum, e numa lista de campanhas ele não
  * apareceria.
  *
- * **Meu negócio muda de sentido, ainda não de conteúdo.** Passa a ser o
- * "universo do negócio" — marca, produtos, site: o que o cliente adiciona
- * sobre o próprio negócio. Isso é diferente de configurações (que vira algo
- * como um perfil, incluindo o histórico de solicitações). A tela de
- * `/negocio` continua a mesma por ora; a divisão de conteúdo é discussão
- * futura, registrada aqui para não se perder.
+ * **Meu negócio mudou de sentido e de conteúdo** (21/09/2026). É o universo
+ * do negócio: produtos, serviços, site, logo e tom de voz — o que o cliente
+ * cadastra sobre o próprio negócio e os agentes leem antes de propor qualquer
+ * anúncio. O que era administrativo saiu dali para `/configuracoes`: conta de
+ * anúncios, cobranças e o histórico de pedidos.
+ *
+ * Ele **continua no menu principal** em vez de ser dobrado dentro de
+ * Configurações, e a escolha foi essa por frequência: cardápio, serviço e
+ * preço mudam quando o negócio muda, não quando alguém vai "ajustar uma
+ * configuração". Configurações carrega uma ponte para cá, para quem procura o
+ * caminho pelo lado errado não ficar sem resposta.
  *
  * A ordem permanece por posição serial: **Início** abre porque é onde mora a
  * ação pendente; **Aprender** fecha porque é retenção e nunca pode competir
@@ -172,18 +177,33 @@ export function Menu({ children }: { children: ReactNode }) {
  * É um link, não uma `<div>` com aparência de link: ele leva a algum lugar, e
  * a seta à direita promete isso. O realce no hover é borda, não sombra — card
  * não tem sombra (§1.7), então o que muda é o peso do limite.
+ *
+ * **Leva a `/configuracoes`, e antes levava a `/negocio`.** O card mostra o
+ * nome e o segmento de quem está logado; clicar no próprio nome e cair numa
+ * tela sobre o estabelecimento é encontrar outra coisa. As duas foram
+ * separadas em 21/09/2026: aqui embaixo mora a pessoa — dados, senha, avisos,
+ * pedidos, cobranças —, e `/negocio` passou a ser o universo do negócio, que
+ * continua no menu principal porque é usado com frequência de conteúdo, não de
+ * configuração.
  */
 function CardDeUsuario() {
   return (
     <Link
-      href="/negocio"
+      href="/configuracoes"
       className="group flex items-center gap-3 rounded-container border border-line p-3 transition-colors duration-(--movimento-rapido) ease-out hover:border-line-strong hover:bg-mist foco-visivel"
     >
-      <Avatar nome={CONTA_DEMO.nome} tamanho="md" />
+      {/*
+        A pessoa na primeira linha, o negócio na segunda — e antes era o
+        negócio nas duas. O card virou a porta de Configurações, que é sobre
+        quem está logado: abrir com o nome do estabelecimento prometeria a
+        tela do estabelecimento. O negócio continua visível porque é ele que
+        responde "em qual conta eu estou".
+      */}
+      <Avatar nome={PERFIL_DEMO.nome} tamanho="md" />
 
       <div className="min-w-0 flex-1">
-        <p className="truncate text-apoio font-medium text-ink">{CONTA_DEMO.nome}</p>
-        <p className="truncate text-micro text-muted">{CONTA_DEMO.segmento}</p>
+        <p className="truncate text-apoio font-medium text-ink">{PERFIL_DEMO.nome}</p>
+        <p className="truncate text-micro text-muted">{CONTA_DEMO.nome}</p>
       </div>
 
       <Icone

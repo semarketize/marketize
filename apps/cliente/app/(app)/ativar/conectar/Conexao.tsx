@@ -66,7 +66,7 @@ export function Conexao() {
       {desfecho === 'sucesso' ? (
         <Alerta tom="informacao">
           Conta conectada. Você pode revogar o acesso quando quiser, direto na Meta ou em{' '}
-          <Link href="/negocio/conta-de-anuncios" className={elo}>
+          <Link href="/configuracoes/conta-de-anuncios" className={elo}>
             Meu negócio
           </Link>
           .

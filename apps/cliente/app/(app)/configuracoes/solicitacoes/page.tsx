@@ -16,7 +16,7 @@ import {
 } from '@marketize/ui';
 import { Adicionar } from '@marketize/ui/icones';
 import { CONTA_DEMO, SOLICITACOES, type Solicitacao } from '@marketize/fixtures';
-import { lerEstado, type PropsDePagina } from '../../_dev/estado';
+import { lerEstado, type PropsDePagina } from '../../../_dev/estado';
 
 export const metadata = { title: 'Solicitações · Marketize' };
 
@@ -38,7 +38,7 @@ export default async function Solicitacoes({ searchParams }: PropsDePagina) {
         titulo="Solicitações"
         descricao="Peça uma mudança com suas palavras. Não precisa saber o nome técnico."
         acao={
-          <Link href="/solicitacoes" className={aparenciaDeBotao({ variante: 'primaria' })}>
+          <Link href="/solicitacoes/nova" className={aparenciaDeBotao({ variante: 'primaria' })}>
             <Icone de={Adicionar} tamanho="acao" />
             Nova solicitação
           </Link>

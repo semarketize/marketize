@@ -133,7 +133,7 @@ function AguardandoConfirmacao() {
 
       <p className="text-apoio text-muted">
         Pagou por PIX e já faz mais de cinco minutos?{' '}
-        <Link href="/solicitacoes" className={elo}>
+        <Link href="/solicitacoes/nova" className={elo}>
           Avise a equipe com o comprovante
         </Link>
         .
@@ -158,7 +158,7 @@ function PagamentoComErro() {
 
       <div className="flex flex-wrap items-center gap-4">
         <Botao variante="primaria">Tentar de novo</Botao>
-        <Link href="/solicitacoes" className={elo}>
+        <Link href="/solicitacoes/nova" className={elo}>
           Falar com a equipe
         </Link>
       </div>

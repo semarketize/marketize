@@ -89,7 +89,7 @@ export default async function MeuNegocio({ searchParams }: PropsDePagina) {
             titulo="Conta de anúncios"
             descricao="A conexão com Meta e Google, e o teto de gasto que os agentes não ultrapassam."
             icone={Conexao}
-            href="/negocio/conta-de-anuncios"
+            href="/configuracoes/conta-de-anuncios"
             Link={Link}
             selo={<Selo tom="pendente">Google pendente</Selo>}
           />
@@ -98,7 +98,7 @@ export default async function MeuNegocio({ searchParams }: PropsDePagina) {
             titulo="Cobranças"
             descricao="Tudo que você já pagou de fee, com a memória de cálculo de cada mês."
             icone={Fee}
-            href="/negocio/cobrancas"
+            href="/configuracoes/cobrancas"
             Link={Link}
           />
         </div>

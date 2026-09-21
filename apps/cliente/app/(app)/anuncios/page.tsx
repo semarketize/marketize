@@ -178,7 +178,7 @@ function CampanhasComErro() {
 
       <p className="text-corpo text-muted">
         Costuma se resolver sozinho em alguns minutos. Se continuar,{' '}
-        <Link href="/solicitacoes" className={elo}>
+        <Link href="/solicitacoes/nova" className={elo}>
           avise a equipe
         </Link>
         .

@@ -9,7 +9,7 @@ export default function NovaSolicitacao() {
   return (
     <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-8">
       <Link
-        href="/solicitacoes"
+        href="/configuracoes/solicitacoes"
         className="inline-flex w-fit items-center gap-2 text-apoio text-muted transition-colors duration-(--movimento-rapido) ease-out hover:text-ink foco-visivel"
       >
         <Icone de={Voltar} tamanho="acao" />
@@ -25,7 +25,7 @@ export default function NovaSolicitacao() {
 
       <p className="border-t border-line pt-6 text-apoio text-muted">
         Algumas mudanças o agente resolve sozinho em minutos, dentro dos limites que você definiu —{' '}
-        <Link href="/solicitacoes" className={elo}>
+        <Link href="/configuracoes/solicitacoes" className={elo}>
           as respondidas ficam no histórico
         </Link>
         .
