@@ -6,8 +6,11 @@ import type {
   Criativo,
   EntradaDeAtividade,
   EntradaDeAuditoria,
+  Marca,
   Notificacao,
+  Oferta,
   Operador,
+  Perfil,
   Projeto,
   Solicitacao,
 } from './tipos';
@@ -469,3 +472,117 @@ export const AULAS: Aula[] = [
     capa: imagemFicticia('Resultados', 1280, 720),
   },
 ];
+
+/* ───────────────────────── O universo do negócio ───────────────────────── */
+
+/**
+ * Sete ofertas, e a mistura é o ponto: a Padaria Souza vende pão no balcão
+ * **e** faz bolo por encomenda. Se a grade só tivesse produtos, a coluna
+ * "serviço" nunca seria vista numa revisão de tela — e é justamente ela que
+ * carrega "Sob consulta" no lugar do preço.
+ *
+ * Duas sem imagem de propósito: é o caso mais comum no cadastro real, e a
+ * tela precisa mostrar o que faz com ele antes de alguém descobrir na mão.
+ */
+export const OFERTAS: Oferta[] = [
+  {
+    id: 'o1',
+    contaId: 'padaria-souza',
+    nome: 'Pão de queijo',
+    tipo: 'produto',
+    descricao: 'Assado de hora em hora, das 6h às 19h. Vendido por peso ou na caixa de 12.',
+    preco: 'R$ 48,00 / kg',
+    destaque: true,
+    imagem: imagemFicticia('Pão de queijo'),
+  },
+  {
+    id: 'o2',
+    contaId: 'padaria-souza',
+    nome: 'Pão na chapa com café',
+    tipo: 'produto',
+    descricao: 'O combinado do café da manhã. Pão francês na chapa com manteiga e café coado.',
+    preco: 'R$ 12,90',
+    destaque: true,
+    imagem: imagemFicticia('Pão na chapa'),
+  },
+  {
+    id: 'o3',
+    contaId: 'padaria-souza',
+    nome: 'Bolo por encomenda',
+    tipo: 'servico',
+    descricao:
+      'Aniversário, casamento e data comemorativa. Encomenda com 3 dias de antecedência, sabor e tamanho combinados por WhatsApp.',
+    preco: 'Sob consulta',
+    destaque: true,
+    imagem: imagemFicticia('Bolo por encomenda'),
+  },
+  {
+    id: 'o4',
+    contaId: 'padaria-souza',
+    nome: 'Sonho de creme',
+    tipo: 'produto',
+    descricao: 'Recheio de creme de baunilha, feito na casa. Sai do forno às 15h.',
+    preco: 'R$ 7,50',
+    destaque: false,
+    imagem: imagemFicticia('Sonho de creme'),
+  },
+  {
+    id: 'o5',
+    contaId: 'padaria-souza',
+    nome: 'Café da manhã para empresa',
+    tipo: 'servico',
+    descricao:
+      'Entrega de kit para reunião e evento corporativo no bairro. Mínimo de 10 pessoas.',
+    preco: 'A partir de R$ 28,00 por pessoa',
+    destaque: false,
+    imagem: '',
+  },
+  {
+    id: 'o6',
+    contaId: 'padaria-souza',
+    nome: 'Torta salgada',
+    tipo: 'produto',
+    descricao: 'Frango com catupiry ou palmito. Fatia no balcão ou torta inteira.',
+    preco: 'R$ 14,00 a fatia',
+    destaque: false,
+    imagem: imagemFicticia('Torta salgada'),
+  },
+  {
+    id: 'o7',
+    contaId: 'padaria-souza',
+    nome: 'Cesta de café da manhã',
+    tipo: 'servico',
+    descricao: 'Montada e entregue no endereço, com cartão escrito à mão.',
+    preco: 'A partir de R$ 89,00',
+    destaque: false,
+    imagem: '',
+  },
+];
+
+/**
+ * A marca com o site **em branco** — e isso é a escolha, não um esquecimento.
+ *
+ * Preenchido, o campo de site seria um endereço parado numa tela, e a tela de
+ * negócio ficaria sem mostrar o estado que ela mais vai encontrar: o negócio
+ * de bairro que não tem site nenhum. É esse caso que precisa ficar bom, porque
+ * é o caso da maioria dos clientes deste produto.
+ */
+export const MARCA: Marca = {
+  contaId: 'padaria-souza',
+  instagram: '@padariasouza',
+  whatsapp: '(31) 99xxx-xxxx',
+  tomDeVoz:
+    'Próximo e direto, como quem atende no balcão. Sem superlativo e sem promessa de "o melhor da cidade" — o bairro conhece a padaria há 30 anos e desconfia de exagero.',
+  publico:
+    'Moradores da Savassi e de Funcionários, a pé ou de carro em até 10 minutos. De manhã, quem vai para o trabalho; no fim da tarde, famílias.',
+};
+
+export const PERFIL_DEMO: Perfil = {
+  id: 'u1',
+  contaId: 'padaria-souza',
+  nome: 'Marcos Souza',
+  email: 'marcos@padariasouza.com.br',
+  telefone: '(31) 99xxx-xxxx',
+  avisosPorEmail: true,
+  resumoSemanal: false,
+};

@@ -182,3 +182,78 @@ export type Aula = {
 
 /** Espelha `LinhaDoCalculo` do design system, para o pacote não depender da UI. */
 export type LinhaDoCalculo = { rotulo: string; valor: string; detalhe?: string };
+
+/* ───────────────────────── O universo do negócio ───────────────────────── */
+
+/**
+ * Produto e serviço são a **mesma** forma de dado com um rótulo diferente, e
+ * isso é deliberado.
+ *
+ * A separação que importa para quem usa é só de vocabulário: a padaria cadastra
+ * "pão de queijo", a clínica cadastra "limpeza". O que o agente faz com os dois
+ * é idêntico — lê nome, descrição e preço para escrever o anúncio. Dois tipos
+ * separados obrigariam toda tela e todo prompt a tratar os dois casos sem
+ * nenhum ganho, e o primeiro negócio que vender os dois (padaria que faz bolo
+ * por encomenda) já quebraria a divisão.
+ */
+export type TipoDeOferta = 'produto' | 'servico';
+
+/**
+ * O que o negócio vende — a matéria-prima de todo anúncio.
+ *
+ * `destaque` é o que o cliente elegeu como carro-chefe, não o que vendeu mais:
+ * o segundo é métrica e vem do Ads, o primeiro é contexto e só o dono sabe.
+ */
+export type Oferta = {
+  id: string;
+  contaId: string;
+  nome: string;
+  tipo: TipoDeOferta;
+  descricao: string;
+  /** Formatado em pt-BR, ou "Sob consulta" quando não há preço fixo. */
+  preco: string;
+  destaque: boolean;
+  imagem: string;
+};
+
+/**
+ * A identidade do negócio — o que o Estrategista lê antes de escrever qualquer
+ * coisa.
+ *
+ * `site` é opcional e é o campo com futuro: a intenção registrada é que colar a
+ * URL passe a preencher segmento, ofertas e tom sozinho. Enquanto isso não
+ * existe, o campo é só um endereço guardado — e a tela **não** promete a
+ * extração automática, porque prometer função que não existe é o que faz a
+ * pessoa parar de acreditar no resto da tela.
+ */
+export type Marca = {
+  contaId: string;
+  site?: string;
+  logo?: string;
+  instagram?: string;
+  whatsapp?: string;
+  /** Como o negócio fala. Vira instrução direta no prompt do Estrategista. */
+  tomDeVoz: string;
+  /** Quem o dono acha que é o cliente dele. O Ads depois confirma ou desmente. */
+  publico: string;
+};
+
+/**
+ * A pessoa, não o negócio.
+ *
+ * Existe separado de `Conta` porque são coisas diferentes que a interface
+ * vinha tratando como uma só: o e-mail de login é de quem entra, o segmento é
+ * do estabelecimento. No dia em que uma conta tiver dois sócios, `Conta`
+ * continua uma e `Perfil` vira dois.
+ */
+export type Perfil = {
+  id: string;
+  contaId: string;
+  nome: string;
+  email: string;
+  telefone: string;
+  /** Se as notificações por e-mail estão ligadas. */
+  avisosPorEmail: boolean;
+  /** Se o resumo semanal de desempenho é enviado. */
+  resumoSemanal: boolean;
+};

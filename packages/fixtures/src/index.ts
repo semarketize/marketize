@@ -27,10 +27,14 @@ export type {
   EstadoDaCampanha,
   EstadoDaConta,
   EstadoDoProjeto,
+  Marca,
   Notificacao,
+  Oferta,
   Operador,
+  Perfil,
   Projeto,
   Solicitacao,
+  TipoDeOferta,
 } from './tipos';
 
 export { PLANO_ESTRATEGICO, PLANO_DE_MIDIA, FEE, COBRANCAS, AULA_ABERTA } from './planos';
@@ -43,8 +47,11 @@ export {
   CONTAS,
   CONTA_DEMO,
   CRIATIVOS,
+  MARCA,
   NOTIFICACOES,
+  OFERTAS,
   OPERADORES,
+  PERFIL_DEMO,
   PROJETOS,
   SOLICITACOES,
 } from './dados';
