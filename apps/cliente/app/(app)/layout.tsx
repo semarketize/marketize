@@ -1,5 +1,6 @@
 import { Suspense, type ReactNode } from 'react';
 import { Menu } from './Menu';
+import { PedirAjuda } from './PedirAjuda';
 import { BarraDeDesenvolvimento } from '../_dev/AlternadorDeEstado';
 
 export default function LayoutDoApp({ children }: { children: ReactNode }) {
@@ -14,6 +15,13 @@ export default function LayoutDoApp({ children }: { children: ReactNode }) {
         <BarraDeDesenvolvimento />
       </Suspense>
       {children}
+
+      {/*
+        Fora do `children` e dentro da `Moldura`: ele precisa existir em toda
+        rota do app, e sair junto quando a pessoa cai numa tela pública
+        (`/entrar`, `/termos`) — ali não há equipe para acionar ainda.
+      */}
+      <PedirAjuda />
     </Menu>
   );
 }

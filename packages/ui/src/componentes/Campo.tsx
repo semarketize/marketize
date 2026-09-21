@@ -1,9 +1,19 @@
 'use client';
 
-import { useId, type InputHTMLAttributes, type ReactNode } from 'react';
+import { useId, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
 import { cn } from '../cn';
 
 export type PropsDeCampo = Omit<InputHTMLAttributes<HTMLInputElement>, 'id'> & {
+  /**
+   * Para quem precisa mandar o foco até aqui — o `focoInicial` do `Modal` é o
+   * caso que motivou a prop.
+   *
+   * No React 19 `ref` é prop comum de componente de função, então ela viaja no
+   * `...resto` até o `<input>` sem `forwardRef`. O que faltava era só o tipo:
+   * sem esta linha o TypeScript recusa `ref` em quem chama, e um modal de
+   * formulário fica sem como apontar o foco para o primeiro campo.
+   */
+  ref?: Ref<HTMLInputElement>;
   /** Obrigatório: "rótulo associado a todo campo de formulário" (§8, piso de qualidade). */
   rotulo: string;
   /** Texto de apoio, sempre visível — não é placeholder disfarçado de instrução. */

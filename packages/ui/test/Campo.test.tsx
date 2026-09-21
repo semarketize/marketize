@@ -3,6 +3,7 @@
  * Associação é coisa que quebra em silêncio — o campo continua aparecendo,
  * só deixa de ser anunciado. Só teste pega.
  */
+import { createRef } from 'react';
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -66,5 +67,22 @@ describe('Campo', () => {
     const senha = screen.getByLabelText(/Senha/);
 
     expect(email.id).not.toBe(senha.id);
+  });
+
+  /**
+   * A `ref` existe para um consumidor só: o `focoInicial` do `Modal`, que
+   * manda o foco para o primeiro campo quando o modal pede digitação. Ela
+   * chega ao `<input>` pelo `...resto`, e é justamente por isso que precisa de
+   * teste — quem enxugar o spread um dia não vai ver nada quebrar na tela, só
+   * o foco de todo modal de formulário parar de pousar onde devia.
+   */
+  it('a ref chega ao input, que é o que o foco inicial de um modal precisa', () => {
+    const alvo = createRef<HTMLInputElement>();
+    render(<Campo ref={alvo} rotulo="Nome do projeto" required />);
+
+    expect(alvo.current).toBe(screen.getByLabelText(/Nome do projeto/));
+
+    alvo.current?.focus();
+    expect(screen.getByLabelText(/Nome do projeto/)).toHaveFocus();
   });
 });

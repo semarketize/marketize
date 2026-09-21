@@ -10,29 +10,15 @@ import {
   Seletor,
   type ArquivoEscolhido,
 } from '@marketize/ui';
+import { PRAZO_DE_RESPOSTA, TIPOS_DE_PEDIDO } from '../tipos-de-pedido';
 
 /**
- * O formulário de solicitação — RF-10 e docs/design-system.md §5.
+ * O formulário de solicitação em página inteira — RF-10 e §5.
  *
- * O tipo é um seletor com rótulos em linguagem de cliente, não de sistema:
- * "Trocar a foto do anúncio", não "alterar_criativo". O §5 é explícito — a
- * pessoa não precisa saber o nome técnico de nada, e obrigá-la a escolher
- * entre termos que ela não usa é onde o pedido não é aberto.
- *
- * "Outra coisa" fecha a lista de propósito. Uma taxonomia sem escape empurra
- * a pessoa a escolher errado, e um pedido classificado errado custa mais para
- * a operação do que um pedido sem classificação.
+ * A taxonomia vive em `../tipos-de-pedido`, compartilhada com o botão de ajuda
+ * que flutua sobre todas as telas: são dois caminhos para o mesmo pedido, e
+ * duas listas divergiriam no primeiro ajuste de texto.
  */
-const TIPOS = [
-  { valor: '', rotulo: 'Escolha o que mais se parece' },
-  { valor: 'criativo', rotulo: 'Trocar a foto ou o vídeo do anúncio' },
-  { valor: 'verba', rotulo: 'Mudar quanto estou investindo' },
-  { valor: 'pausar', rotulo: 'Pausar ou retomar uma campanha' },
-  { valor: 'publico', rotulo: 'Mudar quem vê o anúncio' },
-  { valor: 'conexao', rotulo: 'Problema com a conta de anúncios' },
-  { valor: 'outro', rotulo: 'Outra coisa' },
-];
-
 export function Formulario() {
   const [tipo, setTipo] = useState('');
   const [descricao, setDescricao] = useState('');
@@ -57,7 +43,7 @@ export function Formulario() {
         <Seletor
           rotulo="Do que se trata"
           apoio="Serve para a gente encaminhar mais rápido. Se nada encaixar, escolha “Outra coisa”."
-          opcoes={TIPOS}
+          opcoes={[...TIPOS_DE_PEDIDO]}
           value={tipo}
           onChange={(e) => setTipo(e.target.value)}
           required
@@ -108,7 +94,7 @@ export function Formulario() {
           Enviar solicitação
         </Botao>
 
-        <p className="text-apoio text-muted">Resposta em menos de 4 horas úteis.</p>
+        <p className="text-apoio text-muted">{PRAZO_DE_RESPOSTA}</p>
       </div>
     </div>
   );

@@ -18,9 +18,10 @@ import {
   elo,
   type PassoDaJornada,
 } from '@marketize/ui';
-import { Adicionar, Seguir } from '@marketize/ui/icones';
+import { Seguir } from '@marketize/ui/icones';
 import { ATIVIDADE, AULAS, CAMPANHAS, CONTA_DEMO } from '@marketize/fixtures';
 import { lerEstado, type PropsDePagina } from '../_dev/estado';
+import { CriarProjeto } from './CriarProjeto';
 
 export const metadata = { title: 'Início · Marketize' };
 
@@ -134,7 +135,7 @@ function AntesDaAtivacao() {
 
       <p className="max-w-(--medida-largura-de-leitura) border-t border-line pt-6 text-apoio text-muted">
         Precisa de algo fora dessa ordem?{' '}
-        <Link href="/solicitacoes" className={elo}>
+        <Link href="/solicitacoes/nova" className={elo}>
           Envie uma solicitação
         </Link>
         .
@@ -153,12 +154,11 @@ function DepoisDaAtivacao() {
       <CabecalhoDePagina
         titulo="Início"
         descricao={`${CONTA_DEMO.nome} · ${CONTA_DEMO.cidade}`}
-        acao={
-          <Link href="/solicitacoes" className={aparenciaDeBotao({ variante: 'primaria' })}>
-            <Icone de={Adicionar} tamanho="acao" />
-            Nova solicitação
-          </Link>
-        }
+        // "Criar novo", não "Nova solicitação": a unidade de trabalho
+        // deste produto é o projeto, e a ação de maior peso da tela inicial
+        // precisa abrir aquilo que a pessoa já tem na cabeça — "Dia das
+        // Mães" —, não um formulário de pedido avulso.
+        acao={<CriarProjeto />}
       />
 
       {/*
@@ -304,7 +304,7 @@ function InicioComErro() {
           <Icone de={Seguir} tamanho="acao" />
           Tentar de novo
         </Botao>
-        <Link href="/solicitacoes" className={elo}>
+        <Link href="/solicitacoes/nova" className={elo}>
           Avisar a equipe
         </Link>
       </div>
