@@ -1,6 +1,7 @@
 import { Suspense, type ReactNode } from 'react';
 import { Menu } from './Menu';
 import { ProvedorDeAjuda } from './PedirAjuda';
+import { AvisoDeOffline } from './AvisoDeOffline';
 import { BarraDeDesenvolvimento } from '../_dev/AlternadorDeEstado';
 
 export default function LayoutDoApp({ children }: { children: ReactNode }) {
@@ -23,6 +24,13 @@ export default function LayoutDoApp({ children }: { children: ReactNode }) {
         acionar.
       */}
       <ProvedorDeAjuda>
+        {/*
+          Antes de tudo, inclusive da barra de desenvolvimento: quando a faixa
+          aparece, ela precisa ser a primeira coisa no topo da área de
+          conteúdo, e `sticky top-0` só gruda no topo do que vem depois dela.
+        */}
+        <AvisoDeOffline />
+
         <Suspense fallback={null}>
           <BarraDeDesenvolvimento />
         </Suspense>

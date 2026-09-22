@@ -1,7 +1,8 @@
-import { Botao, Card, Icone } from '@marketize/ui';
+import { Card, Icone } from '@marketize/ui';
 import { Email } from '@marketize/ui/icones';
 import { MolduraDeAutenticacao } from '../Moldura';
 import { CaminhoAteAPrimeiraCampanha } from '../CaminhoAteAPrimeiraCampanha';
+import { Reenvio } from './Reenvio';
 
 export const metadata = { title: 'Verificar e-mail · Marketize' };
 
@@ -38,14 +39,7 @@ export default function VerificarEmail() {
           </span>
         </p>
 
-        <Botao variante="primaria" tamanho="lg" className="self-start">
-          Reenviar o e-mail
-        </Botao>
-
-        <p className="text-apoio text-muted">
-          Não chegou em alguns minutos? Confira a caixa de spam. O reenvio libera a cada 60
-          segundos.
-        </p>
+        <Reenvio />
       </Card>
     </MolduraDeAutenticacao>
   );
