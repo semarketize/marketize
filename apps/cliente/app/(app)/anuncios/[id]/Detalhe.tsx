@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import {
   Abas,
-  Botao,
   Card,
   LinhaDoTempo,
   Metrica,
@@ -14,7 +13,8 @@ import {
   type EventoDaLinha,
 } from '@marketize/ui';
 import { Automatico, Rejeitado } from '@marketize/ui/icones';
-import type { Campanha } from '@marketize/fixtures';
+import { CRIATIVOS, type Campanha } from '@marketize/fixtures';
+import { TrocarCriativo } from './ControlesDaCampanha';
 
 const HISTORICO: EventoDaLinha[] = [
   {
@@ -144,7 +144,7 @@ export function Detalhe({ campanha }: { campanha: Campanha }) {
                 aplica.
               </p>
             </div>
-            <Botao>Escolher outro</Botao>
+            <TrocarCriativo aprovados={CRIATIVOS.filter((c) => c.aprovado)} />
           </Card>
         </div>
       ) : null}

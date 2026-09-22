@@ -1,7 +1,17 @@
 'use client';
 
 import { useState } from 'react';
-import { Botao, Campo, Card, Elo, Icone, TituloDeCard } from '@marketize/ui';
+import {
+  Botao,
+  Campo,
+  Card,
+  Elo,
+  Icone,
+  TituloDeCard,
+  aparenciaDeBotao,
+  cn,
+  useAvisos,
+} from '@marketize/ui';
 import { Enviar, Gerenciagram, Informacao, LinkExterno } from '@marketize/ui/icones';
 import type { Marca } from '@marketize/fixtures';
 
@@ -20,13 +30,20 @@ import type { Marca } from '@marketize/fixtures';
  * morto para clicar.
  */
 export function SiteEMarca({ marca }: { marca: Marca }) {
+  const [logo, setLogo] = useState(marca.logo);
   const [site, setSite] = useState(marca.site ?? '');
   const [salvo, setSalvo] = useState(marca.site ?? '');
   const [editando, setEditando] = useState(marca.site === undefined);
+  const avisar = useAvisos();
 
   const salvar = () => {
     setSalvo(site.trim());
     setEditando(site.trim() === '');
+    avisar({
+      tom: 'sucesso',
+      mensagem: 'Endereço do site salvo',
+      detalhe: 'Por ora ele fica guardado como referência para a equipe.',
+    });
   };
 
   return (
@@ -107,7 +124,7 @@ export function SiteEMarca({ marca }: { marca: Marca }) {
       <Card className="flex flex-col gap-4">
         <TituloDeCard>Logo</TituloDeCard>
 
-        {marca.logo === undefined ? (
+        {logo === undefined ? (
           <>
             {/*
               A superfície de espera nunca recebe texto (§1.10) — por isso a
@@ -121,17 +138,52 @@ export function SiteEMarca({ marca }: { marca: Marca }) {
               Sem logo, os criativos saem só com foto e texto. Um arquivo em PNG com fundo
               transparente é o que funciona melhor.
             </p>
-            <Botao variante="secundaria" className="w-fit">
+
+            {/*
+              `<label>` envolvendo um input escondido, e não um `<button>` com
+              clique programático: é o `<label>` que o navegador já sabe ligar
+              ao seletor de arquivos, e ele funciona por teclado sem nenhum
+              código nosso. Um botão que chama `input.click()` precisa
+              reimplementar foco e tecla Enter à mão.
+            */}
+            <label className={cn(aparenciaDeBotao({ variante: 'secundaria' }), 'w-fit cursor-pointer')}>
               <Icone de={Enviar} tamanho="acao" />
               Enviar a logo
-            </Botao>
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/svg+xml"
+                className="sr-only"
+                onChange={(e) => {
+                  const arquivo = e.target.files?.[0];
+                  if (arquivo === undefined) return;
+                  setLogo(URL.createObjectURL(arquivo));
+                  avisar({
+                    tom: 'sucesso',
+                    mensagem: 'Logo enviada',
+                    detalhe: 'Ela entra nos próximos criativos que os agentes montarem.',
+                  });
+                }}
+              />
+            </label>
           </>
         ) : (
-          <img
-            src={marca.logo}
-            alt="Logo do negócio"
-            className="h-28 w-full rounded-midia bg-(--midia-superficie-de-espera) object-contain"
-          />
+          <>
+            <img
+              src={logo}
+              alt="Logo do negócio"
+              className="h-28 w-full rounded-midia bg-(--midia-superficie-de-espera) object-contain"
+            />
+            <Botao
+              variante="fantasma"
+              className="w-fit"
+              onClick={() => {
+                setLogo(undefined);
+                avisar({ tom: 'informacao', mensagem: 'Logo removida' });
+              }}
+            >
+              Remover
+            </Botao>
+          </>
         )}
       </Card>
     </div>

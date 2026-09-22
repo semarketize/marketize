@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Acordeao,
   AreaDeTexto,
@@ -44,6 +45,25 @@ const RAIOS = [
 
 export function Questionario() {
   const [bloco, setBloco] = useState(1);
+  const [enviando, setEnviando] = useState(false);
+  const router = useRouter();
+
+  /**
+   * O botão final era `disabled` fixo — a pessoa preenchia os três blocos e
+   * chegava num controle morto, sem nada explicando por quê. Desabilitado
+   * permanente é o pior estado possível: ele parece um bloqueio que a pessoa
+   * causou e não sabe desfazer.
+   *
+   * Agora ele leva ao plano com a geração em curso, que é exatamente o que
+   * acontece depois do envio: o Estrategista começa a escrever e a pessoa
+   * acompanha. Sem backend, o que muda é só a origem do texto.
+   */
+  const enviar = () => {
+    setEnviando(true);
+    window.setTimeout(() => {
+      router.push('/plano/estrategico?geracao=gerando');
+    }, 600);
+  };
   const [objetivo, setObjetivo] = useState('');
 
   const passos: PassoDoAcordeao[] = [
@@ -129,7 +149,12 @@ export function Questionario() {
             placeholder="R$ 2.000,00"
           />
           <div className="flex flex-wrap items-center gap-4">
-            <Botao variante="primaria" tamanho="lg" disabled>
+            <Botao
+              variante="primaria"
+              tamanho="lg"
+              carregando={enviando}
+              onClick={enviar}
+            >
               Enviar para o Estrategista
             </Botao>
             <button type="button" onClick={() => setBloco(2)} className={elo}>

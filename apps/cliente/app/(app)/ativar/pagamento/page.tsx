@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import {
   Alerta,
-  Botao,
   CabecalhoDePagina,
   Card,
   Esqueleto,
@@ -15,6 +14,8 @@ import { Fee, Seguranca } from '@marketize/ui/icones';
 import { FEE } from '@marketize/fixtures';
 import { lerEstado, type PropsDePagina } from '../../../_dev/estado';
 import { EloDeAjuda } from '../../PedirAjuda';
+import { BotaoDeRecarregar } from '../../../_pagina/BotaoDeRecarregar';
+import { MetodoDePagamento } from './MetodoDePagamento';
 
 export const metadata = { title: 'Pagar o fee · Marketize' };
 
@@ -73,7 +74,7 @@ export default async function Pagamento({ searchParams }: PropsDePagina) {
               Confirmação imediata. As campanhas entram na fila de subida assim que o pagamento cai.
             </p>
             <div className="mt-1">
-              <Botao variante="primaria">Gerar código PIX</Botao>
+              <MetodoDePagamento metodo="pix" />
             </div>
           </Card>
 
@@ -83,7 +84,7 @@ export default async function Pagamento({ searchParams }: PropsDePagina) {
               Cobrança única, sem recorrência. Você recebe o comprovante por e-mail.
             </p>
             <div className="mt-1">
-              <Botao>Pagar com cartão</Botao>
+              <MetodoDePagamento metodo="cartao" />
             </div>
           </Card>
         </div>
@@ -158,7 +159,7 @@ function PagamentoComErro() {
       </Alerta>
 
       <div className="flex flex-wrap items-center gap-4">
-        <Botao variante="primaria">Tentar de novo</Botao>
+        <BotaoDeRecarregar />
         <EloDeAjuda sobre="Erro no provedor de pagamento" tipo="outro">
           Falar com a equipe
         </EloDeAjuda>

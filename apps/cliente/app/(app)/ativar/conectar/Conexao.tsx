@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Alerta, Botao, Icone, Modal, elo } from '@marketize/ui';
 import { Conexao as IconeDeConexao, Seguranca } from '@marketize/ui/icones';
+import { BotaoDeAjuda } from '../../PedirAjuda';
 
 type Desfecho = 'inicio' | 'conectando' | 'sucesso' | 'sem_permissao' | 'sem_conta' | 'recusado';
 
@@ -83,7 +84,15 @@ export function Conexao() {
               {DESFECHOS[desfecho].acao}
             </Botao>
 
-            {desfecho === 'sem_conta' ? <Botao>Criar conta no meu nome</Botao> : null}
+            {desfecho === 'sem_conta' ? (
+              <BotaoDeAjuda
+                variante="secundaria"
+                sobre="Conectar conta de anúncios — não tem conta Meta"
+                tipo="conexao"
+              >
+                Criar conta no meu nome
+              </BotaoDeAjuda>
+            ) : null}
           </div>
         </div>
       ) : null}
@@ -107,7 +116,9 @@ export function Conexao() {
             </div>
           </div>
 
-          <Botao variante="primaria">Pedir que a equipe conecte</Botao>
+          <BotaoDeAjuda sobre="Conexão da conta de anúncios falhou duas vezes" tipo="conexao">
+            Pedir que a equipe conecte
+          </BotaoDeAjuda>
         </div>
       ) : null}
 

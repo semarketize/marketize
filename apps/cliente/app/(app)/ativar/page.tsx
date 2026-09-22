@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import {
   Alerta,
-  Botao,
   CabecalhoDePagina,
   Card,
   Miniatura,
@@ -14,6 +13,7 @@ import {
 } from '@marketize/ui';
 import { Conexao, Fee, Solicitacoes } from '@marketize/ui/icones';
 import { CRIATIVOS, FEE } from '@marketize/fixtures';
+import { BotaoDeAjuda } from '../PedirAjuda';
 
 export const metadata = { title: 'Colocar no ar · Marketize' };
 
@@ -143,7 +143,7 @@ export default function Ativar() {
           </div>
         </div>
 
-        <Botao>Pedir ajuda</Botao>
+        <BotaoDeAjuda variante="secundaria" sobre="Ativação travada" tipo="outro">Pedir ajuda</BotaoDeAjuda>
       </Card>
     </div>
   );

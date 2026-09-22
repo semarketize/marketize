@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Botao, CabecalhoDePagina, Icone, Selo } from '@marketize/ui';
-import { Pausar, Voltar } from '@marketize/ui/icones';
+import { CabecalhoDePagina, Icone, Selo } from '@marketize/ui';
+import { Voltar } from '@marketize/ui/icones';
 import { CAMPANHAS } from '@marketize/fixtures';
 import { Detalhe } from './Detalhe';
+import { PausarCampanha } from './ControlesDaCampanha';
 
 export function generateStaticParams() {
   return CAMPANHAS.map((c) => ({ id: c.id }));
@@ -33,10 +34,7 @@ export default async function DetalheDaCampanha({ params }: { params: Promise<{ 
         descricao={`${campanha.gasto} gastos de ${campanha.verba} · anúncios ${campanha.plataforma}`}
         acao={
           campanha.estado === 'ativa' ? (
-            <Botao>
-              <Icone de={Pausar} tamanho="acao" />
-              Pausar campanha
-            </Botao>
+            <PausarCampanha nome={campanha.nome} />
           ) : undefined
         }
       />

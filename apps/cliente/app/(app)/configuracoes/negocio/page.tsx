@@ -3,26 +3,24 @@ import {
   Alerta,
   AreaCarregando,
   Avatar,
-  Botao,
   CabecalhoDePagina,
   Card,
   CartaoDeMidia,
   Esqueleto,
   EstadoVazio,
   GradeDeCartoes,
-  Icone,
   Medidor,
   SecaoDePagina,
   Selo,
-  TituloDeCard,
   elo,
 } from '@marketize/ui';
-import { Seguir } from '@marketize/ui/icones';
 import { CONTA_DEMO, CRIATIVOS, MARCA, OFERTAS } from '@marketize/fixtures';
 import { lerEstado, type PropsDePagina } from '../../../_dev/estado';
 import { EloDeAjuda } from '../../PedirAjuda';
 import { Ofertas } from './Ofertas';
 import { SiteEMarca } from './SiteEMarca';
+import { BotaoDeRecarregar } from '../../../_pagina/BotaoDeRecarregar';
+import { EditarTexto } from './EditarTexto';
 
 export const metadata = { title: 'Meu negócio · Marketize' };
 
@@ -108,21 +106,19 @@ export default async function MeuNegocio({ searchParams }: PropsDePagina) {
         descricao="Vira instrução direta para os agentes. Quanto mais específico, menos o texto sai genérico."
       >
         <div className="grade-de-cartoes">
-          <Card className="flex flex-col gap-3">
-            <TituloDeCard>Tom de voz</TituloDeCard>
-            <p className="text-corpo text-ink">{MARCA.tomDeVoz}</p>
-            <Botao variante="fantasma" className="w-fit">
-              Editar
-            </Botao>
-          </Card>
+          <EditarTexto
+            titulo="Tom de voz"
+            inicial={MARCA.tomDeVoz}
+            apoio="Como o negócio fala com o cliente. Vira instrução direta para os agentes — quanto mais específico, menos o texto sai genérico."
+            exemplo="Próximo e direto, como quem atende no balcão. Sem superlativo e sem promessa de “o melhor da cidade”."
+          />
 
-          <Card className="flex flex-col gap-3">
-            <TituloDeCard>Quem é o cliente</TituloDeCard>
-            <p className="text-corpo text-ink">{MARCA.publico}</p>
-            <Botao variante="fantasma" className="w-fit">
-              Editar
-            </Botao>
-          </Card>
+          <EditarTexto
+            titulo="Quem é o cliente"
+            inicial={MARCA.publico}
+            apoio="Quem de fato compra de você. Dizer o bairro e o horário vale mais que dizer a faixa etária."
+            exemplo="Moradores da Savassi a pé ou de carro em até 10 minutos. De manhã, quem vai para o trabalho."
+          />
         </div>
       </SecaoDePagina>
 
@@ -220,10 +216,7 @@ function NegocioComErro() {
       </Alerta>
 
       <div className="flex flex-wrap items-center gap-4">
-        <Botao variante="primaria">
-          <Icone de={Seguir} tamanho="acao" />
-          Tentar de novo
-        </Botao>
+        <BotaoDeRecarregar />
         <EloDeAjuda sobre="Erro ao carregar Meu negócio" tipo="outro">
           Avisar a equipe
         </EloDeAjuda>

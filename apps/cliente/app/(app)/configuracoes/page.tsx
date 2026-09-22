@@ -2,19 +2,18 @@ import {
   Alerta,
   AreaCarregando,
   Avatar,
-  Botao,
   CabecalhoDePagina,
   Card,
   Esqueleto,
-  Icone,
   Selo,
   TituloDeCard,
 } from '@marketize/ui';
-import { Sair, Seguir, Senha } from '@marketize/ui/icones';
 import { CONTA_DEMO, PERFIL_DEMO } from '@marketize/fixtures';
 import { lerEstado, type PropsDePagina } from '../../_dev/estado';
 import { EloDeAjuda } from '../PedirAjuda';
 import { Preferencias } from './Preferencias';
+import { BotaoDeRecarregar } from '../../_pagina/BotaoDeRecarregar';
+import { EditarDados, SairDaConta, TrocarASenha } from './ControlesDaConta';
 
 export const metadata = { title: 'Perfil e conta · Marketize' };
 
@@ -57,7 +56,7 @@ export default async function PerfilEConta({ searchParams }: PropsDePagina) {
           <p className="mt-1 text-apoio break-all text-muted">{PERFIL_DEMO.email}</p>
         </div>
 
-        <Botao variante="secundaria">Editar dados</Botao>
+        <EditarDados perfil={PERFIL_DEMO} />
       </Card>
 
       <Card className="flex flex-col gap-5">
@@ -67,10 +66,7 @@ export default async function PerfilEConta({ searchParams }: PropsDePagina) {
         <Dado rotulo="Telefone" valor={PERFIL_DEMO.telefone} />
 
         <div className="flex flex-wrap items-center gap-4 border-t border-line pt-5">
-          <Botao variante="secundaria">
-            <Icone de={Senha} tamanho="acao" />
-            Trocar a senha
-          </Botao>
+          <TrocarASenha />
           <p className="text-apoio text-muted">Trocada pela última vez em 12/03/2026.</p>
         </div>
       </Card>
@@ -83,10 +79,7 @@ export default async function PerfilEConta({ searchParams }: PropsDePagina) {
         "todo dia" é tudo que está acima.
       */}
       <div className="flex flex-wrap items-center gap-4 border-t border-line pt-6">
-        <Botao variante="fantasma">
-          <Icone de={Sair} tamanho="acao" />
-          Sair da conta
-        </Botao>
+        <SairDaConta negocio={CONTA_DEMO.nome} />
         <p className="text-apoio text-muted">
           Você continua cliente de {CONTA_DEMO.nome} — sair só encerra esta sessão.
         </p>
@@ -139,10 +132,7 @@ function PerfilComErro() {
       </Alerta>
 
       <div className="flex flex-wrap items-center gap-4">
-        <Botao variante="primaria">
-          <Icone de={Seguir} tamanho="acao" />
-          Tentar de novo
-        </Botao>
+        <BotaoDeRecarregar />
         <EloDeAjuda sobre="Erro ao carregar perfil e conta" tipo="outro">
           Avisar a equipe
         </EloDeAjuda>

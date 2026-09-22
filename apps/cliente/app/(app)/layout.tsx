@@ -1,41 +1,53 @@
 import { Suspense, type ReactNode } from 'react';
+import { ProvedorDeAvisos } from '@marketize/ui';
 import { Menu } from './Menu';
 import { ProvedorDeAjuda } from './PedirAjuda';
 import { AvisoDeOffline } from './AvisoDeOffline';
 import { BarraDeDesenvolvimento } from '../_dev/AlternadorDeEstado';
 
+/**
+ * A casca do app logado, e a ordem dos provedores não é arbitrária.
+ *
+ * **`ProvedorDeAvisos` por fora de tudo.** Ele monta a pilha de toasts, e
+ * qualquer coisa que confirme um desfecho precisa alcançá-la — inclusive o
+ * modal de pedido de ajuda, que é o provedor de dentro.
+ *
+ * **`ProvedorDeAjuda` envolvendo os filhos, e não ao lado deles.** Quase toda
+ * tela que oferece "avise a equipe" é componente de servidor: as telas de
+ * erro, `EmBreve`, o rodapé de Início. Elas não seguram estado nem abrem
+ * modal; o que podem é renderizar `EloDeAjuda`, que é cliente e precisa
+ * alcançar o contexto. Ele também monta o botão flutuante do canto.
+ *
+ * Os dois ficam **dentro** da `Moldura` de propósito: somem junto quando a
+ * pessoa cai numa tela pública (`/entrar`, `/termos`), onde ainda não há
+ * equipe para acionar nem ação para confirmar.
+ */
 export default function LayoutDoApp({ children }: { children: ReactNode }) {
   return (
     <Menu>
-      {/*
-        `Suspense` porque o alternador lê a URL com `useSearchParams`, e sem a
-        fronteira o Next é obrigado a renderizar a árvore inteira sob demanda —
-        o que tiraria do estático páginas que não dependem da query.
-      */}
-      {/*
-        O provedor envolve os filhos, e não fica ao lado deles: quase toda
-        tela que oferece "avise a equipe" é componente de servidor, e o que
-        ela pode renderizar é o `EloDeAjuda` — que é cliente e precisa
-        alcançar o contexto daqui. Ele também monta o botão flutuante e o
-        modal.
+      <ProvedorDeAvisos>
+        <ProvedorDeAjuda>
+          {/*
+            Antes de tudo, inclusive da barra de desenvolvimento: quando a
+            faixa de offline aparece, ela precisa ser a primeira coisa no topo
+            da área de conteúdo, e `sticky top-0` só gruda no topo do que vem
+            depois dela.
+          */}
+          <AvisoDeOffline />
 
-        Dentro da `Moldura` de propósito: some junto quando a pessoa cai numa
-        tela pública (`/entrar`, `/termos`), onde ainda não há equipe para
-        acionar.
-      */}
-      <ProvedorDeAjuda>
-        {/*
-          Antes de tudo, inclusive da barra de desenvolvimento: quando a faixa
-          aparece, ela precisa ser a primeira coisa no topo da área de
-          conteúdo, e `sticky top-0` só gruda no topo do que vem depois dela.
-        */}
-        <AvisoDeOffline />
+          {/*
+            `Suspense` porque o alternador lê a URL com `useSearchParams`, e
+            sem a fronteira o Next é obrigado a renderizar a árvore inteira
+            sob demanda — o que tiraria do estático páginas que não dependem
+            da query.
+          */}
+          <Suspense fallback={null}>
+            <BarraDeDesenvolvimento />
+          </Suspense>
 
-        <Suspense fallback={null}>
-          <BarraDeDesenvolvimento />
-        </Suspense>
-        {children}
-      </ProvedorDeAjuda>
+          {children}
+        </ProvedorDeAjuda>
+      </ProvedorDeAvisos>
     </Menu>
   );
 }

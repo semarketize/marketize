@@ -2,13 +2,11 @@ import Link from 'next/link';
 import {
   Alerta,
   AreaCarregando,
-  Botao,
   CabecalhoDePagina,
   CartaoDeMidia,
   Carrossel,
   Esqueleto,
   GradeDeCartoes,
-  Icone,
   Jornada,
   Medidor,
   Metrica,
@@ -18,11 +16,11 @@ import {
   elo,
   type PassoDaJornada,
 } from '@marketize/ui';
-import { Seguir } from '@marketize/ui/icones';
 import { ATIVIDADE, AULAS, CAMPANHAS, CONTA_DEMO } from '@marketize/fixtures';
 import { lerEstado, type PropsDePagina } from '../_dev/estado';
 import { CriarProjeto } from './CriarProjeto';
 import { EloDeAjuda } from './PedirAjuda';
+import { BotaoDeRecarregar } from '../_pagina/BotaoDeRecarregar';
 
 export const metadata = { title: 'Início · Marketize' };
 
@@ -299,10 +297,7 @@ function InicioComErro() {
       </Alerta>
 
       <div className="flex flex-wrap items-center gap-4">
-        <Botao variante="primaria">
-          <Icone de={Seguir} tamanho="acao" />
-          Tentar de novo
-        </Botao>
+        <BotaoDeRecarregar />
         <EloDeAjuda sobre="Erro ao carregar o painel de Início" tipo="outro">
           Avisar a equipe
         </EloDeAjuda>

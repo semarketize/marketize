@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import {
-  Botao,
   CabecalhoDePagina,
   Card,
   Icone,
@@ -12,6 +11,7 @@ import {
   elo,
 } from '@marketize/ui';
 import { Conexao, Fee, Voltar } from '@marketize/ui/icones';
+import { MudarOTeto, RevogarAcesso } from './Conexoes';
 
 export const metadata = { title: 'Conta de anúncios · Marketize' };
 
@@ -59,9 +59,7 @@ export default function ContaDeAnuncios() {
               12/03/2026.
             </p>
             <div className="mt-1 flex flex-wrap gap-3">
-              <Botao tamanho="sm" variante="perigo">
-                Revogar acesso
-              </Botao>
+              <RevogarAcesso plataforma="Meta" />
             </div>
           </Card>
 
@@ -108,7 +106,7 @@ export default function ContaDeAnuncios() {
                 inclusive as que o agente cria sozinho.
               </p>
             </div>
-            <Botao>Mudar o teto</Botao>
+            <MudarOTeto atual="R$ 2.000,00" />
           </div>
         </Card>
       </SecaoDePagina>

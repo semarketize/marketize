@@ -1,9 +1,19 @@
 'use client';
 
-import { useId, type ReactNode, type TextareaHTMLAttributes } from 'react';
+import { useId, type ReactNode, type Ref, type TextareaHTMLAttributes } from 'react';
 import { cn } from '../cn';
 
 export type PropsDeAreaDeTexto = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'id'> & {
+  /**
+   * Para quem precisa mandar o foco até aqui — o `focoInicial` do `Modal` é o
+   * caso que motivou, igual ao de `Campo`.
+   *
+   * No React 19 `ref` é prop comum de componente de função, então ela viaja no
+   * `...resto` até o `<textarea>` sem `forwardRef`. O que faltava era só o
+   * tipo: sem esta linha o TypeScript recusa `ref` em quem chama, e um modal
+   * cujo único campo é um parágrafo fica sem como apontar o foco para ele.
+   */
+  ref?: Ref<HTMLTextAreaElement>;
   /** Obrigatório: "rótulo associado a todo campo de formulário" (§8). */
   rotulo: string;
   apoio?: ReactNode;

@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import {
-  Botao,
   CabecalhoDePagina,
   Card,
   Icone,
@@ -12,6 +11,7 @@ import {
 import { Avancar, Confirmar, Retomar, Voltar } from '@marketize/ui/icones';
 import { notFound } from 'next/navigation';
 import { AULAS, type Aula as TipoDeAula } from '@marketize/fixtures';
+import { MarcarConcluida } from './MarcarConcluida';
 
 /**
  * A aula que o endereço pede — ou nada.
@@ -132,7 +132,7 @@ export default async function Aula({
       </SecaoDePagina>
 
       <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6">
-        <Botao variante="primaria">Marcar como concluída</Botao>
+        <MarcarConcluida titulo={atual.titulo} />
 
         {/* Nem toda aula tem seguinte — a última do módulo não tem, e
             prometer uma "próxima" que não existe é link para lugar nenhum. */}

@@ -2,7 +2,6 @@ import Link from 'next/link';
 import {
   BarraDeAprovacao,
   BlocoDoAgente,
-  Botao,
   CabecalhoDePagina,
   Card,
   Icone,
@@ -17,6 +16,7 @@ import { FEE, PLANO_DE_MIDIA } from '@marketize/fixtures';
 import { lerGeracao, type PropsDePagina } from '../../../_dev/estado';
 import { GeracaoDoPlano } from '../GeracaoDoPlano';
 import { MIDIA } from '../textos-de-geracao';
+import { BotaoDeAjuda } from '../../PedirAjuda';
 
 export const metadata = { title: 'Plano de mídia · Marketize' };
 
@@ -156,7 +156,7 @@ export default async function PlanoDeMidia({ searchParams }: PropsDePagina) {
             <Icone de={Avancar} tamanho="acao" />
           </Link>
         }
-        secundaria={<Botao>Pedir um ajuste</Botao>}
+        secundaria={<BotaoDeAjuda variante="secundaria" sobre="Plano de mídia" tipo="verba">Pedir um ajuste</BotaoDeAjuda>}
       />
     </div>
   );

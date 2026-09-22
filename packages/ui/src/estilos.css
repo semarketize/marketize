@@ -323,3 +323,35 @@
     transparent 100%
   );
 }
+
+/**
+ * A entrada de um toast — §1.7 e §4.
+ *
+ * Sobe 8px e ganha opacidade, na mesma distância e curva do `Modal`. Manter as
+ * duas iguais não é economia de código: é o que faz as três camadas do sistema
+ * (modal, popover, toast) parecerem a mesma superfície chegando de lugares
+ * diferentes, em vez de três animações que alguém escolheu separadamente.
+ *
+ * Sem animação de saída. O toast sai porque o tempo acabou ou porque a pessoa
+ * dispensou, e nos dois casos ela já leu — segurar a caixa por mais 200ms
+ * atrasa o que vem depois sem informar nada. A entrada é diferente: ali o
+ * movimento é o que faz o olho perceber que algo novo apareceu num canto para
+ * onde ninguém estava olhando.
+ *
+ * `motion-reduce` é tratado em quem chama, e não aqui, porque a classe pode
+ * ser aplicada condicionalmente — é o mesmo arranjo do `Girando` do `Botao`.
+ */
+@keyframes entrada-de-toast {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@utility entrada-de-toast {
+  animation: entrada-de-toast var(--movimento-padrao) var(--movimento-curva);
+}
