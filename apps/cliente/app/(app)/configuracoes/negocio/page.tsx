@@ -20,6 +20,7 @@ import {
 import { Seguir } from '@marketize/ui/icones';
 import { CONTA_DEMO, CRIATIVOS, MARCA, OFERTAS } from '@marketize/fixtures';
 import { lerEstado, type PropsDePagina } from '../../../_dev/estado';
+import { EloDeAjuda } from '../../PedirAjuda';
 import { Ofertas } from './Ofertas';
 import { SiteEMarca } from './SiteEMarca';
 
@@ -223,9 +224,9 @@ function NegocioComErro() {
           <Icone de={Seguir} tamanho="acao" />
           Tentar de novo
         </Botao>
-        <Link href="/solicitacoes/nova" className={elo}>
+        <EloDeAjuda sobre="Erro ao carregar Meu negócio" tipo="outro">
           Avisar a equipe
-        </Link>
+        </EloDeAjuda>
       </div>
     </div>
   );

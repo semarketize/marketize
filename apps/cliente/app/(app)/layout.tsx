@@ -1,6 +1,6 @@
 import { Suspense, type ReactNode } from 'react';
 import { Menu } from './Menu';
-import { PedirAjuda } from './PedirAjuda';
+import { ProvedorDeAjuda } from './PedirAjuda';
 import { BarraDeDesenvolvimento } from '../_dev/AlternadorDeEstado';
 
 export default function LayoutDoApp({ children }: { children: ReactNode }) {
@@ -11,17 +11,23 @@ export default function LayoutDoApp({ children }: { children: ReactNode }) {
         fronteira o Next é obrigado a renderizar a árvore inteira sob demanda —
         o que tiraria do estático páginas que não dependem da query.
       */}
-      <Suspense fallback={null}>
-        <BarraDeDesenvolvimento />
-      </Suspense>
-      {children}
-
       {/*
-        Fora do `children` e dentro da `Moldura`: ele precisa existir em toda
-        rota do app, e sair junto quando a pessoa cai numa tela pública
-        (`/entrar`, `/termos`) — ali não há equipe para acionar ainda.
+        O provedor envolve os filhos, e não fica ao lado deles: quase toda
+        tela que oferece "avise a equipe" é componente de servidor, e o que
+        ela pode renderizar é o `EloDeAjuda` — que é cliente e precisa
+        alcançar o contexto daqui. Ele também monta o botão flutuante e o
+        modal.
+
+        Dentro da `Moldura` de propósito: some junto quando a pessoa cai numa
+        tela pública (`/entrar`, `/termos`), onde ainda não há equipe para
+        acionar.
       */}
-      <PedirAjuda />
+      <ProvedorDeAjuda>
+        <Suspense fallback={null}>
+          <BarraDeDesenvolvimento />
+        </Suspense>
+        {children}
+      </ProvedorDeAjuda>
     </Menu>
   );
 }

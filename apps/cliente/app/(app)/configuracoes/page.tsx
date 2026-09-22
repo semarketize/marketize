@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import {
   Alerta,
   AreaCarregando,
@@ -10,11 +9,11 @@ import {
   Icone,
   Selo,
   TituloDeCard,
-  elo,
 } from '@marketize/ui';
 import { Sair, Seguir, Senha } from '@marketize/ui/icones';
 import { CONTA_DEMO, PERFIL_DEMO } from '@marketize/fixtures';
 import { lerEstado, type PropsDePagina } from '../../_dev/estado';
+import { EloDeAjuda } from '../PedirAjuda';
 import { Preferencias } from './Preferencias';
 
 export const metadata = { title: 'Perfil e conta · Marketize' };
@@ -144,9 +143,9 @@ function PerfilComErro() {
           <Icone de={Seguir} tamanho="acao" />
           Tentar de novo
         </Botao>
-        <Link href="/solicitacoes/nova" className={elo}>
+        <EloDeAjuda sobre="Erro ao carregar perfil e conta" tipo="outro">
           Avisar a equipe
-        </Link>
+        </EloDeAjuda>
       </div>
     </div>
   );

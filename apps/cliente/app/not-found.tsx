@@ -8,9 +8,17 @@ import { Seguir } from '@marketize/ui/icones';
  * aconteceu e o que fazer.
  *
  * Duas saídas, com pesos diferentes: o início resolve o caso comum (link
- * antigo, digitação), e a solicitação resolve o caso em que a pessoa esperava
+ * antigo, digitação), e a segunda resolve o caso em que a pessoa esperava
  * encontrar algo que de fato não existe — que é uma informação que a equipe
  * quer receber, não um beco.
+ *
+ * **A segunda saída é um link, e não o modal de ajuda que o resto do app usa.**
+ * Esta tela mora fora do grupo `(app)`: ela precisa responder a qualquer
+ * endereço inválido, inclusive os que não passam pela moldura, e por isso não
+ * alcança o `ProvedorDeAjuda`. Montar um segundo provedor só para ela seria
+ * duplicar modal e estado numa tela onde a pessoa já está de saída. O link
+ * leva ao histórico de pedidos, que é onde o botão de abrir um novo existe —
+ * um clique a mais, na tela certa, em vez de um caminho paralelo a manter.
  */
 export default function NaoEncontrado() {
   return (
@@ -30,7 +38,7 @@ export default function NaoEncontrado() {
             Ir para o início
           </Link>
 
-          <Elo href="/solicitacoes/nova">Pedir ajuda à equipe</Elo>
+          <Elo href="/configuracoes/solicitacoes">Falar com a equipe</Elo>
         </div>
       </div>
     </div>

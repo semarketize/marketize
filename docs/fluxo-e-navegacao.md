@@ -71,7 +71,6 @@ A segunda frase tem duas metades e as duas importam: velocidade (a promessa de m
 | `/projetos/{id}` | "Quero ver tudo que saiu deste trabalho, junto." | `Metrica`, `CartaoDeMidia`, `Selo` | 2 |
 | `/anuncios` | "Quero ver se está rodando e se está funcionando." | Tabela, `CampaignStateBadge`, `MetricTile` | 2 |
 | `/anuncios/{id}` | "Quero entender por que essa campanha está assim." | `MetricTile`, `AgentActivityLog`, `CampaignStateBadge`, pausar | 2, 6 |
-| `/solicitacoes/nova` | "Quero pedir uma mudança sem saber o nome técnico dela." | `RequestForm`, `FileUpload` | 2 |
 | `/configuracoes` | "Quero mexer nos meus dados, na senha ou nos avisos." | `Interruptor`, `Selo` | 1 |
 | `/configuracoes/negocio` | "Quero cadastrar o que eu vendo e corrigir o que o sistema entendeu errado." | `ContextEditor`, `CartaoDeMidia`, `Selo` | 1 |
 | `/configuracoes/negocio/criativos` | "Quero subir minha foto." | `FileUpload` | 2 |
@@ -103,11 +102,24 @@ A segunda frase tem duas metades e as duas importam: velocidade (a promessa de m
 > cadastro desatualizado**: se ele aparecer, é esta decisão que se revisita
 > primeiro.
 >
-> `/solicitacoes` como lista deixou de existir — o histórico é
-> `/configuracoes/solicitacoes`. O formulário segue em `/solicitacoes/nova`,
-> agora alcançável de qualquer tela pelo botão de ajuda fixo no canto inferior
-> direito. Em Início, "Nova solicitação" virou "Criar novo" e abre a criação
-> de projeto em camada.
+> **Solicitação deixou de ter rota, das duas.** `/solicitacoes` e
+> `/solicitacoes/nova` foram apagadas: o histórico é
+> `/configuracoes/solicitacoes`, e abrir um pedido é sempre o modal do botão
+> de ajuda, fixo no canto inferior direito de toda tela do app. A rota de
+> formulário fazia exatamente o que o modal faz, e manter as duas significava
+> manter duas taxonomias, dois textos de apoio e duas promessas de prazo em
+> sincronia à mão.
+>
+> O modal ganhou o que a rota não tinha: **quem o abre diz de onde**. Clicar
+> em "avise a equipe" dentro de um erro de cobrança abre o pedido já
+> etiquetado com aquele contexto e com a classificação pré-selecionada — a
+> pessoa não digita isso. Era a informação mais útil para quem atende, e na
+> rota única dependia de a pessoa lembrar de escrever.
+>
+> Em Início, "Nova solicitação" virou "Criar novo" e abre a criação de projeto
+> em camada. Em `/projetos`, os botões "Novo projeto" e "Criar o primeiro
+> projeto" apontavam para o formulário de solicitação — sobra da estrutura
+> antiga — e passaram a abrir o modal de projeto.
 >
 > O menu lateral fica com **três itens**: Início, Projetos, Aprender — mais a
 > categoria Marketize Tools.
@@ -193,7 +205,8 @@ As cinco ainda não existem, e aparecem mesmo assim: o menu também é onde se
 anuncia o que vem. **São links comuns, sem marca de "em breve" no item.** Cada
 uma leva a `/ferramentas/{slug}`, uma tela que explica o que a ferramenta vai
 fazer e oferece o caminho que **já** funciona hoje — pedir para a equipe, que
-cai em `/solicitacoes/nova`.
+abre o modal de ajuda **já etiquetado com o nome da ferramenta**, para quem
+atende saber de onde o pedido veio sem depender de a pessoa escrever.
 
 Isso é o que separa anunciar de prometer no vazio. O §4 diz que "vazio é
 convite" e que estado vazio sem saída é decoração: uma página que só escreve
@@ -521,7 +534,7 @@ O breakpoint e o piso de suporte estão no `design-system.md` §1.6. O que este 
 | `/` (cliente) | RF-09 | 2 |
 | `/anuncios`, `/anuncios/{id}` | RF-09, RF-28 | 2, 6 |
 | `/projetos`, `/projetos/{id}` | — (conceito novo, sem RF) | 2 |
-| `/solicitacoes/nova`, `/configuracoes/solicitacoes` | RF-10, RF-11 | 2 |
+| `/configuracoes/solicitacoes` + modal de ajuda (sem rota) | RF-10, RF-11 | 2 |
 | `/configuracoes/negocio/criativos` | RF-12 | 2 |
 | `/plano/estrategico`, `/plano/midia` | RF-13, RF-20, RF-21, RF-22, RF-23 | 4, 5 |
 | `/ativar`, `/ativar/conectar` | RF-31 | 6 |

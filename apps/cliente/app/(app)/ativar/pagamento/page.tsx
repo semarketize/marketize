@@ -14,6 +14,7 @@ import {
 import { Fee, Seguranca } from '@marketize/ui/icones';
 import { FEE } from '@marketize/fixtures';
 import { lerEstado, type PropsDePagina } from '../../../_dev/estado';
+import { EloDeAjuda } from '../../PedirAjuda';
 
 export const metadata = { title: 'Pagar o fee · Marketize' };
 
@@ -133,9 +134,9 @@ function AguardandoConfirmacao() {
 
       <p className="text-apoio text-muted">
         Pagou por PIX e já faz mais de cinco minutos?{' '}
-        <Link href="/solicitacoes/nova" className={elo}>
+        <EloDeAjuda sobre="Pagamento do fee — PIX não confirmado" tipo="outro">
           Avise a equipe com o comprovante
-        </Link>
+        </EloDeAjuda>
         .
       </p>
     </div>
@@ -158,9 +159,9 @@ function PagamentoComErro() {
 
       <div className="flex flex-wrap items-center gap-4">
         <Botao variante="primaria">Tentar de novo</Botao>
-        <Link href="/solicitacoes/nova" className={elo}>
+        <EloDeAjuda sobre="Erro no provedor de pagamento" tipo="outro">
           Falar com a equipe
-        </Link>
+        </EloDeAjuda>
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { CabecalhoDePagina, EstadoVazio, Icone, aparenciaDeBotao } from '@marketize/ui';
 import type { LucideIcon } from '@marketize/ui/icones';
+import { BotaoDeAjuda } from './PedirAjuda';
 
 /**
  * A tela de uma funcionalidade que ainda não existe.
@@ -45,9 +46,12 @@ export function EmBreve({
         descricao={enquantoIsso}
         acao={
           <div className="flex flex-wrap items-center gap-3">
-            <Link href="/solicitacoes/nova" className={aparenciaDeBotao({ variante: 'primaria' })}>
+            {/* O pedido já sai dizendo de qual ferramenta a pessoa veio — é
+                a informação mais útil para quem vai atender, e ela não
+                precisa digitá-la. */}
+            <BotaoDeAjuda sobre={`Ferramenta ainda não disponível: ${nome}`}>
               Pedir para a equipe
-            </Link>
+            </BotaoDeAjuda>
             <Link href="/" className={aparenciaDeBotao({ variante: 'fantasma' })}>
               Voltar ao início
             </Link>

@@ -30,12 +30,12 @@ import { LeitorDeNotificacao } from './LeitorDeNotificacao';
  * importa. Categoria serve para quando a lista cresce a ponto de precisar de
  * mapa — que é o caso do que vem depois.
  *
- * **Solicitações saiu do menu principal, e agora tem endereço novo.** O
- * histórico mora em `/configuracoes/solicitacoes`; o formulário continua em
- * `/solicitacoes/nova`, alcançável de qualquer tela pelo botão de ajuda que
- * flutua no canto. O motivo da saída foi a mudança de fluxo que veio junto:
- * "nova solicitação" em Início virou "criar novo", que abre um projeto — e aí
- * Solicitações como item de menu perdeu razão de existir.
+ * **Solicitações deixou de ser rota de primeiro nível e depois deixou de ser
+ * rota.** O histórico mora em `/configuracoes/solicitacoes`; abrir um pedido
+ * é o modal do botão de ajuda, alcançável de qualquer tela — `/solicitacoes`
+ * e `/solicitacoes/nova` foram apagadas em 22/09/2026. O motivo da saída do
+ * menu foi a mudança de fluxo que veio junto: "nova solicitação" em Início
+ * virou "criar novo", que abre um projeto.
  *
  * **Campanhas virou Projetos, e agora de fato.** Em 17/09/2026 a
  * reestruturação saiu do papel: `/projetos` é a biblioteca do que o negócio

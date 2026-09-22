@@ -14,6 +14,7 @@ import {
 } from '@marketize/ui';
 import { CAMPANHAS, type Campanha } from '@marketize/fixtures';
 import { lerEstado, type PropsDePagina } from '../../_dev/estado';
+import { EloDeAjuda } from '../PedirAjuda';
 
 export const metadata = { title: 'Gerenciador de anúncios · Marketize' };
 
@@ -178,9 +179,9 @@ function CampanhasComErro() {
 
       <p className="text-corpo text-muted">
         Costuma se resolver sozinho em alguns minutos. Se continuar,{' '}
-        <Link href="/solicitacoes/nova" className={elo}>
+        <EloDeAjuda sobre="Erro ao carregar o relatório de anúncios" tipo="outro">
           avise a equipe
-        </Link>
+        </EloDeAjuda>
         .
       </p>
     </div>

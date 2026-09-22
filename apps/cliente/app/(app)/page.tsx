@@ -22,6 +22,7 @@ import { Seguir } from '@marketize/ui/icones';
 import { ATIVIDADE, AULAS, CAMPANHAS, CONTA_DEMO } from '@marketize/fixtures';
 import { lerEstado, type PropsDePagina } from '../_dev/estado';
 import { CriarProjeto } from './CriarProjeto';
+import { EloDeAjuda } from './PedirAjuda';
 
 export const metadata = { title: 'Início · Marketize' };
 
@@ -135,9 +136,7 @@ function AntesDaAtivacao() {
 
       <p className="max-w-(--medida-largura-de-leitura) border-t border-line pt-6 text-apoio text-muted">
         Precisa de algo fora dessa ordem?{' '}
-        <Link href="/solicitacoes/nova" className={elo}>
-          Envie uma solicitação
-        </Link>
+        <EloDeAjuda sobre="Início — antes da ativação">Envie uma solicitação</EloDeAjuda>
         .
       </p>
     </div>
@@ -304,9 +303,9 @@ function InicioComErro() {
           <Icone de={Seguir} tamanho="acao" />
           Tentar de novo
         </Botao>
-        <Link href="/solicitacoes/nova" className={elo}>
+        <EloDeAjuda sobre="Erro ao carregar o painel de Início" tipo="outro">
           Avisar a equipe
-        </Link>
+        </EloDeAjuda>
       </div>
     </div>
   );

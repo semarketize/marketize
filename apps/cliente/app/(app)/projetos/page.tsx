@@ -8,11 +8,11 @@ import {
   GradeDeCartoes,
   SecaoDePagina,
   Selo,
-  aparenciaDeBotao,
   elo,
 } from '@marketize/ui';
 import { CRIATIVOS, PROJETOS, type Projeto } from '@marketize/fixtures';
 import { lerEstado, type PropsDePagina } from '../../_dev/estado';
+import { CriarProjeto } from '../CriarProjeto';
 import { GaleriaDePecas } from '../GaleriaDePecas';
 
 export const metadata = { title: 'Projetos · Marketize' };
@@ -77,11 +77,10 @@ export default async function Projetos({ searchParams }: PropsDePagina) {
       <CabecalhoDePagina
         titulo="Projetos"
         descricao="Tudo que já foi criado para o seu negócio, reunido por trabalho."
-        acao={
-          <Link href="/solicitacoes/nova" className={aparenciaDeBotao({ variante: 'primaria' })}>
-            Novo projeto
-          </Link>
-        }
+        // Apontava para o formulário de solicitação — sobra de quando o
+        // projeto ainda não era a unidade de trabalho. Agora abre o que o
+        // rótulo promete.
+        acao={<CriarProjeto rotulo="Novo projeto" />}
       />
 
       <SecaoDePagina titulo="Em andamento" descricao="O que ainda está rendendo alguma coisa.">
@@ -161,11 +160,7 @@ function ProjetosVazio() {
       <EstadoVazio
         titulo="Nenhum projeto ainda"
         descricao="Cada pedido que você faz vira um projeto aqui, com os criativos, os anúncios e os posts que saíram dele — para você não precisar caçar depois onde cada coisa foi parar."
-        acao={
-          <Link href="/solicitacoes/nova" className={aparenciaDeBotao({ variante: 'primaria' })}>
-            Criar o primeiro projeto
-          </Link>
-        }
+        acao={<CriarProjeto rotulo="Criar o primeiro projeto" comIcone={false} />}
         previa={
           <GradeDeCartoes>
             {[0, 1, 2].map((i) => (

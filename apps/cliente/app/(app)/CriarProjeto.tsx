@@ -11,10 +11,11 @@ import {
   Modal,
   Seletor,
   aparenciaDeBotao,
-  elo,
   type ArquivoEscolhido,
+  type VarianteDeBotao,
 } from '@marketize/ui';
 import { Adicionar, Aprovado } from '@marketize/ui/icones';
+import { EloDeAjuda } from './PedirAjuda';
 
 /**
  * "Criar novo" — a porta de entrada do trabalho, a partir de Início.
@@ -35,14 +36,23 @@ import { Adicionar, Aprovado } from '@marketize/ui/icones';
  * nomeando o que foi criado e oferece o caminho para a biblioteca. Nada aqui
  * inventa persistência — no dia em que a origem for real, só o `enviar` muda.
  */
-export function CriarProjeto() {
+export function CriarProjeto({
+  rotulo = 'Criar novo',
+  variante = 'primaria',
+  /** Esconde o "+" quando o rótulo já diz que cria — "Criar o primeiro projeto". */
+  comIcone = true,
+}: {
+  rotulo?: string;
+  variante?: VarianteDeBotao;
+  comIcone?: boolean;
+} = {}) {
   const [aberto, setAberto] = useState(false);
 
   return (
     <>
-      <Botao variante="primaria" onClick={() => setAberto(true)} aria-haspopup="dialog">
-        <Icone de={Adicionar} tamanho="acao" />
-        Criar novo
+      <Botao variante={variante} onClick={() => setAberto(true)} aria-haspopup="dialog">
+        {comIcone ? <Icone de={Adicionar} tamanho="acao" /> : null}
+        {rotulo}
       </Botao>
 
       {/* Montado sob condição: o conteúdo é formulário, e o `Modal` mantém
@@ -211,11 +221,16 @@ function ModalDeProjeto({ aoFechar }: { aoFechar: () => void }) {
           aoRemover={(id) => setReferencias((atuais) => atuais.filter((a) => a.id !== id))}
         />
 
+        {/*
+          Fecha este modal e abre o de ajuda, em vez de navegar: a rota de
+          solicitação deixou de existir, e trocar de camada é o movimento
+          certo — a pessoa errou de porta, não de tela.
+        */}
         <p className="border-t border-line pt-5 text-apoio text-muted">
           Precisa de uma mudança pontual em algo que já está no ar?{' '}
-          <Link href="/solicitacoes/nova" className={elo} onClick={aoFechar}>
+          <EloDeAjuda antes={aoFechar} sobre="Veio de “Criar um projeto”">
             Abra uma solicitação
-          </Link>{' '}
+          </EloDeAjuda>{' '}
           — é mais rápido que criar um projeto.
         </p>
       </div>
