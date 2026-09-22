@@ -25,11 +25,23 @@ function ehEstado(valor: unknown): valor is EstadoDaTela {
 }
 
 /**
+ * O andaime só responde fora de produção.
+ *
+ * Esconder a barra de desenvolvimento não bastava: a leitura do parâmetro é
+ * que decide o que a página renderiza, e sem esta trava um `?estado=erro`
+ * colado na URL mostraria a tela de erro a um cliente em produção — com a
+ * barra invisível, ninguém entenderia por quê. Gatear a barra e não a leitura
+ * é esconder o interruptor deixando o fio ligado.
+ */
+const ANDAIME_LIGADO = process.env.NODE_ENV !== 'production';
+
+/**
  * Lê o estado da URL. O padrão é `cheio` porque a pergunta que esta fase
  * precisa responder é como a interface se comporta **com** conteúdo — o vazio
  * já era o que se via antes.
  */
 export function lerEstado(params: Record<string, string | string[] | undefined>): EstadoDaTela {
+  if (!ANDAIME_LIGADO) return 'cheio';
   const bruto = params['estado'];
   const valor = Array.isArray(bruto) ? bruto[0] : bruto;
   return ehEstado(valor) ? valor : 'cheio';
