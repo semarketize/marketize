@@ -14,6 +14,9 @@ import {
 } from '@marketize/ui';
 import { Avancar, Fee } from '@marketize/ui/icones';
 import { FEE, PLANO_DE_MIDIA } from '@marketize/fixtures';
+import { lerGeracao, type PropsDePagina } from '../../../_dev/estado';
+import { GeracaoDoPlano } from '../GeracaoDoPlano';
+import { MIDIA } from '../textos-de-geracao';
 
 export const metadata = { title: 'Plano de mídia · Marketize' };
 
@@ -28,7 +31,30 @@ export const metadata = { title: 'Plano de mídia · Marketize' };
  * Por isso a memória de cálculo não fica num acordeão nem atrás de um "ver
  * detalhes": ela é uma seção inteira, aberta, acima da barra de aprovação.
  */
-export default function PlanoDeMidia() {
+export default async function PlanoDeMidia({ searchParams }: PropsDePagina) {
+  const geracao = lerGeracao(await searchParams);
+
+  // Mesma regra do plano estratégico: sem plano inteiro, não há o que aprovar.
+  // Mostrar a barra de aprovação sobre números pela metade seria pedir
+  // decisão sobre uma conta que ainda está sendo somada — e aqui os números
+  // são dinheiro.
+  if (geracao !== 'pronto') {
+    return (
+      <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-10">
+        <CabecalhoDePagina
+          titulo="Seu plano de mídia"
+          descricao="Onde cada real da sua verba vai ser investido."
+        />
+        <GeracaoDoPlano
+          estado={geracao}
+          agente="Gestor de Mídia"
+          parcial={MIDIA.parcial}
+          completo={MIDIA.completo}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-10">
       <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-10">

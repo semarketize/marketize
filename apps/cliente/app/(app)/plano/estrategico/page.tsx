@@ -12,6 +12,7 @@ import { Avancar } from '@marketize/ui/icones';
 import { CONTA_DEMO, PLANO_ESTRATEGICO } from '@marketize/fixtures';
 import { lerGeracao, type PropsDePagina } from '../../../_dev/estado';
 import { GeracaoDoPlano } from '../GeracaoDoPlano';
+import { ESTRATEGICO } from '../textos-de-geracao';
 
 export const metadata = { title: 'Plano estratégico · Marketize' };
 
@@ -41,7 +42,12 @@ export default async function PlanoEstrategico({ searchParams }: PropsDePagina) 
           titulo="Seu plano estratégico"
           descricao={`Para ${CONTA_DEMO.nome}, a partir do que você contou.`}
         />
-        <GeracaoDoPlano estado={geracao} />
+        <GeracaoDoPlano
+          estado={geracao}
+          agente="Estrategista"
+          parcial={ESTRATEGICO.parcial}
+          completo={ESTRATEGICO.completo}
+        />
       </div>
     );
   }

@@ -25,45 +25,79 @@ import { Atencao, Prazo, Seguir } from '@marketize/ui/icones';
  */
 export type EstadoDaGeracao = 'gerando' | 'falhou' | 'indisponivel';
 
-/** Quanto do plano já tinha chegado quando a conexão caiu. */
-const PARCIAL = `Sua padaria vive de dois movimentos: o café da manhã, entre 6h e 9h, e a encomenda de bolo, que concentra em datas comemorativas. São públicos diferentes e exigem anúncios diferentes — tratar os dois como "clientes da padaria" é o erro que faz o custo por resultado subir sem ninguém entender por quê.
+/**
+ * Quem está escrevendo. **Não tem padrão de propósito.**
+ *
+ * A primeira versão chumbava "Estrategista", e `/plano/midia` — que é saída do
+ * Gestor de Mídia — passou a anunciar o agente errado. O §4 é explícito:
+ * atribuição errada é pior que atribuição ausente, porque afirma algo falso
+ * sobre quem decidiu. Um valor padrão aqui seria convite a repetir o erro na
+ * próxima tela que usar este componente.
+ */
+export type AgenteQueEscreve = 'Estrategista' | 'Gestor de Mídia';
 
-Para o café da manhã, o que funciona é alcance de bairro com raio curto e horário limitado`;
-
-export function GeracaoDoPlano({ estado }: { estado: EstadoDaGeracao }) {
-  if (estado === 'indisponivel') return <AgenteIndisponivel />;
-  return <ComStreaming falhou={estado === 'falhou'} />;
+export function GeracaoDoPlano({
+  estado,
+  agente,
+  /** O texto que o agente escreve, e o ponto em que a conexão caiu. */
+  parcial,
+  completo,
+}: {
+  estado: EstadoDaGeracao;
+  agente: AgenteQueEscreve;
+  parcial: string;
+  completo: string;
+}) {
+  if (estado === 'indisponivel') return <AgenteIndisponivel agente={agente} />;
+  return (
+    <ComStreaming
+      falhou={estado === 'falhou'}
+      agente={agente}
+      parcial={parcial}
+      completo={completo}
+    />
+  );
 }
 
 /* ─────────────────────────────── Streaming ──────────────────────────────── */
 
-function ComStreaming({ falhou }: { falhou: boolean }) {
+function ComStreaming({
+  falhou,
+  agente,
+  parcial,
+  completo,
+}: {
+  falhou: boolean;
+  agente: AgenteQueEscreve;
+  parcial: string;
+  completo: string;
+}) {
   // O texto já recebido. **Nunca é zerado** — é isso que faz "retomar" ser
   // retomar de verdade, e não reiniciar com outro nome.
-  const [recebido, setRecebido] = useState(falhou ? PARCIAL : '');
+  const [recebido, setRecebido] = useState(falhou ? parcial : '');
   const [correndo, setCorrendo] = useState(!falhou);
   const [erro, setErro] = useState(falhou);
-  const posicao = useRef(falhou ? PARCIAL.length : 0);
+  const posicao = useRef(falhou ? parcial.length : 0);
 
   useEffect(() => {
     if (!correndo) return;
 
     const id = window.setInterval(() => {
-      posicao.current = Math.min(posicao.current + 3, TEXTO_COMPLETO.length);
-      setRecebido(TEXTO_COMPLETO.slice(0, posicao.current));
+      posicao.current = Math.min(posicao.current + 3, completo.length);
+      setRecebido(completo.slice(0, posicao.current));
 
-      if (posicao.current >= TEXTO_COMPLETO.length) setCorrendo(false);
+      if (posicao.current >= completo.length) setCorrendo(false);
     }, 24);
 
     return () => window.clearInterval(id);
-  }, [correndo]);
+  }, [correndo, completo]);
 
   const retomar = () => {
     setErro(false);
     setCorrendo(true);
   };
 
-  const proporcao = Math.round((recebido.length / TEXTO_COMPLETO.length) * 100);
+  const proporcao = Math.round((recebido.length / completo.length) * 100);
 
   return (
     <div className="flex flex-col gap-6">
@@ -74,7 +108,7 @@ function ComStreaming({ falhou }: { falhou: boolean }) {
         </Alerta>
       ) : null}
 
-      <BlocoDoAgente agente="Estrategista" quando="agora">
+      <BlocoDoAgente agente={agente} quando="agora">
         {/*
           `aria-busy` e `aria-live="polite"`: quem usa leitor de tela precisa
           saber que o texto está crescendo, sem ter cada caractere anunciado.
@@ -134,14 +168,14 @@ function ComStreaming({ falhou }: { falhou: boolean }) {
  * pessoa a ficar batendo numa porta fechada; o que a tela oferece é ir embora
  * com a garantia de ser avisada.
  */
-function AgenteIndisponivel() {
+function AgenteIndisponivel({ agente }: { agente: AgenteQueEscreve }) {
   return (
     <Card className="flex flex-col gap-5">
       <div className="flex items-start gap-3">
         <Icone de={Atencao} tamanho="acao" className="mt-0.5 shrink-0 text-pendente" />
         <div className="flex flex-col gap-2">
           <h2 className="text-titulo-de-card font-medium text-ink">
-            O Estrategista está sobrecarregado agora
+            O {agente} está sobrecarregado agora
           </h2>
           <p className="max-w-[62ch] text-corpo text-muted">
             Seu plano entrou na fila e vai demorar mais que o normal. Nada do que você respondeu se
@@ -164,9 +198,3 @@ function AgenteIndisponivel() {
     </Card>
   );
 }
-
-const TEXTO_COMPLETO = `${PARCIAL} — das 6h às 9h, não o dia inteiro. Fora dessa janela o anúncio aparece para quem não está decidindo onde tomar café, e cada impressão dessas é verba gasta sem chance de virar visita.
-
-Para a encomenda de bolo, o movimento é outro: o público busca com antecedência e compara. Aqui vale anúncio que aparece na pesquisa, com prazo e faixa de preço visíveis, porque quem encomenda quer saber se cabe no orçamento antes de conversar.
-
-O que **não** vamos fazer: campanha de alcance genérico para "moradores de Belo Horizonte". A cidade tem 2,5 milhões de pessoas e a sua padaria atende quem está a dez minutos a pé. Alcance amplo gastaria a verba do mês em uma semana sem trazer uma visita a mais.`;
