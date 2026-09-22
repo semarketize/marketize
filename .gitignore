@@ -27,3 +27,6 @@ next-env.d.ts
 
 # Capturas e snapshots do Playwright — efêmeros, não fazem parte do produto
 .playwright-mcp/
+
+# Saída do Playwright MCP — capturas de verificação, não artefato do projeto
+.playwright-mcp/

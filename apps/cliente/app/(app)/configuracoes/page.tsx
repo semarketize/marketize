@@ -49,7 +49,15 @@ export default async function PerfilEConta({ searchParams }: PropsDePagina) {
 
         <div className="min-w-0 flex-1">
           <p className="text-secao font-semibold text-ink">{PERFIL_DEMO.nome}</p>
-          <p className="mt-1 truncate text-apoio text-muted">{PERFIL_DEMO.email}</p>
+          {/*
+            `break-all` e não `truncate`: a 390px a coluna sobra uns 150px, e
+            truncar deixava "marcos@pa…" — nove caracteres de um endereço que é
+            a identidade da pessoa. Reticências servem para nome de campanha
+            numa grade, onde a linha seguinte custa altura em quatro cartões
+            ao mesmo tempo; num cartão único de perfil, a segunda linha é de
+            graça e o dado fica inteiro.
+          */}
+          <p className="mt-1 text-apoio break-all text-muted">{PERFIL_DEMO.email}</p>
         </div>
 
         <Botao variante="secundaria">Editar dados</Botao>
@@ -110,11 +118,19 @@ export default async function PerfilEConta({ searchParams }: PropsDePagina) {
   );
 }
 
+/**
+ * Uma linha de rótulo e valor.
+ *
+ * Empilha abaixo do breakpoint em vez de manter as duas colunas: com a coluna
+ * de rótulo fixa em 7rem, a 390px o valor ficava com cerca de 150px e um
+ * e-mail saía como "marcos@…". Empilhado, ele ocupa a largura inteira do
+ * cartão e cabe sem reticências.
+ */
 function Dado({ rotulo, valor, selo }: { rotulo: string; valor: string; selo?: React.ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <span className="w-28 shrink-0 text-apoio text-muted">{rotulo}</span>
-      <span className="min-w-0 flex-1 truncate text-corpo text-ink">{valor}</span>
+    <div className="flex flex-col gap-1 amplo:flex-row amplo:flex-wrap amplo:items-center amplo:gap-3">
+      <span className="shrink-0 text-apoio text-muted amplo:w-28">{rotulo}</span>
+      <span className="min-w-0 flex-1 text-corpo break-all text-ink">{valor}</span>
       {selo}
     </div>
   );

@@ -71,14 +71,31 @@ A segunda frase tem duas metades e as duas importam: velocidade (a promessa de m
 | `/projetos/{id}` | "Quero ver tudo que saiu deste trabalho, junto." | `Metrica`, `CartaoDeMidia`, `Selo` | 2 |
 | `/anuncios` | "Quero ver se está rodando e se está funcionando." | Tabela, `CampaignStateBadge`, `MetricTile` | 2 |
 | `/anuncios/{id}` | "Quero entender por que essa campanha está assim." | `MetricTile`, `AgentActivityLog`, `CampaignStateBadge`, pausar | 2, 6 |
-| `/solicitacoes` | "Quero saber se me responderam." | `RequestTimeline` | 2 |
 | `/solicitacoes/nova` | "Quero pedir uma mudança sem saber o nome técnico dela." | `RequestForm`, `FileUpload` | 2 |
-| `/negocio` | "Quero corrigir o que o sistema entendeu errado sobre mim." | `ContextEditor` | 1 |
+| `/negocio` | "Quero cadastrar o que eu vendo e corrigir o que o sistema entendeu errado." | `ContextEditor`, `CartaoDeMidia`, `Selo` | 1 |
 | `/negocio/criativos` | "Quero subir minha foto." | `FileUpload` | 2 |
-| `/negocio/conta-de-anuncios` | "Quero ver ou refazer a conexão." | `AdAccountConnect`, `SpendCapControl` | 6 |
-| `/negocio/cobrancas` | "Quero conferir o que já paguei." | `FeeBreakdown` (histórico) | 7 |
+| `/configuracoes` | "Quero mexer nos meus dados, na senha ou nos avisos." | `Interruptor`, `Selo` | 1 |
+| `/configuracoes/solicitacoes` | "Quero saber se me responderam." | `RequestTimeline` | 2 |
+| `/configuracoes/conta-de-anuncios` | "Quero ver ou refazer a conexão." | `AdAccountConnect`, `SpendCapControl` | 6 |
+| `/configuracoes/cobrancas` | "Quero conferir o que já paguei." | `FeeBreakdown` (histórico) | 7 |
 | `/aprender` | "Quero aprender enquanto não decido." | `CourseNav`, `ProgressTrack` | 10 |
 | `/aprender/{modulo}/{aula}` | "Quero assistir e marcar como visto." | `LessonView`, `ProgressTrack` | 10 |
+
+---
+
+> **Revisão de 21/09/2026 — Meu negócio e Configurações separam-se.**
+> `/negocio` deixou de ser hub administrativo e passou a ser o universo do
+> negócio: produtos, serviços, site, logo e tom de voz — o que os agentes leem
+> antes de escrever qualquer anúncio. O que era administrativo saiu para
+> `/configuracoes`, tela nova com navegação de segundo nível: perfil e conta,
+> histórico de solicitações, conta de anúncios e cobranças. O card de usuário
+> do rodapé aponta para lá, e não mais para `/negocio`.
+>
+> `/solicitacoes` como lista deixou de existir — o histórico é
+> `/configuracoes/solicitacoes`. O formulário segue em `/solicitacoes/nova`,
+> agora alcançável de qualquer tela pelo botão de ajuda fixo no canto inferior
+> direito. Em Início, "Nova solicitação" virou "Criar novo" e abre a criação
+> de projeto em camada.
 
 ---
 
@@ -478,12 +495,12 @@ O breakpoint e o piso de suporte estão no `design-system.md` §1.6. O que este 
 | `/` (cliente) | RF-09 | 2 |
 | `/anuncios`, `/anuncios/{id}` | RF-09, RF-28 | 2, 6 |
 | `/projetos`, `/projetos/{id}` | — (conceito novo, sem RF) | 2 |
-| `/solicitacoes`, `/solicitacoes/nova` | RF-10, RF-11 | 2 |
+| `/solicitacoes/nova`, `/configuracoes/solicitacoes` | RF-10, RF-11 | 2 |
 | `/negocio/criativos` | RF-12 | 2 |
 | `/plano/estrategico`, `/plano/midia` | RF-13, RF-20, RF-21, RF-22, RF-23 | 4, 5 |
 | `/ativar`, `/ativar/conectar` | RF-31 | 6 |
-| `/ativar/pagamento`, `/negocio/cobrancas` | RF-26, RF-28, RF-30 | 7 |
-| `/negocio/conta-de-anuncios` | RF-31, RF-34 | 6, 8 |
+| `/ativar/pagamento`, `/configuracoes/cobrancas` | RF-26, RF-28, RF-30 | 7 |
+| `/configuracoes/conta-de-anuncios` | RF-31, RF-34 | 6, 8 |
 | `/` (gestor), `/fila/{id}` | RF-14, RF-15 | 3 |
 | `/contas`, `/contas/{id}/*` | RF-05, RF-16 | 3 |
 | `/autonomia`, `/contas/{id}/autonomia` | RF-17, RF-24, RF-42 | 3, 8 |
