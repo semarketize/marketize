@@ -170,35 +170,122 @@ export type Operador = {
   ultimoAcesso: string;
 };
 
-export type Aula = {
-  id: string;
-  /**
-   * Os dois pedaços da URL: `/aprender/{moduloSlug}/{slug}`.
-   *
-   * Existem porque a rota de aula **descartava** os parâmetros e renderizava
-   * sempre a mesma aula, para qualquer endereço. Sem um identificador que
-   * venha da URL, não há como a página saber qual aula abrir — e o link que
-   * a pessoa manda para alguém abriria conteúdo diferente do que ela viu.
-   */
-  moduloSlug: string;
-  slug: string;
-  modulo: string;
-  titulo: string;
-  duracao: string;
-  concluidas: number;
-  total: number;
-  capa: string;
-  /** Posição dentro do módulo, para "aula 2 de 4". */
-  posicao: number;
-  /** O corpo escrito da aula — metade deste público assiste sem som. */
-  resumo: string;
-  pontos: string[];
-  /** O título da aula seguinte, quando existe uma. */
-  proxima?: string;
-};
 
 /** Espelha `LinhaDoCalculo` do design system, para o pacote não depender da UI. */
 export type LinhaDoCalculo = { rotulo: string; valor: string; detalhe?: string };
+
+/* ─────────────────────────── Cursos e aulas ────────────────────────────── */
+
+/**
+ * Rascunho ou publicado — e este estado existe **só no curso**.
+ *
+ * Três interruptores independentes (curso, módulo, aula) criam estados que
+ * ninguém consegue raciocinar — aula publicada dentro de módulo rascunho
+ * dentro de curso publicado — e transformam a regra "o cliente só vê o
+ * publicado" num E de três fatores que vai ser errado em algum lugar. Com um
+ * só, a regra é um filtro num lugar.
+ *
+ * O que se perde: não dá para preparar uma aula dentro de um curso já no ar.
+ * Para um catálogo de meia dúzia de cursos isso não é problema real; se um dia
+ * for, a saída é `Aula.publicada?: boolean` com padrão verdadeiro e **um**
+ * ponto de filtro no seletor.
+ */
+export type EstadoDePublicacao = 'rascunho' | 'publicado';
+
+export type Aula = {
+  id: string;
+  /**
+   * Único dentro do **curso**, não do módulo — é o último pedaço da URL
+   * `/aprender/{curso}/{aula}`.
+   *
+   * Por que não é único por módulo: o gestor pode mover uma aula de módulo, e
+   * com o módulo na URL isso quebraria todo link já compartilhado. Fora da
+   * URL, mover vira operação barata.
+   */
+  slug: string;
+  titulo: string;
+  /**
+   * Número, e não a string pré-formatada que o resto deste pacote usa.
+   *
+   * A regra geral aqui é entregar o valor já formatado — dinheiro solto
+   * convida alguém a somar em JavaScript. Duração é o caso inverso: a página
+   * do curso precisa dizer "12 aulas · 1 h 48 min", e somar `"6 min"` é
+   * impossível. Quem formata é a tela, com `formatarDuracao`.
+   */
+  duracaoEmMinutos: number;
+  capa: string;
+  /** Ausente = aula ainda sem vídeo. É um estado que o gestor mostra. */
+  video?: string;
+  resumo: string;
+  pontos: string[];
+};
+
+export type Modulo = {
+  id: string;
+  titulo: string;
+  resumo?: string;
+  aulas: Aula[];
+};
+
+/**
+ * Um curso com seus módulos e aulas **embutidos**, não ligados por id.
+ *
+ * `Projeto` faz o contrário, e o motivo registrado lá não transfere para cá:
+ * o mesmo criativo pode aparecer em dois projetos, então duplicá-lo faria duas
+ * cópias divergirem. Aqui é composição estrita — uma aula nunca pertence a
+ * dois módulos, um módulo nunca pertence a dois cursos.
+ *
+ * O que embutir compra, e que é o motivo real da escolha: **a ordem vira
+ * estrutura**. Não existe campo `posicao` em lugar nenhum; a ordem é a do
+ * array, e a posição exibida é derivada do índice. Isso apaga a classe inteira
+ * de bug "posições duplicadas ou com buraco" que um fixture escrito à mão com
+ * dezenas de aulas produziria na primeira semana. No banco vira uma coluna
+ * `ordem`, e o único lugar que sabe disso é o seletor.
+ *
+ * O custo — para editar uma aula é preciso descer curso → módulo → aula — fica
+ * contido no reducer do gestor, e se paga uma vez só.
+ */
+export type Curso = {
+  id: string;
+  slug: string;
+  titulo: string;
+  descricao: string;
+  /** 16/9 — o cartão nas prateleiras e na grade. */
+  capa: string;
+  /** 3/1 — a faixa do topo. É a proporção `capa` do design system. */
+  banner: string;
+  estado: EstadoDePublicacao;
+  /**
+   * ISO `AAAA-MM-DD`, divergindo do resto do pacote de propósito: a prateleira
+   * "Adicionados recentemente" ordena por esta data, e `"há 3 dias"` não
+   * ordena. Ausente enquanto rascunho.
+   */
+  publicadoEm?: string;
+  atualizadoEm: string;
+  modulos: Modulo[];
+};
+
+/**
+ * O que o aluno já viu — e vive **fora** da aula, o que corrige o modelo
+ * anterior (onde `concluidas`/`total` moravam dentro do que na prática era um
+ * módulo).
+ *
+ * São donos diferentes: `Aula` é conteúdo autorado no gestor; progresso é do
+ * aluno. Embutido, o gestor carregaria — e poderia editar — um campo que não é
+ * dele. No banco a diferença é mais dura ainda: cursos, módulos e aulas são
+ * tabelas globais sem `account_id`; progresso tem `account_id` e **exige**
+ * política de RLS. Misturá-los num tipo só é como se erra.
+ *
+ * Lista de ids e não mapa de booleanos: ausência significa "não começou", que
+ * é exatamente a forma do banco (uma linha por conclusão). Um
+ * `Record<string, boolean>` inventaria a diferença entre `false` e ausente.
+ */
+export type ProgressoDoAluno = {
+  contaId: string;
+  aulasConcluidas: string[];
+  /** A última aula aberta — o ponteiro do "continue de onde parou". */
+  ultimaAula?: string;
+};
 
 /* ───────────────────────── O universo do negócio ───────────────────────── */
 

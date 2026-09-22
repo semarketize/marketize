@@ -102,6 +102,12 @@ export {
   ShieldCheck as Seguranca,
   Link2 as Conexao,
   Calendar as Prazo,
+
+  // Conteúdo educacional e ordenação — entram com o portal de cursos.
+  BookOpen as Cursos,
+  ArrowUp as Subir,
+  ArrowDown as Descer,
+  SquarePen as Editar,
 } from 'lucide-react';
 
 export type { LucideIcon } from 'lucide-react';

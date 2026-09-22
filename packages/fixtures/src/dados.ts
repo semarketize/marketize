@@ -1,6 +1,5 @@
 import { imagemFicticia } from './imagem-ficticia';
 import type {
-  Aula,
   Campanha,
   Conta,
   Criativo,
@@ -443,67 +442,7 @@ export const OPERADORES: Operador[] = [
   },
 ];
 
-export const AULAS: Aula[] = [
-  {
-    id: 'l1',
-    moduloSlug: 'fundamentos',
-    slug: 'verba-e-fee',
-    modulo: 'Fundamentos',
-    titulo: 'O que é verba e o que é fee',
-    duracao: '6 min',
-    concluidas: 3,
-    total: 4,
-    posicao: 1,
-    capa: imagemFicticia('Fundamentos', 1280, 720),
-    resumo:
-      'A confusão mais cara do começo é achar que tudo que você paga vai para o anúncio. São dois pagamentos diferentes, para dois lugares diferentes.',
-    pontos: [
-      'A verba vai para a Meta ou o Google e vira alcance. Esse dinheiro nunca passa pela Marketize.',
-      'O fee é o que você paga para a Marketize operar. Ele é uma porcentagem da verba, e cai quanto maior ela for.',
-      'Se num mês você não investir nada, não há fee. Não existe assinatura.',
-    ],
-    proxima: 'Como o agente decide onde colocar sua verba',
-  },
-  {
-    id: 'l2',
-    moduloSlug: 'criativos',
-    slug: 'fotografar-com-o-celular',
-    modulo: 'Criativos',
-    titulo: 'Fotografar o seu negócio com o celular',
-    duracao: '11 min',
-    concluidas: 1,
-    total: 5,
-    posicao: 2,
-    capa: imagemFicticia('Criativos', 1280, 720),
-    resumo:
-      'Não precisa de câmera nem de estúdio. O que separa uma foto que vende de uma que passa batido é luz, fundo e distância — e os três você resolve no balcão.',
-    pontos: [
-      'Luz da janela, de lado, sempre ganha do flash. Flash achata o produto e estoura o brilho de qualquer coisa envidraçada.',
-      'Fundo limpo: uma bancada sem papel, sem caixa, sem mão aparecendo. O olho vai para o que está sobrando, não para o que você quer vender.',
-      'Chegue mais perto do que parece certo. Foto de longe vira "uma padaria"; foto de perto vira "aquele pão de queijo".',
-    ],
-    proxima: 'Quantas fotos o agente precisa para montar um anúncio',
-  },
-  {
-    id: 'l3',
-    moduloSlug: 'resultados',
-    slug: 'custo-por-resultado',
-    modulo: 'Resultados',
-    titulo: 'Ler o custo por resultado sem se enganar',
-    duracao: '9 min',
-    concluidas: 0,
-    total: 3,
-    posicao: 1,
-    capa: imagemFicticia('Resultados', 1280, 720),
-    resumo:
-      'É o único número que responde se o anúncio está valendo a pena. Curtida, alcance e visualização não pagam conta — e é por isso que eles não abrem esta tela.',
-    pontos: [
-      'Custo por resultado é a verba gasta dividida pelo número de vezes que alguém fez o que você queria: mandar mensagem, ligar, ir até a loja.',
-      'Compare com o seu ticket médio, não com o do vizinho. R$ 4 por conversa é caro para quem vende pão e barato para quem vende bolo de casamento.',
-      'Os primeiros dias sempre saem mais caros. A plataforma está aprendendo quem responde, e julgar na primeira semana é julgar o aprendizado.',
-    ],
-  },
-];
+
 
 /* ───────────────────────── O universo do negócio ───────────────────────── */
 

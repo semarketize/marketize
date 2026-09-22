@@ -18,31 +18,35 @@
 export { imagemFicticia } from './imagem-ficticia';
 
 export type {
-  Aula,
   Campanha,
   Conta,
   Criativo,
+  Curso,
   EntradaDeAtividade,
   EntradaDeAuditoria,
   EstadoDaCampanha,
   EstadoDaConta,
+  EstadoDePublicacao,
   EstadoDoProjeto,
   Marca,
+  Modulo,
   Notificacao,
   Oferta,
   Operador,
   Perfil,
+  ProgressoDoAluno,
   Projeto,
   Solicitacao,
   TipoDeOferta,
 } from './tipos';
 
-export { PLANO_ESTRATEGICO, PLANO_DE_MIDIA, FEE, COBRANCAS, AULA_ABERTA } from './planos';
+export type { Aula } from './tipos';
+
+export { PLANO_ESTRATEGICO, PLANO_DE_MIDIA, FEE, COBRANCAS } from './planos';
 
 export {
   ATIVIDADE,
   AUDITORIA,
-  AULAS,
   CAMPANHAS,
   CONTAS,
   CONTA_DEMO,
@@ -55,3 +59,32 @@ export {
   PROJETOS,
   SOLICITACOES,
 } from './dados';
+
+/**
+ * Os seletores de curso.
+ *
+ * `CURSOS` acima é o catálogo cru, **com rascunhos**, e existe para o app
+ * gestor. Quem monta tela de cliente usa `cursosPublicados` e `cursoPublicado`
+ * — e nunca a partir de um componente `'use client'`, porque isso levaria o
+ * texto dos rascunhos para o navegador (ADR-0002).
+ */
+/**
+ * **Nada de curso sai por aqui, e isso é deliberado.**
+ *
+ * O catálogo inclui rascunhos, e um barril leva o módulo inteiro para quem
+ * importa qualquer coisa dele — foi medido: com `CURSOS` alcançável pelo
+ * índice, o texto de um curso não publicado aparecia no JavaScript servido ao
+ * navegador, porque `Menu.tsx` importa `CONTA_DEMO` daqui.
+ *
+ * Os dois caminhos, portanto:
+ *
+ * - `@marketize/fixtures/cursos` — o catálogo e as portas de entrada. Só
+ *   componente de servidor e app gestor.
+ * - `@marketize/fixtures/cursos-puros` — seletores que não tocam em dado
+ *   nenhum. É o que um componente `'use client'` pode importar.
+ *
+ * Os **tipos** continuam saindo daqui: `import type` é apagado na compilação e
+ * não chega a existir em tempo de execução.
+ */
+export type { AulaNoCurso } from './cursos-puros';
+

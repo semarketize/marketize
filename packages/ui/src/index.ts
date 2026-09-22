@@ -1,4 +1,5 @@
 export { cn } from './cn';
+export { formatarDuracao } from './formato';
 
 export * from './tokens';
 export { razaoDeContraste, contrasteArredondado, MINIMO } from './contraste';
@@ -30,6 +31,7 @@ export { Selo } from './componentes/Selo';
 export type { TomDeSelo } from './componentes/Selo';
 export { SecaoDePagina, GradeDeCartoes } from './componentes/SecaoDePagina';
 export { CartaoDeMidia } from './componentes/CartaoDeMidia';
+export { Destaque } from './componentes/Destaque';
 export { Carrossel } from './componentes/Carrossel';
 export { Metrica } from './componentes/Metrica';
 export type { SentidoDaVariacao, LeituraDaVariacao } from './componentes/Metrica';

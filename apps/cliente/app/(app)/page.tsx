@@ -16,7 +16,8 @@ import {
   elo,
   type PassoDaJornada,
 } from '@marketize/ui';
-import { ATIVIDADE, AULAS, CAMPANHAS, CONTA_DEMO } from '@marketize/fixtures';
+import { ATIVIDADE, CAMPANHAS, CONTA_DEMO } from '@marketize/fixtures';
+import { cursosRecentes } from '@marketize/fixtures/cursos';
 import { lerEstado, type PropsDePagina } from '../_dev/estado';
 import { CriarProjeto } from './CriarProjeto';
 import { EloDeAjuda } from './PedirAjuda';
@@ -115,16 +116,18 @@ function AntesDaAtivacao() {
           </Link>
         }
       >
-        <Carrossel rotulo="Aulas em destaque">
-          {AULAS.map((aula) => (
-            <div key={aula.id} className="w-64">
+        {/* Cursos e não aulas: quem ainda não ativou a conta precisa escolher
+            um assunto, não cair no meio de um módulo. */}
+        <Carrossel rotulo="Cursos em destaque">
+          {cursosRecentes(4).map((curso) => (
+            <div key={curso.id} className="w-(--grade-largura-minima-de-cartao) shrink-0">
               <CartaoDeMidia
-                titulo={aula.titulo}
-                descricao={`${aula.modulo} · ${aula.duracao}`}
-                imagem={aula.capa}
-                alt={`Capa do módulo ${aula.modulo}`}
+                titulo={curso.titulo}
+                descricao={curso.descricao}
+                imagem={curso.capa}
+                alt={`Capa do curso ${curso.titulo}`}
                 proporcao="paisagem"
-                href={`/aprender/${aula.moduloSlug}/${aula.slug}`}
+                href={`/aprender/${curso.slug}`}
                 Link={Link}
               />
             </div>

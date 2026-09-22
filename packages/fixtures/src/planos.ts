@@ -119,18 +119,4 @@ export const COBRANCAS = [
 ];
 
 /** Uma aula aberta, com o conteúdo que a tela de aula mostra. */
-export const AULA_ABERTA = {
-  modulo: 'Fundamentos',
-  titulo: 'O que é verba e o que é fee',
-  duracao: '6 min',
-  posicao: 1,
-  total: 4,
-  resumo:
-    'A confusão mais cara do começo é achar que tudo que você paga vai para o anúncio. São dois pagamentos diferentes, para dois lugares diferentes.',
-  pontos: [
-    'A verba vai para a Meta ou o Google e vira alcance. Esse dinheiro nunca passa pela Marketize.',
-    'O fee é o que você paga para a Marketize operar. Ele é uma porcentagem da verba, e cai quanto maior ela for.',
-    'Se num mês você não investir nada, não há fee. Não existe assinatura.',
-  ],
-  proxima: 'Como o agente decide onde colocar sua verba',
-};
+

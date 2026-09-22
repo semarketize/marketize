@@ -4,28 +4,48 @@ import {
   AreaCarregando,
   CabecalhoDePagina,
   CartaoDeMidia,
+  Destaque,
   Esqueleto,
   EstadoVazio,
   GradeDeCartoes,
-  Medidor,
   SecaoDePagina,
-  Selo,
   elo,
 } from '@marketize/ui';
-import { AULAS } from '@marketize/fixtures';
+import { cursosPublicados, cursosRecentes } from '@marketize/fixtures/cursos';
 import { lerEstado, type PropsDePagina } from '../../_dev/estado';
+import { CartaoDoCurso, HeroiDeAprender, MedidorDaTrilha, Prateleira } from './Prateleira';
 
 export const metadata = { title: 'Aprender · Marketize' };
 
-const CONCLUIDAS = AULAS.reduce((soma, a) => soma + a.concluidas, 0);
-const TOTAL = AULAS.reduce((soma, a) => soma + a.total, 0);
-
+/**
+ * O portal de cursos — fluxo-e-navegacao.md §3, Fase 10.
+ *
+ * Herói, prateleiras e grade, no arranjo que a Netflix e as áreas de membros
+ * popularizaram. Duas adaptações deliberadas ao que este sistema permite:
+ *
+ * **O `CabecalhoDePagina` fica, apesar de a Netflix não ter um.** Ele é o
+ * `<h1>` e o alvo do `PularParaConteudo`. Uma página cujo primeiro elemento é
+ * a foto de um curso não diz a quem usa leitor de tela em que tela entrou — o
+ * herói faz o trabalho visual, o título faz o trabalho de marco.
+ *
+ * **A grade embaixo não é redundância das prateleiras.** O §1.11 exige que
+ * nada crítico viva só dentro de um carrossel: prateleira é atalho, grade é
+ * inventário. Todo curso publicado aparece na grade.
+ *
+ * Três agrupamentos e pronto. Inventar taxonomia — nível, trilha, tema — com
+ * meia dúzia de cursos produz prateleiras de um item, que comunicam menos que
+ * não ter prateleira.
+ */
 export default async function Aprender({ searchParams }: PropsDePagina) {
   const estado = lerEstado(await searchParams);
 
   if (estado === 'carregando') return <AprenderCarregando />;
   if (estado === 'erro') return <AprenderComErro />;
-  if (estado === 'vazio') return <AprenderVazio />;
+
+  const publicados = cursosPublicados();
+  if (estado === 'vazio' || publicados.length === 0) return <AprenderVazio />;
+
+  const recentes = cursosRecentes(4);
 
   return (
     <div className="flex flex-col gap-12">
@@ -35,55 +55,28 @@ export default async function Aprender({ searchParams }: PropsDePagina) {
       />
 
       {/*
-        O progresso geral abre a tela, não cada card sozinho: o §3 (Zeigarnik)
-        vale sobre a trilha inteira — é a sensação de trabalho inacabado que
-        traz a pessoa de volta, e ela precisa de um número único para existir.
+        O herói e a prateleira "Continuar" dependem do progresso, que é estado
+        de cliente — por isso saem de um componente próprio em vez de serem
+        montados aqui. A página continua servidor e passa os cursos por prop.
       */}
-      <div className="max-w-(--medida-largura-de-cartao)">
-        <Medidor
-          rotulo="Sua trilha"
-          de={CONCLUIDAS}
-          ate={TOTAL}
-          descricao={`${CONCLUIDAS} de ${TOTAL} aulas`}
-        />
-      </div>
+      <HeroiDeAprender cursos={publicados} />
+
+      <MedidorDaTrilha cursos={publicados} />
 
       <SecaoDePagina
-        titulo="Módulos"
+        titulo="Adicionados recentemente"
+        descricao={`${String(publicados.length)} cursos publicados.`}
+      >
+        <Prateleira rotulo="Cursos adicionados recentemente" cursos={recentes} />
+      </SecaoDePagina>
+
+      <SecaoDePagina
+        titulo="Todos os cursos"
         descricao="Aulas curtas sobre o que faz um anúncio funcionar para negócio de bairro — e o que costuma queimar dinheiro."
       >
         <GradeDeCartoes>
-          {AULAS.map((aula) => (
-            <CartaoDeMidia
-              key={aula.id}
-              titulo={aula.titulo}
-              descricao={`${aula.modulo} · ${aula.duracao}`}
-              imagem={aula.capa}
-              alt={`Capa do módulo ${aula.modulo}`}
-              proporcao="paisagem"
-              // Apontava para `/aprender` — o card levava de volta à própria
-              // lista. A rota de aula existia e era inalcançável pela
-              // navegação: só chegava lá quem digitasse a URL.
-              href={`/aprender/${aula.moduloSlug}/${aula.slug}`}
-              Link={Link}
-              selo={
-                aula.concluidas === 0 ? (
-                  <Selo tom="neutro">Não começou</Selo>
-                ) : aula.concluidas === aula.total ? (
-                  <Selo tom="aprovado">Concluído</Selo>
-                ) : (
-                  <Selo tom="pendente">Em andamento</Selo>
-                )
-              }
-              rodape={
-                <Medidor
-                  rotulo={aula.modulo}
-                  de={aula.concluidas}
-                  ate={aula.total}
-                  descricao={`${aula.concluidas} de ${aula.total}`}
-                />
-              }
-            />
+          {publicados.map((curso) => (
+            <CartaoDoCurso key={curso.id} curso={curso} />
           ))}
         </GradeDeCartoes>
       </SecaoDePagina>
@@ -97,7 +90,7 @@ function AprenderVazio() {
       <CabecalhoDePagina titulo="Aprender" descricao="Entender o terreno enquanto você decide." />
 
       <EstadoVazio
-        titulo="Os conteúdos estão sendo preparados"
+        titulo="Os cursos estão sendo preparados"
         descricao="Aulas curtas sobre o que faz um anúncio funcionar para negócio de bairro — e o que costuma queimar dinheiro. Enquanto isso, o caminho mais curto para um resultado é responder o questionário e ver o que os agentes propõem."
         acao={
           <Link href="/" className={elo}>
@@ -118,12 +111,16 @@ function AprenderVazio() {
 
 function AprenderCarregando() {
   return (
-    <AreaCarregando rotulo="Carregando a trilha">
+    <AreaCarregando rotulo="Carregando os cursos">
       <div className="flex flex-col gap-12">
         <div className="flex flex-col gap-3">
           <Esqueleto className="h-8 w-40" />
           <Esqueleto className="h-4 w-80 max-w-full" />
         </div>
+
+        {/* O esqueleto tem a forma do resultado (§4): a faixa do herói primeiro,
+            depois a grade — que é o que domina a tela. */}
+        <Destaque carregando titulo="" />
 
         <GradeDeCartoes>
           {[0, 1, 2].map((i) => (
@@ -141,7 +138,7 @@ function AprenderComErro() {
       <CabecalhoDePagina titulo="Aprender" />
 
       <Alerta tom="erro">
-        Não consegui carregar as aulas. Seu progresso está guardado e volta assim que a conexão
+        Não consegui carregar os cursos. Seu progresso está guardado e volta assim que a conexão
         voltar.
       </Alerta>
     </div>
