@@ -5,11 +5,11 @@ import { SubNavegacao } from './SubNavegacao';
  * A casca de Configurações — o padrão de segundo nível do §5.3.
  *
  * **Por que esta tela existe.** O card de usuário do rodapé levava a
- * `/negocio`, e isso estava errado por um motivo simples: clicar no próprio
+ * `/configuracoes/negocio`, e isso estava errado por um motivo simples: clicar no próprio
  * nome e cair numa tela sobre o *estabelecimento* é encontrar outra coisa. As
  * duas foram separadas — aqui mora a pessoa (dados, senha, avisos) e o que ela
  * administra da relação com a Marketize (pedidos, conexões, dinheiro); em
- * `/negocio` mora o negócio (produtos, serviços, site, logo).
+ * `/configuracoes/negocio` mora o negócio (produtos, serviços, site, logo).
  *
  * A barra lateral desta tela **não** substitui a global, ao contrário do que o
  * §5.3 fixa para o nível de conta do gestor. Lá a troca é obrigatória porque o

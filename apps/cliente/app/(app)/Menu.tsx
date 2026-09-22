@@ -9,7 +9,6 @@ import {
   Avancar,
   GerenciadorDeAnuncios,
   Inicio,
-  Negocio,
   Projetos,
 } from '@marketize/ui/icones';
 import { CONTA_DEMO, NOTIFICACOES, PERFIL_DEMO, type Notificacao } from '@marketize/fixtures';
@@ -18,14 +17,14 @@ import { PainelDeNotificacoes } from './PainelDeNotificacoes';
 import { LeitorDeNotificacao } from './LeitorDeNotificacao';
 
 /**
- * fluxo-e-navegacao.md §5.1 — quatro itens sem categoria, mais grupos
+ * fluxo-e-navegacao.md §5.1 — três itens sem categoria, mais grupos
  * nomeados abaixo deles.
  *
  * Revisão de 15/09/2026: eram cinco itens num grupo só. Direção do produto —
  * registrada aqui e ainda não propagada para o resto dos documentos, que
  * precisam seguir.
  *
- * **Por que os quatro primeiros não têm título de grupo.** São o que a pessoa
+ * **Por que os três primeiros não têm título de grupo.** São o que a pessoa
  * usa todo dia; um rótulo de categoria em cima deles só empurraria o primeiro
  * item para baixo e faria o olho ler um cabeçalho antes de chegar ao que
  * importa. Categoria serve para quando a lista cresce a ponto de precisar de
@@ -46,24 +45,28 @@ import { LeitorDeNotificacao } from './LeitorDeNotificacao';
  * existe projeto sem anúncio nenhum, e numa lista de campanhas ele não
  * apareceria.
  *
- * **Meu negócio mudou de sentido e de conteúdo** (21/09/2026). É o universo
- * do negócio: produtos, serviços, site, logo e tom de voz — o que o cliente
- * cadastra sobre o próprio negócio e os agentes leem antes de propor qualquer
- * anúncio. O que era administrativo saiu dali para `/configuracoes`: conta de
- * anúncios, cobranças e o histórico de pedidos.
+ * **Meu negócio saiu do menu** (22/09/2026) e virou `/configuracoes/negocio`.
  *
- * Ele **continua no menu principal** em vez de ser dobrado dentro de
- * Configurações, e a escolha foi essa por frequência: cardápio, serviço e
- * preço mudam quando o negócio muda, não quando alguém vai "ajustar uma
- * configuração". Configurações carrega uma ponte para cá, para quem procura o
- * caminho pelo lado errado não ficar sem resposta.
+ * O conteúdo continua o mesmo — produtos, serviços, site, logo e tom de voz,
+ * o que os agentes leem antes de propor qualquer anúncio. O que mudou é o
+ * endereço: tudo que a pessoa *administra* passa a morar sob um teto só, em
+ * vez de ficar dividido entre um item de menu e um item de rodapé que
+ * levavam a lugares parecidos.
+ *
+ * Fica registrado que a alternativa considerada era mantê-lo no menu, por
+ * frequência de uso: cardápio e preço mudam quando o negócio muda, não
+ * quando alguém vai ajustar uma configuração. Decisão do produto foi reunir,
+ * e o custo a vigiar é esse — se o cadastro começar a ficar desatualizado, é
+ * aqui que se mexe primeiro.
+ *
+ * Sobra um menu de três: **Início**, **Projetos**, **Aprender**.
  *
  * A ordem permanece por posição serial: **Início** abre porque é onde mora a
  * ação pendente; **Aprender** fecha porque é retenção e nunca pode competir
  * com o caminho do dinheiro; o meio segue a ordem em que a atenção do dono
  * de negócio cai.
  *
- * Quatro itens dispensam cabeçalho de grupo, como cinco dispensavam.
+ * Três itens dispensam cabeçalho de grupo, como quatro e cinco dispensavam.
  *
  * Nenhum item da lista leva contador — Solicitações era o único que levava, e
  * saiu do menu. O sino de notificações no rodapé (`PainelDeNotificacoes`) tem
@@ -72,12 +75,11 @@ import { LeitorDeNotificacao } from './LeitorDeNotificacao';
  */
 const GRUPOS: GrupoDeMenu[] = [
   {
-    // Sem título: é o que a pessoa usa todo dia, e quatro itens se leem de uma
+    // Sem título: é o que a pessoa usa todo dia, e três itens se leem de uma
     // vez. Um rótulo aqui só empurraria o primeiro item para baixo.
     itens: [
       { rotulo: 'Início', href: '/', icone: Inicio },
       { rotulo: 'Projetos', href: '/projetos', icone: Projetos },
-      { rotulo: 'Meu negócio', href: '/negocio', icone: Negocio },
       { rotulo: 'Aprender', href: '/aprender', icone: Aprender },
     ],
   },
@@ -178,13 +180,12 @@ export function Menu({ children }: { children: ReactNode }) {
  * a seta à direita promete isso. O realce no hover é borda, não sombra — card
  * não tem sombra (§1.7), então o que muda é o peso do limite.
  *
- * **Leva a `/configuracoes`, e antes levava a `/negocio`.** O card mostra o
- * nome e o segmento de quem está logado; clicar no próprio nome e cair numa
- * tela sobre o estabelecimento é encontrar outra coisa. As duas foram
- * separadas em 21/09/2026: aqui embaixo mora a pessoa — dados, senha, avisos,
- * pedidos, cobranças —, e `/negocio` passou a ser o universo do negócio, que
- * continua no menu principal porque é usado com frequência de conteúdo, não de
- * configuração.
+ * **Leva a `/configuracoes`, e é agora a única porta para tudo que a pessoa
+ * administra** — dados, senha, avisos, o negócio, os pedidos, as conexões e
+ * as cobranças. Antes levava a `/negocio`, que era uma tela sobre o
+ * estabelecimento alcançada clicando no próprio nome; desde 22/09/2026 o
+ * negócio é uma seção de dentro daqui, e o card deixou de prometer uma coisa
+ * e entregar outra.
  */
 function CardDeUsuario() {
   return (

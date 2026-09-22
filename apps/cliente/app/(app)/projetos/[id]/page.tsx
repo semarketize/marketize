@@ -84,14 +84,14 @@ export default async function ProjetoAberto({ params }: { params: Promise<{ id: 
           titulo="Criativos"
           descricao="As peças feitas para este projeto."
           acao={
-            <Link href="/negocio/criativos" className={elo}>
+            <Link href="/configuracoes/negocio/criativos" className={elo}>
               Ver todos os criativos
             </Link>
           }
         >
           {/*
             Proporção quadrada fixa, e não a do criativo, pelo mesmo motivo da
-            galeria em /negocio/criativos: numa grade, misturar retrato com
+            galeria em /configuracoes/negocio/criativos: numa grade, misturar retrato com
             quadrado desalinha os rótulos e a leitura vira escada. A proporção
             real do criativo importa onde ela é o assunto — na galeria dele,
             não num resumo do projeto.

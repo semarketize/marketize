@@ -25,11 +25,9 @@ export const metadata = { title: 'Perfil e conta · Marketize' };
  * A separação entre as duas é o que essa tela nasce para corrigir: o card do
  * rodapé mostra o nome de quem está logado e levava a uma tela sobre o
  * estabelecimento. Aqui ficam os dados de quem entra, a senha, os avisos e a
- * saída; o que o negócio vende fica em `/negocio`.
- *
- * O bloco do negócio no fim não é redundância com aquela tela — é a resposta à
- * pergunta "e o meu negócio, edito onde?", feita no único lugar onde ela
- * aparece naturalmente: dentro de configurações.
+ * saída. O que o negócio vende fica em `/configuracoes/negocio`, uma seção
+ * vizinha desta — desde 22/09/2026 tudo que a pessoa administra mora sob o
+ * mesmo teto, e não há mais um item de menu concorrendo com um de rodapé.
  */
 export default async function PerfilEConta({ searchParams }: PropsDePagina) {
   const estado = lerEstado(await searchParams);
@@ -79,26 +77,6 @@ export default async function PerfilEConta({ searchParams }: PropsDePagina) {
       </Card>
 
       <Preferencias perfil={PERFIL_DEMO} />
-
-      {/*
-        O negócio aparece aqui como ponte, não como conteúdo: quem procura
-        "onde edito meu negócio" pensa em configurações, e a resposta honesta é
-        mostrar o caminho em vez de duplicar a tela.
-      */}
-      <Card className="flex flex-wrap items-center gap-5">
-        <div className="min-w-0 flex-1">
-          <TituloDeCard>Sobre o negócio</TituloDeCard>
-          <p className="mt-2 max-w-[62ch] text-apoio text-muted">
-            Produtos, serviços, site e logo ficam em Meu negócio, no menu principal — é o que os
-            agentes leem antes de propor qualquer anúncio, então vive fora das configurações, perto
-            da mão.
-          </p>
-        </div>
-
-        <Link href="/negocio" className={elo}>
-          Abrir Meu negócio
-        </Link>
-      </Card>
 
       {/*
         Sair fica no fim e sozinho, com peso de fantasma. O §3 (Fitts) pede

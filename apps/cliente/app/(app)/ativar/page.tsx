@@ -61,7 +61,7 @@ export default function Ativar() {
           descricao="Pelo menos uma foto ou vídeo seu, aprovado por você, para os anúncios usarem."
           estado="cumprido"
           acao={
-            <Link href="/negocio/criativos" className={elo}>
+            <Link href="/configuracoes/negocio/criativos" className={elo}>
               Ver os criativos
             </Link>
           }

@@ -19,14 +19,14 @@ import {
 } from '@marketize/ui';
 import { Seguir } from '@marketize/ui/icones';
 import { CONTA_DEMO, CRIATIVOS, MARCA, OFERTAS } from '@marketize/fixtures';
-import { lerEstado, type PropsDePagina } from '../../_dev/estado';
+import { lerEstado, type PropsDePagina } from '../../../_dev/estado';
 import { Ofertas } from './Ofertas';
 import { SiteEMarca } from './SiteEMarca';
 
 export const metadata = { title: 'Meu negócio · Marketize' };
 
 /**
- * `/negocio` — o universo do negócio (revisão de 21/09/2026).
+ * `/configuracoes/negocio` — o universo do negócio (revisão de 21/09/2026).
  *
  * **O que mudou.** Era um hub administrativo: três cartões levando a
  * criativos, conta de anúncios e cobranças. Conta de anúncios e cobranças
@@ -43,7 +43,7 @@ export const metadata = { title: 'Meu negócio · Marketize' };
  * desatualizado, que é o defeito mais caro de uma agência operada por agentes:
  * o anúncio fica bom e anuncia a coisa errada.
  *
- * `/negocio/criativos` continua aqui: foto e vídeo são assets do negócio tanto
+ * `/configuracoes/negocio/criativos` continua aqui: foto e vídeo são assets do negócio tanto
  * quanto o cardápio.
  */
 export default async function MeuNegocio({ searchParams }: PropsDePagina) {
@@ -129,7 +129,7 @@ export default async function MeuNegocio({ searchParams }: PropsDePagina) {
         titulo="Criativos"
         descricao={`${String(CRIATIVOS.length)} fotos e vídeos, ${String(aprovados.length)} aprovados para uso em anúncio.`}
         acao={
-          <Link href="/negocio/criativos" className={elo}>
+          <Link href="/configuracoes/negocio/criativos" className={elo}>
             Ver todos
           </Link>
         }
@@ -142,7 +142,7 @@ export default async function MeuNegocio({ searchParams }: PropsDePagina) {
               descricao={criativo.formato}
               imagem={criativo.imagem}
               alt={criativo.nome}
-              href="/negocio/criativos"
+              href="/configuracoes/negocio/criativos"
               Link={Link}
               selo={<Selo tom="aprovado">Aprovado</Selo>}
             />

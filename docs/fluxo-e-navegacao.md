@@ -72,9 +72,9 @@ A segunda frase tem duas metades e as duas importam: velocidade (a promessa de m
 | `/anuncios` | "Quero ver se está rodando e se está funcionando." | Tabela, `CampaignStateBadge`, `MetricTile` | 2 |
 | `/anuncios/{id}` | "Quero entender por que essa campanha está assim." | `MetricTile`, `AgentActivityLog`, `CampaignStateBadge`, pausar | 2, 6 |
 | `/solicitacoes/nova` | "Quero pedir uma mudança sem saber o nome técnico dela." | `RequestForm`, `FileUpload` | 2 |
-| `/negocio` | "Quero cadastrar o que eu vendo e corrigir o que o sistema entendeu errado." | `ContextEditor`, `CartaoDeMidia`, `Selo` | 1 |
-| `/negocio/criativos` | "Quero subir minha foto." | `FileUpload` | 2 |
 | `/configuracoes` | "Quero mexer nos meus dados, na senha ou nos avisos." | `Interruptor`, `Selo` | 1 |
+| `/configuracoes/negocio` | "Quero cadastrar o que eu vendo e corrigir o que o sistema entendeu errado." | `ContextEditor`, `CartaoDeMidia`, `Selo` | 1 |
+| `/configuracoes/negocio/criativos` | "Quero subir minha foto." | `FileUpload` | 2 |
 | `/configuracoes/solicitacoes` | "Quero saber se me responderam." | `RequestTimeline` | 2 |
 | `/configuracoes/conta-de-anuncios` | "Quero ver ou refazer a conexão." | `AdAccountConnect`, `SpendCapControl` | 6 |
 | `/configuracoes/cobrancas` | "Quero conferir o que já paguei." | `FeeBreakdown` (histórico) | 7 |
@@ -83,19 +83,34 @@ A segunda frase tem duas metades e as duas importam: velocidade (a promessa de m
 
 ---
 
-> **Revisão de 21/09/2026 — Meu negócio e Configurações separam-se.**
-> `/negocio` deixou de ser hub administrativo e passou a ser o universo do
-> negócio: produtos, serviços, site, logo e tom de voz — o que os agentes leem
-> antes de escrever qualquer anúncio. O que era administrativo saiu para
-> `/configuracoes`, tela nova com navegação de segundo nível: perfil e conta,
-> histórico de solicitações, conta de anúncios e cobranças. O card de usuário
-> do rodapé aponta para lá, e não mais para `/negocio`.
+> **Revisão de 22/09/2026 — tudo que se administra mora em Configurações.**
+>
+> `/configuracoes` é tela nova, com navegação de rota de segundo nível e cinco
+> seções: **perfil e conta · meu negócio · solicitações · conta de anúncios ·
+> cobranças**. O card de usuário do rodapé aponta para ela.
+>
+> `/negocio` **deixou de existir como rota de primeiro nível** e virou
+> `/configuracoes/negocio`, saindo do menu lateral. O conteúdo mudou junto: era
+> um hub administrativo (criativos, conexão, cobranças) e passou a ser o
+> universo do negócio — produtos, serviços, site, logo e tom de voz, o que os
+> agentes leem antes de escrever qualquer anúncio. Conexão e cobranças viraram
+> seções irmãs dentro de Configurações; criativos seguiram junto, em
+> `/configuracoes/negocio/criativos`.
+>
+> A alternativa considerada era manter Meu negócio no menu por frequência de
+> uso — cardápio e preço mudam quando o negócio muda, não quando alguém vai
+> ajustar configuração. Decisão do produto foi reunir. **O custo a vigiar é
+> cadastro desatualizado**: se ele aparecer, é esta decisão que se revisita
+> primeiro.
 >
 > `/solicitacoes` como lista deixou de existir — o histórico é
 > `/configuracoes/solicitacoes`. O formulário segue em `/solicitacoes/nova`,
 > agora alcançável de qualquer tela pelo botão de ajuda fixo no canto inferior
 > direito. Em Início, "Nova solicitação" virou "Criar novo" e abre a criação
 > de projeto em camada.
+>
+> O menu lateral fica com **três itens**: Início, Projetos, Aprender — mais a
+> categoria Marketize Tools.
 
 ---
 
@@ -138,27 +153,33 @@ O **`KillSwitch`** com o estado atual sempre legível, fixo no rodapé da sideba
 
 ## 5. Navegação
 
-### 5.1 Menu do cliente — 4 itens principais, mais categorias
+### 5.1 Menu do cliente — 3 itens principais, mais categorias
 
-> **Revisão de 15 e 17/09/2026.** Eram cinco itens num grupo só; a mudança veio
-> de uma direção de produto dada diretamente, ainda **não** propagada para
+> **Revisão de 15, 17 e 22/09/2026.** Eram cinco itens num grupo só; a mudança
+> veio de uma direção de produto dada diretamente, ainda **não** propagada para
 > `PRD.md`, `SPEC.md` nem `ROADMAP.md` — quem for planejar a partir deles
 > precisa saber que este parágrafo é o mais atual. O que mudou de conteúdo (não
 > só de rótulo) está descrito logo abaixo de cada item; o resto desta seção é a
 > justificativa antiga, ainda válida no que não foi tocado.
+>
+> Em 22/09 **Meu negócio saiu do menu** e virou seção de `/configuracoes`. A
+> lista caiu para três.
 
 **Principais — sem título de categoria:**
 
 1. **Início**
 2. **Projetos**
-3. **Meu negócio**
-4. **Aprender**
+3. **Aprender**
 
 Não levam rótulo de categoria de propósito: são o que a pessoa usa todo dia, e
-quatro itens se leem de uma vez. Um título em cima deles só empurraria o
+três itens se leem de uma vez. Um título em cima deles só empurraria o
 primeiro item para baixo e obrigaria o olho a ler um cabeçalho antes de chegar
 ao que importa. Categoria serve para quando a lista cresce a ponto de precisar
 de mapa.
+
+Tudo que a pessoa **administra** — perfil, negócio, pedidos, conexões e
+cobranças — fica fora do menu, sob `/configuracoes`, alcançado pelo card de
+usuário do rodapé. O menu passa a listar só o que se **usa**.
 
 **Categoria "Marketize Tools":**
 
@@ -286,7 +307,7 @@ um refresh". Aplicado aqui:
 | **Padrão** | **Rota** (`/projetos/{id}`) | **Camada** (visor sobre a galeria) |
 
 O visor é o mesmo nas três galerias — biblioteca, detalhe do projeto e acervo
-em `/negocio/criativos`. A peça é a mesma; clicar nela abrir coisas diferentes
+em `/configuracoes/negocio/criativos`. A peça é a mesma; clicar nela abrir coisas diferentes
 conforme a tela seria a inconsistência que o padrão existe para evitar. O que
 muda é só o que a peça tem a oferecer: com projeto de origem, ganha "Ver o
 projeto"; sem, não ganha um botão que não leva a lugar nenhum.
@@ -301,20 +322,25 @@ recebeu o conteúdo que vivia em `/campanhas`, ganhou rota própria e saiu da
 lista de ferramentas por nascer — que era exatamente o comportamento previsto
 quando aquela lista foi criada.
 
-**Meu negócio muda de sentido, ainda não de conteúdo.** Passa a ser o
-"universo do negócio" — marca, produtos, site: o que o cliente adiciona
-sobre o próprio negócio para a gente ter mais informação. Isso é diferente
-de configurações, que passa a ser algo como um perfil (incluindo o
-histórico de solicitações). A tela de hoje não foi redesenhada para essa
-divisão — é direção, não implementação.
+**Meu negócio mudou de sentido, de conteúdo e de lugar — e a mudança está
+implementada.** Virou o "universo do negócio": produtos, serviços, site, logo
+e tom de voz, o que o cliente cadastra sobre o próprio negócio para os agentes
+terem com que trabalhar. Conexão de conta e cobranças saíram dali.
+
+Em 22/09/2026 a tela **saiu do menu** e passou a ser `/configuracoes/negocio`,
+uma seção de Configurações ao lado de perfil, solicitações, conta de anúncios
+e cobranças. O raciocínio contrário — que ela merecia o menu por frequência de
+uso, já que cardápio e preço mudam com o negócio — ficou registrado na nota de
+revisão do §3, com o sinal que mandaria revisitar a decisão: cadastro
+desatualizado.
 
 Justificativa por posição serial (`design-system.md:182` — *"o que mais importa abre e fecha a lista"*), que continua valendo:
 
 - **Início** abre porque é onde mora a ação pendente. Antes da ativação é a única tela que importa; depois, é onde a métrica aparece.
 - **Aprender** fecha porque é o item de retenção — precisa ser encontrável pela conta que cadastrou e não rodou campanha (o `ROADMAP.md` prevê exatamente esse uso para a área de membros), mas nunca pode competir com o caminho do dinheiro.
-- **Projetos, Meu negócio** ficam no meio, na ordem em que a atenção do dono de negócio naturalmente cai: o resultado antes do cadastro.
+- **Projetos** fica no meio: é o resultado do trabalho, e é o que a atenção do dono de negócio procura depois de saber que não há nada pendente.
 
-Quatro itens dispensam cabeçalho de grupo, como cinco dispensavam (Hick e Miller, `design-system.md:140-141`). Conta, perfil e sair moram no card de usuário do rodapé.
+Três itens dispensam cabeçalho de grupo, como quatro e cinco dispensavam (Hick e Miller, `design-system.md:140-141`). Conta, perfil, negócio e sair moram atrás do card de usuário do rodapé, em `/configuracoes`.
 
 **Não-itens, com o motivo registrado:**
 
@@ -491,12 +517,12 @@ O breakpoint e o piso de suporte estão no `design-system.md` §1.6. O que este 
 | Tela | RF | Fase |
 |---|---|---|
 | `/entrar`, `/criar-conta`, `/verificar-email` | RF-01, RF-02 | 0 |
-| `/comecar`, `/negocio` | RF-06, RF-07, RF-08 | 1 |
+| `/comecar`, `/configuracoes/negocio` | RF-06, RF-07, RF-08 | 1 |
 | `/` (cliente) | RF-09 | 2 |
 | `/anuncios`, `/anuncios/{id}` | RF-09, RF-28 | 2, 6 |
 | `/projetos`, `/projetos/{id}` | — (conceito novo, sem RF) | 2 |
 | `/solicitacoes/nova`, `/configuracoes/solicitacoes` | RF-10, RF-11 | 2 |
-| `/negocio/criativos` | RF-12 | 2 |
+| `/configuracoes/negocio/criativos` | RF-12 | 2 |
 | `/plano/estrategico`, `/plano/midia` | RF-13, RF-20, RF-21, RF-22, RF-23 | 4, 5 |
 | `/ativar`, `/ativar/conectar` | RF-31 | 6 |
 | `/ativar/pagamento`, `/configuracoes/cobrancas` | RF-26, RF-28, RF-30 | 7 |

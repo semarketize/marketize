@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Icone, cn } from '@marketize/ui';
-import { Avancar, Conexao, Fee, Negocio, Pessoa, Solicitacoes } from '@marketize/ui/icones';
+import { Conexao, Fee, Negocio, Pessoa, Solicitacoes } from '@marketize/ui/icones';
 import type { LucideIcon } from '@marketize/ui/icones';
 
 /**
@@ -16,9 +16,12 @@ import type { LucideIcon } from '@marketize/ui/icones';
  * por isso.
  *
  * **Ordem.** Perfil primeiro porque é o que a palavra "configurações" promete.
- * Solicitações logo depois: é a seção com coisa esperando resposta, e o que
- * espera tem prioridade sobre o que só informa. Conta de anúncios e Cobranças
- * fecham — são consulta, não tarefa.
+ * Negócio em segundo, e é a seção mais pesada das cinco: desde 22/09/2026 ela
+ * saiu do menu lateral e passou a morar aqui, então esta barra é o único
+ * caminho até ela — enterrá-la no fim da lista seria esconder o conteúdo que
+ * alimenta todo o produto. Solicitações vem depois por ser a única seção com
+ * coisa esperando resposta, e o que espera tem prioridade sobre o que só
+ * informa. Conta de anúncios e Cobranças fecham — são consulta, não tarefa.
  */
 type ItemDeConfiguracao = { rotulo: string; href: string; icone: LucideIcon; apoio: string };
 
@@ -28,6 +31,16 @@ const SECOES: ItemDeConfiguracao[] = [
     href: '/configuracoes',
     icone: Pessoa,
     apoio: 'Seus dados, senha e avisos',
+  },
+  {
+    // "Meu negócio" e não "Negócio": é o nome que a tela usa no próprio
+    // título e o que o produto vem chamando desde sempre. Encurtar aqui só
+    // para casar com o tamanho dos vizinhos criaria dois nomes para a mesma
+    // coisa — e é a barra que a pessoa lê antes de chegar no título.
+    rotulo: 'Meu negócio',
+    href: '/configuracoes/negocio',
+    icone: Negocio,
+    apoio: 'Produtos, serviços, site e logo',
   },
   {
     rotulo: 'Solicitações',
@@ -104,41 +117,6 @@ export function SubNavegacao() {
         })}
       </ul>
 
-      {/*
-        A ponte para Meu negócio, e ela é deliberadamente diferente das outras.
-
-        Meu negócio **não** é uma seção de configurações: é onde a pessoa
-        cadastra produtos, serviços, site e logo — conteúdo que muda quando o
-        negócio muda, e que os agentes leem antes de escrever qualquer anúncio.
-        Isso tem frequência de uso semanal, e por isso continua no menu
-        principal em vez de ficar dois níveis abaixo de um item de rodapé.
-
-        Mas quem chega aqui procurando "onde eu edito os dados do meu negócio"
-        precisa achar o caminho sem ter que adivinhar. Daí o item — separado
-        por um filete e com a seta que anuncia que ele sai daqui, para a
-        pessoa não estranhar quando esta barra desaparecer.
-      */}
-      <div className="mt-4 hidden border-t border-line pt-4 amplo:block">
-        <Link
-          href="/negocio"
-          className={cn(
-            'group flex items-center gap-2.5 rounded-controle px-3 py-2.5 text-apoio text-muted',
-            'transition-colors duration-(--movimento-rapido) ease-out hover:bg-mist hover:text-ink',
-            'foco-visivel',
-          )}
-        >
-          <Icone de={Negocio} tamanho="menu" className="shrink-0" />
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span>Meu negócio</span>
-            <span className="text-micro text-muted">Produtos, serviços, site e logo</span>
-          </span>
-          <Icone
-            de={Avancar}
-            tamanho="acao"
-            className="shrink-0 transition-transform duration-(--movimento-rapido) ease-out group-hover:translate-x-0.5"
-          />
-        </Link>
-      </div>
     </nav>
   );
 }

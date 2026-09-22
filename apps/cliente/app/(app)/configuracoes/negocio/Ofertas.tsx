@@ -18,7 +18,7 @@ import { Adicionar } from '@marketize/ui/icones';
 import type { Oferta, TipoDeOferta } from '@marketize/fixtures';
 
 /**
- * O que o negócio vende — o conteúdo central de `/negocio`.
+ * O que o negócio vende — o conteúdo central de `/configuracoes/negocio`.
  *
  * **Por que grade com imagem e não tabela.** O §1.10 pede que um card mostre a
  * coisa antes de descrevê-la, e aqui a coisa é literalmente o produto. Uma

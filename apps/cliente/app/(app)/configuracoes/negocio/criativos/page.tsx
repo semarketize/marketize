@@ -6,8 +6,8 @@ import { Galeria } from './Galeria';
 export const metadata = { title: 'Criativos · Marketize' };
 
 /**
- * Rota própria, não mais uma seção dentro de `/negocio` — fluxo-e-navegacao.md
- * §3 já previa `/negocio/criativos` separada.
+ * Rota própria, não mais uma seção dentro de `/configuracoes/negocio` — fluxo-e-navegacao.md
+ * §3 já previa `/configuracoes/negocio/criativos` separada.
  *
  * A razão é de uso, não de organização: `/ativar` aponta para cá como um dos
  * três requisitos, e um requisito que leva ao meio de uma página longa faz a
@@ -18,7 +18,7 @@ export default function Criativos() {
   return (
     <div className="flex flex-col gap-8">
       <Link
-        href="/negocio"
+        href="/configuracoes/negocio"
         className="inline-flex w-fit items-center gap-2 text-apoio text-muted transition-colors duration-(--movimento-rapido) ease-out hover:text-ink foco-visivel"
       >
         <Icone de={Voltar} tamanho="acao" />

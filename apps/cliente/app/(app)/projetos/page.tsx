@@ -110,7 +110,7 @@ export default async function Projetos({ searchParams }: PropsDePagina) {
         trabalho. Quem lembra da imagem e não do projeto chega por aqui — e o
         cartão devolve o caminho de volta ao trabalho que a pediu.
 
-        Não é a galeria de /negocio/criativos com outro nome: lá se **cuida**
+        Não é a galeria de /configuracoes/negocio/criativos com outro nome: lá se **cuida**
         do acervo (filtrar por aprovação, subir arquivo novo), aqui se **vê** o
         que a Marketize produziu e de onde saiu. Por isso esta não tem filtro
         nem envio, e aquela não mostra projeto.
@@ -119,7 +119,7 @@ export default async function Projetos({ searchParams }: PropsDePagina) {
         titulo="Tudo que já foi feito"
         descricao="Cada peça criada até agora. Clique para ver de que projeto ela saiu."
         acao={
-          <Link href="/negocio/criativos" className={elo}>
+          <Link href="/configuracoes/negocio/criativos" className={elo}>
             Gerenciar criativos
           </Link>
         }

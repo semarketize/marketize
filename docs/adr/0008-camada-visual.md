@@ -14,7 +14,7 @@ primeiras dezessete apareceram, o efeito ficou visível: o `docs/design-system.m
 dedicava **uma frase** a ícones — *"Ícones Lucide com traço 1.5"* —, `lucide-react`
 nunca havia sido instalado, e o repositório inteiro não continha um único `<svg>`.
 Sobre imagem e mídia não havia regra nenhuma, embora `raio.midia` já existisse
-sem consumidor e `/negocio` tivesse um card chamado "Criativos" que fala de
+sem consumidor e `/configuracoes/negocio` tivesse um card chamado "Criativos" que fala de
 fotos e vídeos sem mostrar nenhuma. Sobre densidade e composição havia três
 números soltos (sidebar 248px, padding 32px, medida de leitura 720px) e mais
 nada — sem grid, gutter, altura de linha ou hierarquia de página.

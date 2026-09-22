@@ -59,7 +59,7 @@ export default async function Cobrancas({ searchParams }: PropsDePagina) {
   return (
     <div className="flex flex-col gap-10">
       <Link
-        href="/negocio"
+        href="/configuracoes/negocio"
         className="inline-flex w-fit items-center gap-2 text-apoio text-muted transition-colors duration-(--movimento-rapido) ease-out hover:text-ink foco-visivel"
       >
         <Icone de={Voltar} tamanho="acao" />
@@ -154,7 +154,7 @@ function CobrancasComErro() {
         Não consegui carregar o histórico. Nenhuma cobrança nova foi feita — isto afeta só a leitura
         desta tela.
       </Alerta>
-      <Link href="/negocio" className={elo}>
+      <Link href="/configuracoes/negocio" className={elo}>
         Voltar para Meu negócio
       </Link>
     </div>

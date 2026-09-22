@@ -3,13 +3,13 @@
 import { useState } from 'react';
 import { BarraDeFiltros, EnvioDeArquivo, type ArquivoEscolhido } from '@marketize/ui';
 import { CRIATIVOS } from '@marketize/fixtures';
-import { GaleriaDePecas } from '../../GaleriaDePecas';
+import { GaleriaDePecas } from '../../../GaleriaDePecas';
 
 /**
  * A galeria de criativos do negócio.
  *
  * Cliente porque o filtro e o envio guardam estado local. É o único pedaço
- * interativo da tela — o resto de `/negocio` renderiza no servidor.
+ * interativo da tela — o resto de `/configuracoes/negocio` renderiza no servidor.
  *
  * O upload não sobe nada: entrega os arquivos e mostra a prévia. Storage é
  * Fase 2, e um controle que finge ter salvado é pior que um que avisa.

@@ -32,7 +32,7 @@ export default function ContaDeAnuncios() {
   return (
     <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-10">
       <Link
-        href="/negocio"
+        href="/configuracoes/negocio"
         className="inline-flex w-fit items-center gap-2 text-apoio text-muted transition-colors duration-(--movimento-rapido) ease-out hover:text-ink foco-visivel"
       >
         <Icone de={Voltar} tamanho="acao" />
