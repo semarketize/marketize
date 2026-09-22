@@ -79,9 +79,22 @@ export default async function Solicitacoes({ searchParams }: PropsDePagina) {
  */
 function LinhaDeSolicitacao({ solicitacao }: { solicitacao: Solicitacao }) {
   return (
-    <Card className="flex flex-col gap-3">
+    <Card className="relative flex flex-col gap-3 transition-colors duration-(--movimento-rapido) ease-out hover:border-line-strong focus-within:border-signal-600">
       <div className="flex flex-wrap items-center gap-3">
-        <span className="text-titulo-de-card font-medium text-ink">{solicitacao.tipo}</span>
+        {/*
+          O título vira o link para o pedido, e o `::before` estica o alvo até
+          as bordas do card — mesmo padrão do `CartaoDeMidia`. Sem isto o
+          deep link do §11 existiria sem nenhum caminho pela interface, e só
+          quem recebesse o e-mail chegaria lá.
+        */}
+        <h3 className="text-titulo-de-card font-medium text-ink">
+          <Link
+            href={`/configuracoes/solicitacoes/${solicitacao.id}`}
+            className="rounded-campo foco-visivel [--foco-offset-local:4px] before:absolute before:inset-0 before:rounded-container before:content-['']"
+          >
+            {solicitacao.tipo}
+          </Link>
+        </h3>
 
         {solicitacao.estado === 'pendente' ? (
           <Selo tom="pendente">Aguardando resposta</Selo>

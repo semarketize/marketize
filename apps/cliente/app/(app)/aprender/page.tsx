@@ -61,7 +61,10 @@ export default async function Aprender({ searchParams }: PropsDePagina) {
               imagem={aula.capa}
               alt={`Capa do módulo ${aula.modulo}`}
               proporcao="paisagem"
-              href="/aprender"
+              // Apontava para `/aprender` — o card levava de volta à própria
+              // lista. A rota de aula existia e era inalcançável pela
+              // navegação: só chegava lá quem digitasse a URL.
+              href={`/aprender/${aula.moduloSlug}/${aula.slug}`}
               Link={Link}
               selo={
                 aula.concluidas === 0 ? (

@@ -51,3 +51,36 @@ export function lerEstado(params: Record<string, string | string[] | undefined>)
 export type PropsDePagina = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
+
+/* ───────────────────── Estados só da geração do plano ───────────────────── */
+
+/**
+ * Os dois modos de falha do §10 que só existem onde há agente escrevendo:
+ * streaming que cai no meio e modelo indisponível.
+ *
+ * Param próprio, e não mais valores em `ESTADOS`, porque eles não se aplicam a
+ * nenhuma outra tela — pôr "falha de streaming" na barra de `/anuncios`
+ * ofereceria um estado que aquela página não tem como renderizar, e barra de
+ * desenvolvimento que mente é pior que barra nenhuma.
+ */
+export const GERACOES = ['pronto', 'gerando', 'falhou', 'indisponivel'] as const;
+
+export type EstadoDaGeracaoDoPlano = (typeof GERACOES)[number];
+
+export const ROTULO_DA_GERACAO: Record<EstadoDaGeracaoDoPlano, string> = {
+  pronto: 'Plano pronto',
+  gerando: 'Escrevendo',
+  falhou: 'Conexão caiu',
+  indisponivel: 'Agente indisponível',
+};
+
+export function lerGeracao(
+  params: Record<string, string | string[] | undefined>,
+): EstadoDaGeracaoDoPlano {
+  if (!ANDAIME_LIGADO) return 'pronto';
+  const bruto = params['geracao'];
+  const valor = Array.isArray(bruto) ? bruto[0] : bruto;
+  return typeof valor === 'string' && (GERACOES as readonly string[]).includes(valor)
+    ? (valor as EstadoDaGeracaoDoPlano)
+    : 'pronto';
+}

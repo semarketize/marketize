@@ -126,7 +126,7 @@ function AntesDaAtivacao() {
                 imagem={aula.capa}
                 alt={`Capa do módulo ${aula.modulo}`}
                 proporcao="paisagem"
-                href="/aprender"
+                href={`/aprender/${aula.moduloSlug}/${aula.slug}`}
                 Link={Link}
               />
             </div>

@@ -1,0 +1,84 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+/**
+ * O andaime `?estado=` e `?geracao=` do app cliente **não pode responder em
+ * produção**.
+ *
+ * Esconder a barra de desenvolvimento nunca foi suficiente: quem decide o que
+ * a página renderiza é a leitura do parâmetro, e um `?estado=erro` colado na
+ * URL mostraria a tela de erro a um cliente de verdade — com a barra
+ * invisível e ninguém entendendo por quê. Gatear a barra e não a leitura é
+ * esconder o interruptor deixando o fio ligado.
+ *
+ * O teste mora aqui, e não no app, porque `apps/cliente` não tem suíte — e o
+ * módulo testado é TypeScript puro, sem React nem Next, então atravessa a
+ * fronteira sem arrastar nada junto. Mesmo arranjo de
+ * `contraste-global-error.test.ts`.
+ *
+ * **Por que import dinâmico.** `ANDAIME_LIGADO` é constante de módulo, lida
+ * uma vez no carregamento. Trocar `NODE_ENV` depois do import não mudaria
+ * nada: é preciso resetar o registro de módulos e importar de novo, dentro de
+ * cada cenário.
+ */
+const CAMINHO = '../../../apps/cliente/app/_dev/estado';
+
+async function carregarCom(ambiente: string) {
+  vi.stubEnv('NODE_ENV', ambiente);
+  vi.resetModules();
+  return (await import(CAMINHO)) as typeof import('../../../apps/cliente/app/_dev/estado');
+}
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.resetModules();
+});
+
+describe('andaime de estado do app cliente', () => {
+  describe('em produção, o parâmetro é ignorado', () => {
+    it('`?estado=erro` não renderiza a tela de erro', async () => {
+      const { lerEstado } = await carregarCom('production');
+
+      expect(lerEstado({ estado: 'erro' })).toBe('cheio');
+      expect(lerEstado({ estado: 'vazio' })).toBe('cheio');
+      expect(lerEstado({ estado: 'carregando' })).toBe('cheio');
+    });
+
+    it('`?geracao=falhou` não simula queda de streaming', async () => {
+      const { lerGeracao } = await carregarCom('production');
+
+      expect(lerGeracao({ geracao: 'falhou' })).toBe('pronto');
+      expect(lerGeracao({ geracao: 'indisponivel' })).toBe('pronto');
+      expect(lerGeracao({ geracao: 'gerando' })).toBe('pronto');
+    });
+  });
+
+  describe('fora de produção, o andaime funciona', () => {
+    it('lê o estado da URL', async () => {
+      const { lerEstado } = await carregarCom('development');
+
+      expect(lerEstado({ estado: 'erro' })).toBe('erro');
+      expect(lerEstado({ estado: 'vazio' })).toBe('vazio');
+    });
+
+    it('lê a geração da URL', async () => {
+      const { lerGeracao } = await carregarCom('development');
+
+      expect(lerGeracao({ geracao: 'falhou' })).toBe('falhou');
+    });
+
+    it('valor inventado cai no padrão, em vez de quebrar a página', async () => {
+      const { lerEstado, lerGeracao } = await carregarCom('development');
+
+      expect(lerEstado({ estado: 'explodido' })).toBe('cheio');
+      expect(lerGeracao({ geracao: 'sei-la' })).toBe('pronto');
+      expect(lerEstado({})).toBe('cheio');
+    });
+
+    /** Query param repetido chega como array; o primeiro vale. */
+    it('aceita o parâmetro repetido sem engasgar', async () => {
+      const { lerEstado } = await carregarCom('development');
+
+      expect(lerEstado({ estado: ['vazio', 'erro'] })).toBe('vazio');
+    });
+  });
+});

@@ -467,18 +467,32 @@ Read-through, nunca impersonação (ADR-0007 §5). As quatro regras:
 
 ## 10. Estados de página
 
-Hoje só existem estados de componente. Estes são de página inteira, e faltavam por completo.
+> **Revisão de 22/09/2026 — os oito existem.** Eram estados de componente
+> apenas; agora cada um tem onde morar. A coluna "Onde" é o que foi
+> construído.
 
-| Estado | Quando | Comportamento |
-|---|---|---|
-| **404** | Rota inexistente | Volta para a home da superfície, nomeando o que não foi encontrado |
-| **403 / conta bloqueada** | Usuário bloqueado (RF-04) | Mensagem sem jargão, com canal de contato. Campanhas já foram pausadas pelo sistema |
-| **Sessão expirada** | Token vencido | Preserva a rota pretendida e retorna a ela depois do login |
-| **E-mail não verificado** | Antes de `verificada` | Bloqueia o app, oferece reenvio com limite de frequência |
-| **Offline** | Sem rede | Avisa e preserva rascunho local do que estava sendo escrito |
-| **Falha de streaming** | Stream do plano morre no meio | **Retoma de onde parou**, nunca reinicia. Reiniciar 40s de geração é o pior desfecho possível no momento de maior expectativa |
-| **Agente indisponível** | Erro ou recusa do modelo | Diz que o plano vai demorar mais, cria acompanhamento, não deixa a pessoa esperando em tela |
-| **Manutenção** | Deploy ou incidente | Página estática, sem depender do app |
+| Estado | Quando | Comportamento | Onde |
+|---|---|---|---|
+| **404** | Rota inexistente | Volta para a home da superfície, nomeando o que não foi encontrado | `app/not-found.tsx` |
+| **403 / conta bloqueada** | Usuário bloqueado (RF-04) | Mensagem sem jargão, com canal de contato. Campanhas já foram pausadas pelo sistema | `/bloqueado` |
+| **Sessão expirada** | Token vencido | Preserva a rota pretendida e retorna a ela depois do login | `/sessao-expirada?de=` |
+| **E-mail não verificado** | Antes de `verificada` | Bloqueia o app, oferece reenvio com limite de frequência | `/verificar-email` + `Reenvio` |
+| **Offline** | Sem rede | Avisa e preserva rascunho local do que estava sendo escrito | `AvisoDeOffline`, faixa no layout do app |
+| **Falha de streaming** | Stream do plano morre no meio | **Retoma de onde parou**, nunca reinicia. Reiniciar 40s de geração é o pior desfecho possível no momento de maior expectativa | `GeracaoDoPlano`, estado `falhou` |
+| **Agente indisponível** | Erro ou recusa do modelo | Diz que o plano vai demorar mais, cria acompanhamento, não deixa a pessoa esperando em tela | `GeracaoDoPlano`, estado `indisponivel` |
+| **Manutenção** | Deploy ou incidente | Página estática, sem depender do app | `/manutencao` — **falta a regra no edge**, ver nota |
+
+**Sobre manutenção.** A rota existe e é pré-renderizada em HTML no build, sem
+ler sessão nem fixtures. Mas uma página de manutenção servida pela aplicação
+que caiu não aparece: numa queda real, quem serve tem de ser o edge, apontando
+para o HTML gerado no build. **A rota existir dá a falsa impressão de que o
+problema está resolvido** — sem a regra no edge, ela só cobre manutenção
+planejada.
+
+**Além dos oito.** O framework também ganhou o que não tinha: `loading.tsx` e
+`error.tsx` em dezesseis rotas, e um `global-error.tsx` para o erro que derruba
+o próprio layout raiz. Antes disso, uma exceção em runtime caía na tela genérica
+do Next — em inglês, sem moldura e sem caminho de volta.
 
 ---
 
@@ -491,7 +505,7 @@ Toda entrada que não vem do menu. Para cada uma: onde aterrissa, e o que aconte
 | E-mail de verificação | `/verificar-email` → segue para `/comecar` | Já verificado: vai direto para a próxima pendência |
 | Notificação de campanha auto-criada (RF-43) | `/anuncios/{id}` com a ação de pausar em destaque | **Campanha já encerrada** (prazo de 14 dias do ADR-0006): mostra o resultado, sem oferecer pausar |
 | Régua de reativação D+3 / D+7 / D+14 | O passo exato que faltava, nunca `/` | Já ativou: cai no dashboard, e a régua é cancelada |
-| Link de devolutiva de solicitação | `/solicitacoes/{id}` | — |
+| Link de devolutiva de solicitação | `/configuracoes/solicitacoes/{id}` | Pedido de outra conta é tratado como inexistente — dizer "existe, mas não é seu" confirmaria a existência do pedido alheio |
 | Relatório de performance por WhatsApp | `/anuncios/{id}` | Campanha pausada: mostra o estado atual antes da métrica |
 
 **Regra geral:** link obsoleto nunca dá erro. Ele mostra o estado atual e oferece a ação que faz sentido agora.

@@ -10,9 +10,38 @@ import {
   elo,
 } from '@marketize/ui';
 import { Avancar, Confirmar, Retomar, Voltar } from '@marketize/ui/icones';
-import { AULAS, AULA_ABERTA, imagemFicticia } from '@marketize/fixtures';
+import { notFound } from 'next/navigation';
+import { AULAS, type Aula as TipoDeAula } from '@marketize/fixtures';
 
-export const metadata = { title: `${AULA_ABERTA.titulo} · Marketize` };
+/**
+ * A aula que o endereço pede — ou nada.
+ *
+ * Os dois pedaços da URL entram na busca, e não só o último: `slug` sozinho
+ * poderia colidir entre módulos, e uma URL com o módulo errado abriria uma
+ * aula que não é a daquele caminho. Casar os dois faz o endereço significar
+ * exatamente uma coisa.
+ */
+function acharAula(moduloSlug: string, slug: string): TipoDeAula | undefined {
+  return AULAS.find((a) => a.moduloSlug === moduloSlug && a.slug === slug);
+}
+
+/**
+ * O título da aba seguia a aula errada.
+ *
+ * Era `metadata` estática apontando para uma aula fixa: qualquer endereço
+ * abria uma aba com o mesmo nome, e o link compartilhado no WhatsApp mostrava
+ * a prévia de outra aula. Só `generateMetadata` enxerga os parâmetros.
+ */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ modulo: string; aula: string }>;
+}) {
+  const { modulo, aula } = await params;
+  const encontrada = acharAula(modulo, aula);
+
+  return { title: encontrada === undefined ? 'Aula · Marketize' : `${encontrada.titulo} · Marketize` };
+}
 
 /**
  * `/aprender/{modulo}/{aula}` — fluxo-e-navegacao.md §3, Fase 10.
@@ -30,7 +59,13 @@ export default async function Aula({
 }: {
   params: Promise<{ modulo: string; aula: string }>;
 }) {
-  await params;
+  const { modulo, aula } = await params;
+  const atual = acharAula(modulo, aula);
+
+  // Era `await params;` — os parâmetros eram consumidos e jogados fora, e
+  // toda URL renderizava a mesma aula. A rota parecia dinâmica e não era:
+  // `/aprender/qualquer/coisa` abria "O que é verba e o que é fee".
+  if (atual === undefined) notFound();
 
   const concluidas = AULAS.reduce((soma, a) => soma + a.concluidas, 0);
   const total = AULAS.reduce((soma, a) => soma + a.total, 0);
@@ -46,8 +81,8 @@ export default async function Aula({
       </Link>
 
       <CabecalhoDePagina
-        titulo={AULA_ABERTA.titulo}
-        descricao={`${AULA_ABERTA.modulo} · aula ${AULA_ABERTA.posicao} de ${AULA_ABERTA.total} · ${AULA_ABERTA.duracao}`}
+        titulo={atual.titulo}
+        descricao={`${atual.modulo} · aula ${atual.posicao} de ${atual.total} · ${atual.duracao}`}
       />
 
       {/*
@@ -58,8 +93,8 @@ export default async function Aula({
       */}
       <div className="relative">
         <Miniatura
-          src={imagemFicticia(AULA_ABERTA.modulo, 1280, 720)}
-          alt={`Capa da aula ${AULA_ABERTA.titulo}`}
+          src={atual.capa}
+          alt={`Capa da aula ${atual.titulo}`}
           proporcao="paisagem"
         />
         <div className="pointer-events-none absolute inset-0 grid place-items-center">
@@ -83,10 +118,10 @@ export default async function Aula({
         descricao="Se você não puder assistir agora, isto já resolve."
       >
         <Card className="flex flex-col gap-5">
-          <p className="max-w-[62ch] text-corpo text-ink">{AULA_ABERTA.resumo}</p>
+          <p className="max-w-[62ch] text-corpo text-ink">{atual.resumo}</p>
 
           <ul className="flex flex-col gap-3">
-            {AULA_ABERTA.pontos.map((ponto) => (
+            {atual.pontos.map((ponto) => (
               <li key={ponto} className="flex items-start gap-3">
                 <Icone de={Confirmar} tamanho="inline" className="mt-1 shrink-0 text-signal-600" />
                 <span className="max-w-[58ch] text-corpo text-ink">{ponto}</span>
@@ -99,12 +134,23 @@ export default async function Aula({
       <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6">
         <Botao variante="primaria">Marcar como concluída</Botao>
 
-        <Link href="/aprender" className={elo}>
-          <span className="inline-flex items-center gap-2">
-            Próxima: {AULA_ABERTA.proxima}
-            <Icone de={Avancar} tamanho="acao" />
-          </span>
-        </Link>
+        {/* Nem toda aula tem seguinte — a última do módulo não tem, e
+            prometer uma "próxima" que não existe é link para lugar nenhum. */}
+        {atual.proxima !== undefined ? (
+          <Link href="/aprender" className={elo}>
+            <span className="inline-flex items-center gap-2">
+              Próxima: {atual.proxima}
+              <Icone de={Avancar} tamanho="acao" />
+            </span>
+          </Link>
+        ) : (
+          <Link href="/aprender" className={elo}>
+            <span className="inline-flex items-center gap-2">
+              Ver todas as aulas
+              <Icone de={Avancar} tamanho="acao" />
+            </span>
+          </Link>
+        )}
       </div>
     </div>
   );

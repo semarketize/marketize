@@ -10,6 +10,8 @@ import {
 } from '@marketize/ui';
 import { Avancar } from '@marketize/ui/icones';
 import { CONTA_DEMO, PLANO_ESTRATEGICO } from '@marketize/fixtures';
+import { lerGeracao, type PropsDePagina } from '../../../_dev/estado';
+import { GeracaoDoPlano } from '../GeracaoDoPlano';
 
 export const metadata = { title: 'Plano estratégico · Marketize' };
 
@@ -26,7 +28,24 @@ export const metadata = { title: 'Plano estratégico · Marketize' };
  * resto de propósito: ela é decisão do agente tanto quanto as outras, e é a
  * que mais gera pergunta.
  */
-export default function PlanoEstrategico() {
+export default async function PlanoEstrategico({ searchParams }: PropsDePagina) {
+  const geracao = lerGeracao(await searchParams);
+
+  // Enquanto o agente escreve — ou enquanto a escrita falhou — não há plano a
+  // aprovar. Mostrar a barra de aprovação sobre um texto pela metade
+  // convidaria a aprovar o que ainda não existe.
+  if (geracao !== 'pronto') {
+    return (
+      <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-10">
+        <CabecalhoDePagina
+          titulo="Seu plano estratégico"
+          descricao={`Para ${CONTA_DEMO.nome}, a partir do que você contou.`}
+        />
+        <GeracaoDoPlano estado={geracao} />
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-10">
       <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-10">

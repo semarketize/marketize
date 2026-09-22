@@ -172,12 +172,29 @@ export type Operador = {
 
 export type Aula = {
   id: string;
+  /**
+   * Os dois pedaços da URL: `/aprender/{moduloSlug}/{slug}`.
+   *
+   * Existem porque a rota de aula **descartava** os parâmetros e renderizava
+   * sempre a mesma aula, para qualquer endereço. Sem um identificador que
+   * venha da URL, não há como a página saber qual aula abrir — e o link que
+   * a pessoa manda para alguém abriria conteúdo diferente do que ela viu.
+   */
+  moduloSlug: string;
+  slug: string;
   modulo: string;
   titulo: string;
   duracao: string;
   concluidas: number;
   total: number;
   capa: string;
+  /** Posição dentro do módulo, para "aula 2 de 4". */
+  posicao: number;
+  /** O corpo escrito da aula — metade deste público assiste sem som. */
+  resumo: string;
+  pontos: string[];
+  /** O título da aula seguinte, quando existe uma. */
+  proxima?: string;
 };
 
 /** Espelha `LinhaDoCalculo` do design system, para o pacote não depender da UI. */
