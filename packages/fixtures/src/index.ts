@@ -17,6 +17,13 @@
  */
 export { imagemFicticia } from './imagem-ficticia';
 
+/**
+ * Seletores puros sobre métricas — sem import de valor, então saem pelo
+ * índice sem abrir caminho para dado nenhum.
+ */
+export { diagnosticar, leiturasDe, valorEmReais } from './metricas';
+export type { Diagnostico } from './metricas';
+
 export type {
   Campanha,
   Conta,
@@ -28,6 +35,7 @@ export type {
   EstadoDaConta,
   EstadoDePublicacao,
   EstadoDoProjeto,
+  LeiturasDaCampanha,
   Marca,
   MetricasDoPeriodo,
   Modulo,

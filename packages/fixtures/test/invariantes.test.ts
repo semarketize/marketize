@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { CURSOS, PROGRESSO_DEMO } from '../src/catalogo';
 import { cursosPublicados } from '../src/cursos';
 import { aulasDoCurso } from '../src/cursos-puros';
+import { METRICAS_POR_PERIODO } from '../src/dados';
+import { valorEmReais } from '../src/metricas';
 
 /**
  * As invariantes que as telas assumem sem verificar.
@@ -96,5 +98,53 @@ describe('catálogo de cursos', () => {
 
   it('o rascunho não vaza pelas portas de entrada', () => {
     expect(cursosPublicados().every((c) => c.estado === 'publicado')).toBe(true);
+  });
+});
+
+/**
+ * As métricas por período contam uma história, e histórias se contradizem.
+ *
+ * Nenhum destes erros quebra o TypeScript — são todos `number` válidos que
+ * significam algo impossível. E o efeito na tela é pior que um erro: a
+ * frequência aparece como 0,4 (cada pessoa viu menos de uma vez), o CTR passa
+ * de 100%, e o diagnóstico que deriva desses números afirma com confiança uma
+ * causa que não existe.
+ *
+ * O funil é estrito em cada elo: quem clicou viu, quem viu recebeu impressão,
+ * e uma impressão foi entregue a alguém.
+ */
+describe('métricas por período', () => {
+  const entradas = Object.entries(METRICAS_POR_PERIODO).flatMap(([periodo, porCampanha]) =>
+    Object.entries(porCampanha).map(([id, m]) => [`${periodo}/${id}`, m] as const),
+  );
+
+  it.each(entradas)('%s: o funil não se inverte', (_onde, m) => {
+    expect(m.impressoes, 'impressão não pode ser menor que alcance').toBeGreaterThanOrEqual(
+      m.alcance,
+    );
+    expect(m.cliques, 'clique não pode ser maior que impressão').toBeLessThanOrEqual(m.impressoes);
+    expect(m.resultados, 'resultado não pode ser maior que clique').toBeLessThanOrEqual(m.cliques);
+  });
+
+  /**
+   * Gasto e resultado andam juntos: gasto com zero resultado é possível (a
+   * campanha rodou e não converteu), mas resultado sem gasto nenhum não é —
+   * significaria entrega de graça.
+   */
+  it.each(entradas)('%s: resultado sem gasto não existe', (_onde, m) => {
+    if (m.resultados > 0) expect(valorEmReais(m.gasto)).toBeGreaterThan(0);
+  });
+
+  /**
+   * O custo por resultado é o que a tela mostra em destaque, e o fixture o
+   * guarda pronto em vez de derivar. Se alguém ajustar gasto ou resultado sem
+   * refazer a divisão, a tela passa a exibir um número que não bate com os
+   * dois ao lado dele — e esse é o defeito que ninguém percebe olhando.
+   *
+   * Um centavo de folga porque o fixture arredonda.
+   */
+  it.each(entradas)('%s: o custo por resultado bate com gasto ÷ resultados', (_onde, m) => {
+    if (m.resultados === 0) return;
+    expect(valorEmReais(m.custoPorResultado)).toBeCloseTo(valorEmReais(m.gasto) / m.resultados, 1);
   });
 });

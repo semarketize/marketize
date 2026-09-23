@@ -427,4 +427,43 @@ export type MetricasDoPeriodo = {
   resultados: number;
   custoPorResultado: string;
   variacao?: { valor: string; sentido: 'subiu' | 'desceu'; leitura: 'boa' | 'ruim' };
+  /** Quantas pessoas diferentes viram o anúncio. */
+  alcance: number;
+  /** Quantas vezes ele apareceu. Sempre ≥ `alcance`. */
+  impressoes: number;
+  cliques: number;
+};
+
+/**
+ * As três leituras que se obtêm dividindo as métricas uma pela outra.
+ *
+ * Existem como função e não como campos no fixture por uma razão de
+ * integridade: um `frequencia` guardado à mão poderia contradizer o
+ * `impressoes / alcance` da mesma linha, e número de dinheiro que não bate com
+ * a própria origem é o defeito mais difícil de perceber numa tela. Derivar é
+ * a única forma de os dois nunca divergirem — é a mesma regra que faz o total
+ * do resumo ser somado na tela em vez de guardado.
+ *
+ * **Por que estas três e não mais.** Cada uma responde a uma pergunta que muda
+ * o que fazer:
+ *
+ * - `frequencia` acima de ~3 quer dizer que o anúncio está repetindo para as
+ *   mesmas pessoas — é a causa mais comum de custo subindo sem nada ter
+ *   mudado, e a saída é ampliar o público, não aumentar a verba.
+ * - `ctr` baixo com alcance alto quer dizer que muita gente viu e ignorou: o
+ *   problema é a arte ou a oferta, não o público.
+ * - `conversao` baixa com `ctr` alto quer dizer que a promessa do anúncio não
+ *   se cumpre depois do clique.
+ *
+ * Um CPM ou um CPC a mais não mudaria nenhuma decisão do dono da padaria, e o
+ * piso de qualidade chama isso pelo nome: número que ocupa o lugar de um
+ * número que decide.
+ */
+export type LeiturasDaCampanha = {
+  /** Quantas vezes, em média, a mesma pessoa viu o anúncio. */
+  frequencia: number;
+  /** Fração de quem viu e clicou. 0–1. */
+  ctr: number;
+  /** Fração de quem clicou e virou resultado. 0–1. */
+  conversao: number;
 };
