@@ -8,6 +8,7 @@ import {
   AtividadeDeAgente,
   Auditoria,
   Autonomia,
+  Cursos,
   Contas,
   Fila,
   Usuarios,
@@ -52,6 +53,11 @@ const GRUPOS: GrupoDeMenu[] = [
     titulo: 'Administração',
     itens: [
       { rotulo: 'Usuários', href: '/usuarios', icone: Usuarios },
+      // Cursos entra na posição 2 — frequente, mas não urgente. As duas
+      // âncoras do grupo não se mexem: Usuários abre, Auditoria fecha porque
+      // é procurada sob pressão, e Autonomia continua enterrada no meio por
+      // ser a configuração mais perigosa e menos frequente.
+      { rotulo: 'Cursos', href: '/cursos', icone: Cursos },
       { rotulo: 'Autonomia', href: '/autonomia', icone: Autonomia },
       { rotulo: 'Auditoria', href: '/auditoria', icone: Auditoria },
     ],

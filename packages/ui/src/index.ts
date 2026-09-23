@@ -56,6 +56,7 @@ export { Modal } from './componentes/Modal';
 export { Confirmacao } from './componentes/Confirmacao';
 export { Popover } from './componentes/Popover';
 export { Dica } from './componentes/Dica';
+export { ControleDeOrdem } from './componentes/ControleDeOrdem';
 export { ProvedorDeAvisos, useAvisos } from './componentes/Aviso';
 export type { Aviso, TomDoAviso } from './componentes/Aviso';
 export { BlocoDoAgente, BlocoDaEquipe } from './componentes/BlocoDoAgente';

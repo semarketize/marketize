@@ -20,12 +20,21 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
  * nada: é preciso resetar o registro de módulos e importar de novo, dentro de
  * cada cenário.
  */
-const CAMINHO = '../../../apps/cliente/app/_dev/estado';
-
 async function carregarCom(ambiente: string) {
   vi.stubEnv('NODE_ENV', ambiente);
   vi.resetModules();
-  return (await import(CAMINHO)) as typeof import('../../../apps/cliente/app/_dev/estado');
+  return (await import('../../../apps/cliente/app/_dev/estado')) as typeof import('../../../apps/cliente/app/_dev/estado');
+}
+
+/**
+ * O gestor tem o próprio andaime, e **não tinha a trava** — a divergência
+ * apareceu ao mapear os dois apps. Um `?estado=erro` na URL do painel de
+ * operação continuaria sendo lido em produção.
+ */
+async function carregarGestorCom(ambiente: string) {
+  vi.stubEnv('NODE_ENV', ambiente);
+  vi.resetModules();
+  return (await import('../../../apps/gestor/app/_dev/estado')) as typeof import('../../../apps/gestor/app/_dev/estado');
 }
 
 afterEach(() => {
@@ -79,6 +88,21 @@ describe('andaime de estado do app cliente', () => {
       const { lerEstado } = await carregarCom('development');
 
       expect(lerEstado({ estado: ['vazio', 'erro'] })).toBe('vazio');
+    });
+  });
+
+  describe('o gestor tem a mesma trava', () => {
+    it('em produção, `?estado=erro` é ignorado', async () => {
+      const { lerEstado } = await carregarGestorCom('production');
+
+      expect(lerEstado({ estado: 'erro' })).toBe('cheio');
+      expect(lerEstado({ estado: 'vazio' })).toBe('cheio');
+    });
+
+    it('fora de produção, o andaime funciona', async () => {
+      const { lerEstado } = await carregarGestorCom('development');
+
+      expect(lerEstado({ estado: 'erro' })).toBe('erro');
     });
   });
 });
