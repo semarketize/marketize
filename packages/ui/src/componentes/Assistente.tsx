@@ -82,8 +82,17 @@ export function Assistente({
         O progresso em texto **e** em barra. "Passo 3 de 5" é o que sobra para
         quem não distingue o preenchimento da barra do trilho, e é também o
         que um leitor de tela anuncia sem precisar interpretar largura.
+
+        **Grudado no topo**, e isso foi medido: num passo alto — a revisão com
+        a memória de cálculo — o indicador rolava para fora da vista, e "onde
+        estou" é justamente a pergunta que um assistente existe para
+        responder.
+
+        O `-mx-6 px-6` assume o respiro lateral de 24px do contêiner, que é o
+        do `Modal` e o padrão do sistema. Sem ele, o fundo não cobriria a
+        largura inteira e o conteúdo apareceria passando por baixo nas bordas.
       */}
-      <div className="flex flex-col gap-2">
+      <div className="sticky top-0 z-10 -mx-6 -mt-1 flex flex-col gap-2 bg-paper px-6 pt-1 pb-3">
         <p className="text-apoio text-muted tabular-nums">
           Passo {atual + 1} de {passos.length}
         </p>

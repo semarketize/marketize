@@ -361,3 +361,46 @@ export type Perfil = {
   /** Se o resumo semanal de desempenho é enviado. */
   resumoSemanal: boolean;
 };
+
+/* ──────────────────────── Objetivo de campanha ─────────────────────────── */
+
+/**
+ * O que o dono do negócio quer conseguir — em português dele, com o objetivo
+ * da plataforma guardado ao lado.
+ *
+ * **As duas coisas existem porque servem a leitores diferentes.** `rotulo` é o
+ * que a pessoa lê e escolhe: "quero vender mais". `objetivoDaPlataforma` é o
+ * que o Gestor de Mídia usa para configurar a campanha na Meta, e aparece na
+ * tela como nota de rodapé — não para a pessoa decidir por ele, mas para ela
+ * reconhecer o termo se já tiver visto em outro lugar.
+ *
+ * Traduzir num sentido só seria pior dos dois jeitos: mostrar "Conversões"
+ * obriga o dono da padaria a aprender vocabulário de mídia antes de anunciar;
+ * esconder o termo faz quem já sabe desconfiar de que a campanha não é real.
+ */
+export type ObjetivoDeCampanha = {
+  id: string;
+  rotulo: string;
+  descricao: string;
+  /** O nome que a Meta dá ao mesmo objetivo. */
+  objetivoDaPlataforma: string;
+  /** O que a campanha vai contar como resultado. */
+  resultado: string;
+};
+
+/**
+ * Um post que já existe no Instagram do negócio.
+ *
+ * Serve para a pessoa reaproveitar o que já publicou em vez de produzir arte
+ * nova — e o que já teve engajamento orgânico costuma ser o melhor candidato a
+ * virar anúncio. `curtidas` e `comentarios` existem para essa escolha ser
+ * informada, não para virar métrica de campanha.
+ */
+export type PostDoInstagram = {
+  id: string;
+  imagem: string;
+  legenda: string;
+  publicadoEm: string;
+  curtidas: number;
+  comentarios: number;
+};

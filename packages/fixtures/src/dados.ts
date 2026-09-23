@@ -7,9 +7,11 @@ import type {
   EntradaDeAuditoria,
   Marca,
   Notificacao,
+  ObjetivoDeCampanha,
   Oferta,
   Operador,
   Perfil,
+  PostDoInstagram,
   Projeto,
   Solicitacao,
 } from './tipos';
@@ -557,3 +559,88 @@ export const PERFIL_DEMO: Perfil = {
   avisosPorEmail: true,
   resumoSemanal: false,
 };
+
+/* ──────────────────────── Objetivo de campanha ─────────────────────────── */
+
+/**
+ * Quatro objetivos, e quatro é o número máximo aqui.
+ *
+ * O §3 (Hick) diz que cada opção a mais custa tempo de decisão, e este é o
+ * primeiro passo do assistente — o lugar onde desistir é mais barato para a
+ * pessoa e mais caro para o produto. A Meta oferece seis objetivos; três deles
+ * não fazem sentido para negócio de bairro (instalação de app, catálogo,
+ * tráfego para site que não vende), e oferecê-los seria oferecer caminhos que
+ * terminam em campanha mal configurada.
+ */
+export const OBJETIVOS: ObjetivoDeCampanha[] = [
+  {
+    id: 'vendas',
+    rotulo: 'Quero vender mais',
+    descricao: 'Para quem já tem o que vender pronto e quer o pedido entrando.',
+    objetivoDaPlataforma: 'Vendas',
+    resultado: 'pedido ou compra',
+  },
+  {
+    id: 'contatos',
+    rotulo: 'Quero mais gente falando comigo',
+    descricao: 'Mensagem no WhatsApp, ligação ou orçamento. O mais usado por serviço.',
+    objetivoDaPlataforma: 'Leads e mensagens',
+    resultado: 'conversa iniciada',
+  },
+  {
+    id: 'divulgar',
+    rotulo: 'Quero divulgar o negócio',
+    descricao: 'Para quem abriu agora ou mudou de endereço e precisa ser conhecido no bairro.',
+    objetivoDaPlataforma: 'Reconhecimento',
+    resultado: 'pessoa alcançada',
+  },
+  {
+    id: 'seguidores',
+    rotulo: 'Quero mais seguidores',
+    descricao: 'Crescer o perfil para vender pelo Instagram depois, sem pagar por cada venda.',
+    objetivoDaPlataforma: 'Engajamento',
+    resultado: 'seguidor novo',
+  },
+];
+
+/**
+ * O que já está publicado no Instagram do negócio.
+ *
+ * Deliberadamente com engajamento desigual: o post que foi bem é o que a
+ * pessoa deve reconhecer e escolher, e uma lista onde tudo teve o mesmo número
+ * não ensina nada sobre a escolha.
+ */
+export const POSTS_DO_INSTAGRAM: PostDoInstagram[] = [
+  {
+    id: 'ig1',
+    imagem: imagemFicticia('Pão saindo do forno'),
+    legenda: 'Pão saindo do forno às 6h. Quem chega cedo pega quentinho 🥖',
+    publicadoEm: '18/09/2026',
+    curtidas: 342,
+    comentarios: 28,
+  },
+  {
+    id: 'ig2',
+    imagem: imagemFicticia('Bolo de três andares'),
+    legenda: 'Bolo de três andares para os 15 anos da Júlia. Encomenda com 3 dias 🎂',
+    publicadoEm: '12/09/2026',
+    curtidas: 891,
+    comentarios: 76,
+  },
+  {
+    id: 'ig3',
+    imagem: imagemFicticia('Vitrine da manhã'),
+    legenda: 'A vitrine às 7h da manhã. Bom dia, Savassi ☕',
+    publicadoEm: '05/09/2026',
+    curtidas: 127,
+    comentarios: 9,
+  },
+  {
+    id: 'ig4',
+    imagem: imagemFicticia('Café e pão de queijo'),
+    legenda: 'O combinado de todo dia: café coado e pão de queijo na chapa.',
+    publicadoEm: '28/08/2026',
+    curtidas: 205,
+    comentarios: 14,
+  },
+];

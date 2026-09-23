@@ -12,7 +12,14 @@ import {
   Selo,
   elo,
 } from '@marketize/ui';
-import { CAMPANHAS, CRIATIVOS, OFERTAS, type Campanha } from '@marketize/fixtures';
+import {
+  CAMPANHAS,
+  CRIATIVOS,
+  OBJETIVOS,
+  OFERTAS,
+  POSTS_DO_INSTAGRAM,
+  type Campanha,
+} from '@marketize/fixtures';
 import { lerEstado, type PropsDePagina } from '../../_dev/estado';
 import { EloDeAjuda } from '../PedirAjuda';
 import { CriarCampanha } from './CriarCampanha';
@@ -29,6 +36,17 @@ import { CriarCampanha } from './CriarCampanha';
  * pelo cliente.
  */
 const VERBA_MENSAL = 2000;
+
+/**
+ * A faixa do fee sobre a verba.
+ *
+ * **A base de cálculo é a Q6, ainda aberta no `CLAUDE.md`**: verba aportada,
+ * orçamento planejado ou gasto realizado. Aqui o fee incide sobre a verba que
+ * a pessoa declara no assistente, que é a leitura mais simples das três. Se a
+ * decisão for gasto realizado, este número vira estimativa e o texto do resumo
+ * precisa dizer isso — a linha da memória de cálculo é o lugar.
+ */
+const FAIXA_DE_FEE = 0.2;
 const COMPROMETIDO = CAMPANHAS.filter((c) => c.estado === 'ativa').reduce((soma, c) => {
   const valor = Number.parseFloat(c.verba.replace(/[^\d,]/g, '').replace(',', '.'));
   return soma + (Number.isFinite(valor) ? valor : 0);
@@ -62,13 +80,16 @@ export default async function Campanhas({ searchParams }: PropsDePagina) {
         descricao="O que está no ar, quanto custou e o que trouxe de retorno."
         acao={
           <CriarCampanha
+            objetivos={OBJETIVOS}
             ofertas={OFERTAS}
             // Só os aprovados: oferecer um criativo não aprovado é oferecer
             // algo que a plataforma pode recusar depois, e a recusa chegaria
             // como erro sem causa aparente.
             criativos={CRIATIVOS.filter((c) => c.aprovado)}
+            posts={POSTS_DO_INSTAGRAM}
             verbaMensal={VERBA_MENSAL}
             comprometido={COMPROMETIDO}
+            faixaDeFee={FAIXA_DE_FEE}
           />
         }
       />
