@@ -404,3 +404,27 @@ export type PostDoInstagram = {
   curtidas: number;
   comentarios: number;
 };
+
+/* ─────────────────────── Relatório por período ─────────────────────────── */
+
+export type PeriodoDeRelatorio = 'hoje' | '7dias' | '30dias' | 'mes';
+
+/**
+ * Os números de uma campanha **num recorte de tempo**.
+ *
+ * Vive fora de `Campanha` pelo mesmo motivo que o progresso do aluno vive fora
+ * da aula: são coisas de donos diferentes. `Campanha` é configuração — nome,
+ * verba, plataforma, estado —, e muda quando alguém decide mudar. Isto é
+ * relatório: muda sozinho, o tempo todo, e depende de qual janela se está
+ * olhando. Embutir um dentro do outro faria "a campanha" significar duas
+ * coisas.
+ *
+ * No banco a separação é a mesma: uma tabela de campanha e uma de métricas
+ * diárias, com a janela sendo um `where` sobre a data.
+ */
+export type MetricasDoPeriodo = {
+  gasto: string;
+  resultados: number;
+  custoPorResultado: string;
+  variacao?: { valor: string; sentido: 'subiu' | 'desceu'; leitura: 'boa' | 'ruim' };
+};

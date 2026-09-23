@@ -7,9 +7,6 @@ import {
   Esqueleto,
   EstadoVazio,
   GradeDeCartoes,
-  Metrica,
-  SecaoDePagina,
-  Selo,
   elo,
 } from '@marketize/ui';
 import {
@@ -18,11 +15,11 @@ import {
   OBJETIVOS,
   OFERTAS,
   POSTS_DO_INSTAGRAM,
-  type Campanha,
 } from '@marketize/fixtures';
 import { lerEstado, type PropsDePagina } from '../../_dev/estado';
 import { EloDeAjuda } from '../PedirAjuda';
 import { CriarCampanha } from './CriarCampanha';
+import { ListaDeCampanhas } from './ListaDeCampanhas';
 
 /**
  * A verba do mês e o quanto dela já está comprometido.
@@ -54,15 +51,6 @@ const COMPROMETIDO = CAMPANHAS.filter((c) => c.estado === 'ativa').reduce((soma,
 
 export const metadata = { title: 'Gerenciador de anúncios · Marketize' };
 
-/** O selo e seu texto. Estado nunca chega só por cor (§1.3). */
-function seloDe(campanha: Campanha) {
-  if (campanha.criadaPorAgente && campanha.estado === 'em_revisao')
-    return <Selo tom="pendente">Criada pelo agente · aguarda você</Selo>;
-  if (campanha.estado === 'ativa') return <Selo tom="aprovado">No ar</Selo>;
-  if (campanha.estado === 'pausada') return <Selo tom="neutro">Pausada</Selo>;
-  return <Selo tom="pendente">Em revisão</Selo>;
-}
-
 export default async function Campanhas({ searchParams }: PropsDePagina) {
   const estado = lerEstado(await searchParams);
 
@@ -70,11 +58,8 @@ export default async function Campanhas({ searchParams }: PropsDePagina) {
   if (estado === 'erro') return <CampanhasComErro />;
   if (estado === 'vazio') return <CampanhasVazio />;
 
-  const noAr = CAMPANHAS.filter((c) => c.estado === 'ativa');
-  const resto = CAMPANHAS.filter((c) => c.estado !== 'ativa');
-
   return (
-    <div className="flex flex-col gap-12">
+    <div className="flex flex-col gap-10">
       <CabecalhoDePagina
         titulo="Gerenciador de anúncios"
         descricao="O que está no ar, quanto custou e o que trouxe de retorno."
@@ -95,68 +80,13 @@ export default async function Campanhas({ searchParams }: PropsDePagina) {
       />
 
       {/*
-        O resumo abre a tela porque a pergunta que traz alguém aqui é "está
-        indo bem?", não "quais existem". A lista responde a segunda.
+        Resumo, filtros e lista saem de um componente cliente: o período e o
+        interruptor de cada linha mudam a tela na hora, e renderizados no
+        servidor ficariam parados. A página continua servidor e só resolve o
+        estado da tela.
       */}
-      <section aria-label="Resumo das campanhas" className="grade-de-cartoes">
-        <Metrica rotulo="Gasto no mês" valor="R$ 1.231,30" apoio="de R$ 2.000,00" />
-        <Metrica
-          rotulo="Custo por resultado"
-          valor="R$ 4,14"
-          variacao="12%"
-          sentido="desceu"
-          leitura="boa"
-          apoio="últimos 7 dias"
-        />
-        <Metrica rotulo="Resultados" valor="232" apoio="desde 01/09" />
-        <Metrica rotulo="No ar" valor={String(noAr.length)} apoio={`de ${CAMPANHAS.length}`} />
-      </section>
-
-      {/*
-        Duas seções em vez de uma lista filtrável: com quatro campanhas, um
-        filtro é mais clique para o mesmo resultado. A barra de filtros entra
-        quando a conta tiver volume que justifique.
-      */}
-      <SecaoDePagina titulo="No ar" descricao="Rodando agora, com verba sendo consumida.">
-        <GradeDeCartoes>
-          {noAr.map((campanha) => (
-            <CartaoDeCampanha key={campanha.id} campanha={campanha} />
-          ))}
-        </GradeDeCartoes>
-      </SecaoDePagina>
-
-      <SecaoDePagina titulo="Paradas e em revisão" descricao="Não consomem verba no momento.">
-        <GradeDeCartoes>
-          {resto.map((campanha) => (
-            <CartaoDeCampanha key={campanha.id} campanha={campanha} />
-          ))}
-        </GradeDeCartoes>
-      </SecaoDePagina>
+      <ListaDeCampanhas campanhas={CAMPANHAS} />
     </div>
-  );
-}
-
-function CartaoDeCampanha({ campanha }: { campanha: Campanha }) {
-  return (
-    <CartaoDeMidia
-      titulo={campanha.nome}
-      descricao={`${campanha.gasto} gastos de ${campanha.verba}`}
-      imagem={campanha.criativo}
-      alt={`Criativo da campanha ${campanha.nome}`}
-      // Apontava para `/anuncios` — o cartão levava de volta à própria lista,
-      // e a rota de detalhe só era alcançável digitando a URL.
-      href={`/anuncios/${campanha.id}`}
-      Link={Link}
-      selo={seloDe(campanha)}
-      rodape={
-        <p className="text-apoio text-muted tabular-nums">
-          {campanha.resultados > 0
-            ? `${campanha.resultados} resultados · ${campanha.custoPorResultado} cada`
-            : 'Ainda sem resultados'}{' '}
-          · anúncios {campanha.plataforma}
-        </p>
-      }
-    />
   );
 }
 
@@ -215,11 +145,13 @@ function CampanhasCarregando() {
           ))}
         </div>
 
-        <GradeDeCartoes>
-          {[0, 1, 2].map((i) => (
-            <CartaoDeMidia key={i} titulo="" carregando />
+        {/* A forma do resultado (§4): quatro números e depois linhas de
+            tabela — não mais uma grade de cartões. */}
+        <div className="flex flex-col gap-2">
+          {[0, 1, 2, 3].map((i) => (
+            <Esqueleto key={i} className="h-16 w-full rounded-container" />
           ))}
-        </GradeDeCartoes>
+        </div>
       </div>
     </AreaCarregando>
   );

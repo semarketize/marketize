@@ -35,7 +35,22 @@ export function Moldura({
   const [gavetaAberta, setGavetaAberta] = useState(false);
 
   return (
-    <div className="relative flex min-h-dvh flex-col bg-mist amplo:flex-row">
+    /*
+      `overflow-x-clip` é o guarda contra rolagem horizontal da página inteira.
+
+      Uma tabela larga já rola dentro da própria caixa (`Tabela` tem
+      `overflow-x-auto`), mas medindo o gerenciador de anúncios a 390px a
+      página **também** rolava: 840px de documento numa janela de 390. O
+      recorte da caixa funcionava — 342 visíveis, 827 de conteúdo — e mesmo
+      assim o documento crescia.
+      
+      `clip` e **não** `hidden`, e a diferença decide: `hidden` cria contexto
+      de rolagem, e a sidebar aqui é `position: sticky` — dentro de um
+      contêiner de rolagem ela pararia de grudar, levando junto o menu e o
+      KillSwitch, que o §12 exige sempre visíveis. `clip` recorta sem criar
+      esse contexto.
+    */
+    <div className="relative flex min-h-dvh flex-col overflow-x-clip bg-mist amplo:flex-row">
       <PularParaConteudo />
 
       <BarraDoCelular

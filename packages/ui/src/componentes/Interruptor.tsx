@@ -25,6 +25,7 @@ export function Interruptor({
   desabilitado = false,
   textoLigado = 'Ativado',
   textoDesligado = 'Desativado',
+  rotuloOculto = false,
   className,
 }: {
   rotulo: string;
@@ -34,14 +35,31 @@ export function Interruptor({
   desabilitado?: boolean;
   textoLigado?: string;
   textoDesligado?: string;
+  /**
+   * Esconde o rótulo visualmente, mantendo-o para o leitor de tela — mesmo
+   * arranjo do `Seletor`.
+   *
+   * Existe para **um** caso: o interruptor dentro de uma célula de tabela,
+   * onde o cabeçalho da coluna já nomeia o controle e o rótulo por extenso
+   * ("Manter «Pão na chapa — bairro Savassi» no ar") ocuparia três linhas e
+   * dominaria a coluna. Fora de tabela o rótulo fica visível, porque ali é
+   * ele quem diz o que a chave liga.
+   */
+  rotuloOculto?: boolean;
   className?: string;
 }) {
   const idDoRotulo = useId();
   const idDaDescricao = useId();
 
   return (
-    <div className={cn('flex items-start justify-between gap-4', className)}>
-      <div className="flex max-w-[62ch] flex-col gap-1">
+    <div
+      className={cn(
+        'flex items-start gap-4',
+        rotuloOculto ? 'justify-end' : 'justify-between',
+        className,
+      )}
+    >
+      <div className={cn('flex max-w-[62ch] flex-col gap-1', rotuloOculto && 'sr-only')}>
         <span id={idDoRotulo} className="text-corpo font-medium text-ink">
           {rotulo}
         </span>

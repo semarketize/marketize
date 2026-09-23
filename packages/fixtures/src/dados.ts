@@ -6,11 +6,13 @@ import type {
   EntradaDeAtividade,
   EntradaDeAuditoria,
   Marca,
+  MetricasDoPeriodo,
   Notificacao,
   ObjetivoDeCampanha,
   Oferta,
   Operador,
   Perfil,
+  PeriodoDeRelatorio,
   PostDoInstagram,
   Projeto,
   Solicitacao,
@@ -644,3 +646,81 @@ export const POSTS_DO_INSTAGRAM: PostDoInstagram[] = [
     comentarios: 14,
   },
 ];
+
+/* ─────────────────────── Relatório por período ─────────────────────────── */
+
+/**
+ * As métricas de cada campanha em cada janela de tempo.
+ *
+ * **Os números precisam mudar de verdade entre os períodos**, e isso não é
+ * capricho de fixture: um seletor que não altera nada é um controle que mente
+ * — a pessoa clica em "30 dias", vê o mesmo número, e conclui que a
+ * ferramenta está quebrada ou que o período não importa. É a mesma regra que
+ * fez a barra de desenvolvimento só oferecer estados que a página sabe
+ * renderizar.
+ *
+ * A progressão é plausível: o gasto acumula, o custo por resultado cai
+ * conforme a plataforma aprende, e "hoje" é uma fatia pequena e barulhenta.
+ */
+export const METRICAS_POR_PERIODO: Record<
+  PeriodoDeRelatorio,
+  Record<string, MetricasDoPeriodo>
+> = {
+  hoje: {
+    c1: { gasto: 'R$ 41,20', resultados: 11, custoPorResultado: 'R$ 3,75' },
+    c2: { gasto: 'R$ 12,40', resultados: 2, custoPorResultado: 'R$ 6,20' },
+    c3: { gasto: 'R$ 0,00', resultados: 0, custoPorResultado: '—' },
+    c4: { gasto: 'R$ 0,00', resultados: 0, custoPorResultado: '—' },
+  },
+  '7dias': {
+    c1: {
+      gasto: 'R$ 288,40',
+      resultados: 71,
+      custoPorResultado: 'R$ 4,06',
+      variacao: { valor: '12%', sentido: 'desceu', leitura: 'boa' },
+    },
+    c2: {
+      gasto: 'R$ 84,70',
+      resultados: 15,
+      custoPorResultado: 'R$ 5,65',
+      variacao: { valor: '8%', sentido: 'subiu', leitura: 'ruim' },
+    },
+    c3: { gasto: 'R$ 0,00', resultados: 0, custoPorResultado: '—' },
+    c4: { gasto: 'R$ 0,00', resultados: 0, custoPorResultado: '—' },
+  },
+  '30dias': {
+    c1: {
+      gasto: 'R$ 612,40',
+      resultados: 148,
+      custoPorResultado: 'R$ 4,14',
+      variacao: { valor: '9%', sentido: 'desceu', leitura: 'boa' },
+    },
+    c2: {
+      gasto: 'R$ 118,90',
+      resultados: 23,
+      custoPorResultado: 'R$ 5,17',
+      variacao: { valor: '4%', sentido: 'desceu', leitura: 'boa' },
+    },
+    c3: { gasto: 'R$ 500,00', resultados: 61, custoPorResultado: 'R$ 8,20' },
+    c4: { gasto: 'R$ 0,00', resultados: 0, custoPorResultado: '—' },
+  },
+  mes: {
+    c1: {
+      gasto: 'R$ 612,40',
+      resultados: 148,
+      custoPorResultado: 'R$ 4,14',
+      variacao: { valor: '9%', sentido: 'desceu', leitura: 'boa' },
+    },
+    c2: { gasto: 'R$ 118,90', resultados: 23, custoPorResultado: 'R$ 5,17' },
+    c3: { gasto: 'R$ 500,00', resultados: 61, custoPorResultado: 'R$ 8,20' },
+    c4: { gasto: 'R$ 0,00', resultados: 0, custoPorResultado: '—' },
+  },
+};
+
+/** O rótulo de cada janela, para a tela não remontar a frase à mão. */
+export const ROTULO_DO_PERIODO: Record<PeriodoDeRelatorio, string> = {
+  hoje: 'hoje',
+  '7dias': 'últimos 7 dias',
+  '30dias': 'últimos 30 dias',
+  mes: 'este mês',
+};

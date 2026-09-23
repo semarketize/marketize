@@ -55,8 +55,15 @@ export function Tabela<T>({
   const altura =
     densidade === 'compacta' ? 'h-(--densidade-compacta)' : 'h-(--densidade-confortavel)';
 
+  // `min-w-0` junto do `overflow-x-auto`, e este par não é redundante.
+  //
+  // Filho de contêiner flex nasce com `min-width: auto`, o que o impede de
+  // encolher abaixo do próprio conteúdo — então uma tabela larga **empurra o
+  // contêiner**, e a rolagem que deveria ficar dentro dela vaza para a página
+  // inteira. Medido a 390px: a página do gerenciador de anúncios rolava na
+  // horizontal enquanto a tabela, sozinha, já rolava certo.
   return (
-    <div className={cn('w-full overflow-x-auto', className)}>
+    <div className={cn('w-full min-w-0 overflow-x-auto', className)}>
       <table className="w-full border-collapse text-corpo">
         <caption className="sr-only">{rotulo}</caption>
 

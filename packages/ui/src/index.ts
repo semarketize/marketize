@@ -42,6 +42,8 @@ export { Interruptor } from './componentes/Interruptor';
 export { EnvioDeArquivo } from './componentes/EnvioDeArquivo';
 export type { ArquivoEscolhido } from './componentes/EnvioDeArquivo';
 export { BarraDeFiltros } from './componentes/BarraDeFiltros';
+export { SeletorDePeriodo } from './componentes/SeletorDePeriodo';
+export type { OpcaoDePeriodo } from './componentes/SeletorDePeriodo';
 export type { OpcaoDeFiltro } from './componentes/BarraDeFiltros';
 
 export { AreaDeTexto } from './componentes/AreaDeTexto';
