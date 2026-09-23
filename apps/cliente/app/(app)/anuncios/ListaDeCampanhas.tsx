@@ -8,11 +8,13 @@ import {
   Metrica,
   Miniatura,
   NadaPendente,
+  PERIODO_PERSONALIZADO,
   SeletorDePeriodo,
   Selo,
   Tabela,
   useAvisos,
   type ColunaDeTabela,
+  type FaixaDeDatas,
 } from '@marketize/ui';
 import {
   METRICAS_POR_PERIODO,
@@ -43,9 +45,11 @@ import {
  * 3. **Uma lista com abas, não duas seções.** Separar "no ar" de "paradas"
  *    obriga a procurar em dois lugares e impede a comparação que mais
  *    importa — por que aquela está pausada e esta não.
- * 4. **Interruptor na linha.** Pausar é o gesto mais frequente da tela, e
- *    exigir abrir a campanha para isso é dois cliques a mais em cima do que
- *    mais se repete.
+ * 4. **Interruptor na linha, na própria coluna de status.** Pausar é o gesto
+ *    mais frequente da tela, e exigir abrir a campanha para isso é dois
+ *    cliques a mais em cima do que mais se repete. O interruptor **é** o
+ *    status: ele mostra o estado e o muda no mesmo lugar, e uma coluna de
+ *    selo ao lado seria a mesma informação duas vezes.
  *
  * O que **não** veio junto do padrão: coluna de alcance, de impressões e de
  * CPM. Um gerenciador profissional mostra tudo porque quem o usa sabe o que
@@ -59,17 +63,29 @@ const PERIODOS = [
   { valor: 'mes', rotulo: 'Este mês' },
 ];
 
-/** O selo e seu texto. Estado nunca chega só por cor (§1.3). */
+/** `AAAA-MM-DD` para `DD/MM`, que é como a data aparece ao lado de um número. */
+function formatarData(iso: string): string {
+  const [, mes, dia] = iso.split('-');
+  return mes !== undefined && dia !== undefined ? `${dia}/${mes}` : iso;
+}
+
+/**
+ * O selo de quem **não** tem interruptor.
+ *
+ * Campanha em revisão não pode ser ligada nem desligada — não há o que pausar
+ * no que ainda não subiu —, então a coluna de status mostra o estado em selo.
+ * Para as demais, quem mostra o status é o próprio interruptor: ele já traz o
+ * texto ao lado, e duas representações do mesmo estado na mesma linha é
+ * redundância que ocupa coluna e faz a pessoa procurar qual das duas vale.
+ */
 function seloDe(campanha: Campanha) {
-  if (campanha.criadaPorAgente && campanha.estado === 'em_revisao')
-    return <Selo tom="pendente">Criada pelo agente</Selo>;
-  if (campanha.estado === 'ativa') return <Selo tom="aprovado">No ar</Selo>;
-  if (campanha.estado === 'pausada') return <Selo tom="neutro">Pausada</Selo>;
+  if (campanha.criadaPorAgente) return <Selo tom="pendente">Criada pelo agente</Selo>;
   return <Selo tom="pendente">Em revisão</Selo>;
 }
 
 export function ListaDeCampanhas({ campanhas }: { campanhas: Campanha[] }) {
-  const [periodo, setPeriodo] = useState<PeriodoDeRelatorio>('7dias');
+  const [periodo, setPeriodo] = useState<string>('7dias');
+  const [faixa, setFaixa] = useState<FaixaDeDatas>({ de: '', ate: '' });
   const [filtro, setFiltro] = useState('todas');
 
   // O estado vive aqui e não no fixture porque o interruptor precisa mudar a
@@ -85,7 +101,27 @@ export function ListaDeCampanhas({ campanhas }: { campanhas: Campanha[] }) {
     [campanhas, estados],
   );
 
-  const metricas = METRICAS_POR_PERIODO[periodo];
+  /**
+   * A faixa personalizada cai nos números de 30 dias enquanto não há backend.
+   *
+   * É a aproximação honesta possível sobre fixtures — com dado real, a janela
+   * vira um `where` sobre a data e cada faixa produz o próprio total. O que
+   * **não** dá para fazer é a faixa não mudar nada: seletor que não altera
+   * número é controle que mente, e foi por isso que as métricas passaram a
+   * existir por período.
+   */
+  const chaveDoPeriodo: PeriodoDeRelatorio =
+    periodo === PERIODO_PERSONALIZADO ? '30dias' : (periodo as PeriodoDeRelatorio);
+
+  const metricas = METRICAS_POR_PERIODO[chaveDoPeriodo];
+
+  /** O rótulo que acompanha cada número. A faixa à mão vira "de X até Y". */
+  const janela =
+    periodo === PERIODO_PERSONALIZADO && faixa.de !== '' && faixa.ate !== ''
+      ? `de ${formatarData(faixa.de)} até ${formatarData(faixa.ate)}`
+      : periodo === PERIODO_PERSONALIZADO
+        ? 'escolha as datas'
+        : ROTULO_DO_PERIODO[chaveDoPeriodo];
 
   const contagem = {
     todas: comEstado.length,
@@ -113,7 +149,7 @@ export function ListaDeCampanhas({ campanhas }: { campanhas: Campanha[] }) {
 
     avisar({
       tom: ligar ? 'sucesso' : 'atencao',
-      mensagem: ligar ? `“${campanha.nome}” voltou ao ar` : `“${campanha.nome}” pausada`,
+      mensagem: ligar ? `“${campanha.nome}” ativada` : `“${campanha.nome}” pausada`,
       detalhe: ligar
         ? 'Ela volta a gastar verba a partir de agora.'
         : 'Ela para de gastar agora. O que já foi investido continua contando nos resultados.',
@@ -153,7 +189,26 @@ export function ListaDeCampanhas({ campanhas }: { campanhas: Campanha[] }) {
         </Link>
       ),
     },
-    { chave: 'estado', rotulo: 'Estado', celula: (c) => seloDe(c) },
+    {
+      chave: 'status',
+      rotulo: 'Status',
+      // Uma coluna, não duas. O interruptor já diz "Ativo"/"Pausada" ao lado
+      // da chave; uma coluna de selo repetindo isso obrigava a pessoa a olhar
+      // dois lugares para saber a mesma coisa.
+      celula: (campanha) =>
+        campanha.estado === 'em_revisao' ? (
+          seloDe(campanha)
+        ) : (
+          <Interruptor
+            rotulo={`Manter “${campanha.nome}” ativa`}
+            rotuloOculto
+            ligado={campanha.estado === 'ativa'}
+            aoAlternar={(ligar) => alternar(campanha, ligar)}
+            textoLigado="Ativo"
+            textoDesligado="Pausada"
+          />
+        ),
+    },
     {
       chave: 'gasto',
       rotulo: 'Gasto',
@@ -176,28 +231,6 @@ export function ListaDeCampanhas({ campanhas }: { campanhas: Campanha[] }) {
       numerica: true,
       celula: (c) => metricas[c.id]?.custoPorResultado ?? '—',
     },
-    {
-      chave: 'ligado',
-      rotulo: 'No ar',
-      celula: (campanha) =>
-        // Em revisão não tem interruptor: não há o que pausar numa campanha
-        // que ainda não subiu, e um controle que não faz nada é pior que
-        // controle nenhum.
-        campanha.estado === 'em_revisao' ? (
-          <span className="text-micro text-muted">Aguardando</span>
-        ) : (
-          <Interruptor
-            rotulo={`Manter “${campanha.nome}” no ar`}
-            // O cabeçalho da coluna já diz "No ar"; o rótulo por extenso
-            // ocuparia três linhas e dominaria a célula.
-            rotuloOculto
-            ligado={campanha.estado === 'ativa'}
-            aoAlternar={(ligar) => alternar(campanha, ligar)}
-            textoLigado="No ar"
-            textoDesligado="Pausada"
-          />
-        ),
-    },
   ];
 
   return (
@@ -213,11 +246,13 @@ export function ListaDeCampanhas({ campanhas }: { campanhas: Campanha[] }) {
           <SeletorDePeriodo
             opcoes={PERIODOS}
             ativo={periodo}
-            aoEscolher={(v) => setPeriodo(v as PeriodoDeRelatorio)}
+            aoEscolher={setPeriodo}
+            faixa={faixa}
+            aoMudarFaixa={setFaixa}
           />
         </div>
 
-        <Resumo campanhas={comEstado} periodo={periodo} />
+        <Resumo campanhas={comEstado} periodo={chaveDoPeriodo} janela={janela} />
       </div>
 
       <div className="flex flex-col gap-4">
@@ -225,7 +260,7 @@ export function ListaDeCampanhas({ campanhas }: { campanhas: Campanha[] }) {
           rotulo="Filtrar campanhas por estado"
           opcoes={[
             { valor: 'todas', rotulo: 'Todas', contagem: contagem.todas },
-            { valor: 'ativa', rotulo: 'No ar', contagem: contagem.ativa },
+            { valor: 'ativa', rotulo: 'Ativas', contagem: contagem.ativa },
             { valor: 'pausada', rotulo: 'Pausadas', contagem: contagem.pausada },
             { valor: 'em_revisao', rotulo: 'Em revisão', contagem: contagem.em_revisao },
           ]}
@@ -245,7 +280,7 @@ export function ListaDeCampanhas({ campanhas }: { campanhas: Campanha[] }) {
                   ? 'Nenhuma campanha pausada'
                   : filtro === 'em_revisao'
                     ? 'Nada em revisão'
-                    : 'Nenhuma campanha no ar'
+                    : 'Nenhuma campanha ativa'
               }
               descricao="Use as abas acima para ver as campanhas nos outros estados."
             />
@@ -266,12 +301,14 @@ export function ListaDeCampanhas({ campanhas }: { campanhas: Campanha[] }) {
 function Resumo({
   campanhas,
   periodo,
+  janela,
 }: {
   campanhas: Campanha[];
   periodo: PeriodoDeRelatorio;
+  /** O rótulo da janela, já montado — inclui a faixa escolhida à mão. */
+  janela: string;
 }) {
   const metricas = METRICAS_POR_PERIODO[periodo];
-  const janela = ROTULO_DO_PERIODO[periodo];
 
   const numero = (texto: string) =>
     Number.parseFloat(texto.replace(/[^\d,]/g, '').replace(',', '.')) || 0;
@@ -305,7 +342,7 @@ function Resumo({
           : {})}
       />
       <Metrica rotulo="Resultados" valor={String(resultados)} apoio={janela} />
-      <Metrica rotulo="No ar" valor={String(noAr)} apoio={`de ${String(campanhas.length)}`} />
+      <Metrica rotulo="Ativas" valor={String(noAr)} apoio={`de ${String(campanhas.length)}`} />
     </section>
   );
 }
