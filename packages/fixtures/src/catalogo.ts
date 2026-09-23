@@ -41,21 +41,21 @@ export const CURSOS: Curso[] = [
     modulos: [
       {
         id: 'm-verba',
-        titulo: 'Verba e fee',
+        titulo: 'Verba e taxa de gestão',
         resumo: 'Os dois pagamentos que todo mundo confunde no primeiro mês.',
         aulas: [
           {
-            id: 'a-verba-fee',
-            slug: 'verba-e-fee',
-            titulo: 'O que é verba e o que é fee',
+            id: 'a-verba-e-taxa',
+            slug: 'verba-e-taxa',
+            titulo: 'O que é verba e o que é taxa de gestão',
             duracaoEmMinutos: 6,
-            capa: imagemFicticia('Verba e fee', 1280, 720),
+            capa: imagemFicticia('Verba e taxa', 1280, 720),
             resumo:
               'A confusão mais cara do começo é achar que tudo que você paga vai para o anúncio. São dois pagamentos diferentes, para dois lugares diferentes.',
             pontos: [
               'A verba vai para a Meta ou o Google e vira alcance. Esse dinheiro nunca passa pela Marketize.',
-              'O fee é o que você paga para a Marketize operar. Ele é uma porcentagem da verba, e cai quanto maior ela for.',
-              'Se num mês você não investir nada, não há fee. Não existe assinatura.',
+              'A taxa de gestão é o que você paga para a Marketize operar. Ela é uma porcentagem da verba, e cai quanto maior ela for.',
+              'Se num mês você não investir nada, não há taxa. Não existe assinatura.',
             ],
           },
           {
@@ -231,6 +231,6 @@ export const CURSOS: Curso[] = [
  */
 export const PROGRESSO_DEMO: ProgressoDoAluno = {
   contaId: 'padaria-souza',
-  aulasConcluidas: ['a-verba-fee', 'a-quanto-investir'],
+  aulasConcluidas: ['a-verba-e-taxa', 'a-quanto-investir'],
   ultimaAula: 'a-quando-parar',
 };

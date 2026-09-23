@@ -80,7 +80,7 @@ export default async function PlanoEstrategico({ searchParams }: PropsDePagina) 
           <Card className="flex flex-col gap-4">
             {[
               'O Gestor de Mídia monta o plano de mídia: quanto vai para cada campanha.',
-              'Você vê o fee calculado sobre a sua verba, com a memória de cálculo.',
+              'Você vê a taxa de gestão calculada sobre a sua verba, com a memória de cálculo.',
               'Só então conectamos a conta de anúncios e as campanhas sobem.',
             ].map((passo, indice) => (
               <p key={passo} className="flex items-start gap-3 text-corpo text-ink">
@@ -109,7 +109,7 @@ export default async function PlanoEstrategico({ searchParams }: PropsDePagina) 
             <span className="block text-titulo-de-card font-medium text-ink">
               Plano estratégico
             </span>
-            <span className="block">Aprovar libera o plano de mídia, com a verba e o fee.</span>
+            <span className="block">Aprovar libera o plano de mídia, com a verba e a taxa de gestão.</span>
           </>
         }
         primaria={

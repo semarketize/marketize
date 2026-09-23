@@ -329,7 +329,7 @@ function Fluxo({
 
           <Campo
             rotulo="Quanto investir nesta campanha"
-            apoio="Só a verba de anúncio, que vai direto para a plataforma. O fee da Marketize é calculado sobre ela e aparece no resumo."
+            apoio="Só a verba de anúncio, que vai direto para a plataforma. A taxa de gestão é calculada sobre ela e aparece no resumo."
             inputMode="decimal"
             placeholder="400,00"
             required
@@ -399,7 +399,7 @@ function Fluxo({
                 },
               ]}
               total={{
-                rotulo: 'Fee da Marketize',
+                rotulo: 'Taxa de gestão',
                 valor: reais(fee),
                 detalhe: `${String(Math.round(faixaDeFee * 100))}% sobre ${valorValido ? reais(valor) : '—'}`,
               }}
@@ -411,7 +411,7 @@ function Fluxo({
     },
     {
       id: 'pagamento',
-      titulo: pago ? 'Pagamento confirmado' : 'Pagar o fee para publicar',
+      titulo: pago ? 'Pagamento confirmado' : 'Pagar a taxa de gestão para publicar',
       // Spread condicional: `exactOptionalPropertyTypes` recusa passar a prop
       // com `undefined` explícito.
       ...(pago
@@ -666,7 +666,7 @@ function Pagamento({
         <Icone de={Aprovado} tamanho="destaque" className="mt-0.5 shrink-0 text-aprovado" />
         <div className="flex flex-col gap-2">
           <p className="text-corpo text-ink">
-            Fee de <span className="font-medium tabular-nums">{reais(valor)}</span> confirmado.
+            Taxa de <span className="font-medium tabular-nums">{reais(valor)}</span> confirmada.
           </p>
           <p className="text-apoio text-muted">
             Agora é só publicar. A campanha entra na fila de subida e a plataforma revisa antes de
@@ -680,7 +680,7 @@ function Pagamento({
   return (
     <div className="flex flex-col gap-6">
       <Card className="flex flex-wrap items-baseline justify-between gap-3">
-        <TituloDeCard>Fee da Marketize</TituloDeCard>
+        <TituloDeCard>Taxa de gestão</TituloDeCard>
         <p className="text-titulo-de-pagina font-semibold text-ink tabular-nums">{reais(valor)}</p>
       </Card>
 

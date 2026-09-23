@@ -17,7 +17,7 @@ import { EloDeAjuda } from '../../PedirAjuda';
 import { BotaoDeRecarregar } from '../../../_pagina/BotaoDeRecarregar';
 import { MetodoDePagamento } from './MetodoDePagamento';
 
-export const metadata = { title: 'Pagar o fee · Marketize' };
+export const metadata = { title: 'Pagar a taxa de gestão · Marketize' };
 
 /**
  * Fase 7. O gate de pagamento antes de as campanhas subirem.
@@ -48,7 +48,7 @@ export default async function Pagamento({ searchParams }: PropsDePagina) {
   return (
     <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-10">
       <CabecalhoDePagina
-        titulo="Pagar o fee"
+        titulo="Pagar a taxa de gestão"
         descricao="Uma cobrança só, antes de as campanhas subirem. Depois disso, nada é cobrado automaticamente."
       />
 
@@ -93,9 +93,9 @@ export default async function Pagamento({ searchParams }: PropsDePagina) {
       <Card className="flex items-start gap-3 border-signal-200 bg-signal-50">
         <Icone de={Seguranca} tamanho="destaque" className="mt-0.5 shrink-0 text-signal-600" />
         <p className="max-w-[58ch] text-corpo text-ink">
-          Este é o fee da Marketize. A verba de R$ 2.000,00 continua sendo paga por você direto à
+          Esta é a taxa de gestão da Marketize. A verba de R$ 2.000,00 continua sendo paga por você direto à
           Meta, com o seu cartão —{' '}
-          <Link href="/aprender/fundamentos/verba-e-fee" className={elo}>
+          <Link href="/aprender/fundamentos/verba-e-taxa" className={elo}>
             a diferença entre os dois está explicada aqui
           </Link>
           .
@@ -135,7 +135,7 @@ function AguardandoConfirmacao() {
 
       <p className="text-apoio text-muted">
         Pagou por PIX e já faz mais de cinco minutos?{' '}
-        <EloDeAjuda sobre="Pagamento do fee — PIX não confirmado" tipo="outro">
+        <EloDeAjuda sobre="Pagamento da taxa de gestão — PIX não confirmado" tipo="outro">
           Avise a equipe com o comprovante
         </EloDeAjuda>
         .
@@ -147,7 +147,7 @@ function AguardandoConfirmacao() {
 function PagamentoComErro() {
   return (
     <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-6">
-      <CabecalhoDePagina titulo="Pagar o fee" />
+      <CabecalhoDePagina titulo="Pagar a taxa de gestão" />
 
       {/*
         Numa tela de dinheiro, a primeira coisa que o erro precisa dizer é se

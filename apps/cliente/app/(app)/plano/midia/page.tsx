@@ -120,7 +120,7 @@ export default async function PlanoDeMidia({ searchParams }: PropsDePagina) {
 
             <p className="text-apoio text-muted">
               Quer entender como a faixa funciona?{' '}
-              <Link href="/aprender/fundamentos/verba-e-fee" className={elo}>
+              <Link href="/aprender/fundamentos/verba-e-taxa" className={elo}>
                 São seis minutos de aula
               </Link>
               .
@@ -142,7 +142,7 @@ export default async function PlanoDeMidia({ searchParams }: PropsDePagina) {
                 aparecia na lista de cabeçalhos do leitor de tela como se
                 fosse parte do plano. */}
             <span className="block text-titulo-de-card font-medium text-ink">
-              R$ 2.000,00 de verba · R$ 400,00 de fee
+              R$ 2.000,00 de verba · R$ 400,00 de taxa
             </span>
             <span className="block">Aprovar leva à ativação. Nada sobe antes do pagamento.</span>
           </>

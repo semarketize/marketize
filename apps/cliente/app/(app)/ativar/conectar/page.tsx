@@ -26,7 +26,7 @@ const GARANTIAS = [
   {
     titulo: 'A verba vai direto para a Meta',
     corpo:
-      'O cartão cadastrado é o seu e o dinheiro do anúncio nunca passa pela gente. O que você paga à Marketize é só o fee, separado.',
+      'O cartão cadastrado é o seu e o dinheiro do anúncio nunca passa pela gente. O que você paga à Marketize é só a taxa de gestão, separada.',
   },
   {
     titulo: 'A gente lê os resultados e propõe',

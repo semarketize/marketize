@@ -79,12 +79,12 @@ export const FEE: { linhas: LinhaDoCalculo[]; total: LinhaDoCalculo; rodape: str
     },
   ],
   total: {
-    rotulo: 'Fee da Marketize',
+    rotulo: 'Taxa de gestão',
     valor: 'R$ 400,00',
     detalhe: '20% sobre R$ 2.000,00',
   },
   rodape:
-    'O fee é cobrado uma vez, antes de as campanhas subirem. Não há assinatura: no mês em que você não investir, não há fee.',
+    'A taxa é cobrada uma vez, antes de as campanhas subirem. Não há assinatura: no mês em que você não investir, não há taxa.',
 };
 
 /** Histórico de cobranças de fee. */

@@ -99,7 +99,7 @@ export function MetodoDePagamento({ metodo }: { metodo: 'pix' | 'cartao' }) {
                   <span aria-hidden className="mt-[0.6em] size-1 shrink-0 rounded-full bg-line-strong" />
                   <span>
                     As campanhas sobem sozinhas quando o pagamento é confirmado — nunca por um
-                    clique daqui. É o que garante que nada vá ao ar sem o fee pago.
+                    clique daqui. É o que garante que nada vá ao ar sem a taxa de gestão paga.
                   </span>
                 </li>
               </ul>

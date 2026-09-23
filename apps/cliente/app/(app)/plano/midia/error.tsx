@@ -11,7 +11,7 @@ export default function Erro({
 }) {
   return (
     <ErroDePagina titulo="Plano de mídia" erro={error} reset={reset}>
-      Não consegui carregar o plano. Nenhuma verba foi comprometida e nenhum fee foi cobrado.
+      Não consegui carregar o plano. Nenhuma verba foi comprometida e nenhuma taxa foi cobrada.
     </ErroDePagina>
   );
 }

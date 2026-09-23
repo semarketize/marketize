@@ -34,5 +34,5 @@ O café da manhã roda de segunda a sexta, das 5h30 às 9h30. Meia hora antes do
 
 A encomenda de bolo roda o dia inteiro, mas concentra 60% da verba nas duas semanas antes de cada data comemorativa. Nas outras semanas ela fica no mínimo, só para não perder o aprendizado da plataforma.
 
-O fee sobre esta verba é de 20%, e ele aparece com a memória de cálculo completa antes de você aprovar qualquer coisa.`,
+A taxa de gestão sobre esta verba é de 20%, e ele aparece com a memória de cálculo completa antes de você aprovar qualquer coisa.`,
 };

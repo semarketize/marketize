@@ -68,7 +68,7 @@ const PASSOS: PassoDaJornada[] = [
     ),
   },
   { rotulo: 'Plano estratégico', estado: 'futuro' },
-  { rotulo: 'Plano de mídia e fee', estado: 'futuro' },
+  { rotulo: 'Plano de mídia e taxa', estado: 'futuro' },
   { rotulo: 'Conta de anúncios', estado: 'futuro' },
   { rotulo: 'Campanha no ar', estado: 'futuro' },
 ];
@@ -177,7 +177,7 @@ function DepoisDaAtivacao() {
           apoio="últimos 7 dias"
         />
         <Metrica rotulo="Resultados" valor="171" apoio="desde 01/09" />
-        <Metrica rotulo="Fee do mês" valor={CONTA_DEMO.feeAplicado} apoio={CONTA_DEMO.faixaDeFee} />
+        <Metrica rotulo="Taxa de gestão" valor={CONTA_DEMO.feeAplicado} apoio={CONTA_DEMO.faixaDeFee} />
       </section>
 
       <SecaoDePagina

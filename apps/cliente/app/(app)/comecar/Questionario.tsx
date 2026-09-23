@@ -143,7 +143,7 @@ export function Questionario() {
           />
           <Campo
             rotulo="Quanto você pode investir por mês"
-            apoio="Só a verba de anúncio. O fee vem depois, calculado sobre ela, e você vê a conta antes de pagar."
+            apoio="Só a verba de anúncio. A taxa de gestão vem depois, calculada sobre ela, e você vê a conta antes de pagar."
             required
             inputMode="numeric"
             placeholder="R$ 2.000,00"
