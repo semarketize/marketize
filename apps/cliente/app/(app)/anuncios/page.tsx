@@ -12,9 +12,27 @@ import {
   Selo,
   elo,
 } from '@marketize/ui';
-import { CAMPANHAS, type Campanha } from '@marketize/fixtures';
+import { CAMPANHAS, CRIATIVOS, OFERTAS, type Campanha } from '@marketize/fixtures';
 import { lerEstado, type PropsDePagina } from '../../_dev/estado';
 import { EloDeAjuda } from '../PedirAjuda';
+import { CriarCampanha } from './CriarCampanha';
+
+/**
+ * A verba do mês e o quanto dela já está comprometido.
+ *
+ * Em número, não na string formatada que o fixture entrega: o passo da verba
+ * no assistente precisa **somar** e **comparar** para mostrar quanto sobra e
+ * onde está o teto de 20% do ADR-0006. Somar `"R$ 2.000,00"` é impossível.
+ *
+ * Quando o backend chegar, os dois vêm da API — e o invariante do projeto diz
+ * que o valor que alimenta o fee é sempre verificado por API, nunca informado
+ * pelo cliente.
+ */
+const VERBA_MENSAL = 2000;
+const COMPROMETIDO = CAMPANHAS.filter((c) => c.estado === 'ativa').reduce((soma, c) => {
+  const valor = Number.parseFloat(c.verba.replace(/[^\d,]/g, '').replace(',', '.'));
+  return soma + (Number.isFinite(valor) ? valor : 0);
+}, 0);
 
 export const metadata = { title: 'Gerenciador de anúncios · Marketize' };
 
@@ -42,6 +60,17 @@ export default async function Campanhas({ searchParams }: PropsDePagina) {
       <CabecalhoDePagina
         titulo="Gerenciador de anúncios"
         descricao="O que está no ar, quanto custou e o que trouxe de retorno."
+        acao={
+          <CriarCampanha
+            ofertas={OFERTAS}
+            // Só os aprovados: oferecer um criativo não aprovado é oferecer
+            // algo que a plataforma pode recusar depois, e a recusa chegaria
+            // como erro sem causa aparente.
+            criativos={CRIATIVOS.filter((c) => c.aprovado)}
+            verbaMensal={VERBA_MENSAL}
+            comprometido={COMPROMETIDO}
+          />
+        }
       />
 
       {/*
@@ -93,7 +122,9 @@ function CartaoDeCampanha({ campanha }: { campanha: Campanha }) {
       descricao={`${campanha.gasto} gastos de ${campanha.verba}`}
       imagem={campanha.criativo}
       alt={`Criativo da campanha ${campanha.nome}`}
-      href="/anuncios"
+      // Apontava para `/anuncios` — o cartão levava de volta à própria lista,
+      // e a rota de detalhe só era alcançável digitando a URL.
+      href={`/anuncios/${campanha.id}`}
       Link={Link}
       selo={seloDe(campanha)}
       rodape={
@@ -111,6 +142,12 @@ function CartaoDeCampanha({ campanha }: { campanha: Campanha }) {
 function CampanhasVazio() {
   return (
     <div className="flex flex-col gap-8">
+      {/*
+        Sem "Criar campanha" aqui, de propósito. O vazio desta tela significa
+        que a conta ainda não foi ativada — não há conta de anúncios conectada
+        nem plano de mídia aprovado. Oferecer o assistente seria oferecer um
+        caminho que termina em erro três passos adiante.
+      */}
       <CabecalhoDePagina
         titulo="Gerenciador de anúncios"
         descricao="O que está no ar, quanto custou e o que trouxe de retorno."
