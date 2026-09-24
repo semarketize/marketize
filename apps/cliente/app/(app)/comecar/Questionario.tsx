@@ -15,12 +15,16 @@ import {
 } from '@marketize/ui';
 
 /**
- * Onboarding em três blocos temáticos — ADR-0007 §2 (3-3-2).
+ * As oito respostas em três blocos temáticos — ADR-0007 §2 (3-3-2).
  *
- * Oito perguntas, divididas em 3-3-2 e não em oito telas: o §3 (Hick e Miller)
- * limita a carga por passo, e o ADR fixa o medidor começando em 1/4 — progresso
- * concedido na largada, porque uma barra que nasce vazia parece um trabalho que
- * nem começou.
+ * **Esta é a tela de revisão, não a de entrada.** Quem responde pela primeira
+ * vez vai para `/bem-vindo`, que faz uma pergunta por tela. O acordeão em
+ * blocos seria fricção ali e é exatamente o certo aqui: quem vem corrigir o
+ * endereço quer abrir um bloco, mudar uma linha e sair — e três painéis
+ * fechados mostram de relance onde cada coisa está.
+ *
+ * O medidor começa em 1/4 por decisão do ADR: progresso concedido na largada,
+ * porque uma barra que nasce vazia parece um trabalho que nem começou.
  *
  * Autosave ao avançar de bloco, não ao sair do campo: salvar a cada tecla
  * produziria dezenas de versões do contexto e nenhuma delas coerente. O aviso
@@ -187,7 +191,7 @@ export function Questionario() {
       <div className="max-w-(--medida-largura-de-cartao)">
         <Medidor rotulo="Seu contexto" de={bloco} ate={4} descricao={`Bloco ${bloco} de 3`} />
         <p className="mt-3 text-apoio text-muted">
-          Dá para parar no meio. O que você já respondeu fica salvo quando avança de bloco.
+          Dá para mexer num bloco só. O que você alterar fica salvo ao avançar.
         </p>
       </div>
 

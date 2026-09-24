@@ -158,12 +158,17 @@ function NegocioVazio() {
         descricao="O que os agentes leem antes de escrever qualquer anúncio."
       />
 
+      {/*
+        O vazio é de quem **nunca** respondeu, então o destino é o quiz e não a
+        tela de revisão: sem nenhuma resposta, um acordeão de três blocos
+        fechados não diz por onde começar.
+      */}
       <EstadoVazio
         titulo="O contexto ainda não foi preenchido"
-        descricao="São 8 perguntas em 3 blocos curtos. Depois delas você cadastra o que vende, e é dali que sai o texto de todo anúncio. Dá para voltar e corrigir quando quiser: a versão anterior fica guardada."
+        descricao="São 8 perguntas, uma por tela, cerca de 3 minutos. Depois delas você cadastra o que vende, e é dali que sai o texto de todo anúncio."
         acao={
-          <Link href="/comecar" className={elo}>
-            Responder o questionário
+          <Link href="/bem-vindo" className={elo}>
+            Responder as 8 perguntas
           </Link>
         }
         previa={

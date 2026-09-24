@@ -51,9 +51,8 @@ const PASSOS: PassoDaJornada[] = [
     estado: 'atual',
     detalhe: (
       <>
-        São 8 perguntas em 3 blocos curtos, cerca de 4 minutos. É o que os agentes leem para montar
-        sua estratégia — sem isso não dá para gerar o plano. Você pode parar no meio e voltar
-        depois: o que já foi respondido fica salvo.
+        São 8 perguntas, uma por tela, cerca de 3 minutos. É o que os agentes leem para montar sua
+        estratégia — sem isso não dá para gerar o plano.
       </>
     ),
     acao: (
@@ -61,8 +60,13 @@ const PASSOS: PassoDaJornada[] = [
       // botão esticado na largura toda perde hierarquia — tudo que é largo
       // parece igualmente importante.
       <div className="flex flex-col items-start gap-3">
-        <Link href="/comecar" className={aparenciaDeBotao({ variante: 'primaria', tamanho: 'lg' })}>
-          Começar o questionário
+        {/*
+          Leva ao quiz, não à tela de revisão: quem ainda não respondeu precisa
+          de uma pergunta por vez, sem moldura em volta. `/comecar` passou a
+          ser o lugar de corrigir depois.
+        */}
+        <Link href="/bem-vindo" className={aparenciaDeBotao({ variante: 'primaria', tamanho: 'lg' })}>
+          Responder as 8 perguntas
         </Link>
       </div>
     ),

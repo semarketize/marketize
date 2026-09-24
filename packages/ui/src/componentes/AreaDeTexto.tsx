@@ -17,6 +17,12 @@ export type PropsDeAreaDeTexto = Omit<TextareaHTMLAttributes<HTMLTextAreaElement
   /** Obrigatório: "rótulo associado a todo campo de formulário" (§8). */
   rotulo: string;
   apoio?: ReactNode;
+  /**
+   * Esconde o rótulo dos olhos, mantendo-o para o leitor de tela — mesmo
+   * arranjo de `Campo`, `Seletor` e `Interruptor`. Para quando a pergunta já
+   * é o cabeçalho da tela, como no quiz de onboarding.
+   */
+  rotuloOculto?: boolean;
   erro?: string | undefined;
   /** Mostra "132 de 600" abaixo. Só onde o limite é real — contador sem limite é ruído. */
   limite?: number;
@@ -46,6 +52,7 @@ export function AreaDeTexto({
   erro,
   limite,
   escrito,
+  rotuloOculto = false,
   className,
   required,
   rows = 5,
@@ -68,7 +75,10 @@ export function AreaDeTexto({
 
   return (
     <div className="flex flex-col gap-2">
-      <label htmlFor={id} className="text-apoio font-medium text-ink">
+      <label
+        htmlFor={id}
+        className={cn('text-apoio font-medium text-ink', rotuloOculto && 'sr-only')}
+      >
         {rotulo}
         {required === true ? null : <span className="ml-2 font-normal text-muted">(opcional)</span>}
       </label>

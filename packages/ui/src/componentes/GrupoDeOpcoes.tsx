@@ -48,6 +48,7 @@ export function GrupoDeOpcoes({
   erro,
   /** Duas colunas onde as opções são curtas e a comparação é visual. */
   colunas = 1,
+  rotuloOculto = false,
   className,
 }: {
   /** A pergunta. Vira a `<legend>` do `<fieldset>`. */
@@ -58,6 +59,16 @@ export function GrupoDeOpcoes({
   aoEscolher: (valor: string) => void;
   erro?: string | undefined;
   colunas?: 1 | 2;
+  /**
+   * Esconde a `<legend>` dos olhos, mantendo-a para o leitor de tela — mesmo
+   * arranjo de `Campo`, `AreaDeTexto`, `Seletor` e `Interruptor`.
+   *
+   * Para quando a pergunta já é o cabeçalho da tela: no quiz de onboarding o
+   * `<h1>` é a pergunta, e a legenda repetiria a frase logo abaixo. Remover a
+   * legenda não é opção — é ela que une os rádios num grupo para quem ouve, e
+   * sem ela o leitor anuncia cinco opções soltas.
+   */
+  rotuloOculto?: boolean;
   className?: string;
 }) {
   const nome = useId();
@@ -77,7 +88,9 @@ export function GrupoDeOpcoes({
       aria-describedby={descrito === '' ? undefined : descrito}
       aria-invalid={erro !== undefined || undefined}
     >
-      <legend className="text-apoio font-medium text-ink">{rotulo}</legend>
+      <legend className={cn('text-apoio font-medium text-ink', rotuloOculto && 'sr-only')}>
+        {rotulo}
+      </legend>
 
       {apoio !== undefined ? (
         <p id={idApoio} className="text-apoio text-muted">

@@ -18,6 +18,21 @@ export type PropsDeCampo = Omit<InputHTMLAttributes<HTMLInputElement>, 'id'> & {
   rotulo: string;
   /** Texto de apoio, sempre visível — não é placeholder disfarçado de instrução. */
   apoio?: ReactNode;
+  /**
+   * Esconde o rótulo dos olhos, mantendo-o para o leitor de tela — mesmo
+   * arranjo de `Seletor` e `Interruptor`.
+   *
+   * Existe para o caso em que **a pergunta já é o cabeçalho da tela**: no quiz
+   * de onboarding o `<h1>` é "Como se chama seu negócio?", e repetir a frase
+   * como rótulo do campo logo abaixo diz duas vezes a mesma coisa. Tirar o
+   * rótulo não é opção — sem ele o campo fica anônimo para quem ouve, e o piso
+   * de qualidade exige rótulo em todo campo de formulário.
+   *
+   * O texto de apoio continua visível: ele diz **por que** estamos
+   * perguntando, que é outra informação.
+   */
+  rotuloOculto?: boolean;
+
   erro?: string | undefined;
   /**
    * Um controle ancorado na borda direita do campo, dentro dele.
@@ -47,6 +62,7 @@ export function Campo({
   apoio,
   erro,
   acessorio,
+  rotuloOculto = false,
   className,
   required,
   ...resto
@@ -61,7 +77,10 @@ export function Campo({
 
   return (
     <div className="flex flex-col gap-2">
-      <label htmlFor={id} className="text-apoio font-medium text-ink">
+      <label
+        htmlFor={id}
+        className={cn('text-apoio font-medium text-ink', rotuloOculto && 'sr-only')}
+      >
         {rotulo}
         {required === true ? null : <span className="ml-2 font-normal text-muted">(opcional)</span>}
       </label>
