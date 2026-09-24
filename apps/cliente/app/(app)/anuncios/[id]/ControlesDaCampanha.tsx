@@ -4,81 +4,66 @@ import { useState } from 'react';
 import {
   Botao,
   CartaoDeMidia,
-  Confirmacao,
   GradeDeCartoes,
-  Icone,
+  Interruptor,
   Modal,
   Selo,
   useAvisos,
 } from '@marketize/ui';
-import { Pausar, Retomar } from '@marketize/ui/icones';
-import type { Criativo } from '@marketize/fixtures';
+import type { Criativo, EstadoDaCampanha } from '@marketize/fixtures';
 
 /**
- * Pausar e retomar uma campanha.
+ * Pausar e retomar — o **mesmo** gesto da lista, de propósito.
  *
- * Pausar passa por `Confirmacao` nomeando o objeto (§4): é dinheiro parando
- * de ser investido, e a pessoa precisa ler o nome da campanha antes de
- * confirmar. Retomar **não** passa — voltar a gastar dentro de um teto que a
- * própria pessoa definiu é a operação reversível das duas, e confirmar tudo é
- * como se ensina alguém a clicar em "sim" sem ler.
+ * Antes esta tela pedia `Confirmacao` para pausar e a lista não pedia. Duas
+ * telas com comportamentos diferentes para a mesma ação obrigam a pessoa a
+ * descobrir, por tentativa, qual das duas vai perguntar algo — e o argumento
+ * da lista é o que vence: pausar é reversível, é o gesto mais repetido do
+ * produto, e confirmar o que é reversível é como se ensina alguém a clicar em
+ * "sim" sem ler, o que estraga a confirmação nas telas onde ela importa
+ * (apagar, despublicar). A rede é o desfazer no aviso, que é o padrão do
+ * próprio Gerenciador da Meta.
  *
- * O `Aviso` com "Desfazer" fecha o ciclo do §4: "Pausar" → "Pausando" →
- * "Campanha pausada", com a saída de volta enquanto o toast estiver na tela.
+ * Interruptor e não um par de botões porque aqui ele também **mostra** o
+ * estado: com dois botões, "Pausar campanha" precisa ser lido ao contrário
+ * para se concluir que a campanha está no ar.
  */
-export function PausarCampanha({ nome }: { nome: string }) {
-  const [pausada, setPausada] = useState(false);
-  const [perguntando, setPerguntando] = useState(false);
-  const [mudando, setMudando] = useState(false);
+export function InterruptorDaCampanha({
+  nome,
+  estadoInicial,
+}: {
+  nome: string;
+  estadoInicial: EstadoDaCampanha;
+}) {
+  const [estado, setEstado] = useState(estadoInicial);
   const avisar = useAvisos();
 
-  const pausar = () => {
-    setMudando(true);
-    window.setTimeout(() => {
-      setMudando(false);
-      setPerguntando(false);
-      setPausada(true);
-      avisar({
-        tom: 'atencao',
-        mensagem: 'Campanha pausada',
-        detalhe: 'Ela para de gastar agora. O que já foi investido continua contando nos resultados.',
-        acao: { rotulo: 'Retomar', aoAcionar: retomar },
-      });
-    }, 600);
-  };
+  // Campanha em revisão não tem o que pausar: nada subiu ainda. Um
+  // interruptor desabilitado aqui sugeriria que há algo rodando.
+  if (estado === 'em_revisao') return null;
 
-  const retomar = () => {
-    setPausada(false);
-    avisar({ tom: 'sucesso', mensagem: 'Campanha no ar de novo' });
-  };
+  const alternar = (ligar: boolean) => {
+    const anterior = estado;
+    setEstado(ligar ? 'ativa' : 'pausada');
 
-  if (pausada) {
-    return (
-      <Botao onClick={retomar}>
-        <Icone de={Retomar} tamanho="acao" />
-        Retomar campanha
-      </Botao>
-    );
-  }
+    avisar({
+      tom: ligar ? 'sucesso' : 'atencao',
+      mensagem: ligar ? `“${nome}” ativada` : `“${nome}” pausada`,
+      detalhe: ligar
+        ? 'Ela volta a gastar verba a partir de agora.'
+        : 'Ela para de gastar agora. O que já foi investido continua contando nos resultados.',
+      acao: { rotulo: 'Desfazer', aoAcionar: () => setEstado(anterior) },
+    });
+  };
 
   return (
-    <>
-      <Botao onClick={() => setPerguntando(true)}>
-        <Icone de={Pausar} tamanho="acao" />
-        Pausar campanha
-      </Botao>
-
-      <Confirmacao
-        aberto={perguntando}
-        acao="Pausar"
-        objeto={`a campanha “${nome}”`}
-        descricao="Ela para de gastar imediatamente e some dos leilões. Nada é apagado: os resultados que já vieram continuam contando, e dá para retomar quando quiser."
-        confirmar="Pausar"
-        aoConfirmar={pausar}
-        aoFechar={() => setPerguntando(false)}
-        carregando={mudando}
-      />
-    </>
+    <Interruptor
+      rotulo="Status da campanha"
+      ligado={estado === 'ativa'}
+      aoAlternar={alternar}
+      textoLigado="Ativo"
+      textoDesligado="Pausada"
+    />
   );
 }
 

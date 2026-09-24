@@ -4,7 +4,26 @@ import { CabecalhoDePagina, Icone, Selo } from '@marketize/ui';
 import { Voltar } from '@marketize/ui/icones';
 import { CAMPANHAS } from '@marketize/fixtures';
 import { Detalhe } from './Detalhe';
-import { PausarCampanha } from './ControlesDaCampanha';
+import { InterruptorDaCampanha } from './ControlesDaCampanha';
+
+/**
+ * O título da aba nomeia a campanha.
+ *
+ * Sem isto a aba dizia só "Marketize" — e quem abre três campanhas em três
+ * abas para comparar fica com três abas idênticas, que é exatamente o caso em
+ * que o título do documento é a única pista disponível.
+ */
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const campanha = CAMPANHAS.find((c) => c.id === id);
+
+  return {
+    title:
+      campanha === undefined
+        ? 'Campanha não encontrada · Marketize'
+        : `${campanha.nome} · Marketize`,
+  };
+}
 
 export function generateStaticParams() {
   return CAMPANHAS.map((c) => ({ id: c.id }));
@@ -32,24 +51,25 @@ export default async function DetalheDaCampanha({ params }: { params: Promise<{ 
       <CabecalhoDePagina
         titulo={campanha.nome}
         descricao={`${campanha.gasto} gastos de ${campanha.verba} · anúncios ${campanha.plataforma}`}
-        acao={
-          campanha.estado === 'ativa' ? (
-            <PausarCampanha nome={campanha.nome} />
-          ) : undefined
-        }
+        // Sem condicional em `ativa`: antes, uma campanha pausada não tinha
+        // como voltar ao ar a partir daqui — a única saída era retornar à
+        // lista. O interruptor cobre os dois sentidos e some sozinho no
+        // estado que não tem o que ligar.
+        acao={<InterruptorDaCampanha nome={campanha.nome} estadoInicial={campanha.estado} />}
       />
 
-      <div className="flex flex-wrap items-center gap-3">
-        {campanha.estado === 'ativa' ? (
-          <Selo tom="aprovado">No ar</Selo>
-        ) : campanha.estado === 'pausada' ? (
-          <Selo tom="neutro">Pausada</Selo>
-        ) : (
-          <Selo tom="pendente">Em revisão</Selo>
-        )}
-
-        {campanha.criadaPorAgente ? <Selo tom="automatico">Criada pelo agente</Selo> : null}
-      </div>
+      {/*
+        Só o selo que o interruptor **não** diz. Com o interruptor no
+        cabeçalho anunciando "Ativo"/"Pausada", um selo ao lado repetindo isso
+        é a mesma duplicação que saiu da tabela — e "Em revisão" continua
+        precisando de selo porque ali não há interruptor nenhum.
+      */}
+      {campanha.estado === 'em_revisao' || campanha.criadaPorAgente ? (
+        <div className="flex flex-wrap items-center gap-3">
+          {campanha.estado === 'em_revisao' ? <Selo tom="pendente">Em revisão</Selo> : null}
+          {campanha.criadaPorAgente ? <Selo tom="automatico">Criada pelo agente</Selo> : null}
+        </div>
+      ) : null}
 
       <Detalhe campanha={campanha} />
     </div>

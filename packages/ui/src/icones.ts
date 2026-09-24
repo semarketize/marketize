@@ -111,9 +111,6 @@ export {
 
   // Leitura de relatório.
   Columns3 as Colunas,
-  Users as Alcance,
-  Eye as Impressoes,
-  MousePointerClick as Cliques,
   Lightbulb as Insight,
 } from 'lucide-react';
 
