@@ -48,3 +48,24 @@ export type ComponenteDeLink = (props: {
 export function itemAtivo(href: string, caminho: string): boolean {
   return href === '/' ? caminho === '/' : caminho === href || caminho.startsWith(`${href}/`);
 }
+
+/**
+ * De todos os itens que casam com o caminho, **o mais específico vence**.
+ *
+ * `itemAtivo` sozinho é predicado de um item, e por isso não resolve o caso em
+ * que um menu contém o pai e os filhos: em `/contas/padaria-souza/autonomia`,
+ * tanto "Visão geral" (`/contas/padaria-souza`) quanto "Autonomia" casam pelo
+ * prefixo, e a sidebar acendia os dois. Dois itens marcados como página atual
+ * é pior que nenhum — `aria-current="page"` duplicado faz o leitor de tela
+ * anunciar duas páginas atuais, e o olho não sabe qual das duas é verdade.
+ *
+ * Só o href mais longo entre os que casam pode ser o ativo. Decidir isso item
+ * a item é impossível: é uma propriedade da lista.
+ */
+export function hrefAtivo(grupos: GrupoDeMenu[], caminho: string): string | undefined {
+  return grupos
+    .flatMap((grupo) => grupo.itens)
+    .map((item) => item.href)
+    .filter((href) => itemAtivo(href, caminho))
+    .sort((a, b) => b.length - a.length)[0];
+}

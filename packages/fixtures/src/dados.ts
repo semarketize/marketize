@@ -400,6 +400,7 @@ export const AUDITORIA: EntradaDeAuditoria[] = [
     acao: 'Leu dados da conta',
     alvo: 'Padaria Souza',
     quando: '10/09/2026 14:22',
+    contaId: 'padaria-souza',
   },
   {
     id: 'd2',
@@ -407,6 +408,7 @@ export const AUDITORIA: EntradaDeAuditoria[] = [
     acao: 'Aprovou solicitação',
     alvo: 'Padaria Souza · Ajuste de verba',
     quando: '10/09/2026 14:25',
+    contaId: 'padaria-souza',
   },
   {
     id: 'd3',
@@ -414,6 +416,7 @@ export const AUDITORIA: EntradaDeAuditoria[] = [
     acao: 'Alterou política de autonomia',
     alvo: 'Barbearia Vintage',
     quando: '09/09/2026 09:41',
+    contaId: 'barbearia-vintage',
   },
   {
     id: 'd4',
@@ -421,6 +424,22 @@ export const AUDITORIA: EntradaDeAuditoria[] = [
     acao: 'Bloqueou conta',
     alvo: 'Loja Teste QA',
     quando: '08/09/2026 17:03',
+  },
+  {
+    id: 'd5',
+    operador: 'ana.ribeiro@semarketize.com',
+    acao: 'Leu o contexto do negócio',
+    alvo: 'Padaria Souza · Tom de voz e público',
+    quando: '11/09/2026 08:14',
+    contaId: 'padaria-souza',
+  },
+  {
+    id: 'd6',
+    operador: 'carlos.melo@semarketize.com',
+    acao: 'Leu dados da conta',
+    alvo: 'Clínica Bom Sorriso',
+    quando: '11/09/2026 10:02',
+    contaId: 'clinica-bom-sorriso',
   },
 ];
 

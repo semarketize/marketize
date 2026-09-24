@@ -1,7 +1,7 @@
 import { cn } from '../cn';
 import { Icone } from './Icone';
 import { Logotipo } from './Logotipo';
-import { itemAtivo, type ComponenteDeLink, type GrupoDeMenu, type ItemDeMenu } from './menu-tipos';
+import { hrefAtivo, type ComponenteDeLink, type GrupoDeMenu, type ItemDeMenu } from './menu-tipos';
 
 /**
  * A lista de itens, usada nos dois lugares onde a navegação aparece: a
@@ -22,6 +22,9 @@ export function ListaDeGrupos({
   escura: boolean;
   aoNavegar?: () => void;
 }) {
+  // Um cálculo por render, não um por item: o vencedor depende da lista.
+  const ativo = hrefAtivo(grupos, caminhoAtual);
+
   return (
     // O gap entre grupos mora aqui, e não no contêiner de fora: a gaveta do
     // celular não tem o mesmo invólucro da sidebar, e os grupos saíam colados.
@@ -47,7 +50,7 @@ export function ListaDeGrupos({
             <ItemLink
               key={item.href}
               item={item}
-              ativo={itemAtivo(item.href, caminhoAtual)}
+              ativo={item.href === ativo}
               escura={escura}
               Link={Link}
               {...(aoNavegar !== undefined ? { aoNavegar } : {})}

@@ -7,35 +7,15 @@ import {
   Esqueleto,
   Metrica,
   NadaPendente,
-  Selo,
   Tabela,
   elo,
   type ColunaDeTabela,
 } from '@marketize/ui';
-import { CONTAS, type Conta, type EstadoDaConta } from '@marketize/fixtures';
+import { CONTAS, type Conta } from '@marketize/fixtures';
+import { SeloDaConta } from './estado-da-conta';
 import { lerEstado, type PropsDePagina } from '../../_dev/estado';
 
 export const metadata = { title: 'Contas · Gestor' };
-
-/** fluxo-e-navegacao.md §1 — os nove estados, em linguagem de operação. */
-const ROTULO: Record<EstadoDaConta, string> = {
-  cadastrada: 'Cadastrada',
-  verificada: 'E-mail verificado',
-  contexto_parcial: 'Contexto incompleto',
-  contexto_completo: 'Contexto completo',
-  plano_estrategico_pronto: 'Plano estratégico pronto',
-  plano_midia_pronto: 'Plano de mídia pronto',
-  ativando: 'Ativando',
-  aguardando_pagamento_fee: 'Aguardando pagamento do fee',
-  ativa: 'Ativa',
-};
-
-function seloDaConta(estado: EstadoDaConta) {
-  if (estado === 'ativa') return <Selo tom="aprovado">{ROTULO[estado]}</Selo>;
-  if (estado === 'aguardando_pagamento_fee' || estado === 'ativando')
-    return <Selo tom="pendente">{ROTULO[estado]}</Selo>;
-  return <Selo tom="neutro">{ROTULO[estado]}</Selo>;
-}
 
 /**
  * A identidade da conta ocupa a primeira coluna inteira — avatar, nome e
@@ -59,7 +39,7 @@ const COLUNAS: Array<ColunaDeTabela<Conta>> = [
     ),
   },
   { chave: 'cidade', rotulo: 'Cidade', secundaria: true, celula: (c) => c.cidade },
-  { chave: 'estado', rotulo: 'Estado', celula: (c) => seloDaConta(c.estado) },
+  { chave: 'estado', rotulo: 'Estado', celula: (c) => <SeloDaConta estado={c.estado} /> },
   { chave: 'verba', rotulo: 'Verba mensal', numerica: true, celula: (c) => c.verbaMensal },
   { chave: 'fee', rotulo: 'Fee', numerica: true, celula: (c) => c.feeAplicado },
 ];

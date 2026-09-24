@@ -56,6 +56,12 @@ export {
   SlidersHorizontal as Autonomia,
   ScrollText as Auditoria,
 
+  // Navegação de dentro de uma conta — §5.3. Ela substitui a global, então
+  // precisa dos próprios glifos: reaproveitar `Contas` para "Visão geral"
+  // faria o item da conta parecer o item que leva para fora dela.
+  LayoutDashboard as Visao,
+  LogOut as SairDaConta,
+
   // Estados — §1.3. O ícone acompanha o ponto e o texto, nunca os substitui.
   CircleCheck as Aprovado,
   Clock as Pendente,

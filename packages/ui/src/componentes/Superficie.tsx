@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import { cn } from '../cn';
 import { ListaDeGrupos, ItemLink, MarcaDaMoldura } from './MenuDeNavegacao';
-import { itemAtivo, type ComponenteDeLink, type GrupoDeMenu, type Superficie } from './menu-tipos';
+import { hrefAtivo, type ComponenteDeLink, type GrupoDeMenu, type Superficie } from './menu-tipos';
 import { PularParaConteudo } from './PularParaConteudo';
 
 /**
@@ -182,6 +182,9 @@ function BarraDoCelular({
   aoAlternarGaveta: () => void;
   aoNavegar: () => void;
 }) {
+  // Mesma regra da sidebar: o href mais específico entre os que casam.
+  const ativo = hrefAtivo(grupos, caminhoAtual);
+
   const escura = superficie === 'gestor';
   const usaGaveta = grupos.length > 1;
 
@@ -261,7 +264,7 @@ function BarraDoCelular({
                 <ItemLink
                   key={item.href}
                   item={item}
-                  ativo={itemAtivo(item.href, caminhoAtual)}
+                  ativo={item.href === ativo}
                   escura={escura}
                   Link={Link}
                   {...(aoNavegar !== undefined ? { aoNavegar } : {})}

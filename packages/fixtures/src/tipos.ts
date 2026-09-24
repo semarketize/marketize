@@ -158,8 +158,18 @@ export type EntradaDeAuditoria = {
   id: string;
   operador: string;
   acao: string;
+  /** O que foi tocado, por extenso: "Padaria Souza · Ajuste de verba". */
   alvo: string;
   quando: string;
+  /**
+   * A conta afetada, quando há uma.
+   *
+   * Existe para a auditoria **por conta** poder filtrar sem casar strings de
+   * `alvo` — que é como o filtro quebra no dia em que alguém renomeia uma
+   * conta. Ausente nas ações que não pertencem a nenhuma (criar operador,
+   * mexer em curso).
+   */
+  contaId?: string;
 };
 
 export type Operador = {

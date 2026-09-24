@@ -6,7 +6,12 @@ import { describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Moldura } from '../src/componentes/Superficie';
-import { itemAtivo, type ComponenteDeLink, type GrupoDeMenu } from '../src/componentes/menu-tipos';
+import {
+  hrefAtivo,
+  itemAtivo,
+  type ComponenteDeLink,
+  type GrupoDeMenu,
+} from '../src/componentes/menu-tipos';
 
 /**
  * Espelha o que um adapter real precisa fazer: repassar tudo que a Moldura
@@ -56,6 +61,49 @@ describe('itemAtivo', () => {
   it('não confunde prefixo de palavra com rota filha', () => {
     // `/contas` não pode ativar quando a rota é `/contas-antigas`.
     expect(itemAtivo('/contas', '/contas-antigas')).toBe(false);
+  });
+});
+
+/**
+ * O menu de dentro de uma conta contém o pai e os filhos ao mesmo tempo —
+ * "Visão geral" é `/contas/{id}` e "Autonomia" é `/contas/{id}/autonomia`. Por
+ * prefixo os dois casam, e a sidebar acendia os dois de uma vez.
+ *
+ * Dois itens com `aria-current="page"` é pior que nenhum: o leitor de tela
+ * anuncia duas páginas atuais e o olho não sabe qual é verdade.
+ */
+describe('hrefAtivo — o mais específico vence', () => {
+  const menuDaConta: GrupoDeMenu[] = [
+    {
+      titulo: 'Padaria Souza',
+      itens: [
+        { rotulo: 'Visão geral', href: '/contas/padaria-souza' },
+        { rotulo: 'Campanhas', href: '/contas/padaria-souza/campanhas' },
+        { rotulo: 'Autonomia', href: '/contas/padaria-souza/autonomia' },
+      ],
+    },
+  ];
+
+  it('numa rota filha, só a filha fica ativa', () => {
+    expect(hrefAtivo(menuDaConta, '/contas/padaria-souza/autonomia')).toBe(
+      '/contas/padaria-souza/autonomia',
+    );
+  });
+
+  it('na raiz, a raiz fica ativa', () => {
+    expect(hrefAtivo(menuDaConta, '/contas/padaria-souza')).toBe('/contas/padaria-souza');
+  });
+
+  it('fora do menu, nenhum item fica ativo', () => {
+    expect(hrefAtivo(menuDaConta, '/usuarios')).toBeUndefined();
+  });
+
+  it('a home continua exigindo igualdade dentro da lista', () => {
+    const global: GrupoDeMenu[] = [
+      { titulo: 'Operação', itens: [{ rotulo: 'Fila', href: '/' }] },
+    ];
+    expect(hrefAtivo(global, '/')).toBe('/');
+    expect(hrefAtivo(global, '/contas')).toBeUndefined();
   });
 });
 

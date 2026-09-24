@@ -6,14 +6,18 @@ import { useState, type ReactNode } from 'react';
 import { KillSwitch, Moldura, type GrupoDeMenu } from '@marketize/ui';
 import {
   AtividadeDeAgente,
+  Campanhas,
   Auditoria,
   Autonomia,
   Cursos,
   Contas,
   Fila,
+  Negocio,
+  Solicitacoes,
   Usuarios,
+  Visao,
 } from '@marketize/ui/icones';
-import { SOLICITACOES } from '@marketize/fixtures';
+import { CONTAS, SOLICITACOES } from '@marketize/fixtures';
 
 /**
  * fluxo-e-navegacao.md §5.2 — seis itens em dois grupos.
@@ -64,14 +68,72 @@ const GRUPOS: GrupoDeMenu[] = [
   },
 ];
 
+/**
+ * A navegação de dentro de uma conta — fluxo-e-navegacao.md §5.3.
+ *
+ * **Substitui a global, não soma.** O documento é explícito sobre o porquê:
+ * duas listas simultâneas é exatamente onde o operador clica no item global
+ * achando que é o da conta — e "Autonomia" global desliga o agente em todo
+ * mundo, enquanto "Autonomia" da conta desliga em uma. O erro custa caro e é
+ * invisível no instante em que acontece.
+ *
+ * O título do grupo é o nome da conta, e isso faz o trabalho que um slot de
+ * cabeçalho na `Moldura` faria: a sidebar inteira passa a dizer de quem são
+ * os dados, sem prop nova no design system.
+ *
+ * **Sete itens e não seis.** O §5.3 lista seis — sem "Atividade dos agentes" —
+ * mas o inventário do §3 registra `/contas/{id}/atividade` como rota própria,
+ * mapeada a RF-18 e RF-43. São perguntas diferentes: atividade é o que o
+ * **agente** fez, auditoria é o que a **equipe** fez. Seguimos o inventário; a
+ * lista do §5.3 é que está desatualizada.
+ */
+function gruposDaConta(id: string, nome: string): GrupoDeMenu[] {
+  const raiz = `/contas/${id}`;
+
+  return [
+    {
+      titulo: nome,
+      itens: [
+        { rotulo: 'Visão geral', href: raiz, icone: Visao },
+        { rotulo: 'Campanhas', href: `${raiz}/campanhas`, icone: Campanhas },
+        { rotulo: 'Solicitações', href: `${raiz}/solicitacoes`, icone: Solicitacoes },
+        { rotulo: 'Contexto', href: `${raiz}/contexto`, icone: Negocio },
+        { rotulo: 'Atividade dos agentes', href: `${raiz}/atividade`, icone: AtividadeDeAgente },
+        { rotulo: 'Autonomia', href: `${raiz}/autonomia`, icone: Autonomia },
+        { rotulo: 'Auditoria', href: `${raiz}/auditoria`, icone: Auditoria },
+      ],
+    },
+  ];
+}
+
+/**
+ * O id da conta aberta, ou `undefined` fora do contexto de conta.
+ *
+ * `/contas` sozinho **não** conta: ali ainda se está escolhendo, e trocar a
+ * navegação na lista tiraria da pessoa o caminho de volta antes de ela ter
+ * entrado em lugar nenhum.
+ */
+function contaAberta(caminho: string): string | undefined {
+  const partes = caminho.split('/').filter(Boolean);
+  return partes[0] === 'contas' && partes[1] !== undefined ? partes[1] : undefined;
+}
+
 export function Menu({ children }: { children: ReactNode }) {
   const caminho = usePathname();
   const [interrompido, setInterrompido] = useState(false);
 
+  const id = contaAberta(caminho);
+  const conta = id === undefined ? undefined : CONTAS.find((c) => c.id === id);
+
+  // Conta inexistente cai no 404 da rota; até lá, a navegação global continua
+  // valendo. Trocar para a de conta antes de saber que ela existe deixaria a
+  // sidebar nomeando um cliente que não existe.
+  const grupos = conta === undefined ? GRUPOS : gruposDaConta(conta.id, conta.nome);
+
   return (
     <Moldura
       superficie="gestor"
-      grupos={GRUPOS}
+      grupos={grupos}
       caminhoAtual={caminho}
       Link={({ href, className, onClick, 'aria-current': paginaAtual, children: filhos }) => (
         // `exactOptionalPropertyTypes` recusa `onClick={undefined}`: o spread
@@ -90,6 +152,9 @@ export function Menu({ children }: { children: ReactNode }) {
         // estado sempre legível (design-system.md §7).
         <KillSwitch
           interrompido={interrompido}
+          // O alvo acompanha o contexto: dentro de uma conta o kill switch
+          // ainda é global, e dizer "em todas as contas" é o que impede o
+          // operador de achar que está parando só aquela.
           alvo="em todas as contas"
           onAlternar={setInterrompido}
         />
