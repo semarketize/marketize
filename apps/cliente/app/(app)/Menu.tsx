@@ -14,6 +14,7 @@ import {
 import { CONTA_DEMO, NOTIFICACOES, PERFIL_DEMO, type Notificacao } from '@marketize/fixtures';
 import { FERRAMENTAS } from './ferramentas/ferramentas';
 import { PainelDeNotificacoes } from './PainelDeNotificacoes';
+import { AjudaNoRodape } from './PedirAjuda';
 import { LeitorDeNotificacao } from './LeitorDeNotificacao';
 
 /**
@@ -156,6 +157,13 @@ export function Menu({ children }: { children: ReactNode }) {
         )}
         rodape={
           <div className="flex flex-col gap-2">
+            {/*
+              Ajuda antes das notificações: quem vem aqui procurando socorro
+              está travado, e o §5.1 dá a primeira posição ao que tem urgência.
+              O sino é consulta de passagem.
+            */}
+            <AjudaNoRodape />
+
             <PainelDeNotificacoes
               notificacoes={notificacoes}
               aoAbrir={abrirNotificacao}

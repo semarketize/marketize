@@ -192,6 +192,38 @@ export function BotaoDeAjuda({
 /* ──────────────────────────── O botão flutuante ─────────────────────────── */
 
 /**
+ * "Falar com a equipe" no rodapé da sidebar, ao lado das notificações.
+ *
+ * **É o caminho permanente**, e o flutuante é o atalho do Início. A diferença
+ * importa: restringir o flutuante a uma rota resolveu a sobreposição e deixou
+ * metade do app sem porta nenhuma — medido, `/anuncios` ficou com zero
+ * caminhos para a equipe no estado normal.
+ *
+ * O rodapé é o lugar certo porque é onde o produto já põe ação ambiente: o
+ * sino de notificações mora aqui pelo mesmo motivo. Sempre alcançável, nunca
+ * por cima de conteúdo.
+ *
+ * Mesmo desenho do sino, de propósito — dois controles vizinhos com a mesma
+ * função e aparências diferentes fazem a pessoa procurar a diferença que não
+ * existe.
+ */
+export function AjudaNoRodape() {
+  const { abrir } = useAjuda();
+
+  return (
+    <button
+      type="button"
+      onClick={() => abrir()}
+      aria-haspopup="dialog"
+      className="alvo-de-toque flex w-full items-center gap-2.5 rounded-controle px-3 py-1.5 text-apoio text-ink transition-colors duration-(--movimento-rapido) ease-out hover:bg-mist foco-visivel"
+    >
+      <Icone de={Solicitacoes} tamanho="menu" />
+      <span className="flex-1 text-left">Falar com a equipe</span>
+    </button>
+  );
+}
+
+/**
  * Canto inferior direito, fixo — **só no Início** (ver `ProvedorDeAjuda`).
  *
  * A barra do celular neste app é superior (`BarraDoCelular` fecha com

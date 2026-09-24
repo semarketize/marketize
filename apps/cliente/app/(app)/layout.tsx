@@ -18,15 +18,21 @@ import { BarraDeDesenvolvimento } from '../_dev/AlternadorDeEstado';
  * modal; o que podem é renderizar `EloDeAjuda`, que é cliente e precisa
  * alcançar o contexto. Ele também monta o botão flutuante do canto.
  *
- * Os dois ficam **dentro** da `Moldura` de propósito: somem junto quando a
- * pessoa cai numa tela pública (`/entrar`, `/termos`), onde ainda não há
- * equipe para acionar nem ação para confirmar.
+ * **Os dois envolvem a `Moldura`, não o contrário** — e isso mudou quando
+ * "Falar com a equipe" foi para o rodapé da sidebar. O rodapé é renderizado
+ * pelo `Menu`, então enquanto os provedores eram filhos dele o rodapé não
+ * alcançava o contexto: um botão de ajuda ali não teria como abrir o modal.
+ *
+ * A propriedade que a ordem antiga protegia continua valendo, e ela nunca
+ * dependeu do aninhamento: este é o layout do grupo `(app)`, e tela pública
+ * (`/entrar`, `/termos`) está em outro grupo — não recebe nenhum dos dois de
+ * qualquer jeito.
  */
 export default function LayoutDoApp({ children }: { children: ReactNode }) {
   return (
-    <Menu>
-      <ProvedorDeAvisos>
-        <ProvedorDeAjuda>
+    <ProvedorDeAvisos>
+      <ProvedorDeAjuda>
+        <Menu>
           {/*
             Antes de tudo, inclusive da barra de desenvolvimento: quando a
             faixa de offline aparece, ela precisa ser a primeira coisa no topo
@@ -46,8 +52,8 @@ export default function LayoutDoApp({ children }: { children: ReactNode }) {
           </Suspense>
 
           {children}
-        </ProvedorDeAjuda>
-      </ProvedorDeAvisos>
-    </Menu>
+        </Menu>
+      </ProvedorDeAjuda>
+    </ProvedorDeAvisos>
   );
 }
