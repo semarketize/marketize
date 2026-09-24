@@ -12,7 +12,8 @@ import {
   elo,
 } from '@marketize/ui';
 import { Avancar, Fee } from '@marketize/ui/icones';
-import { FEE, PLANO_DE_MIDIA } from '@marketize/fixtures';
+import { PLANO_DE_MIDIA, valorEmReais } from '@marketize/fixtures';
+import { calcularCobranca } from '@marketize/core/taxa';
 import { lerGeracao, type PropsDePagina } from '../../../_dev/estado';
 import { GeracaoDoPlano } from '../GeracaoDoPlano';
 import { MIDIA } from '../textos-de-geracao';
@@ -30,7 +31,39 @@ export const metadata = { title: 'Plano de mídia · Marketize' };
  *
  * Por isso a memória de cálculo não fica num acordeão nem atrás de um "ver
  * detalhes": ela é uma seção inteira, aberta, acima da barra de aprovação.
+ *
+ * **A conta sai do próprio plano, não de uma constante.** Importar um `FEE`
+ * pronto deixava a tela livre para discordar das campanhas logo acima dela —
+ * e foi o que aconteceu: o plano somava R$ 2.000 enquanto a memória mostrava
+ * outro número. Somar as campanhas e passar por `calcularCobranca` é a única
+ * forma de os dois não divergirem.
+ *
+ * **Aprovar o plano é o momento principal de cobrança** (ADR-0009). O
+ * assistente de campanha existe para verba **além** do plano; aqui o cliente
+ * declara o mês inteiro de uma vez, e é por isso que a faixa aplicada é a do
+ * total — não a de cada campanha isolada.
  */
+
+/**
+ * O total do plano e a taxa que ele produz.
+ *
+ * Os R$ 2.000 não são coincidência: é o piso da faixa de 20%. Um plano de
+ * R$ 1.800 custaria R$ 540 de taxa — mais que os R$ 400 deste — e propor isso
+ * seria o agente dando um conselho que a tabela contradiz.
+ */
+const VERBA_DO_PLANO = PLANO_DE_MIDIA.campanhas.reduce(
+  (soma, campanha) => soma + Math.round(valorEmReais(campanha.verba) * 100),
+  0,
+);
+
+const COBRANCA_DO_PLANO = calcularCobranca({ declarado: VERBA_DO_PLANO });
+
+const emReais = (centavos: number) =>
+  (centavos / 100).toLocaleString('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+    minimumFractionDigits: 2,
+  });
 export default async function PlanoDeMidia({ searchParams }: PropsDePagina) {
   const geracao = lerGeracao(await searchParams);
 
@@ -116,7 +149,36 @@ export default async function PlanoDeMidia({ searchParams }: PropsDePagina) {
               <TituloDeCard>Memória de cálculo</TituloDeCard>
             </div>
 
-            <MemoriaDeCalculo linhas={FEE.linhas} total={FEE.total} rodape={FEE.rodape} />
+            <MemoriaDeCalculo
+              linhas={[
+                {
+                  rotulo: 'Verba de mídia',
+                  valor: emReais(VERBA_DO_PLANO),
+                  detalhe: 'Vai direto para a Meta. A Marketize não toca nesse dinheiro.',
+                },
+                {
+                  rotulo: 'Faixa aplicada',
+                  valor:
+                    COBRANCA_DO_PLANO.tipo === 'calculada'
+                      ? `${String(COBRANCA_DO_PLANO.pontosBase / 100)}%`
+                      : 'negociada',
+                  detalhe:
+                    'Incide sobre o investimento somado do mês. Quanto maior, menor a faixa.',
+                },
+              ]}
+              total={{
+                rotulo: 'Taxa de gestão',
+                valor:
+                  COBRANCA_DO_PLANO.tipo === 'calculada'
+                    ? emReais(COBRANCA_DO_PLANO.aCobrar)
+                    : 'a combinar',
+                detalhe:
+                  COBRANCA_DO_PLANO.tipo === 'calculada'
+                    ? `${String(COBRANCA_DO_PLANO.pontosBase / 100)}% sobre ${emReais(VERBA_DO_PLANO)}`
+                    : 'Acima de R$ 1.000.000 a taxa é negociada caso a caso.',
+              }}
+              rodape="A taxa é cobrada uma vez, antes de as campanhas subirem. Não há assinatura: no mês em que você não investir, não há taxa."
+            />
 
             <p className="text-apoio text-muted">
               Quer entender como a faixa funciona?{' '}
@@ -142,7 +204,10 @@ export default async function PlanoDeMidia({ searchParams }: PropsDePagina) {
                 aparecia na lista de cabeçalhos do leitor de tela como se
                 fosse parte do plano. */}
             <span className="block text-titulo-de-card font-medium text-ink">
-              R$ 2.000,00 de verba · R$ 400,00 de taxa
+              {emReais(VERBA_DO_PLANO)} de verba ·{' '}
+              {COBRANCA_DO_PLANO.tipo === 'calculada'
+                ? `${emReais(COBRANCA_DO_PLANO.aCobrar)} de taxa`
+                : 'taxa a combinar'}
             </span>
             <span className="block">Aprovar leva à ativação. Nada sobe antes do pagamento.</span>
           </>
