@@ -374,10 +374,10 @@ const COLUNAS: Array<ColunaDeTabela<Campanha>> = [
   { chave: 'nome', rotulo: 'Campanha', celula: (c) => c.nome },
   {
     chave: 'estado',
-    rotulo: 'Estado',
+    rotulo: 'Status',
     celula: (c) =>
       c.estado === 'ativa' ? (
-        <Selo tom="aprovado">No ar</Selo>
+        <Selo tom="aprovado">Ativo</Selo>
       ) : c.estado === 'pausada' ? (
         <Selo tom="neutro">Pausada</Selo>
       ) : (
@@ -477,7 +477,7 @@ function Controles() {
           rotulo="Filtrar campanhas por estado"
           opcoes={[
             { valor: 'todas', rotulo: 'Todas', contagem: 4 },
-            { valor: 'ativa', rotulo: 'No ar', contagem: 2 },
+            { valor: 'ativa', rotulo: 'Ativas', contagem: 2 },
             { valor: 'pausada', rotulo: 'Pausadas', contagem: 1 },
             { valor: 'revisao', rotulo: 'Em revisão', contagem: 1 },
           ]}

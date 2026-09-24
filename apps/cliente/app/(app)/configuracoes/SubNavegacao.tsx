@@ -58,7 +58,7 @@ const SECOES: ItemDeConfiguracao[] = [
     rotulo: 'Cobranças',
     href: '/configuracoes/cobrancas',
     icone: Fee,
-    apoio: 'O fee de cada mês',
+    apoio: 'A taxa de gestão de cada mês',
   },
 ];
 

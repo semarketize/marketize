@@ -181,7 +181,7 @@ function DepoisDaAtivacao() {
       </section>
 
       <SecaoDePagina
-        titulo="No ar agora"
+        titulo="Ativas agora"
         descricao="O que está rodando e o que cada campanha trouxe."
         acao={
           <Link href="/anuncios" className={elo}>
@@ -206,7 +206,7 @@ function DepoisDaAtivacao() {
                 campanha.criadaPorAgente ? (
                   <Selo tom="automatico">Criada pelo agente</Selo>
                 ) : (
-                  <Selo tom="aprovado">No ar</Selo>
+                  <Selo tom="aprovado">Ativo</Selo>
                 )
               }
               rodape={
