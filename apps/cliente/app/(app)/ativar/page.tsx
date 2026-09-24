@@ -28,10 +28,11 @@ export const metadata = { title: 'Colocar no ar · Marketize' };
  * O medidor no topo conta requisitos cumpridos, não etapas de fluxo: com três
  * coisas paralelas, "2 de 3" é informação; "passo 2" seria mentira.
  *
- * **Nota sobre a Q6.** A base de cálculo do fee está em aberto (PRD §11.1). Se
- * a decisão for "valor aportado na conta de anúncio", entra um quarto
- * requisito fora do nosso controle e os três deixam de ser paralelos — esta
- * tela foi construída na leitura de três, que é a que o ADR-0007 §4 fixou.
+ * **Os três requisitos continuam paralelos, e agora está decidido.** O risco
+ * registrado era a Q6 fechar em "valor aportado na conta de anúncio", o que
+ * traria um quarto requisito fora do nosso controle. O ADR-0009 fixou a base
+ * na verba **declarada**, que não depende de conexão nenhuma: a pessoa diz
+ * quanto quer investir e paga, e a conexão segue o próprio caminho.
  */
 const CRIATIVOS_APROVADOS = CRIATIVOS.filter((c) => c.aprovado);
 

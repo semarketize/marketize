@@ -17,7 +17,7 @@ import {
   type ColunaDeTabela,
 } from '@marketize/ui';
 import { Fee, Voltar } from '@marketize/ui/icones';
-import { COBRANCAS, FEE } from '@marketize/fixtures';
+import { COBRANCAS, FEE, VERBA_SEM_TAXA_DEMO } from '@marketize/fixtures';
 import { lerEstado, type PropsDePagina } from '../../../_dev/estado';
 
 export const metadata = { title: 'Cobranças · Marketize' };
@@ -32,15 +32,16 @@ type Cobranca = (typeof COBRANCAS)[number];
  * não um detalhe escondido — o §3 (Tesler) diz que a complexidade do fee mora
  * no sistema, mas a **memória de cálculo** mora à vista.
  *
- * A coluna de faixa também mostra a mecânica funcionando: julho a 23%, agosto
- * e setembro a 20%. Quem investe mais paga proporcionalmente menos, e isso se
- * vê no histórico sem ninguém explicar.
+ * A coluna de faixa é onde a mecânica do ADR-0009 fica visível sem ninguém
+ * explicar: os três meses a 30% porque nenhum deles passou de R$ 2.000. É
+ * também o que dá sentido ao aviso de faixa no assistente — quem olha aqui
+ * entende por que a tela insiste que investir mais custaria menos.
  */
 const COLUNAS: Array<ColunaDeTabela<Cobranca>> = [
   { chave: 'competencia', rotulo: 'Mês', celula: (c) => c.competencia },
-  { chave: 'verba', rotulo: 'Verba investida', numerica: true, celula: (c) => c.verba },
+  { chave: 'verba', rotulo: 'Verba declarada', numerica: true, celula: (c) => c.verba },
   { chave: 'faixa', rotulo: 'Faixa', numerica: true, secundaria: true, celula: (c) => c.faixa },
-  { chave: 'fee', rotulo: 'Fee', numerica: true, celula: (c) => c.fee },
+  { chave: 'fee', rotulo: 'Taxa de gestão', numerica: true, celula: (c) => c.fee },
   {
     chave: 'estado',
     rotulo: 'Situação',
@@ -73,15 +74,17 @@ export default async function Cobrancas({ searchParams }: PropsDePagina) {
 
       {!vazio ? (
         <section aria-label="Resumo das cobranças" className="grade-de-cartoes">
-          <Metrica rotulo="Fee deste mês" valor="R$ 400,00" apoio="20% sobre R$ 2.000,00" />
-          <Metrica rotulo="Total pago" valor="R$ 1.036,00" apoio="em 3 meses" />
+          <Metrica rotulo="Taxa deste mês" valor="R$ 510,00" apoio="30% sobre R$ 1.700,00" />
+          <Metrica rotulo="Total pago" valor="R$ 1.410,00" apoio="em 3 meses" />
+          {/*
+            Sem variação de faixa: os três meses fecharam em 30%, e uma seta
+            de queda ali afirmaria uma melhora que não houve. Métrica de
+            dinheiro é onde a variação decorativa custa mais caro.
+          */}
           <Metrica
-            rotulo="Faixa atual"
-            valor="20%"
-            variacao="3 pontos"
-            sentido="desceu"
-            leitura="boa"
-            apoio="desde julho"
+            rotulo="Verba sem taxa"
+            valor="R$ 240,00"
+            apoio={`vale até ${VERBA_SEM_TAXA_DEMO.validoAte}`}
           />
         </section>
       ) : null}
@@ -95,7 +98,7 @@ export default async function Cobrancas({ searchParams }: PropsDePagina) {
           vazio={
             <NadaPendente
               titulo="Nenhuma cobrança ainda"
-              descricao="O primeiro fee é cobrado quando você aprovar o plano de mídia e colocar a primeira campanha no ar."
+              descricao="A primeira taxa é cobrada quando você aprovar o plano de mídia e colocar a primeira campanha no ar."
               saida={
                 <Link href="/ativar" className={elo}>
                   Ver o que falta para colocar no ar
@@ -105,6 +108,38 @@ export default async function Cobrancas({ searchParams }: PropsDePagina) {
           }
         />
       </SecaoDePagina>
+
+      {!vazio && VERBA_SEM_TAXA_DEMO.valor > 0 ? (
+        <SecaoDePagina
+          titulo="Sua verba sem taxa"
+          descricao="Verba que você já pagou para gerenciar e que ainda não rodou."
+        >
+          <Card className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-3">
+              <TituloDeCard>{VERBA_SEM_TAXA_DEMO.origem}</TituloDeCard>
+              <p className="text-titulo-de-pagina font-semibold text-ink tabular-nums">
+                R$ 240,00
+              </p>
+            </div>
+
+            <p className="max-w-[62ch] text-corpo text-ink">
+              Em agosto você declarou R$ 1.800,00 e rodaram R$ 1.560,00. A gestão dos R$ 240,00
+              que sobraram já está paga, então eles voltam como verba: a próxima campanha até esse
+              valor <strong className="font-medium">não gera taxa nenhuma</strong>.
+            </p>
+
+            {/*
+              A validade em data e não em "90 dias", e dita sem rodeio. É a
+              única regra desta tela que tira algo do cliente — escondê-la no
+              rodapé seria o jeito mais rápido de transformá-la em reclamação.
+            */}
+            <p className="max-w-[62ch] text-apoio text-muted">
+              Vale até {VERBA_SEM_TAXA_DEMO.validoAte}. Depois dessa data o valor não pode mais ser
+              usado, e ele também não é convertido em dinheiro.
+            </p>
+          </Card>
+        </SecaoDePagina>
+      ) : null}
 
       {!vazio ? (
         <SecaoDePagina

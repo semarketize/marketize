@@ -33,11 +33,11 @@ export const metadata = { title: 'Pagar a taxa de gestão · Marketize' };
  * Por isso o estado "carregando" desta página é uma espera de verdade — ela
  * aguarda o provedor confirmar, e diz isso em vez de fingir progresso.
  *
- * **Nota sobre a Q6.** A base de cálculo do fee segue em aberto (PRD §11.1).
- * Esta tela foi construída na leitura do ADR-0007 §4 — fee sobre a verba
- * aprovada no plano de mídia. Se a decisão virar "valor aportado na conta de
- * anúncio", a ordem muda: o aporte passa a vir antes, e esta tela ganha um
- * estado de espera a mais.
+ * **A ordem está confirmada pelo ADR-0009.** A taxa incide sobre a verba
+ * declarada no plano de mídia e é paga antes de a campanha subir — que é
+ * exatamente a leitura em que esta tela foi construída. O cenário que a
+ * mudaria (taxa sobre valor aportado na conta de anúncio, com o aporte vindo
+ * primeiro) foi descartado.
  */
 export default async function Pagamento({ searchParams }: PropsDePagina) {
   const estado = lerEstado(await searchParams);

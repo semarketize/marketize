@@ -21,6 +21,7 @@ import {
 import { lerEstado, type PropsDePagina } from '../../_dev/estado';
 import { EloDeAjuda } from '../PedirAjuda';
 import { CriarCampanha } from './CriarCampanha';
+import { FaixaDoMes } from './FaixaDoMes';
 import { ListaDeCampanhas } from './ListaDeCampanhas';
 
 /**
@@ -89,6 +90,15 @@ export default async function Campanhas({ searchParams }: PropsDePagina) {
           />
         }
       />
+
+      {/*
+        A faixa do mês vem antes do resumo porque responde à pergunta anterior:
+        "quanto estou investindo e quanto isso me custa" precede "como foi o
+        desempenho". E ela fica fora do `ListaDeCampanhas` de propósito — lá
+        dentro há um seletor de período, e um bloco de ciclo mensal naquela
+        seção pareceria governado por ele.
+      */}
+      <FaixaDoMes ciclo={CICLO_DEMO} saldo={VERBA_SEM_TAXA_DEMO} />
 
       {/*
         Resumo, filtros e lista saem de um componente cliente: o período e o

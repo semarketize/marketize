@@ -544,10 +544,11 @@ function Fluxo({
             o fee como o momento em que a confiança quebra, e guardá-lo para
             depois da decisão é produzir exatamente essa surpresa.
 
-            **A base de cálculo é a Q6, ainda aberta** (`CLAUDE.md`): aqui o
-            fee incide sobre a verba que a pessoa acabou de declarar. Se a
-            decisão for spend realizado, este número vira estimativa e o texto
-            precisa dizer isso.
+            **A base é a verba declarada** (ADR-0009), e o cálculo é do ciclo
+            inteiro, não desta campanha: por isso as linhas mostram o que já
+            foi declarado no mês e a faixa que isso produz. Um total sem essas
+            linhas pareceria arbitrário — "por que R$ 82,00 sobre R$ 1.500?" só
+            tem resposta quando o mês aparece junto.
           */}
           <Card className="flex flex-col gap-5">
             <div className="flex items-center gap-3">

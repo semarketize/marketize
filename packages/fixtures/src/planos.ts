@@ -68,23 +68,23 @@ export const PLANO_DE_MIDIA = {
 export const FEE: { linhas: LinhaDoCalculo[]; total: LinhaDoCalculo; rodape: string } = {
   linhas: [
     {
-      rotulo: 'Verba de mídia',
-      valor: 'R$ 2.000,00',
+      rotulo: 'Verba declarada no mês',
+      valor: 'R$ 1.700,00',
       detalhe: 'Vai direto para a Meta. A Marketize não toca nesse dinheiro.',
     },
     {
       rotulo: 'Faixa aplicada',
-      valor: '20%',
-      detalhe: 'Faixa de R$ 2.000 a R$ 9.999. Quanto maior o investimento do mês, menor a faixa.',
+      valor: '30%',
+      detalhe: 'Abaixo de R$ 2.000. Quanto maior o investimento do mês, menor a faixa.',
     },
   ],
   total: {
     rotulo: 'Taxa de gestão',
-    valor: 'R$ 400,00',
-    detalhe: '20% sobre R$ 2.000,00',
+    valor: 'R$ 510,00',
+    detalhe: '30% sobre R$ 1.700,00',
   },
   rodape:
-    'A taxa é cobrada uma vez, antes de as campanhas subirem. Não há assinatura: no mês em que você não investir, não há taxa.',
+    'A taxa é cobrada antes de as campanhas subirem e incide sobre o investimento somado do mês. Não há assinatura: no mês em que você não investir, não há taxa.',
 };
 
 /**
