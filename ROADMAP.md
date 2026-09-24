@@ -161,19 +161,30 @@ Vem **antes** do fee porque o cálculo depende do valor aportado na plataforma d
 
 ---
 
-## Fase 7 — Fee e gate de pagamento
+## Fase 7 — Taxa de gestão e gate de pagamento
 
 **Módulos:** `campaigns`, `billing-fee`
 **Gate obrigatório:** `gsd-secure-phase`
-**Decisões pendentes:** provedor de pagamento com PIX (Q1) e base de cálculo do fee (Q6)
+**Base de cálculo:** fixada pelo **ADR-0009** — pré-paga sobre a verba declarada, faixa acumulativa no ciclo
+**Decisões pendentes:** provedor de pagamento com PIX (Q1)
+
+O cálculo já existe e tem teste: `packages/core/src/taxa/`. Esta fase persiste o
+estado de ciclo em volta dele e liga o gate.
 
 **Critérios de aceite:**
-- [ ] Fee bate com as faixas do MND em teste de tabela, **incluindo bordas**: R$1.999, R$2.000, R$9.999, R$10.000, R$99.999, R$100.000, R$999.999, R$1.000.000
+- [ ] Taxa bate com as faixas do MND em teste de tabela, **incluindo bordas**: R$1.999, R$2.000, R$9.999, R$10.000, R$99.999, R$100.000, R$999.999, R$1.000.000
 - [ ] Acima de R$1M retorna "negociado", nunca um percentual
+- [ ] Faixa derivada do **acumulado do ciclo**, não da campanha — teste com três declarações somando a faixa seguinte
+- [ ] Cruzar faixa no meio do ciclo recalcula o devido do ciclo inteiro e converte o excesso em verba sem taxa, na faixa nova
+- [ ] A faixa **nunca piora** dentro do ciclo
+- [ ] Verba sem taxa consumida **antes** de qualquer cobrança nova; conta para a faixa, não para o devido
+- [ ] Verba sem taxa expira em 90 dias, com a data exposta ao cliente — expiração é `cron`, não cálculo em tempo de leitura
 - [ ] Campanha **não ativa por nenhum caminho** exceto webhook confirmado — provado por teste que tenta burlar
-- [ ] Webhook idempotente: entrega duplicada não ativa duas vezes
-- [ ] Fee calculado a partir de valor verificado por API, **nunca de valor informado pelo cliente** (base exata depende de Q6)
-- [ ] Cliente vê a faixa aplicada e a memória de cálculo
+- [ ] Verba declarada gravada como **teto de gasto na plataforma e lida de volta** antes de ativar; divergência bloqueia a ativação
+- [ ] Webhook idempotente: entrega duplicada não ativa duas vezes nem cobra duas vezes
+- [ ] Cliente vê a faixa aplicada, a memória de cálculo e o saldo de verba sem taxa
+- [ ] Incentivo de faixa **não é exibido** abaixo do ponto de virada de cada degrau — teste cobre R$900 e R$1.300 (não exibe) e R$1.800 (exibe)
+- [ ] Recusa da campanha pela plataforma devolve a taxa integralmente
 - [ ] Transição inválida de estado é erro, não no-op silencioso
 
 ---
@@ -194,7 +205,8 @@ Vem **antes** do fee porque o cálculo depende do valor aportado na plataforma d
 - [ ] Auto-criação recusada quando não há criativo aprovado na conta; tier grátis dispara upsell
 - [ ] Divergência entre dry-run e intenção **bloqueia** e cai na fila de aprovação — não gera apenas alerta
 - [ ] Cliente e operador notificados de toda campanha auto-criada, com intenção, payload e envelope consumido
-- [ ] Q6 (base de cálculo do fee) respondido — bloqueante desta fase, não só da Fase 7 (ADR-0006, Risco 2)
+- [ ] Campanha auto-criada consome **verba taxada do ciclo** e nunca gera cobrança — sem verba taxada disponível, ela não sobe (ADR-0009, resolve o Risco 2 do ADR-0006)
+- [ ] Os percentuais do envelope (20% / 40%) incidem sobre a verba taxada do ciclo — teste prova o denominador
 - [ ] Toda escrita em `audit_log` com autor, intenção, payload e resultado
 - [ ] Falha no meio da operação não deixa campanha em estado inconsistente
 

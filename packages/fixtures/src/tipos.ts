@@ -1,10 +1,9 @@
 /**
  * Formas de dado usadas pelas telas enquanto não há banco.
  *
- * **Não são o schema.** O schema mora em `packages/db` e responde ao Drizzle,
- * à RLS e à Q6 ainda em aberto. Estes tipos existem para as telas terem o que
- * renderizar; quando os dados reais chegarem, os componentes já estarão certos
- * e só a origem muda.
+ * **Não são o schema.** O schema mora em `packages/db` e responde ao Drizzle e
+ * à RLS. Estes tipos existem para as telas terem o que renderizar; quando os
+ * dados reais chegarem, os componentes já estarão certos e só a origem muda.
  *
  * Dinheiro em `string` de propósito, e já formatado em pt-BR: o invariante do
  * projeto é `numeric(14,2)`, nunca float, e deixar o número solto aqui

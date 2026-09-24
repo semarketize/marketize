@@ -399,7 +399,7 @@ Cada sequência segue o mesmo formato: **gatilho → passos → ramificações �
 |---|---|---|---|
 | **F1** | Cadastro → verificação → onboarding em 3 passos → geração do plano | O maior volume de abandono bruto. Define autosave, retomada, e o que acontece se a pessoa fecha no passo 2 | Cadastro → onboarding > 60% |
 | **F2** | Plano estratégico streamando → aprovação → plano de mídia → fee revelado | O ponto de maior valor percebido. Define o tratamento dos ~40s de geração e onde a aprovação vive | Onboarding → plano aprovado > 50% |
-| **F3** | Ativação: conta conectada + criativo + fee pago → webhook → campanha no ar | **O gargalo.** Inclui os 4 estados de onboarding do ADR-0003 §8 e a bifurcação do Q6 | Plano aprovado → campanha ativa > 40% |
+| **F3** | Ativação: conta conectada + criativo + taxa paga → webhook → campanha no ar | **O gargalo.** Inclui os 4 estados de onboarding do ADR-0003 §8. A bifurcação do Q6 caiu com o ADR-0009 — os três requisitos são paralelos | Plano aprovado → campanha ativa > 40% |
 | **F4** | Solicitação: envio → `autonomy_policy` → `auto` ou fila → devolutiva → notificação | Define como o cliente percebe a diferença entre "resolvido pela máquina" e "resolvido por gente" — e se confia nas duas | Sem toque humano > 30% |
 | **F5** | Fila do gestor: abrir → priorizar → decidir → devolutiva obrigatória → notificar | Define a ordenação padrão e o que precisa estar no `DecisionCard` para decidir sem abrir outra aba | Mediana < 4h úteis |
 | **F6** | Operador entra na conta de um cliente → age → sai | Barra de contexto, registro em `audit_log`, saída explícita. Fluxo de maior risco operacional | — (risco) |
@@ -427,9 +427,12 @@ Cinco ataques, todos de fluxo:
 
 **Instrumentação exigida:** a tela `/ativar` emite evento por **linha** e por **desfecho**, não só "ativou / não ativou". Sem isso, os 40% viram um número sem diagnóstico e não dá para saber se o vilão é o fee, a Meta ou o criativo.
 
-> ### Bloqueio declarado — Q6
-> Se a base de cálculo do fee fechar em **"valor aportado"**, o cliente precisa abastecer a conta de anúncios **antes** de o fee ser calculável — numa plataforma que não é nossa. Os três requisitos deixam de ser paralelos: o fee passa a depender da conexão, e `/ativar` ganha um quarto item fora do nosso controle.
-> **As duas ramificações precisam estar desenhadas antes da Fase 6.**
+> ### Bloqueio declarado — Q6 · **resolvido em 24/09/2026**
+> O risco era a base fechar em **"valor aportado"**: aí o cliente precisaria abastecer a conta de anúncios antes de a taxa ser calculável — numa plataforma que não é nossa —, os três requisitos deixariam de ser paralelos e `/ativar` ganharia um quarto item fora do nosso controle.
+>
+> **Não aconteceu.** O ADR-0009 fixou a base na **verba declarada**, e declarar não depende de conexão nenhuma: a pessoa diz quanto quer investir, paga a taxa e a conexão segue o próprio caminho. Os três requisitos continuam paralelos e a segunda ramificação não precisa ser desenhada.
+>
+> O que muda em `/ativar` é menor e é ganho: a linha da taxa passa a poder ser concluída antes da conexão, então ela deixa de ser candidata a vilão dos 40%.
 
 ---
 

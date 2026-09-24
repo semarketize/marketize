@@ -11,7 +11,9 @@
  * 1. Nenhum código de produção importa daqui. Só telas, enquanto a fase de
  *    interface durar.
  * 2. Os tipos em `tipos.ts` **não são o schema**. O schema é do `packages/db`
- *    e responde à RLS, ao Drizzle e à Q6 ainda aberta.
+ *    e responde à RLS e ao Drizzle. O contrato de dinheiro não mora aqui:
+ *    o cálculo da taxa é `packages/core/src/taxa/` (ADR-0009), porque tem de
+ *    sobreviver ao dia em que este pacote for apagado.
  * 3. Quando a origem real existir, o pacote inteiro é apagado. Se algum
  *    componente quebrar nesse dia, o acoplamento estava no componente.
  */

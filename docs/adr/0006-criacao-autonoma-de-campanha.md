@@ -2,6 +2,7 @@
 
 **Status:** Aceito · **Data:** 08/09/2026
 **Emenda a:** ADR-0003 (§6, linha "Motor de autonomia") e ADR-0004 (§2)
+**Emendado por:** ADR-0009 em 24/09/2026 — o Risco 2 está resolvido
 
 ## Contexto
 
@@ -157,6 +158,27 @@ A mitigação depende inteiramente da resposta do **Q6** (base de cálculo do fe
 **Consequência: o Q6 deixa de ser bloqueante apenas da Fase 7 e passa a ser
 bloqueante também da Fase 8.** Não é possível ligar criação autônoma sem ele
 respondido.
+
+> **Resolvido em 24/09/2026 pelo ADR-0009.** A base escolhida foi a verba
+> declarada, **pré-paga** — e isso fecha o conflito por um caminho que nenhuma
+> das duas hipóteses acima previa.
+>
+> O agente não pode aumentar a base de cálculo porque a base já foi paga antes
+> de ele agir. Ele aloca verba que o cliente declarou e quitou: decide **onde** o
+> dinheiro vai, nunca **quanto**. Não é preciso excluir a criação autônoma da
+> base, nem esperar confirmação humana para faturá-la — não há faturamento novo
+> a fazer.
+>
+> Duas consequências diretas para esta decisão:
+>
+> - O envelope do §3 ganha denominador explícito: os percentuais de 20% e 40%
+>   incidem sobre a **verba taxada do ciclo**, não sobre uma "verba mensal
+>   aprovada" que antes não tinha definição operacional.
+> - Campanha auto-criada **nunca gera cobrança**. Se não há verba taxada
+>   disponível no ciclo, ela não sobe — o que dá ao envelope um teto duro que
+>   não depende de o motor de autonomia contar certo.
+>
+> A Q6 deixa de bloquear a Fase 8.
 
 **Risco 3 — Ordem das fases fica mais apertada.** A Fase 8 originalmente
 exercitava a escrita num caminho já provado pela Fase 6 (leitura). Criação

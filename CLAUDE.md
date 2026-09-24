@@ -45,7 +45,12 @@ Dois apps Next.js separados no monorepo, com builds independentes. O bundle do c
 Modelo `claude-opus-5`. **Não são loop agêntico:** o Estrategista é chamada única com saída estruturada; o Gestor de Mídia é tool runner com **ferramentas somente-leitura**. O agente emite *intenção*; quem executa é o nosso código, depois do motor de autonomia.
 
 **Ads** (ADR-0003, emendado pelo ADR-0006)
-Meta já liberada para contas de terceiros. Token do Google Ads pendente. Ordem obrigatória: leitura → fee → escrita.
+Meta já liberada para contas de terceiros. Token do Google Ads pendente. Ordem obrigatória: leitura → taxa → escrita.
+
+**Taxa de gestão** (ADR-0009)
+**Pré-paga sobre a verba declarada**, cobrada integralmente antes de a campanha subir — cartão ou PIX avulso, sem recorrência. O declarado vira **teto gravado na plataforma e lido de volta**, e é isso que o torna verificado por API. Faixa pelo **acumulado do ciclo** (mês calendário), nunca pela campanha; cruzar degrau vale retroativamente e o excesso vira **verba sem taxa**, válida 90 dias. Cálculo em `packages/core/src/taxa/`, em centavos inteiros.
+
+> **A faixa nunca piora dentro do ciclo, e a verba sem taxa entra antes de qualquer cobrança.** As duas sustentam a promessa de o cliente nunca se sentir penalizado — quebrar qualquer uma quebra o modelo, não um detalhe.
 
 **Design** (ADR-0005)
 Azul `#2727FA` · Geist como família única, sem monoespaçada · tema claro apenas na v1.
@@ -71,7 +76,10 @@ Violar qualquer um destes quebra o produto, o CI ou a conformidade.
 
 **Dinheiro**
 - Campanha só transiciona para `ativa` por webhook server-side; nenhum caminho vindo do cliente
-- Fee nunca calculado a partir de valor informado pelo cliente — sempre verificado por API
+- Taxa nunca calculada a partir de valor informado pelo cliente — sempre verificada por API. Com o ADR-0009 isso quer dizer: **campanha não sobe sem o teto de gasto gravado na plataforma e lido de volta**
+- Faixa sempre pelo acumulado do ciclo, nunca pela campanha isolada
+- Verba sem taxa é consumida **antes** de qualquer cobrança nova
+- **O incentivo de faixa só aparece quando o total devido no ciclo diminui.** Abaixo do ponto de virada de um degrau, investir mais custa mais — sugerir ali é empurrar despesa que rende a nós. A regra mora em `incentivoDeFaixa`, numa função só
 - Todo webhook é idempotente
 
 **Agentes e Ads**
@@ -105,9 +113,9 @@ Violar qualquer um destes quebra o produto, o CI ou a conformidade.
 
 | # | O quê | Prazo |
 |---|---|---|
-| Q6 | **Base de cálculo do fee** — valor aportado, orçamento planejado ou spend realizado. Muda modelo de dados e máquina de estado. Com o ADR-0006, define também se a criação autônoma entra na base de cálculo — conflito de interesse | Bloqueante antes das Fases 7 **e 8** |
+| Q1 | **Provedor de pagamento** — Asaas ou Stripe, precisa de PIX. Com o ADR-0009 a exigência caiu: cobrança avulsa, sem tokenização nem recorrência | Antes da Fase 7 |
 | Q7 | **Destino do upsell premium no MVP** — o agente oferece criativo premium, mas a assinatura está fora do escopo | Antes da Fase 5 |
 | — | Ícone da logo está em `#2153DD`, divergente do sistema (`#2727FA`). Precisa ser regerado | Antes do primeiro deploy |
 | — | Confirmar que Geist carrega em produção; há fallback declarado para a pilha de sistema | Fase 0 |
 
-Detalhe de Q6 e Q7 em `PRD.md` seção 11.
+Detalhe de Q7 em `PRD.md` seção 11. **Q6 resolvida em 24/09/2026** pelo ADR-0009.

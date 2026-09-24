@@ -184,13 +184,17 @@ As jornadas abaixo descrevem a **sequência de negócio**. A tradução delas em
 - **RF-42** — Campanha criada automaticamente respeita o envelope do ADR-0006 (percentual por campanha, acumulado mensal, frequência, prazo máximo, criativo aprovado), verificado antes da chamada à plataforma.
 - **RF-43** — Toda campanha criada automaticamente notifica cliente e operador com a intenção do agente, o payload e o envelope consumido, e pode ser pausada direto da notificação.
 
-### Fee e pagamento
+### Taxa de gestão e pagamento
 
-- **RF-26** — Fee calculado server-side por faixa de investimento (30% / 20% / 15% / 10% / negociado acima de R$1M).
-- **RF-27** — O valor base do fee é **verificado por API**, nunca informado pelo cliente. A definição exata da base está em aberto (Q6) — ver seção 11.
+- **RF-26** — Taxa calculada server-side por faixa de investimento (30% / 20% / 15% / 10% / negociado acima de R$1M), aplicada sobre o **acumulado do ciclo**, não sobre a campanha isolada.
+- **RF-27** — A base da taxa é a verba declarada para o ciclo, e ela é **verificada por API**: o valor declarado é gravado como teto de gasto na conta de anúncio e **lido de volta** antes de a campanha subir. Base definida pelo ADR-0009.
 - **RF-28** — Campanha só transiciona para `ativa` após confirmação de pagamento via webhook, processada server-side.
 - **RF-29** — Processamento de webhook idempotente por identificador de pagamento.
-- **RF-30** — Cliente vê o cálculo do fee com a faixa aplicada e a memória de cálculo.
+- **RF-30** — Cliente vê o cálculo da taxa com a faixa aplicada e a memória de cálculo.
+- **RF-44** — Cruzar uma faixa no meio do ciclo recalcula a taxa devida do ciclo inteiro. A diferença paga a maior vira **verba sem taxa**, convertida na faixa nova. A faixa nunca piora dentro do ciclo.
+- **RF-45** — Verba declarada que não chega a ser veiculada vira **verba sem taxa**, válida por 90 dias e consumida antes de qualquer cobrança nova. Conta para a faixa do ciclo; não conta para o valor devido.
+- **RF-46** — A interface mostra o ganho de subir de faixa **apenas quando o total devido no ciclo diminui**. Abaixo do ponto de virada de cada degrau, nenhuma sugestão de investir mais é exibida.
+- **RF-47** — Taxa é devolvida integralmente quando a campanha não chega a ser veiculada por recusa da plataforma. Fora desse caso, não há reembolso.
 
 ### Integração Ads
 
@@ -268,22 +272,29 @@ As jornadas abaixo descrevem a **sequência de negócio**. A tradução delas em
 | Q3 | Cadência do relatório de performance — diário, semanal ou por evento | Fase 9 |
 | Q4 | Escopo real dos tokens de Ads já concedidos | Fase 0, por auditoria |
 | Q5 | Redução de fee para premium — não validada no MND | Pós-MVP |
-| **Q6** | **Base de cálculo do fee** — ver 11.1 | **Antes da Fase 7. Bloqueante** |
+| ~~Q6~~ | ~~**Base de cálculo do fee** — ver 11.1~~ — **Decidido:** pré-pago sobre a verba declarada, com faixa acumulativa no ciclo e verba sem taxa. Ver ADR-0009 | Resolvido em 24/09/2026 |
 | **Q7** | **Destino do upsell premium no MVP** — ver 11.2 | **Antes da Fase 5** |
 
-### 11.1 — Q6: qual é a base de cálculo do fee?
+### 11.1 — Q6: qual é a base de cálculo da taxa? **Resolvida em 24/09/2026**
 
-O MND (seção 4) diz: *"O cliente primeiro paga à plataforma de mídia e só depois o sistema calcula a taxa e gera para pagamento; as campanhas só são de fato subidas após o pagamento da nossa taxa ser confirmado."*
+**Decisão: opção B, pré-paga — com o teto imposto por API resolvendo a objeção que a tornava inaceitável.** Registro completo no ADR-0009.
 
-Isso deixa três leituras possíveis, e elas geram produtos diferentes:
+A taxa incide sobre a verba que o cliente declara para o ciclo e é cobrada integralmente antes de a campanha subir, por cartão ou PIX avulso.
 
-| Opção | Base | Consequência |
-|---|---|---|
-| **A** | Valor **aportado** na conta de anúncio | Verificável por API, cobrado antes de ativar — é a leitura mais fiel ao MND. Exige ler saldo/funding da conta |
-| **B** | **Orçamento planejado** declarado no plano de mídia | Simples, mas é valor informado pelo cliente — viola o princípio de não confiar em entrada do cliente, e é burlável |
-| **C** | **Spend realizado**, cobrado depois | Mais justo, mas contradiz "campanha só sobe após pagamento confirmado" — o gate deixaria de existir |
+A objeção histórica à opção B era depender de valor informado pelo cliente. Ela cai porque o declarado deixa de ser afirmação e vira contrato: **nós gravamos aquele valor como teto de gasto na conta de anúncio e lemos de volta antes de ativar.** O número é verificado por API porque nós o escrevemos. Declarar pouco e gastar muito não existe.
 
-A escolha muda o modelo de dados, o momento da cobrança e a máquina de estado da campanha. **Não pode ser resolvida por suposição.**
+As opções A e C foram descartadas assim:
+
+| Opção | Por que não |
+|---|---|
+| **A** — valor aportado | Pressupõe conta pré-paga na plataforma. Com a conta do cliente em pós-pago — que é o caso do fluxo construído — não há aporte a ler |
+| **C** — spend realizado | Mais justo, mas cobra depois de entregar. Elimina o gate de pagamento e cria exposição a inadimplência num público que o próprio MND descreve sem fôlego financeiro |
+
+Três mecanismos acompanham a decisão, e os três estão detalhados no ADR-0009:
+
+1. **Faixa acumulativa no ciclo.** A faixa vem do investimento somado do mês, não da campanha, e cruzar um degrau vale retroativamente.
+2. **Verba sem taxa.** Verba declarada que não rodou volta como verba, válida por 90 dias, consumida antes de qualquer cobrança nova.
+3. **Incentivo de faixa, com regra ética.** A tabela do MND tem zonas em que investir mais paga menos taxa — a interface mostra isso, e **só** quando a conta fecha a favor do cliente.
 
 ### 11.2 — Q7: para onde vai o upsell premium no MVP?
 

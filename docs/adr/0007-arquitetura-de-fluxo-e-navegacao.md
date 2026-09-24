@@ -159,7 +159,9 @@ Zeigarnik e gradiente de meta (`design-system.md:160-161`) só funcionam quando 
 
 **Risco 3 — Convite involuntário a inventar componente.** Trinta e quatro telas contra 22 componentes disponíveis. Regra fixada no documento derivado: **tela que exige componente fora do inventário é sinal de replanejar a tela, não de criar componente.**
 
-**Risco 4 — O fluxo de ativação está bloqueado no Q6.** Se a base de cálculo do fee fechar em "valor aportado", o cliente precisa abastecer a conta de anúncios **antes** de o fee ser calculável — e isso acontece numa plataforma que não é nossa. Os três requisitos da Decisão 4 deixam de ser paralelos: o fee passa a depender da conexão. As duas ramificações estão desenhadas no documento derivado, mas a decisão não pode ser adiada além da Fase 6.
+**Risco 4 — O fluxo de ativação está bloqueado no Q6.** ~~Se a base de cálculo do fee fechar em "valor aportado", o cliente precisa abastecer a conta de anúncios **antes** de o fee ser calculável — e isso acontece numa plataforma que não é nossa. Os três requisitos da Decisão 4 deixam de ser paralelos: o fee passa a depender da conexão.~~
+
+**Resolvido em 24/09/2026 pelo ADR-0009**, e a favor deste ADR: a base é a **verba declarada**, que não depende de conexão nenhuma. Os três requisitos da Decisão 4 permanecem paralelos, como este documento desenhou. A segunda ramificação não precisa ser construída.
 
 **Risco 5 — Segundo nível de navegação no contexto de conta tensiona Jakob.** Precisa parecer padrão conhecido (migalha e abas), não invenção. É o ponto do documento mais fácil de errar por excesso de criatividade.
 
