@@ -9,6 +9,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { usePathname } from 'next/navigation';
 import {
   AreaDeTexto,
   Botao,
@@ -64,9 +65,23 @@ const ContextoDeAjuda = createContext<Ajuda | null>(null);
  * telas de erro, `EmBreve`, o rodapé de Início. Elas não podem segurar estado
  * nem abrir modal; o que podem é renderizar `EloDeAjuda`, que é cliente e
  * alcança este provedor.
+ *
+ * **O botão flutuante só existe no Início.** Ele é um retângulo fixo no canto
+ * inferior direito, e em toda tela densa esse canto tem conteúdo: a barra de
+ * aprovação do plano, a última linha da tabela de campanhas, o rodapé da
+ * memória de cálculo. Já cobriu uma ação a ponto de deixá-la inclicável.
+ *
+ * O Início é a única tela onde aquele canto é reconhecidamente vazio — e é
+ * também onde alguém perdido chega primeiro. Nas demais, o caminho para a
+ * equipe é o `EloDeAjuda` dentro do contexto em que a dúvida nasceu, que já
+ * sai etiquetado com o assunto e é mais útil que um botão genérico.
+ *
+ * O **provedor** continua em toda rota: é ele que faz o modal existir para os
+ * elos inline. Só o botão some.
  */
 export function ProvedorDeAjuda({ children }: { children: ReactNode }) {
   const [contexto, setContexto] = useState<ContextoDoPedido | null>(null);
+  const caminho = usePathname();
 
   const abrir = useCallback((novo?: ContextoDoPedido) => {
     setContexto(novo ?? {});
@@ -78,7 +93,7 @@ export function ProvedorDeAjuda({ children }: { children: ReactNode }) {
     <ContextoDeAjuda.Provider value={valor}>
       {children}
 
-      <BotaoFlutuante aoAbrir={() => abrir()} />
+      {caminho === '/' ? <BotaoFlutuante aoAbrir={() => abrir()} /> : null}
 
       {/*
         Montado sob condição, e não sempre com `aberto={false}`: o conteúdo é
@@ -177,7 +192,7 @@ export function BotaoDeAjuda({
 /* ──────────────────────────── O botão flutuante ─────────────────────────── */
 
 /**
- * Canto inferior direito, fixo, em toda rota do app.
+ * Canto inferior direito, fixo — **só no Início** (ver `ProvedorDeAjuda`).
  *
  * A barra do celular neste app é superior (`BarraDoCelular` fecha com
  * `border-b`), então não há disputa por espaço embaixo em nenhuma largura — o
@@ -195,7 +210,7 @@ function BotaoFlutuante({ aoAbrir }: { aoAbrir: () => void }) {
       respondia. Área invisível que intercepta clique é o pior tipo de defeito
       de camada: nada na tela explica por que o clique não funcionou.
     */
-    <div className="botao-de-ajuda-flutuante group pointer-events-none fixed right-5 bottom-5 z-40 flex items-center gap-3 amplo:right-8 amplo:bottom-8">
+    <div className="group pointer-events-none fixed right-5 bottom-5 z-40 flex items-center gap-3 amplo:right-8 amplo:bottom-8">
       {/*
         O rótulo à esquerda não é decoração: o §1.9 pede que botão só-ícone
         tenha `aria-label` **e** dica visível, e `Dica` ainda não existe no
