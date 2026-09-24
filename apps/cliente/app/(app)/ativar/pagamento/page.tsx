@@ -95,7 +95,7 @@ export default async function Pagamento({ searchParams }: PropsDePagina) {
         <p className="max-w-[58ch] text-corpo text-ink">
           Esta é a taxa de gestão da Marketize. A verba de R$ 1.200,00 continua sendo paga por você direto à
           Meta, com o seu cartão —{' '}
-          <Link href="/aprender/fundamentos/verba-e-taxa" className={elo}>
+          <Link href="/aprender/o-basico-do-dinheiro/verba-e-taxa" className={elo}>
             a diferença entre os dois está explicada aqui
           </Link>
           .

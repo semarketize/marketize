@@ -182,7 +182,7 @@ export default async function PlanoDeMidia({ searchParams }: PropsDePagina) {
 
             <p className="text-apoio text-muted">
               Quer entender como a faixa funciona?{' '}
-              <Link href="/aprender/fundamentos/verba-e-taxa" className={elo}>
+              <Link href="/aprender/o-basico-do-dinheiro/verba-e-taxa" className={elo}>
                 São seis minutos de aula
               </Link>
               .

@@ -1,10 +1,14 @@
 # Marketize
 
-Agência de marketing operada por agentes de IA para negócio físico local (restaurante, clínica, loja, barbearia). Monetiza por fee sobre o investimento em mídia do cliente, sem taxa de adesão.
+Agência de marketing operada por agentes de IA para negócio físico local (restaurante, clínica, loja, barbearia). Monetiza por **taxa de gestão** sobre o investimento em mídia do cliente, sem taxa de adesão.
 
 Duas superfícies: **`app.semarketize.com`** (cliente — cadastro grátis, visualização, solicitações) e **`gestor.semarketize.com`** (operação — supervisão, aprovação, acesso a todas as contas).
 
-**Estágio: documentado, sem código.** A Fase 0 ainda não começou.
+**Estágio: interface completa sobre fixtures, sem backend.**
+
+O monorepo existe e roda: 33 rotas no app cliente, 10 no gestor, design system em `packages/ui` e o cálculo da taxa em `packages/core`. Tudo alimentado por `packages/fixtures` — **não há banco, autenticação nem chamada de rede.** A Fase 0 do roadmap está parcialmente feita (ver `tasks/todo.md`); as fases de integração não começaram.
+
+A ordem de construção foi deliberadamente invertida em relação ao ROADMAP: a interface inteira primeiro, para ser revisada e aprovada, e só depois a origem dos dados. Quando o backend chegar, o que muda é de onde o dado vem — os componentes já estão certos.
 
 ---
 
@@ -23,6 +27,8 @@ Não leia todos os docs por padrão. Abra o que a tarefa exige.
 | **Por que** uma decisão foi tomada | `docs/adr/` |
 | Modelo de negócio, faixas de fee, projeções | `marketize-modelo-de-negocio.md` |
 | Referência visual renderizada | `docs/design-system-reference.html` |
+| Vitrine viva dos componentes | `/estilo` no app cliente, em desenvolvimento |
+| O cálculo da taxa, com os testes de borda | `packages/core/src/taxa/` |
 
 **Antes de propor arquitetura, verifique se já existe ADR sobre o assunto.** Re-derivar uma decisão fechada é o desperdício mais caro aqui.
 
