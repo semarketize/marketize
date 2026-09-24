@@ -38,6 +38,16 @@ export function BarraDeAprovacao({
 }) {
   return (
     <div
+      /*
+        O marcador que faz o botão flutuante de ajuda sair de cena — a regra
+        mora em `estilos.css`, com o motivo. Resumo: a caixa do flutuante
+        cobria as ações desta barra a ponto de deixar a secundária
+        inclicável, e esta barra já carrega "Pedir um ajuste" dentro dela.
+
+        Atributo e não classe: isto não é aparência, é um fato sobre a página
+        que outro componente precisa consultar.
+      */
+      data-barra-inferior
       className={cn(
         'sticky bottom-0 z-10 -mx-6 mt-4 border-t border-line bg-paper/95 px-6 py-4 backdrop-blur-sm amplo:-mx-8 amplo:px-8',
         className,

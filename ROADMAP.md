@@ -166,7 +166,7 @@ Vem **antes** do fee porque o cálculo depende do valor aportado na plataforma d
 **Módulos:** `campaigns`, `billing-fee`
 **Gate obrigatório:** `gsd-secure-phase`
 **Base de cálculo:** fixada pelo **ADR-0009** — pré-paga sobre a verba declarada, faixa acumulativa no ciclo
-**Decisões pendentes:** provedor de pagamento com PIX (Q1)
+**Provedor:** Asaas — PIX e cartão avulsos (Q1, decidida em 24/09/2026)
 
 O cálculo já existe e tem teste: `packages/core/src/taxa/`. Esta fase persiste o
 estado de ciclo em volta dele e liga o gate.

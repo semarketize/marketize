@@ -267,7 +267,7 @@ As jornadas abaixo descrevem a **sequência de negócio**. A tradução delas em
 
 | # | Questão | Quando decidir |
 |---|---|---|
-| Q1 | Provedor de pagamento do fee — precisa de PIX. Asaas ou Stripe | Fase 6 |
+| ~~Q1~~ | ~~Provedor de pagamento do fee — precisa de PIX. Asaas ou Stripe~~ — **Decidido: Asaas**, para PIX e cartão avulsos. Com o ADR-0009 não é preciso tokenização nem recorrência | Resolvido em 24/09/2026 |
 | ~~Q2~~ | ~~Provedor de WhatsApp — Cloud API oficial ou BSP~~ — **Decidido:** Cloud API oficial da Meta. WABA já provisionado e configurado | Resolvido em 09/09/2026 |
 | Q3 | Cadência do relatório de performance — diário, semanal ou por evento | Fase 9 |
 | Q4 | Escopo real dos tokens de Ads já concedidos | Fase 0, por auditoria |
@@ -301,6 +301,8 @@ Três mecanismos acompanham a decisão, e os três estão detalhados no ADR-0009
 RF-23 manda o agente oferecer criação de criativo premium quando a conta é do tier grátis. Mas a assinatura Premium está explicitamente fora do MVP (seção 6). **O cliente aceita a oferta e não há o que vender.**
 
 Opções: (A) captura de interesse com follow-up manual da equipe — a oferta vira lead, não venda; (B) antecipar um checkout mínimo do Premium para dentro do MVP, ampliando escopo; (C) remover a oferta do MVP e reintroduzir na fase 2, perdendo o sinal de demanda.
+
+**O meio de pagamento da assinatura entra nesta mesma decisão**, e não na Q1. A taxa de gestão é cobrança avulsa e ficou com o Asaas; assinatura é recorrência, que é outro produto — Asaas de novo ou Hotmart. Só a opção (B) força a escolha dentro do MVP; (A) e (C) a adiam.
 
 ---
 

@@ -185,7 +185,17 @@ export function BotaoDeAjuda({
  */
 function BotaoFlutuante({ aoAbrir }: { aoAbrir: () => void }) {
   return (
-    <div className="group fixed right-5 bottom-5 z-40 flex items-center gap-3 amplo:right-8 amplo:bottom-8">
+    /*
+      `pointer-events-none` na caixa e `auto` no botão.
+
+      Sem isso a caixa inteira — 205px de largura, porque o rótulo em
+      `opacity: 0` continua ocupando espaço — roubava o clique de tudo que
+      passasse por baixo dela. Medido em `/plano/midia`: `elementFromPoint` no
+      centro de "Pedir um ajuste" devolvia esta `<div>`, e o botão não
+      respondia. Área invisível que intercepta clique é o pior tipo de defeito
+      de camada: nada na tela explica por que o clique não funcionou.
+    */
+    <div className="botao-de-ajuda-flutuante group pointer-events-none fixed right-5 bottom-5 z-40 flex items-center gap-3 amplo:right-8 amplo:bottom-8">
       {/*
         O rótulo à esquerda não é decoração: o §1.9 pede que botão só-ícone
         tenha `aria-label` **e** dica visível, e `Dica` ainda não existe no
@@ -213,6 +223,9 @@ function BotaoFlutuante({ aoAbrir }: { aoAbrir: () => void }) {
         onClick={aoAbrir}
         aria-label="Falar com a equipe"
         aria-haspopup="dialog"
+        // Devolve o clique só ao botão, que é o único pedaço desta caixa que
+        // deve recebê-lo.
+        style={{ pointerEvents: 'auto' }}
         className={cn(
           'alvo-de-toque grid size-14 place-items-center rounded-full',
           'bg-signal-600 text-paper shadow-toast',

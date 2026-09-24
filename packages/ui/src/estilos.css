@@ -355,3 +355,27 @@
 @utility entrada-de-toast {
   animation: entrada-de-toast var(--movimento-padrao) var(--movimento-curva);
 }
+
+/**
+ * O botão flutuante de ajuda sai de cena quando a página tem barra de ação
+ * inferior.
+ *
+ * **Foi medido, e não era só estética.** Em `/plano/midia`, a caixa do botão
+ * flutuante cobria "Aprovar o plano" e "Pedir um ajuste" — e `elementFromPoint`
+ * no centro do segundo devolvia a caixa do botão, não o botão: a ação estava
+ * **inclicável**. A caixa tem 205px porque o rótulo "Falar com a equipe" fica
+ * em `opacity: 0` até o hover, e opacidade zero continua ocupando espaço.
+ *
+ * Esconder é melhor que subir o botão, e a razão é de produto, não de
+ * geometria: **as duas telas que têm barra inferior já trazem "Pedir um
+ * ajuste" dentro dela**, com o assunto preenchido. O flutuante ali é uma
+ * segunda porta para a mesma sala, e é a menos contextual das duas. Subir o
+ * botão resolveria a sobreposição e deixaria a duplicata.
+ *
+ * `:has()` no `body` porque os dois não são parentes: o flutuante mora na
+ * moldura do app e a barra mora na página. Nenhum ancestral comum sabe dos
+ * dois a não ser o documento.
+ */
+body:has([data-barra-inferior]) .botao-de-ajuda-flutuante {
+  display: none;
+}

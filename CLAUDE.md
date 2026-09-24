@@ -53,6 +53,9 @@ Modelo `claude-opus-5`. **Não são loop agêntico:** o Estrategista é chamada 
 **Ads** (ADR-0003, emendado pelo ADR-0006)
 Meta já liberada para contas de terceiros. Token do Google Ads pendente. Ordem obrigatória: leitura → taxa → escrita.
 
+**Pagamento** (Q1, decidido em 24/09/2026)
+**Asaas** é o gateway, para PIX e cartão avulsos da taxa de gestão. O ADR-0009 derrubou a exigência de tokenização e recorrência — cobrança avulsa basta. O meio de pagamento da **assinatura premium** segue em aberto (Asaas ou Hotmart), e entra junto com a Q7.
+
 **Taxa de gestão** (ADR-0009)
 **Pré-paga sobre a verba declarada**, cobrada integralmente antes de a campanha subir — cartão ou PIX avulso, sem recorrência. O declarado vira **teto gravado na plataforma e lido de volta**, e é isso que o torna verificado por API. Faixa pelo **acumulado do ciclo** (mês calendário), nunca pela campanha; cruzar degrau vale retroativamente e o excesso vira **verba sem taxa**, válida 90 dias. Cálculo em `packages/core/src/taxa/`, em centavos inteiros.
 
@@ -119,8 +122,7 @@ Violar qualquer um destes quebra o produto, o CI ou a conformidade.
 
 | # | O quê | Prazo |
 |---|---|---|
-| Q1 | **Provedor de pagamento** — Asaas ou Stripe, precisa de PIX. Com o ADR-0009 a exigência caiu: cobrança avulsa, sem tokenização nem recorrência | Antes da Fase 7 |
-| Q7 | **Destino do upsell premium no MVP** — o agente oferece criativo premium, mas a assinatura está fora do escopo | Antes da Fase 5 |
+| Q7 | **Destino do upsell premium no MVP** — o agente oferece criativo premium, mas a assinatura está fora do escopo. Inclui o meio de pagamento da assinatura: Asaas ou Hotmart | Antes da Fase 5 |
 | — | Ícone da logo está em `#2153DD`, divergente do sistema (`#2727FA`). Precisa ser regerado | Antes do primeiro deploy |
 | — | Confirmar que Geist carrega em produção; há fallback declarado para a pilha de sistema | Fase 0 |
 
