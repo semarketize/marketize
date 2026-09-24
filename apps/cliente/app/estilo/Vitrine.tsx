@@ -5,21 +5,27 @@ import Link from 'next/link';
 import {
   Alerta,
   AreaCarregando,
+  Assistente,
   Avatar,
   BarraDeFiltros,
   Botao,
   CabecalhoDePagina,
+  Caixa,
   Campo,
   Card,
   CartaoDeMidia,
   Carrossel,
+  ControleDeOrdem,
   cor,
+  Destaque,
+  Dica,
   Elo,
   elo,
   EnvioDeArquivo,
   Esqueleto,
   EstadoVazio,
   GradeDeCartoes,
+  GrupoDeOpcoes,
   icone,
   Icone,
   Interruptor,
@@ -27,15 +33,24 @@ import {
   Medidor,
   Metrica,
   Miniatura,
+  Modal,
   NadaPendente,
+  NavegacaoDoAssistente,
+  PERIODO_PERSONALIZADO,
+  ProvedorDeAvisos,
   raio,
   SecaoDePagina,
   Selo,
+  SeletorDeColunas,
+  SeletorDePeriodo,
   Tabela,
   tipografia,
   TituloDeCard,
+  useAvisos,
   type ArquivoEscolhido,
   type ColunaDeTabela,
+  type FaixaDeDatas,
+  type PassoDoAssistente,
 } from '@marketize/ui';
 import * as Glifos from '@marketize/ui/icones';
 import { CAMPANHAS, CRIATIVOS, type Campanha } from '@marketize/fixtures';
@@ -54,6 +69,10 @@ import { CAMPANHAS, CRIATIVOS, type Campanha } from '@marketize/fixtures';
  */
 export function Vitrine() {
   return (
+    // O provedor envolve a vitrine inteira porque `Aviso` só existe dentro
+    // dele — e o componente **lança** sem provedor, de propósito. Aqui isso é
+    // o que permite acionar um toast de verdade em vez de desenhar um estático.
+    <ProvedorDeAvisos>
     <div className="mx-auto flex max-w-[1100px] flex-col gap-12 px-6 py-10">
       <CabecalhoDePagina
         titulo="Vitrine do design system"
@@ -74,9 +93,12 @@ export function Vitrine() {
       <Midia />
       <Dados />
       <Controles />
+      <Escolha />
+      <Conducao />
       <Vazios />
       <Carregando />
     </div>
+    </ProvedorDeAvisos>
   );
 }
 
@@ -565,6 +587,293 @@ function Carregando() {
           <Esqueleto className="h-4 w-full max-w-[36ch]" />
         </div>
       </AreaCarregando>
+    </Bloco>
+  );
+}
+
+/* ──────────────────────────── Escolha ─────────────────────────────────── */
+
+const OBJETIVOS_DE_EXEMPLO = [
+  {
+    valor: 'vender',
+    rotulo: 'Quero vender mais',
+    descricao: 'O anúncio leva a pessoa a comprar ou pedir orçamento.',
+  },
+  {
+    valor: 'visitar',
+    rotulo: 'Quero mais gente na loja',
+    descricao: 'O anúncio mostra o endereço para quem está perto.',
+  },
+  {
+    valor: 'seguir',
+    rotulo: 'Quero mais seguidores',
+    descricao: 'O anúncio leva ao seu perfil no Instagram.',
+    desabilitada: true,
+  },
+];
+
+const COLUNAS_DE_EXEMPLO: Array<ColunaDeTabela<Campanha>> = [
+  { chave: 'nome', rotulo: 'Campanha', fixa: true, celula: (c) => c.nome },
+  { chave: 'gasto', rotulo: 'Gasto', numerica: true, celula: (c) => c.gasto },
+  { chave: 'resultados', rotulo: 'Resultados', numerica: true, celula: (c) => c.resultados },
+  { chave: 'alcance', rotulo: 'Alcance', numerica: true, celula: () => '—' },
+];
+
+const PERIODOS_DE_EXEMPLO = [
+  { valor: 'hoje', rotulo: 'Hoje' },
+  { valor: '7dias', rotulo: '7 dias' },
+  { valor: '30dias', rotulo: '30 dias' },
+];
+
+/**
+ * As três formas de escolher, lado a lado — que é como se compara qual cabe
+ * onde. A distinção entre elas é fácil de errar depois, porque as três "são um
+ * campo de seleção" na conversa.
+ */
+function Escolha() {
+  const [objetivo, setObjetivo] = useState('vender');
+  const [colunas, setColunas] = useState(['nome', 'gasto']);
+  const [periodo, setPeriodo] = useState('7dias');
+  const [faixa, setFaixa] = useState<FaixaDeDatas>({ de: '', ate: '' });
+  const [marcadas, setMarcadas] = useState(['whatsapp']);
+
+  const alternar = (chave: string) =>
+    setMarcadas((atual) =>
+      atual.includes(chave) ? atual.filter((c) => c !== chave) : [...atual, chave],
+    );
+
+  return (
+    <Bloco
+      titulo="Escolha"
+      nota="Rádio quando a lista é a pergunta. Caixa quando é conjunto. Select quando a lista é acessório — e aí o controle é o do sistema."
+    >
+      <div className="flex flex-col gap-10">
+        <div className="max-w-(--medida-largura-de-leitura)">
+          <GrupoDeOpcoes
+            rotulo="O que você quer conseguir?"
+            apoio="A escolha muda o que a plataforma conta como resultado."
+            opcoes={OBJETIVOS_DE_EXEMPLO}
+            valor={objetivo}
+            aoEscolher={setObjetivo}
+          />
+          <p className="mt-3 text-apoio text-muted">
+            A terceira está desabilitada de propósito: opção indisponível aparece cinza e travada,
+            nunca some da lista. Sumir faz procurar o que não existe.
+          </p>
+        </div>
+
+        <div className="max-w-(--medida-largura-de-cartao)">
+          <fieldset className="flex flex-col gap-1">
+            <legend className="mb-2 text-apoio font-medium text-ink">
+              Como a equipe pode falar com você
+            </legend>
+            <Caixa
+              rotulo="WhatsApp"
+              descricao="O canal do produto — relatório e solicitação passam por aqui."
+              marcado={marcadas.includes('whatsapp')}
+              aoMarcar={() => alternar('whatsapp')}
+            />
+            <Caixa
+              rotulo="E-mail"
+              marcado={marcadas.includes('email')}
+              aoMarcar={() => alternar('email')}
+            />
+            <Caixa
+              rotulo="Telefone"
+              descricao="Só para o que não pode esperar."
+              marcado={marcadas.includes('telefone')}
+              aoMarcar={() => alternar('telefone')}
+            />
+          </fieldset>
+        </div>
+
+        {/*
+          Os dois controles de barra de ferramentas juntos: eles convivem numa
+          linha só nas telas de relatório, e é aí que se vê se o peso visual
+          deles briga.
+        */}
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <SeletorDePeriodo
+            opcoes={PERIODOS_DE_EXEMPLO}
+            ativo={periodo}
+            aoEscolher={setPeriodo}
+            faixa={faixa}
+            aoMudarFaixa={setFaixa}
+          />
+
+          <SeletorDeColunas
+            colunas={COLUNAS_DE_EXEMPLO}
+            visiveis={colunas}
+            aoMudar={setColunas}
+            padrao={['nome', 'gasto']}
+          />
+        </div>
+
+        {periodo === PERIODO_PERSONALIZADO ? (
+          <p className="text-apoio text-muted">
+            A faixa personalizada revela dois campos de data com `min` e `max` cruzados — não dá
+            para montar um intervalo invertido.
+          </p>
+        ) : null}
+      </div>
+    </Bloco>
+  );
+}
+
+/* ─────────────────────────── Condução ─────────────────────────────────── */
+
+const PASSOS_DE_EXEMPLO: PassoDoAssistente[] = [
+  {
+    id: 'um',
+    titulo: 'O que você quer conseguir?',
+    descricao: 'A escolha aqui define o resto do fluxo.',
+    conteudo: <p className="text-corpo text-muted">Conteúdo do primeiro passo.</p>,
+    pronto: true,
+  },
+  {
+    id: 'dois',
+    titulo: 'Quanto investir?',
+    conteudo: <p className="text-corpo text-muted">Conteúdo do segundo passo.</p>,
+    pronto: false,
+  },
+  {
+    id: 'tres',
+    titulo: 'Confira e publique',
+    conteudo: <p className="text-corpo text-muted">Conteúdo do terceiro passo.</p>,
+    pronto: true,
+  },
+];
+
+const MODULOS_DE_EXEMPLO = ['Primeiros passos', 'Verba e taxa', 'Lendo os números'];
+
+/**
+ * As peças que **conduzem** — herói, assistente, reordenação e desfecho.
+ *
+ * Estão juntas porque compartilham um contrato que não se vê olhando cada uma:
+ * todas movem o foco por código. O herói não, mas ele abre a sequência e é
+ * onde a prova de contraste sobre foto mora.
+ */
+function Conducao() {
+  const [passo, setPasso] = useState(0);
+  const [aberto, setAberto] = useState(false);
+  const [modulos, setModulos] = useState(MODULOS_DE_EXEMPLO);
+  const avisar = useAvisos();
+
+  const mover = (de: number, para: number) =>
+    setModulos((atual) => {
+      const copia = [...atual];
+      const [item] = copia.splice(de, 1);
+      if (item !== undefined) copia.splice(para, 0, item);
+      return copia;
+    });
+
+  return (
+    <Bloco
+      titulo="Condução"
+      nota="O que leva alguém de um ponto a outro. Todas movem o foco por código — sem isso, quem usa teclado não recebe notícia de que a tela mudou."
+    >
+      <div className="flex flex-col gap-10">
+        <Destaque
+          sobretitulo="Continue de onde parou"
+          titulo="Quanto investir no primeiro mês"
+          descricao="Fundamentos de tráfego · Verba e taxa · 6 min"
+          imagem={CRIATIVOS[0]?.imagem ?? ''}
+          alt="Capa do curso"
+          acao={<Botao variante="primaria" tamanho="lg">Continuar</Botao>}
+          apoio={<Medidor rotulo="Fundamentos de tráfego" de={3} ate={8} descricao="3 de 8 aulas" />}
+        />
+
+        <p className="max-w-[62ch] text-apoio text-muted">
+          Acima do breakpoint o texto pousa sobre a faixa escura da foto, com a combinação de cor e
+          opacidade que o teste de contraste guarda. Abaixo, ele empilha em fundo sólido — a 342px
+          de largura uma faixa 3/1 tem 114px de altura, e texto ali é ilegível.
+        </p>
+
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <Botao onClick={() => setAberto(true)} aria-haspopup="dialog">
+              Abrir o assistente
+            </Botao>
+
+            <Dica texto="Pausar não apaga nada. Dá para retomar quando quiser.">
+              <Botao variante="fantasma" aria-label="Pausar campanha">
+                <Icone de={Glifos.Pausar} tamanho="acao" />
+              </Botao>
+            </Dica>
+
+            <Botao
+              variante="secundaria"
+              onClick={() =>
+                avisar({
+                  tom: 'atencao',
+                  mensagem: '“Pão na chapa” pausada',
+                  detalhe: 'Ela para de gastar agora. O que já foi investido continua contando.',
+                  acao: { rotulo: 'Desfazer', aoAcionar: () => undefined },
+                })
+              }
+            >
+              Disparar um aviso
+            </Botao>
+          </div>
+
+          <p className="max-w-[62ch] text-apoio text-muted">
+            O botão do meio é só-ícone: ele tem `aria-label` <strong>e</strong> dica visível, que é
+            o par exigido pelo §1.9. O terceiro dispara um toast com desfazer — a rede de quem
+            pausa sem confirmação.
+          </p>
+        </div>
+
+        <Card className="flex flex-col gap-3">
+          <TituloDeCard como="h3">Ordem dos módulos</TituloDeCard>
+          {modulos.map((modulo, indice) => (
+            <div
+              key={modulo}
+              className="flex items-center justify-between gap-4 border-b border-line pb-3 last:border-b-0 last:pb-0"
+            >
+              <span className="text-corpo text-ink">
+                <span className="mr-3 text-muted tabular-nums">{indice + 1}</span>
+                {modulo}
+              </span>
+              {/* `posicao` é 1-based no contrato do componente — o índice do
+                  array não serve, e passá-lo faz o primeiro item aparecer como
+                  "0 de 3" e o botão de subir nunca desabilitar. */}
+              <ControleDeOrdem
+                rotuloDoItem={modulo}
+                posicao={indice + 1}
+                total={modulos.length}
+                aoSubir={() => mover(indice, indice - 1)}
+                aoDescer={() => mover(indice, indice + 1)}
+              />
+            </div>
+          ))}
+          <p className="max-w-[62ch] text-apoio text-muted">
+            Nas pontas o botão desabilita em vez de sumir — e quando o botão acionado desabilita, o
+            foco vai para o irmão. Sem isso, quem reordena por teclado perde o foco no meio do
+            gesto.
+          </p>
+        </Card>
+
+        {aberto ? (
+          <Modal
+            aberto
+            titulo="Assistente"
+            aoFechar={() => setAberto(false)}
+            tamanho="lg"
+            acoes={
+              <NavegacaoDoAssistente
+                passos={PASSOS_DE_EXEMPLO}
+                atual={passo}
+                aoIr={setPasso}
+                aoConcluir={() => setAberto(false)}
+                rotuloDeConcluir="Concluir"
+                aoCancelar={() => setAberto(false)}
+              />
+            }
+          >
+            <Assistente passos={PASSOS_DE_EXEMPLO} atual={passo} />
+          </Modal>
+        ) : null}
+      </div>
     </Bloco>
   );
 }
