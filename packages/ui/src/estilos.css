@@ -379,3 +379,50 @@
 body:has([data-barra-inferior]) .botao-de-ajuda-flutuante {
   display: none;
 }
+
+/**
+ * A barra de ação inferior encosta no fim da janela e **não se move**.
+ *
+ * Ela é `sticky bottom-0`, não `fixed`, e a escolha está argumentada no
+ * componente: assim ela nunca cobre o fim do documento. O preço é que sticky
+ * depende da geometria em volta, e duas coisas quebravam isso — as duas
+ * medidas em `/plano/estrategico`, não deduzidas:
+ *
+ * **1. O respiro inferior do `<main>` ficava embaixo dela.** No fim da
+ * rolagem a barra chegava à posição natural, 32px acima da borda da janela, e
+ * deslizava para cima nos últimos pixels. Controle de aprovação que se move
+ * sozinho parece defeito mesmo quando é o CSS funcionando como escrito.
+ * Zerar o respiro faz a posição natural coincidir com a grudada: a barra para
+ * porque não há mais para onde ir.
+ *
+ * **2. Documento mais curto que a janela.** Numa janela de 1400px a página
+ * não rolava, sticky não tinha o que grudar, e a barra ficava 287px acima do
+ * fim — flutuando no meio da tela. O contêiner da página passa a preencher a
+ * altura e a barra a ser empurrada para o fim dele.
+ *
+ * `main > :has(…)` alcança o contêiner da página sem que cada tela precise
+ * saber disso: é o filho direto do `<main>` que contém a barra, qualquer que
+ * seja a classe que a página deu a ele.
+ *
+ * **Flex e não `min-height: 100%`**, e isto também foi medido: a altura
+ * percentual ignora os irmãos acima do contêiner — com a barra de
+ * desenvolvimento no topo, a soma passava da janela e a página ganhava 75px
+ * de rolagem que não mostravam nada. `flex: 1` distribui o que sobra depois
+ * dos irmãos, qualquer que seja a altura deles.
+ */
+main:has([data-barra-inferior]) {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+
+main > :has([data-barra-inferior]) {
+  flex: 1;
+}
+
+[data-barra-inferior] {
+  /* Empurra para o fim do contêiner quando sobra altura. Com o conteúdo mais
+     alto que a janela, `auto` resolve em zero e o `gap` do contêiner segue
+     valendo — não há salto entre os dois casos. */
+  margin-top: auto;
+}

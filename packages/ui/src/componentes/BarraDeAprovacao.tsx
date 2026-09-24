@@ -23,6 +23,17 @@ import { cn } from '../cn';
  *
  * `sticky bottom-0` dentro do fluxo, não `fixed`: assim ela nunca cobre o fim
  * do documento — o último parágrafo do plano continua legível acima dela.
+ *
+ * **Sticky depende da geometria em volta, e isso custou dois defeitos.** Os
+ * dois foram medidos e estão corrigidos em `estilos.css`, na regra que o
+ * `data-barra-inferior` abaixo dispara: o respiro inferior do `<main>` fazia a
+ * barra deslizar 32px para cima nos últimos pixels de rolagem, e um documento
+ * mais curto que a janela deixava a barra flutuando no meio da tela, sem nada
+ * para grudar.
+ *
+ * O consumo dessa regra é invisível para quem usa o componente, que é o
+ * ponto: nenhuma tela precisa saber de `min-height`, `flex` ou `padding` para
+ * a barra ficar onde deve.
  */
 export function BarraDeAprovacao({
   resumo,
