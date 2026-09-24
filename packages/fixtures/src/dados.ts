@@ -1,6 +1,7 @@
 import { imagemFicticia } from './imagem-ficticia';
 import type {
   Campanha,
+  CicloDeInvestimento,
   Conta,
   Criativo,
   EntradaDeAtividade,
@@ -16,6 +17,7 @@ import type {
   PostDoInstagram,
   Projeto,
   Solicitacao,
+  VerbaSemTaxa,
 } from './tipos';
 
 /**
@@ -36,9 +38,9 @@ export const CONTAS: Conta[] = [
     segmento: 'Padaria e confeitaria',
     cidade: 'Belo Horizonte, MG',
     estado: 'ativa',
-    verbaMensal: 'R$ 2.000,00',
-    feeAplicado: 'R$ 400,00',
-    faixaDeFee: '20% sobre R$ 2.000,00',
+    verbaMensal: 'R$ 1.700,00',
+    feeAplicado: 'R$ 510,00',
+    faixaDeFee: '30% sobre R$ 1.700,00',
     desde: '12/03/2026',
   },
   {
@@ -48,8 +50,8 @@ export const CONTAS: Conta[] = [
     cidade: 'Campinas, SP',
     estado: 'aguardando_pagamento_fee',
     verbaMensal: 'R$ 4.500,00',
-    feeAplicado: 'R$ 765,00',
-    faixaDeFee: '17% sobre R$ 4.500,00',
+    feeAplicado: 'R$ 900,00',
+    faixaDeFee: '20% sobre R$ 4.500,00',
     desde: '02/08/2026',
   },
   {
@@ -59,8 +61,8 @@ export const CONTAS: Conta[] = [
     cidade: 'Porto Alegre, RS',
     estado: 'plano_midia_pronto',
     verbaMensal: 'R$ 850,00',
-    feeAplicado: 'R$ 212,50',
-    faixaDeFee: '25% sobre R$ 850,00',
+    feeAplicado: 'R$ 255,00',
+    faixaDeFee: '30% sobre R$ 850,00',
     desde: '28/08/2026',
   },
   {
@@ -81,8 +83,8 @@ export const CONTAS: Conta[] = [
     cidade: 'Recife, PE',
     estado: 'ativa',
     verbaMensal: 'R$ 1.200,00',
-    feeAplicado: 'R$ 276,00',
-    faixaDeFee: '23% sobre R$ 1.200,00',
+    feeAplicado: 'R$ 360,00',
+    faixaDeFee: '30% sobre R$ 1.200,00',
     desde: '19/05/2026',
   },
 ];
@@ -773,4 +775,33 @@ export const ROTULO_DO_PERIODO: Record<PeriodoDeRelatorio, string> = {
   '7dias': 'últimos 7 dias',
   '30dias': 'últimos 30 dias',
   mes: 'este mês',
+};
+
+/* ────────────────────── Ciclo de investimento ──────────────────────────── */
+
+/**
+ * O ciclo corrente da conta demo.
+ *
+ * **Os R$ 1.700 não são número solto:** são a soma da verba das campanhas que
+ * estão no ar ou pausadas (R$ 800 + R$ 400 + R$ 500). "Salgados para festa"
+ * fica de fora porque está em revisão — verba em revisão não foi declarada nem
+ * paga, e somá-la faria a tela prometer uma faixa que ninguém comprou.
+ *
+ * E o acumulado cai de propósito na **zona morta** da tabela do MND: entre
+ * R$ 1.333,34 e R$ 1.999,99, declarar mais custa menos taxa. É o estado em que
+ * o incentivo de faixa aparece, e é o que precisa estar visível na tela para
+ * ser revisado.
+ */
+export const CICLO_DEMO: CicloDeInvestimento = {
+  competencia: 'Setembro de 2026',
+  acumuladoTaxavel: 1_700_00,
+  saldoConsumido: 0,
+  jaPago: 510_00, // 30% sobre R$ 1.700 — a faixa de quem não chegou aos R$ 2.000
+};
+
+/** A sobra do ciclo anterior, dentro da validade de 90 dias. */
+export const VERBA_SEM_TAXA_DEMO: VerbaSemTaxa = {
+  valor: 240_00,
+  origem: 'Sobra de agosto',
+  validoAte: '30/11/2026',
 };

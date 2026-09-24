@@ -75,7 +75,7 @@ export const FEE: { linhas: LinhaDoCalculo[]; total: LinhaDoCalculo; rodape: str
     {
       rotulo: 'Faixa aplicada',
       valor: '20%',
-      detalhe: 'Faixa de R$ 1.000 a R$ 3.000. Quanto maior a verba, menor a faixa.',
+      detalhe: 'Faixa de R$ 2.000 a R$ 9.999. Quanto maior o investimento do mês, menor a faixa.',
     },
   ],
   total: {
@@ -87,14 +87,25 @@ export const FEE: { linhas: LinhaDoCalculo[]; total: LinhaDoCalculo; rodape: str
     'A taxa é cobrada uma vez, antes de as campanhas subirem. Não há assinatura: no mês em que você não investir, não há taxa.',
 };
 
-/** Histórico de cobranças de fee. */
+/**
+ * Histórico de cobranças da taxa de gestão.
+ *
+ * **As faixas agora batem com a tabela do MND**, o que antes não acontecia:
+ * agosto registrava R$ 1.800 a 20% quando a faixa é 30%, e julho trazia 23%,
+ * que não existe na tabela. Dado de dinheiro inventado numa tela de dinheiro
+ * é onde alguém aprende a desconfiar do produto inteiro.
+ *
+ * Agosto é o mês que gera a **verba sem taxa** do ciclo corrente: foram
+ * declarados R$ 1.800 e rodaram R$ 1.560, então os R$ 240 que sobraram valem
+ * como verba com a gestão já paga (ver `VERBA_SEM_TAXA_DEMO`).
+ */
 export const COBRANCAS = [
   {
     id: 'f3',
     competencia: 'Setembro de 2026',
-    verba: 'R$ 2.000,00',
-    faixa: '20%',
-    fee: 'R$ 400,00',
+    verba: 'R$ 1.700,00',
+    faixa: '30%',
+    fee: 'R$ 510,00',
     estado: 'pago' as const,
     pagoEm: '02/09/2026',
   },
@@ -102,8 +113,8 @@ export const COBRANCAS = [
     id: 'f2',
     competencia: 'Agosto de 2026',
     verba: 'R$ 1.800,00',
-    faixa: '20%',
-    fee: 'R$ 360,00',
+    faixa: '30%',
+    fee: 'R$ 540,00',
     estado: 'pago' as const,
     pagoEm: '03/08/2026',
   },
@@ -111,8 +122,8 @@ export const COBRANCAS = [
     id: 'f1',
     competencia: 'Julho de 2026',
     verba: 'R$ 1.200,00',
-    faixa: '23%',
-    fee: 'R$ 276,00',
+    faixa: '30%',
+    fee: 'R$ 360,00',
     estado: 'pago' as const,
     pagoEm: '04/07/2026',
   },

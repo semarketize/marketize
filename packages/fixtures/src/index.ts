@@ -28,6 +28,7 @@ export type { Diagnostico } from './metricas';
 
 export type {
   Campanha,
+  CicloDeInvestimento,
   Conta,
   Criativo,
   Curso,
@@ -52,6 +53,7 @@ export type {
   Projeto,
   Solicitacao,
   TipoDeOferta,
+  VerbaSemTaxa,
 } from './tipos';
 
 export type { Aula } from './tipos';
@@ -62,6 +64,7 @@ export {
   ATIVIDADE,
   AUDITORIA,
   CAMPANHAS,
+  CICLO_DEMO,
   CONTAS,
   CONTA_DEMO,
   CRIATIVOS,
@@ -76,6 +79,7 @@ export {
   ROTULO_DO_PERIODO,
   PROJETOS,
   SOLICITACOES,
+  VERBA_SEM_TAXA_DEMO,
 } from './dados';
 
 /**

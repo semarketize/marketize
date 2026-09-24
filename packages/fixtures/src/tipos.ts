@@ -30,6 +30,7 @@ export type Conta = {
   segmento: string;
   cidade: string;
   estado: EstadoDaConta;
+  /** O investimento **declarado** no ciclo — a base da faixa, não o teto de gasto. */
   verbaMensal: string;
   feeAplicado: string;
   faixaDeFee: string;
@@ -465,4 +466,42 @@ export type LeiturasDaCampanha = {
   ctr: number;
   /** Fração de quem clicou e virou resultado. 0–1. */
   conversao: number;
+};
+
+/* ────────────────────── Ciclo de investimento ──────────────────────────── */
+
+/**
+ * O estado do ciclo corrente — ADR-0009.
+ *
+ * **Em centavos, ao contrário do resto deste arquivo.** Os outros valores aqui
+ * são `string` já formatada porque as telas só os exibem. Estes entram no
+ * cálculo da taxa (`@marketize/core/taxa`), que trabalha em inteiro, e
+ * convertê-los de "R$ 1.700,00" a cada render seria reintroduzir na borda o
+ * float que o cálculo existe para evitar.
+ */
+export type CicloDeInvestimento = {
+  /** "Setembro de 2026" — a mesma competência da tela de cobranças. */
+  competencia: string;
+  /** Verba declarada **e paga** no ciclo. */
+  acumuladoTaxavel: number;
+  /** Verba sem taxa já consumida no ciclo. */
+  saldoConsumido: number;
+  /** Taxa já cobrada no ciclo. */
+  jaPago: number;
+};
+
+/**
+ * Verba com a gestão já paga, esperando ser usada.
+ *
+ * Não é saldo em dinheiro e o nome evita dizer que é: o que existe é verba que
+ * já foi taxada num ciclo anterior e não chegou a rodar. Por isso tem validade
+ * e por isso não é devolvida no encerramento (ADR-0009 §4).
+ */
+export type VerbaSemTaxa = {
+  /** Em centavos. */
+  valor: number;
+  /** De onde veio, em uma linha: "Sobra de agosto". */
+  origem: string;
+  /** DD/MM/AAAA. 90 dias a partir da apuração. */
+  validoAte: string;
 };

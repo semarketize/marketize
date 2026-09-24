@@ -29,6 +29,9 @@ importers:
 
   apps/cliente:
     dependencies:
+      '@marketize/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@marketize/fixtures':
         specifier: workspace:*
         version: link:../../packages/fixtures

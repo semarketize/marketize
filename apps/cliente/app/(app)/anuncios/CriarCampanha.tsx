@@ -22,11 +22,14 @@ import {
   type PassoDoAssistente,
 } from '@marketize/ui';
 import { Adicionar, Aprovado, Automatico, Fee, Gerenciagram, Imagem } from '@marketize/ui/icones';
+import { calcularCobranca, faixaDe, incentivoDeFaixa } from '@marketize/core/taxa';
 import type {
+  CicloDeInvestimento,
   Criativo,
   ObjetivoDeCampanha,
   Oferta,
   PostDoInstagram,
+  VerbaSemTaxa,
 } from '@marketize/fixtures';
 
 /**
@@ -69,18 +72,21 @@ export function CriarCampanha({
   posts,
   verbaMensal,
   comprometido,
-  faixaDeFee,
+  ciclo,
+  saldo,
 }: {
   objetivos: ObjetivoDeCampanha[];
   ofertas: Oferta[];
   /** Só os aprovados. Oferecer um não aprovado é oferecer o que a plataforma recusa. */
   criativos: Criativo[];
   posts: PostDoInstagram[];
-  /** Em reais, sem formatação — as contas de teto e de fee precisam somar. */
+  /** Em reais, sem formatação — as contas de teto precisam somar. */
   verbaMensal: number;
   comprometido: number;
-  /** A porcentagem do fee sobre a verba. Ver a nota sobre a Q6 no passo 5. */
-  faixaDeFee: number;
+  /** O estado do ciclo. A faixa sai dele, não de uma constante (ADR-0009). */
+  ciclo: CicloDeInvestimento;
+  /** Verba com a gestão já paga, se houver. É consumida antes de qualquer cobrança. */
+  saldo?: VerbaSemTaxa;
 }) {
   const [aberto, setAberto] = useState(false);
 
@@ -99,7 +105,8 @@ export function CriarCampanha({
           posts={posts}
           verbaMensal={verbaMensal}
           comprometido={comprometido}
-          faixaDeFee={faixaDeFee}
+          ciclo={ciclo}
+          {...(saldo !== undefined ? { saldo } : {})}
           aoFechar={() => setAberto(false)}
         />
       ) : null}
@@ -128,6 +135,25 @@ function reais(valor: number): string {
 /** De onde a arte vem. Três origens, e cada uma com um custo diferente para a pessoa. */
 type OrigemDaArte = 'biblioteca' | 'instagram' | 'agente';
 
+/** Reais para centavos, para entrar no cálculo sem passar por float. */
+function centavos(valor: number): number {
+  return Math.round(valor * 100);
+}
+
+/** Centavos para o texto que a pessoa lê. */
+function emReais(valor: number): string {
+  return (valor / 100).toLocaleString('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+    minimumFractionDigits: 2,
+  });
+}
+
+/** Pontos-base para porcentagem: 2000 → "20%". */
+function porcento(pontosBase: number): string {
+  return `${String(pontosBase / 100)}%`;
+}
+
 function Fluxo({
   objetivos,
   ofertas,
@@ -135,7 +161,8 @@ function Fluxo({
   posts,
   verbaMensal,
   comprometido,
-  faixaDeFee,
+  ciclo,
+  saldo,
   aoFechar,
 }: {
   objetivos: ObjetivoDeCampanha[];
@@ -144,7 +171,8 @@ function Fluxo({
   posts: PostDoInstagram[];
   verbaMensal: number;
   comprometido: number;
-  faixaDeFee: number;
+  ciclo: CicloDeInvestimento;
+  saldo?: VerbaSemTaxa;
   aoFechar: () => void;
 }) {
   const [passo, setPasso] = useState(0);
@@ -168,7 +196,112 @@ function Fluxo({
   const disponivel = verbaMensal - comprometido;
   const passaDoTeto = valorValido && valor > disponivel;
 
-  const fee = valorValido ? valor * faixaDeFee : 0;
+  /*
+    A taxa sai de `@marketize/core/taxa`, não de uma multiplicação aqui.
+
+    O ADR-0009 fixou que a faixa vem do **acumulado do ciclo**, que a verba sem
+    taxa é consumida antes de qualquer cobrança e que cruzar um degrau devolve
+    o excesso como verba. As três regras interagem, e reimplementá-las na tela
+    é como a tela e o servidor passam a discordar sobre quanto alguém deve.
+  */
+  const saldoDisponivel = saldo?.valor ?? 0;
+
+  const cobranca = calcularCobranca({
+    declarado: valorValido ? centavos(valor) : 0,
+    acumuladoTaxavel: ciclo.acumuladoTaxavel,
+    saldoConsumido: ciclo.saldoConsumido,
+    jaPago: ciclo.jaPago,
+    saldoDisponivel,
+  });
+
+  /*
+    O incentivo é calculado sobre o ciclo, **não** sobre o que a pessoa digitou:
+    ele responde "o que acontece se eu investir mais", e essa resposta não muda
+    conforme o campo é preenchido. `incentivoDeFaixa` devolve `undefined`
+    quando subir de faixa não favorece o cliente — é invariante do projeto, e é
+    por isso que a condição não é reescrita aqui.
+  */
+  const alvoDeFaixa = incentivoDeFaixa({
+    acumuladoTaxavel: ciclo.acumuladoTaxavel,
+    saldoConsumido: ciclo.saldoConsumido,
+    saldoDisponivel,
+  });
+
+  /*
+    O aviso some assim que o valor digitado alcança o que falta.
+
+    Sem isso ele continuava dizendo "faltam R$ 300" enquanto o resumo, dois
+    passos adiante, já mostrava a faixa nova aplicada — a tela pedindo algo que
+    a pessoa acabou de fazer. Quem decide *se* existe alvo continua sendo
+    `incentivoDeFaixa`; isto decide só até quando vale insistir.
+  */
+  const incentivo =
+    alvoDeFaixa !== undefined && (!valorValido || centavos(valor) < alvoDeFaixa.falta)
+      ? alvoDeFaixa
+      : undefined;
+
+  const aCobrar = cobranca.tipo === 'calculada' ? cobranca.aCobrar : 0;
+  const negociado = cobranca.tipo === 'negociado';
+
+  /* Taxa zerada não tem o que pagar — e um passo de pagamento pedindo R$ 0,00
+     é a tela inventando uma etapa. Ver o passo `pagamento`. */
+  const semCobranca = valorValido && !negociado && aCobrar === 0;
+
+  const faixaDoCiclo = faixaDe(ciclo.acumuladoTaxavel + ciclo.saldoConsumido) ?? 0;
+  const faixaDaCobranca = cobranca.tipo === 'calculada' ? cobranca.pontosBase : faixaDoCiclo;
+
+  /**
+   * As linhas do resumo, montadas condicionalmente.
+   *
+   * Uma linha de "verba sem taxa usada: R$ 0,00" ocupa espaço para informar
+   * que nada aconteceu — e numa memória de cálculo cada linha é uma coisa que
+   * a pessoa precisa conferir. Só aparece o que participou da conta.
+   */
+  const linhasDoCalculo =
+    cobranca.tipo === 'calculada'
+      ? [
+          {
+            rotulo: 'Verba desta campanha',
+            valor: valorValido ? reais(valor) : '—',
+            detalhe: 'Vai direto para a plataforma de anúncios.',
+          },
+          ...(ciclo.acumuladoTaxavel > 0
+            ? [
+                {
+                  rotulo: `Já declarado em ${ciclo.competencia.toLowerCase()}`,
+                  valor: emReais(ciclo.acumuladoTaxavel),
+                  detalhe: `Taxa já paga: ${emReais(ciclo.jaPago)}`,
+                },
+              ]
+            : []),
+          ...(cobranca.saldoUsado > 0
+            ? [
+                {
+                  rotulo: 'Verba sem taxa usada',
+                  valor: `− ${emReais(cobranca.saldoUsado)}`,
+                  detalhe: 'Você já pagou a gestão dela num mês anterior.',
+                },
+              ]
+            : []),
+          {
+            rotulo: 'Faixa do mês',
+            valor: porcento(cobranca.pontosBase),
+            detalhe:
+              cobranca.pontosBase < faixaDoCiclo
+                ? `Caiu de ${porcento(faixaDoCiclo)} — vale para o mês inteiro`
+                : 'Quanto maior o investimento do mês, menor a faixa.',
+          },
+          ...(cobranca.verbaGerada > 0
+            ? [
+                {
+                  rotulo: 'Verba sem taxa que você ganha',
+                  valor: emReais(cobranca.verbaGerada),
+                  detalhe: `A faixa melhorou e você já tinha pago ${emReais(cobranca.excesso)} a mais.`,
+                },
+              ]
+            : []),
+        ]
+      : [];
 
   const objetivoEscolhido = objetivos.find((o) => o.id === objetivo);
   const ofertaEscolhida = ofertas.find((o) => o.id === oferta);
@@ -341,6 +474,43 @@ function Fluxo({
             acessorio={<span className="pr-3 text-apoio text-muted">R$</span>}
           />
 
+          {/*
+            O incentivo de faixa. **Só existe quando a conta fecha a favor do
+            cliente** — `incentivoDeFaixa` devolve `undefined` caso contrário,
+            e a tela não tem permissão para reescrever essa condição.
+
+            A tabela do MND tem degraus, e degrau cria zona onde declarar mais
+            paga menos taxa: R$ 1.800 a 30% custa R$ 540 e R$ 2.000 a 20% custa
+            R$ 400. Abaixo do ponto de virada a conta se inverte, e mostrar
+            isso ali seria empurrar despesa que rende a nós.
+
+            `Alerta` em tom de informação e não um `Card` comum: é uma notícia
+            sobre dinheiro que a pessoa não pediu e não descobriria sozinha.
+          */}
+          {incentivo !== undefined ? (
+            <Alerta tom="informacao">
+              <p className="font-medium">Investindo um pouco mais, você paga menos</p>
+              <p className="mt-2 max-w-[62ch]">
+                Você já declarou{' '}
+                <strong className="font-medium tabular-nums">{emReais(ciclo.acumuladoTaxavel)}</strong>{' '}
+                este mês, na faixa de {porcento(faixaDoCiclo)}. Declarando mais{' '}
+                <strong className="font-medium tabular-nums">{emReais(incentivo.falta)}</strong>{' '}
+                você entra na faixa de {porcento(incentivo.pontosBase)} — que vale para o mês
+                inteiro, inclusive o que já foi pago.
+              </p>
+              <p className="mt-2 max-w-[62ch]">
+                Resultado: esta campanha sai{' '}
+                <strong className="font-medium">sem taxa</strong> e você ainda recebe{' '}
+                <strong className="font-medium tabular-nums">
+                  {emReais(incentivo.verbaGerada)}
+                </strong>{' '}
+                de verba sem taxa, porque pagou{' '}
+                <span className="tabular-nums">{emReais(incentivo.economia)}</span> a mais do que a
+                faixa nova cobra.
+              </p>
+            </Alerta>
+          ) : null}
+
           <GrupoDeOpcoes
             rotulo="Por quanto tempo"
             opcoes={PRAZOS}
@@ -385,50 +555,60 @@ function Fluxo({
               <TituloDeCard>O que você vai pagar</TituloDeCard>
             </div>
 
-            <MemoriaDeCalculo
-              linhas={[
-                {
-                  rotulo: 'Verba de anúncio',
-                  valor: valorValido ? reais(valor) : '—',
-                  detalhe: 'Vai direto para a plataforma. A Marketize não toca nesse dinheiro.',
-                },
-                {
-                  rotulo: 'Faixa aplicada',
-                  valor: `${String(Math.round(faixaDeFee * 100))}%`,
-                  detalhe: 'Quanto maior a verba do mês, menor a faixa.',
-                },
-              ]}
-              total={{
-                rotulo: 'Taxa de gestão',
-                valor: reais(fee),
-                detalhe: `${String(Math.round(faixaDeFee * 100))}% sobre ${valorValido ? reais(valor) : '—'}`,
-              }}
-              rodape="É o que você paga agora. A verba de anúncio é cobrada pela plataforma, no seu meio de pagamento, conforme a campanha roda."
-            />
+            {negociado ? (
+              <p className="max-w-[62ch] text-corpo text-ink">
+                Acima de R$ 1.000.000 por mês a taxa é negociada caso a caso — não há percentual
+                de tabela. A equipe entra em contato antes de qualquer cobrança.
+              </p>
+            ) : (
+              <MemoriaDeCalculo
+                linhas={linhasDoCalculo}
+                total={{
+                  rotulo: 'A pagar agora',
+                  valor: emReais(aCobrar),
+                  detalhe: semCobranca
+                    ? 'A taxa deste mês já estava paga'
+                    : `${porcento(faixaDaCobranca)} sobre o que ainda não foi taxado`,
+                }}
+                rodape="A verba de anúncio é cobrada pela plataforma, no seu meio de pagamento, conforme a campanha roda. A Marketize não toca nesse dinheiro."
+              />
+            )}
           </Card>
         </div>
       ),
     },
     {
       id: 'pagamento',
-      titulo: pago ? 'Pagamento confirmado' : 'Pagar a taxa de gestão para publicar',
+      titulo: semCobranca
+        ? 'Não há taxa a pagar'
+        : pago
+          ? 'Pagamento confirmado'
+          : 'Pagar a taxa de gestão para publicar',
       // Spread condicional: `exactOptionalPropertyTypes` recusa passar a prop
       // com `undefined` explícito.
-      ...(pago
+      ...(pago || semCobranca
         ? {}
         : {
             descricao:
               'A campanha sobe assim que o pagamento for confirmado. Nada é cobrado da sua verba de anúncio agora.',
           }),
-      // O botão de publicar só destrava com o pagamento — e é isso que
-      // impede um caminho do cliente até a campanha ativa.
-      pronto: pago,
-      conteudo: (
-        <Pagamento
-          valor={fee}
-          pago={pago}
-          aoConfirmar={() => setPago(true)}
+      /*
+        O botão de publicar só destrava com o pagamento — e é isso que impede
+        um caminho do cliente até a campanha ativa.
+
+        **A exceção é taxa zero**, que o ADR-0009 tornou possível de duas
+        maneiras: verba coberta por verba sem taxa, ou faixa que melhorou e
+        deixou o ciclo já quitado. Exigir "pagamento" de R$ 0,00 seria a tela
+        inventando uma etapa — e uma etapa que não tem como ser concluída.
+      */
+      pronto: pago || semCobranca,
+      conteudo: semCobranca ? (
+        <SemCobranca
+          saldoUsado={cobranca.tipo === 'calculada' ? cobranca.saldoUsado : 0}
+          verbaGerada={cobranca.tipo === 'calculada' ? cobranca.verbaGerada : 0}
         />
+      ) : (
+        <Pagamento valor={aCobrar / 100} pago={pago} aoConfirmar={() => setPago(true)} />
       ),
     },
   ];
@@ -454,6 +634,49 @@ function Fluxo({
     >
       <Assistente passos={passos} atual={passo} />
     </Modal>
+  );
+}
+
+/**
+ * O passo de pagamento quando não há o que pagar.
+ *
+ * Duas coisas do ADR-0009 produzem isto: a verba sem taxa cobrindo a
+ * declaração inteira, e a faixa que melhorou deixando o ciclo já quitado. O
+ * passo continua existindo em vez de sumir do assistente — um fluxo que muda
+ * de tamanho conforme o valor digitado faria "passo 5 de 6" virar "passo 5 de
+ * 5" no meio do preenchimento, e o indicador de progresso existe justamente
+ * para não mudar de significado.
+ */
+function SemCobranca({ saldoUsado, verbaGerada }: { saldoUsado: number; verbaGerada: number }) {
+  return (
+    <div className="flex flex-col gap-6">
+      <Card className="flex items-start gap-4">
+        <Icone de={Aprovado} tamanho="destaque" className="mt-0.5 shrink-0 text-aprovado" />
+        <div className="flex flex-col gap-2">
+          <p className="text-corpo text-ink">
+            {saldoUsado > 0
+              ? 'Esta campanha está coberta pela sua verba sem taxa.'
+              : 'A taxa deste mês já estava paga.'}
+          </p>
+          <p className="max-w-[62ch] text-apoio text-muted">
+            {saldoUsado > 0
+              ? `${emReais(saldoUsado)} de verba com a gestão já paga num mês anterior. Nada é cobrado agora.`
+              : 'Ao entrar numa faixa melhor, o que você já pagou passou a cobrir o mês inteiro. Nada é cobrado agora.'}
+          </p>
+          {verbaGerada > 0 ? (
+            <p className="max-w-[62ch] text-apoio text-muted">
+              E sobraram{' '}
+              <span className="font-medium text-ink tabular-nums">{emReais(verbaGerada)}</span> de
+              verba sem taxa para o próximo mês.
+            </p>
+          ) : null}
+        </div>
+      </Card>
+
+      <p className="max-w-[62ch] text-apoio text-muted">
+        É só publicar. A campanha entra na fila de subida e a plataforma revisa antes de veicular.
+      </p>
+    </div>
   );
 }
 

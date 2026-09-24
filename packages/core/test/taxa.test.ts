@@ -224,6 +224,48 @@ describe('incentivo de faixa', () => {
     expect(incentivoDeFaixa({ acumuladoTaxavel: reais(900_000) })).toBeUndefined();
   });
 
+  /**
+   * O incentivo e a cobrança precisam contar a mesma história — inclusive
+   * quando há verba sem taxa disponível.
+   *
+   * Sem isto o incentivo prometia R$ 110 e a cobrança entregava R$ 158, porque
+   * o saldo cobria parte do que faltava sem gerar taxa. Prometer a menos é
+   * mais seguro que prometer a mais, e mesmo assim é defeito: são dois passos
+   * do mesmo fluxo mostrando números que não batem.
+   */
+  it('a promessa bate com a cobrança quando há verba sem taxa disponível', () => {
+    const acumuladoTaxavel = reais(1_700);
+    const saldoDisponivel = reais(240);
+
+    const i = incentivoDeFaixa({ acumuladoTaxavel, saldoDisponivel });
+    expect(i).toBeDefined();
+    if (i === undefined) return;
+
+    const r = calcularCobranca({
+      declarado: i.falta,
+      acumuladoTaxavel,
+      jaPago: reais(510),
+      saldoDisponivel,
+    });
+
+    if (r.tipo !== 'calculada') return;
+    expect(r.excesso).toBe(i.economia);
+    expect(r.verbaGerada).toBe(i.verbaGerada);
+  });
+
+  it('sem saldo, o mesmo acumulado promete menos — e a cobrança concorda', () => {
+    const semSaldo = incentivoDeFaixa({ acumuladoTaxavel: reais(1_700) });
+    const comSaldo = incentivoDeFaixa({
+      acumuladoTaxavel: reais(1_700),
+      saldoDisponivel: reais(240),
+    });
+
+    expect(semSaldo?.economia).toBe(reais(110));
+    expect(comSaldo?.economia).toBe(reais(158));
+    // O que falta declarar é o mesmo; o que muda é quanto disso é cobrado.
+    expect(semSaldo?.falta).toBe(comSaldo?.falta);
+  });
+
   /** O incentivo e a cobrança precisam contar a mesma história. */
   it('a economia prometida é a que a cobrança entrega', () => {
     const i = incentivoDeFaixa({ acumuladoTaxavel: reais(1_800) });

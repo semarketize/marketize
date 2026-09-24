@@ -123,9 +123,17 @@ const ECONOMIA_MINIMA: Centavos = 100;
 export function incentivoDeFaixa({
   acumuladoTaxavel,
   saldoConsumido = 0,
+  saldoDisponivel = 0,
 }: {
   acumuladoTaxavel: Centavos;
   saldoConsumido?: Centavos;
+  /**
+   * Verba sem taxa ainda disponível. Entra na conta porque ela cobre parte do
+   * que falta **sem gerar cobrança** — ignorá-la fazia o incentivo prometer
+   * menos do que `calcularCobranca` de fato entrega, e duas telas do mesmo
+   * fluxo mostrando números diferentes é pior do que não mostrar nenhum.
+   */
+  saldoDisponivel?: Centavos;
 }): IncentivoDeFaixa | undefined {
   const paraFaixa = acumuladoTaxavel + saldoConsumido;
 
@@ -137,11 +145,13 @@ export function incentivoDeFaixa({
   const proxima = [...FAIXAS].reverse().find((faixa) => faixa.piso > paraFaixa);
   if (proxima?.pontosBase === undefined) return undefined; // o degrau seguinte é negociado
 
+  const falta = proxima.piso - paraFaixa;
   const custoHoje = aplicar(acumuladoTaxavel, atual);
 
-  // No limiar, a verba que passa a ser taxável é o limiar menos o que o saldo
-  // já cobre — o saldo ajuda a alcançar a faixa sem ser cobrado de novo.
-  const taxavelNoLimiar = Math.max(0, proxima.piso - saldoConsumido);
+  // A simulação tem de percorrer o mesmo caminho da cobrança: o saldo entra
+  // primeiro, e só o que sobra dele vira verba taxável nova.
+  const doSaldo = Math.min(falta, saldoDisponivel);
+  const taxavelNoLimiar = acumuladoTaxavel + (falta - doSaldo);
   const custoNoLimiar = aplicar(taxavelNoLimiar, proxima.pontosBase);
 
   const economia = custoHoje - custoNoLimiar;
@@ -149,7 +159,7 @@ export function incentivoDeFaixa({
 
   return {
     limiar: proxima.piso,
-    falta: proxima.piso - paraFaixa,
+    falta,
     pontosBase: proxima.pontosBase,
     economia,
     verbaGerada: Math.round((economia * 10_000) / proxima.pontosBase),

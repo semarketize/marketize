@@ -11,10 +11,12 @@ import {
 } from '@marketize/ui';
 import {
   CAMPANHAS,
+  CICLO_DEMO,
   CRIATIVOS,
   OBJETIVOS,
   OFERTAS,
   POSTS_DO_INSTAGRAM,
+  VERBA_SEM_TAXA_DEMO,
 } from '@marketize/fixtures';
 import { lerEstado, type PropsDePagina } from '../../_dev/estado';
 import { EloDeAjuda } from '../PedirAjuda';
@@ -22,29 +24,37 @@ import { CriarCampanha } from './CriarCampanha';
 import { ListaDeCampanhas } from './ListaDeCampanhas';
 
 /**
- * A verba do mês e o quanto dela já está comprometido.
+ * O teto de gasto do mês e o quanto dele já está comprometido.
  *
  * Em número, não na string formatada que o fixture entrega: o passo da verba
- * no assistente precisa **somar** e **comparar** para mostrar quanto sobra e
- * onde está o teto de 20% do ADR-0006. Somar `"R$ 2.000,00"` é impossível.
+ * no assistente precisa **somar** e **comparar** para mostrar quanto sobra.
+ * Somar `"R$ 2.000,00"` é impossível.
  *
- * Quando o backend chegar, os dois vêm da API — e o invariante do projeto diz
- * que o valor que alimenta o fee é sempre verificado por API, nunca informado
- * pelo cliente.
+ * Não confundir com a faixa da taxa: o teto é o limite que o cliente definiu
+ * para o gasto (RF-34), e a faixa sai do acumulado do ciclo (ADR-0009). São
+ * dois números sobre o mesmo mês que respondem coisas diferentes, e por isso o
+ * teto é maior que o declarado — sobra espaço para investir mais.
+ *
+ * Era R$ 2.000 e coincidia com o piso da faixa de 20%, o que deixava o
+ * assistente sem folga nenhuma: qualquer valor cabível produzia taxa zero, e a
+ * tela de pagamento ficava inalcançável para revisão.
  */
-const VERBA_MENSAL = 2000;
+const VERBA_MENSAL = 5000;
 
-/**
- * A faixa do fee sobre a verba.
- *
- * **A base de cálculo é a Q6, ainda aberta no `CLAUDE.md`**: verba aportada,
- * orçamento planejado ou gasto realizado. Aqui o fee incide sobre a verba que
- * a pessoa declara no assistente, que é a leitura mais simples das três. Se a
- * decisão for gasto realizado, este número vira estimativa e o texto do resumo
- * precisa dizer isso — a linha da memória de cálculo é o lugar.
- */
-const FAIXA_DE_FEE = 0.2;
-const COMPROMETIDO = CAMPANHAS.filter((c) => c.estado === 'ativa').reduce((soma, c) => {
+/*
+  Ativa **e** pausada, a mesma base do `CICLO_DEMO`.
+
+  Contava só as ativas, e por isso o medidor dizia "R$ 1.200 comprometidos"
+  enquanto o incentivo de faixa, logo abaixo, dizia "você já declarou
+  R$ 1.700 este mês" — dois números para a mesma coisa na mesma tela. Verba de
+  campanha pausada continua comprometida: ela foi declarada, foi paga e volta a
+  gastar no instante em que alguém religa o interruptor.
+
+  Em revisão fica de fora: não foi declarada nem paga.
+*/
+const COMPROMETIDO = CAMPANHAS.filter(
+  (c) => c.estado === 'ativa' || c.estado === 'pausada',
+).reduce((soma, c) => {
   const valor = Number.parseFloat(c.verba.replace(/[^\d,]/g, '').replace(',', '.'));
   return soma + (Number.isFinite(valor) ? valor : 0);
 }, 0);
@@ -74,7 +84,8 @@ export default async function Campanhas({ searchParams }: PropsDePagina) {
             posts={POSTS_DO_INSTAGRAM}
             verbaMensal={VERBA_MENSAL}
             comprometido={COMPROMETIDO}
-            faixaDeFee={FAIXA_DE_FEE}
+            ciclo={CICLO_DEMO}
+            saldo={VERBA_SEM_TAXA_DEMO}
           />
         }
       />
