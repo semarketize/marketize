@@ -38,6 +38,7 @@ export type { SentidoDaVariacao, LeituraDaVariacao } from './componentes/Metrica
 export { Medidor } from './componentes/Medidor';
 export { Tabela } from './componentes/Tabela';
 export type { ColunaDeTabela, DensidadeDeTabela } from './componentes/Tabela';
+export { Caixa } from './componentes/Caixa';
 export { Interruptor } from './componentes/Interruptor';
 export { EnvioDeArquivo } from './componentes/EnvioDeArquivo';
 export type { ArquivoEscolhido } from './componentes/EnvioDeArquivo';
@@ -62,6 +63,7 @@ export type { Aba } from './componentes/Abas';
 export { Modal } from './componentes/Modal';
 export { Confirmacao } from './componentes/Confirmacao';
 export { Popover } from './componentes/Popover';
+export { SeletorDeColunas } from './componentes/SeletorDeColunas';
 export { Dica } from './componentes/Dica';
 export { ControleDeOrdem } from './componentes/ControleDeOrdem';
 export { ProvedorDeAvisos, useAvisos } from './componentes/Aviso';

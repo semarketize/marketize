@@ -10,6 +10,12 @@ export type ColunaDeTabela<T> = {
   numerica?: boolean;
   /** Some abaixo do breakpoint. Use para o que é contexto, nunca para a identidade da linha. */
   secundaria?: boolean;
+  /**
+   * Não pode ser escondida pelo `SeletorDeColunas`. Reservado ao que
+   * identifica a linha e ao controle que a governa — sem o nome, uma tabela
+   * de campanhas vira uma lista de números sem dono.
+   */
+  fixa?: boolean;
   celula: (item: T) => ReactNode;
 };
 

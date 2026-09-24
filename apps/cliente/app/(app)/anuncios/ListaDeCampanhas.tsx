@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   BarraDeFiltros,
   Interruptor,
@@ -9,6 +9,7 @@ import {
   Miniatura,
   NadaPendente,
   PERIODO_PERSONALIZADO,
+  SeletorDeColunas,
   SeletorDePeriodo,
   Selo,
   Tabela,
@@ -19,6 +20,7 @@ import {
 import {
   METRICAS_POR_PERIODO,
   ROTULO_DO_PERIODO,
+  valorEmReais,
   type Campanha,
   type EstadoDaCampanha,
   type PeriodoDeRelatorio,
@@ -28,7 +30,7 @@ import {
  * As campanhas em linhas, com abas de estado e período — o formato que quem
  * tem loja já conhece de outro lugar.
  *
- * **Lei de Jakob, e ela decidiu quatro coisas aqui.** A pessoa passa o dia em
+ * **Lei de Jakob, e ela decidiu cinco coisas aqui.** A pessoa passa o dia em
  * outros aplicativos e espera que este funcione como eles; quanto menos
  * vocabulário novo ela precisar aprender, mais cedo consegue fazer o que veio
  * fazer. Gerenciador de anúncios — Meta, Google, Mercado Livre — converge num
@@ -50,11 +52,11 @@ import {
  *    cliques a mais em cima do que mais se repete. O interruptor **é** o
  *    status: ele mostra o estado e o muda no mesmo lugar, e uma coluna de
  *    selo ao lado seria a mesma informação duas vezes.
- *
- * O que **não** veio junto do padrão: coluna de alcance, de impressões e de
- * CPM. Um gerenciador profissional mostra tudo porque quem o usa sabe o que
- * cada número significa; aqui as quatro colunas são as que respondem "está
- * valendo a pena?", e as outras só empurrariam essas para fora da tela.
+ * 5. **As colunas extras existem, escondidas por padrão.** Alcance,
+ *    impressões e cliques ficam atrás do seletor de colunas — o mesmo lugar
+ *    onde todo gerenciador as guarda. As cinco que abrem respondem "está
+ *    valendo a pena?" e cabem num celular; as outras três respondem "por
+ *    quê?", que é pergunta que se faz depois, e não todo dia.
  */
 const PERIODOS = [
   { valor: 'hoje', rotulo: 'Hoje' },
@@ -63,11 +65,57 @@ const PERIODOS = [
   { valor: 'mes', rotulo: 'Este mês' },
 ];
 
+/**
+ * As colunas que a tabela abre mostrando.
+ *
+ * Não é "todas menos as que incomodam": é o conjunto que responde à pergunta
+ * de todo dia. Abrir com as oito faria a primeira visita começar por uma
+ * tabela que rola lateralmente — e a primeira impressão de uma tela de
+ * números é o que decide se a pessoa volta a ela.
+ */
+const COLUNAS_PADRAO = ['campanha', 'status', 'gasto', 'resultados', 'custo'];
+
+/**
+ * A escolha de colunas sobrevive à navegação, guardada no navegador.
+ *
+ * Preferência que se perde ao trocar de tela é preferência que ninguém usa
+ * duas vezes — a pessoa liga "Alcance", entra numa campanha, volta, e a
+ * coluna sumiu. No dia do backend isto vira preferência da conta e passa a
+ * valer em qualquer aparelho; até lá, o navegador é o lugar honesto.
+ *
+ * Leitura e escrita vão em `try`: em aba anônima, ou com dados de site
+ * bloqueados, `localStorage` **lança** em vez de devolver vazio, e uma tela de
+ * campanhas não pode deixar de renderizar por causa de uma preferência.
+ */
+const CHAVE_DE_COLUNAS = 'marketize:anuncios:colunas';
+
+function lerColunasSalvas(): string[] | undefined {
+  try {
+    const cru = window.localStorage.getItem(CHAVE_DE_COLUNAS);
+    if (cru === null) return undefined;
+
+    const lido: unknown = JSON.parse(cru);
+    if (!Array.isArray(lido) || !lido.every((item) => typeof item === 'string')) return undefined;
+
+    return lido;
+  } catch {
+    return undefined;
+  }
+}
+
 /** `AAAA-MM-DD` para `DD/MM`, que é como a data aparece ao lado de um número. */
 function formatarData(iso: string): string {
   const [, mes, dia] = iso.split('-');
   return mes !== undefined && dia !== undefined ? `${dia}/${mes}` : iso;
 }
+
+/** Contagem com separador de milhar. Zero vira travessão, não "0". */
+function contagem(n: number): string {
+  return n > 0 ? n.toLocaleString('pt-BR') : '—';
+}
+
+const reais = (v: number) =>
+  v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2 });
 
 /**
  * O selo de quem **não** tem interruptor.
@@ -87,6 +135,25 @@ export function ListaDeCampanhas({ campanhas }: { campanhas: Campanha[] }) {
   const [periodo, setPeriodo] = useState<string>('7dias');
   const [faixa, setFaixa] = useState<FaixaDeDatas>({ de: '', ate: '' });
   const [filtro, setFiltro] = useState('todas');
+  const [colunasVisiveis, setColunasVisiveis] = useState<string[]>(COLUNAS_PADRAO);
+
+  // Lido depois da montagem, não na inicialização do estado: o servidor não
+  // tem `localStorage`, e um estado inicial diferente entre servidor e
+  // navegador é exatamente o que o React acusa como erro de hidratação.
+  useEffect(() => {
+    const salvas = lerColunasSalvas();
+    if (salvas !== undefined) setColunasVisiveis(salvas);
+  }, []);
+
+  const mudarColunas = (chaves: string[]) => {
+    setColunasVisiveis(chaves);
+    try {
+      window.localStorage.setItem(CHAVE_DE_COLUNAS, JSON.stringify(chaves));
+    } catch {
+      // Preferência não guardada é um incômodo; tela que não renderiza é um
+      // defeito. A escolha continua valendo nesta sessão.
+    }
+  };
 
   // O estado vive aqui e não no fixture porque o interruptor precisa mudar a
   // tela na hora. Quando o backend chegar, isto vira cache do servidor.
@@ -123,7 +190,7 @@ export function ListaDeCampanhas({ campanhas }: { campanhas: Campanha[] }) {
         ? 'escolha as datas'
         : ROTULO_DO_PERIODO[chaveDoPeriodo];
 
-  const contagem = {
+  const contagens = {
     todas: comEstado.length,
     ativa: comEstado.filter((c) => c.estado === 'ativa').length,
     pausada: comEstado.filter((c) => c.estado === 'pausada').length,
@@ -160,10 +227,11 @@ export function ListaDeCampanhas({ campanhas }: { campanhas: Campanha[] }) {
     });
   };
 
-  const colunas: Array<ColunaDeTabela<Campanha>> = [
+  const todasAsColunas: Array<ColunaDeTabela<Campanha>> = [
     {
       chave: 'campanha',
       rotulo: 'Campanha',
+      fixa: true,
       celula: (campanha) => (
         <Link
           href={`/anuncios/${campanha.id}`}
@@ -192,9 +260,9 @@ export function ListaDeCampanhas({ campanhas }: { campanhas: Campanha[] }) {
     {
       chave: 'status',
       rotulo: 'Status',
-      // Uma coluna, não duas. O interruptor já diz "Ativo"/"Pausada" ao lado
-      // da chave; uma coluna de selo repetindo isso obrigava a pessoa a olhar
-      // dois lugares para saber a mesma coisa.
+      // Fixa junto do nome: é o controle que governa a linha, e escondê-lo
+      // tiraria da tabela o gesto mais usado dela.
+      fixa: true,
       celula: (campanha) =>
         campanha.estado === 'em_revisao' ? (
           seloDe(campanha)
@@ -220,10 +288,7 @@ export function ListaDeCampanhas({ campanhas }: { campanhas: Campanha[] }) {
       rotulo: 'Resultados',
       numerica: true,
       secundaria: true,
-      celula: (c) => {
-        const n = metricas[c.id]?.resultados ?? 0;
-        return n > 0 ? String(n) : '—';
-      },
+      celula: (c) => contagem(metricas[c.id]?.resultados ?? 0),
     },
     {
       chave: 'custo',
@@ -231,7 +296,32 @@ export function ListaDeCampanhas({ campanhas }: { campanhas: Campanha[] }) {
       numerica: true,
       celula: (c) => metricas[c.id]?.custoPorResultado ?? '—',
     },
+    {
+      chave: 'alcance',
+      rotulo: 'Alcance',
+      numerica: true,
+      secundaria: true,
+      celula: (c) => contagem(metricas[c.id]?.alcance ?? 0),
+    },
+    {
+      chave: 'impressoes',
+      rotulo: 'Impressões',
+      numerica: true,
+      secundaria: true,
+      celula: (c) => contagem(metricas[c.id]?.impressoes ?? 0),
+    },
+    {
+      chave: 'cliques',
+      rotulo: 'Cliques',
+      numerica: true,
+      secundaria: true,
+      celula: (c) => contagem(metricas[c.id]?.cliques ?? 0),
+    },
   ];
+
+  const colunas = todasAsColunas.filter(
+    (coluna) => coluna.fixa === true || colunasVisiveis.includes(coluna.chave),
+  );
 
   return (
     <div className="flex flex-col gap-8">
@@ -256,17 +346,32 @@ export function ListaDeCampanhas({ campanhas }: { campanhas: Campanha[] }) {
       </div>
 
       <div className="flex flex-col gap-4">
-        <BarraDeFiltros
-          rotulo="Filtrar campanhas por estado"
-          opcoes={[
-            { valor: 'todas', rotulo: 'Todas', contagem: contagem.todas },
-            { valor: 'ativa', rotulo: 'Ativas', contagem: contagem.ativa },
-            { valor: 'pausada', rotulo: 'Pausadas', contagem: contagem.pausada },
-            { valor: 'em_revisao', rotulo: 'Em revisão', contagem: contagem.em_revisao },
-          ]}
-          ativo={filtro}
-          aoEscolher={setFiltro}
-        />
+        {/*
+          Filtro e colunas na mesma linha, nas duas pontas: os dois governam a
+          tabela logo abaixo, e separá-los faria procurar em dois cantos da
+          tela pelo mesmo tipo de ajuste. A ponta direita é a convenção — é
+          onde o controle de colunas mora em todo gerenciador.
+        */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <BarraDeFiltros
+            rotulo="Filtrar campanhas por estado"
+            opcoes={[
+              { valor: 'todas', rotulo: 'Todas', contagem: contagens.todas },
+              { valor: 'ativa', rotulo: 'Ativas', contagem: contagens.ativa },
+              { valor: 'pausada', rotulo: 'Pausadas', contagem: contagens.pausada },
+              { valor: 'em_revisao', rotulo: 'Em revisão', contagem: contagens.em_revisao },
+            ]}
+            ativo={filtro}
+            aoEscolher={setFiltro}
+          />
+
+          <SeletorDeColunas
+            colunas={todasAsColunas}
+            visiveis={colunasVisiveis}
+            aoMudar={mudarColunas}
+            padrao={COLUNAS_PADRAO}
+          />
+        </div>
 
         <Tabela
           rotulo="Campanhas"
@@ -297,6 +402,17 @@ export function ListaDeCampanhas({ campanhas }: { campanhas: Campanha[] }) {
  * Somados aqui e não guardados no fixture: um total que não bate com a soma
  * das linhas é o defeito mais difícil de perceber numa tela de dinheiro, e
  * derivar é a única forma de os dois não divergirem.
+ *
+ * **Por que estes quatro.** Alcance responde "quanta gente viu"; gasto
+ * responde "quanto saiu", com o previsto logo ao lado — é a comparação que o
+ * dono do negócio faz de cabeça e que nenhuma outra tela mostrava junto;
+ * resultados responde "o que voltou"; custo por resultado é a divisão que
+ * decide se vale continuar.
+ *
+ * **Sem "Ativas".** A barra de filtros logo abaixo já traz "Ativas 2" na aba,
+ * e pela mesma razão que fez o selo de status sair da tabela quando o
+ * interruptor passou a dizer o mesmo: contar duas vezes na mesma tela obriga a
+ * pessoa a conferir se os dois números batem.
  */
 function Resumo({
   campanhas,
@@ -310,12 +426,25 @@ function Resumo({
 }) {
   const metricas = METRICAS_POR_PERIODO[periodo];
 
-  const numero = (texto: string) =>
-    Number.parseFloat(texto.replace(/[^\d,]/g, '').replace(',', '.')) || 0;
-
-  const gasto = campanhas.reduce((soma, c) => soma + numero(metricas[c.id]?.gasto ?? ''), 0);
+  const gasto = campanhas.reduce((soma, c) => soma + valorEmReais(metricas[c.id]?.gasto ?? ''), 0);
   const resultados = campanhas.reduce((soma, c) => soma + (metricas[c.id]?.resultados ?? 0), 0);
-  const noAr = campanhas.filter((c) => c.estado === 'ativa').length;
+
+  /**
+   * O alcance somado é aproximação, e é assim que toda plataforma reporta
+   * soma de alcance entre campanhas: quem viu duas campanhas conta duas
+   * vezes. Deduplicar pessoa só a plataforma consegue. O rótulo "pessoas" no
+   * apoio é o que segura a leitura no lugar certo.
+   */
+  const alcance = campanhas.reduce((soma, c) => soma + (metricas[c.id]?.alcance ?? 0), 0);
+
+  /**
+   * O previsto vem da verba de cada campanha — configuração, não relatório.
+   * Só entram as que estão rodando ou paradas: somar a verba de uma campanha
+   * em revisão prometeria um teto que ainda não foi aprovado.
+   */
+  const previsto = campanhas
+    .filter((c) => c.estado === 'ativa' || c.estado === 'pausada')
+    .reduce((soma, c) => soma + valorEmReais(c.verba), 0);
 
   const custo = resultados > 0 ? gasto / resultados : 0;
 
@@ -323,16 +452,23 @@ function Resumo({
   // custo médio, e inventar uma variação do agregado seria afirmar uma
   // tendência que ninguém calculou.
   const dominante = [...campanhas].sort(
-    (a, b) => numero(metricas[b.id]?.gasto ?? '') - numero(metricas[a.id]?.gasto ?? ''),
+    (a, b) => valorEmReais(metricas[b.id]?.gasto ?? '') - valorEmReais(metricas[a.id]?.gasto ?? ''),
   )[0];
   const variacao = dominante === undefined ? undefined : metricas[dominante.id]?.variacao;
 
-  const reais = (v: number) =>
-    v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2 });
-
   return (
     <section aria-label={`Resumo das campanhas — ${janela}`} className="grade-de-cartoes">
-      <Metrica rotulo="Gasto" valor={reais(gasto)} apoio={janela} />
+      <Metrica
+        rotulo="Alcance"
+        valor={alcance > 0 ? alcance.toLocaleString('pt-BR') : '—'}
+        apoio={`pessoas · ${janela}`}
+      />
+      <Metrica rotulo="Gasto" valor={reais(gasto)} apoio={`de ${reais(previsto)} previstos`} />
+      <Metrica
+        rotulo="Resultados"
+        valor={resultados > 0 ? String(resultados) : '—'}
+        apoio={janela}
+      />
       <Metrica
         rotulo="Custo por resultado"
         valor={resultados > 0 ? reais(custo) : '—'}
@@ -341,8 +477,6 @@ function Resumo({
           ? { variacao: variacao.valor, sentido: variacao.sentido, leitura: variacao.leitura }
           : {})}
       />
-      <Metrica rotulo="Resultados" valor={String(resultados)} apoio={janela} />
-      <Metrica rotulo="Ativas" valor={String(noAr)} apoio={`de ${String(campanhas.length)}`} />
     </section>
   );
 }

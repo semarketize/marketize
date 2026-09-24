@@ -108,6 +108,13 @@ export {
   ArrowUp as Subir,
   ArrowDown as Descer,
   SquarePen as Editar,
+
+  // Leitura de relatório.
+  Columns3 as Colunas,
+  Users as Alcance,
+  Eye as Impressoes,
+  MousePointerClick as Cliques,
+  Lightbulb as Insight,
 } from 'lucide-react';
 
 export type { LucideIcon } from 'lucide-react';

@@ -18,6 +18,14 @@ import { cn } from '../cn';
  * documento. O preço de abrir mão disso é que nada vem de graça — foco,
  * Esc e clique fora são geridos aqui à mão, ao contrário do `Modal`.
  *
+ * **A escada de camadas, e por que o painel está em 45.** O sistema empilha
+ * assim: 10 é cabeçalho grudado dentro do conteúdo, 30 é a estrutura fixa
+ * (sidebar), 40 é o que flutua o tempo todo (o botão de ajuda, a `Dica`), 50
+ * é anúncio do sistema (aviso, faixa de offline). O painel precisa ficar
+ * acima do que flutua — foi medido: em `z-20` o botão de ajuda, que é `z-40`,
+ * cobria o rodapé do painel de colunas — e abaixo do aviso, que interrompe.
+ * Sobra o degrau entre os dois.
+ *
  * **Contrato de posição:** quem chama envolve o gatilho e o `Popover` juntos
  * num `<div className="relative">`. O painel se ancora a esse contêiner, não
  * ao gatilho diretamente — é o mesmo motivo por trás de `Confirmacao` não
@@ -29,6 +37,7 @@ export function Popover({
   titulo,
   gatilho,
   abrirPara = 'cima',
+  alinhar = 'inicio',
   id,
   className,
   children,
@@ -52,6 +61,15 @@ export function Popover({
   /** Para onde o painel se abre a partir do contêiner. `cima` é o caso de um
    * gatilho no rodapé de uma lista, onde abrir para baixo sairia da tela. */
   abrirPara?: 'cima' | 'baixo';
+  /**
+   * Por qual borda o painel se alinha ao contêiner.
+   *
+   * O painel tem largura própria (22rem), então alinhar pelo início o joga
+   * para a direita a partir do gatilho — e um gatilho encostado na borda
+   * direita da tela põe o painel fora dela. `fim` alinha pela direita, que é
+   * o que um botão no canto de uma barra de ferramentas precisa.
+   */
+  alinhar?: 'inicio' | 'fim';
   /** Para o gatilho referenciar via `aria-controls`, no mesmo padrão da
    * gaveta de navegação em `Superficie.tsx`. */
   id?: string;
@@ -115,9 +133,20 @@ export function Popover({
       className={cn(
         // `display: flex` mora em `popover-do-sistema`, sob `[open]` — não
         // aqui. Ver o comentário da utilidade em estilos.css.
-        'popover-do-sistema absolute z-20 w-[min(22rem,calc(100vw-2rem))] flex-col overflow-hidden',
+        // `100vw-3rem` é a largura do conteúdo no piso de 390px: a página
+        // respira 24px de cada lado, medido. Com `2rem` o painel ficava 10px
+        // mais largo que o conteúdo e vazava por uma das calhas — e o
+        // `overflow-x: clip` da moldura cortaria esses 10px em vez de rolar,
+        // que é pior do que estourar, porque some em silêncio.
+        'popover-do-sistema absolute z-45 w-[min(22rem,calc(100vw-3rem))] flex-col overflow-hidden',
         'rounded-container border border-line bg-paper p-0 text-ink shadow-dropdown',
-        abrirPara === 'cima' ? 'inset-x-0 bottom-full mb-2' : 'inset-x-0 top-full mt-2',
+        abrirPara === 'cima' ? 'bottom-full mb-2' : 'top-full mt-2',
+        // `left-auto` junto do `right-0` não é redundância: o estilo do
+        // próprio `<dialog>` no navegador já traz `inset-inline: 0`, e com
+        // left e right ambos em 0 mais uma largura explícita o CSS resolve o
+        // excesso ignorando o `right`. Medido: o painel saía 192px para fora
+        // da janela de 1440px.
+        alinhar === 'fim' ? 'right-0 left-auto' : 'left-0 right-auto',
         className,
       )}
     >

@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { ComponentPropsWithRef, ReactNode } from 'react';
 import { cn } from '../cn';
 
 export type VarianteDeBotao = 'primaria' | 'secundaria' | 'fantasma' | 'perigo';
@@ -59,7 +59,14 @@ const TAMANHO: Record<TamanhoDeBotao, string> = {
   lg: 'h-12 px-6 text-corpo',
 };
 
-export type PropsDeBotao = ButtonHTMLAttributes<HTMLButtonElement> & {
+/**
+ * `ComponentPropsWithRef` e não `ButtonHTMLAttributes`: o segundo não inclui
+ * `ref`, e sem ele todo botão que precisa ser referenciado — o gatilho de um
+ * `Popover`, que existe para o "clique fora" saber distinguir o botão do
+ * resto da página — precisava ser um `<button>` cru com as classes copiadas à
+ * mão. No React 19 `ref` é prop comum, então basta o tipo deixar passar.
+ */
+export type PropsDeBotao = ComponentPropsWithRef<'button'> & {
   variante?: VarianteDeBotao;
   tamanho?: TamanhoDeBotao;
   /**
