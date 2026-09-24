@@ -161,7 +161,7 @@ function PagamentoComErro() {
       <div className="flex flex-wrap items-center gap-4">
         <BotaoDeRecarregar />
         <EloDeAjuda sobre="Erro no provedor de pagamento" tipo="outro">
-          Falar com a equipe
+          Falar com suporte
         </EloDeAjuda>
       </div>
     </div>

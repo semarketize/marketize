@@ -35,7 +35,7 @@ export default function ContaBloqueada() {
             className={aparenciaDeBotao({ variante: 'primaria', tamanho: 'lg' })}
           >
             <Icone de={Email} tamanho="acao" />
-            Falar com a equipe
+            Falar com suporte
           </a>
 
           <Link href="/entrar" className={elo}>

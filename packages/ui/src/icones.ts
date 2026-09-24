@@ -118,6 +118,10 @@ export {
   // Leitura de relatório.
   Columns3 as Colunas,
   Lightbulb as Insight,
+
+  // Suporte. Interrogação em círculo — o glifo que o público já lê como
+  // "ajuda" em qualquer produto, e é essa a razão de não inventar outro.
+  CircleHelp as Suporte,
 } from 'lucide-react';
 
 export type { LucideIcon } from 'lucide-react';

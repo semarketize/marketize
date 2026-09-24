@@ -38,7 +38,7 @@ export default function NaoEncontrado() {
             Ir para o início
           </Link>
 
-          <Elo href="/configuracoes/solicitacoes">Falar com a equipe</Elo>
+          <Elo href="/configuracoes/solicitacoes">Falar com suporte</Elo>
         </div>
       </div>
     </div>

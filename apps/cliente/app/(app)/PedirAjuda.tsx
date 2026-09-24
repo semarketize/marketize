@@ -9,7 +9,6 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { usePathname } from 'next/navigation';
 import {
   AreaDeTexto,
   Botao,
@@ -22,7 +21,7 @@ import {
   type ArquivoEscolhido,
   type VarianteDeBotao,
 } from '@marketize/ui';
-import { Aprovado, Solicitacoes } from '@marketize/ui/icones';
+import { Aprovado, Suporte } from '@marketize/ui/icones';
 
 /**
  * Pedir ajuda — o único caminho para abrir uma solicitação (RF-10, §5).
@@ -66,22 +65,19 @@ const ContextoDeAjuda = createContext<Ajuda | null>(null);
  * nem abrir modal; o que podem é renderizar `EloDeAjuda`, que é cliente e
  * alcança este provedor.
  *
- * **O botão flutuante só existe no Início.** Ele é um retângulo fixo no canto
+ * **Não existe mais botão flutuante.** Ele era um retângulo fixo no canto
  * inferior direito, e em toda tela densa esse canto tem conteúdo: a barra de
  * aprovação do plano, a última linha da tabela de campanhas, o rodapé da
- * memória de cálculo. Já cobriu uma ação a ponto de deixá-la inclicável.
+ * memória de cálculo. Chegou a cobrir uma ação a ponto de deixá-la
+ * inclicável.
  *
- * O Início é a única tela onde aquele canto é reconhecidamente vazio — e é
- * também onde alguém perdido chega primeiro. Nas demais, o caminho para a
- * equipe é o `EloDeAjuda` dentro do contexto em que a dúvida nasceu, que já
- * sai etiquetado com o assunto e é mais útil que um botão genérico.
- *
- * O **provedor** continua em toda rota: é ele que faz o modal existir para os
- * elos inline. Só o botão some.
+ * A porta permanente é `AjudaNoRodape`, na sidebar — sempre alcançável e
+ * nunca por cima de nada. Restringir o flutuante ao Início foi um passo
+ * intermediário; com o rodapé cobrindo toda rota, ele virou uma segunda porta
+ * para a mesma sala, e a menos contextual das duas.
  */
 export function ProvedorDeAjuda({ children }: { children: ReactNode }) {
   const [contexto, setContexto] = useState<ContextoDoPedido | null>(null);
-  const caminho = usePathname();
 
   const abrir = useCallback((novo?: ContextoDoPedido) => {
     setContexto(novo ?? {});
@@ -92,8 +88,6 @@ export function ProvedorDeAjuda({ children }: { children: ReactNode }) {
   return (
     <ContextoDeAjuda.Provider value={valor}>
       {children}
-
-      {caminho === '/' ? <BotaoFlutuante aoAbrir={() => abrir()} /> : null}
 
       {/*
         Montado sob condição, e não sempre com `aberto={false}`: o conteúdo é
@@ -192,7 +186,32 @@ export function BotaoDeAjuda({
 /* ──────────────────────────── O botão flutuante ─────────────────────────── */
 
 /**
- * "Falar com a equipe" no rodapé da sidebar, ao lado das notificações.
+ * A taxonomia de solicitação — RF-10 e §5.
+ *
+ * Rótulos em linguagem de cliente, não de sistema: "Trocar a foto do anúncio",
+ * nunca `alterar_criativo`. O §5 é explícito — a pessoa não precisa saber o
+ * nome técnico de nada, e obrigá-la a escolher entre termos que ela não usa é
+ * onde o pedido deixa de ser aberto.
+ *
+ * "Outra coisa" fecha a lista de propósito. Uma taxonomia sem escape empurra a
+ * pessoa a escolher errado, e pedido classificado errado custa mais para a
+ * operação do que pedido sem classificação nenhuma.
+ */
+const TIPOS = [
+  { valor: '', rotulo: 'Escolha o que mais se parece' },
+  { valor: 'criativo', rotulo: 'Trocar a foto ou o vídeo do anúncio' },
+  { valor: 'verba', rotulo: 'Mudar quanto estou investindo' },
+  { valor: 'pausar', rotulo: 'Pausar ou retomar uma campanha' },
+  { valor: 'publico', rotulo: 'Mudar quem vê o anúncio' },
+  { valor: 'conexao', rotulo: 'Problema com a conta de anúncios' },
+  { valor: 'outro', rotulo: 'Outra coisa' },
+];
+
+const PRAZO_DE_RESPOSTA = 'Resposta em menos de 4 horas úteis.';
+
+
+/**
+ * "Falar com suporte" no rodapé da sidebar, ao lado das notificações.
  *
  * **É o caminho permanente**, e o flutuante é o atalho do Início. A diferença
  * importa: restringir o flutuante a uma rota resolveu a sobreposição e deixou
@@ -217,100 +236,11 @@ export function AjudaNoRodape() {
       aria-haspopup="dialog"
       className="alvo-de-toque flex w-full items-center gap-2.5 rounded-controle px-3 py-1.5 text-apoio text-ink transition-colors duration-(--movimento-rapido) ease-out hover:bg-mist foco-visivel"
     >
-      <Icone de={Solicitacoes} tamanho="menu" />
-      <span className="flex-1 text-left">Falar com a equipe</span>
+      <Icone de={Suporte} tamanho="menu" />
+      <span className="flex-1 text-left">Falar com suporte</span>
     </button>
   );
 }
-
-/**
- * Canto inferior direito, fixo — **só no Início** (ver `ProvedorDeAjuda`).
- *
- * A barra do celular neste app é superior (`BarraDoCelular` fecha com
- * `border-b`), então não há disputa por espaço embaixo em nenhuma largura — o
- * botão usa o mesmo canto nas duas.
- */
-function BotaoFlutuante({ aoAbrir }: { aoAbrir: () => void }) {
-  return (
-    /*
-      `pointer-events-none` na caixa e `auto` no botão.
-
-      Sem isso a caixa inteira — 205px de largura, porque o rótulo em
-      `opacity: 0` continua ocupando espaço — roubava o clique de tudo que
-      passasse por baixo dela. Medido em `/plano/midia`: `elementFromPoint` no
-      centro de "Pedir um ajuste" devolvia esta `<div>`, e o botão não
-      respondia. Área invisível que intercepta clique é o pior tipo de defeito
-      de camada: nada na tela explica por que o clique não funcionou.
-    */
-    <div className="group pointer-events-none fixed right-5 bottom-5 z-40 flex items-center gap-3 amplo:right-8 amplo:bottom-8">
-      {/*
-        O rótulo à esquerda não é decoração: o §1.9 pede que botão só-ícone
-        tenha `aria-label` **e** dica visível, e `Dica` ainda não existe no
-        sistema. Enquanto não existir, este par resolve a regra inteira — o
-        `aria-label` atende quem ouve, o rótulo revelado atende quem vê e não
-        reconhece o glifo. `aria-hidden` nele para o nome não ser anunciado
-        duas vezes.
-      */}
-      <span
-        aria-hidden
-        className={cn(
-          'pointer-events-none rounded-controle bg-ink px-3 py-1.5 text-apoio text-paper',
-          'opacity-0 transition-opacity duration-(--movimento-rapido) ease-out',
-          'group-hover:opacity-100 group-focus-within:opacity-100',
-          // Escondido em telas estreitas: ali ele roubaria largura do conteúdo
-          // sem ter o hover que o revelaria.
-          'hidden amplo:block',
-        )}
-      >
-        Falar com a equipe
-      </span>
-
-      <button
-        type="button"
-        onClick={aoAbrir}
-        aria-label="Falar com a equipe"
-        aria-haspopup="dialog"
-        // Devolve o clique só ao botão, que é o único pedaço desta caixa que
-        // deve recebê-lo.
-        style={{ pointerEvents: 'auto' }}
-        className={cn(
-          'alvo-de-toque grid size-14 place-items-center rounded-full',
-          'bg-signal-600 text-paper shadow-toast',
-          'transition-colors duration-(--movimento-rapido) ease-out hover:bg-signal-800',
-          'foco-visivel [--foco-offset-local:3px]',
-        )}
-      >
-        <Icone de={Solicitacoes} tamanho="acao" />
-      </button>
-    </div>
-  );
-}
-
-/* ────────────────────────────────── O modal ─────────────────────────────── */
-
-/**
- * A taxonomia de solicitação — RF-10 e §5.
- *
- * Rótulos em linguagem de cliente, não de sistema: "Trocar a foto do anúncio",
- * nunca `alterar_criativo`. O §5 é explícito — a pessoa não precisa saber o
- * nome técnico de nada, e obrigá-la a escolher entre termos que ela não usa é
- * onde o pedido deixa de ser aberto.
- *
- * "Outra coisa" fecha a lista de propósito. Uma taxonomia sem escape empurra a
- * pessoa a escolher errado, e pedido classificado errado custa mais para a
- * operação do que pedido sem classificação nenhuma.
- */
-const TIPOS = [
-  { valor: '', rotulo: 'Escolha o que mais se parece' },
-  { valor: 'criativo', rotulo: 'Trocar a foto ou o vídeo do anúncio' },
-  { valor: 'verba', rotulo: 'Mudar quanto estou investindo' },
-  { valor: 'pausar', rotulo: 'Pausar ou retomar uma campanha' },
-  { valor: 'publico', rotulo: 'Mudar quem vê o anúncio' },
-  { valor: 'conexao', rotulo: 'Problema com a conta de anúncios' },
-  { valor: 'outro', rotulo: 'Outra coisa' },
-];
-
-const PRAZO_DE_RESPOSTA = 'Resposta em menos de 4 horas úteis.';
 
 function ModalDeAjuda({
   contexto,
@@ -373,7 +303,7 @@ function ModalDeAjuda({
   return (
     <Modal
       aberto
-      titulo="Falar com a equipe"
+      titulo="Falar com suporte"
       descricao="Conte o que você precisa com suas palavras. Alguém lê, responde por escrito, e a resposta fica guardada junto do pedido."
       aoFechar={aoFechar}
       // Há texto a perder aqui dentro: fechar sem perguntar é aceitável quando

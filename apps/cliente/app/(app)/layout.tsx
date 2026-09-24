@@ -19,7 +19,7 @@ import { BarraDeDesenvolvimento } from '../_dev/AlternadorDeEstado';
  * alcançar o contexto. Ele também monta o botão flutuante do canto.
  *
  * **Os dois envolvem a `Moldura`, não o contrário** — e isso mudou quando
- * "Falar com a equipe" foi para o rodapé da sidebar. O rodapé é renderizado
+ * "Falar com suporte" foi para o rodapé da sidebar. O rodapé é renderizado
  * pelo `Menu`, então enquanto os provedores eram filhos dele o rodapé não
  * alcançava o contexto: um botão de ajuda ali não teria como abrir o modal.
  *
