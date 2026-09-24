@@ -146,6 +146,9 @@ importers:
 
   packages/fixtures:
     devDependencies:
+      '@marketize/core':
+        specifier: workspace:*
+        version: link:../core
       '@types/node':
         specifier: ^24.5.2
         version: 24.13.4

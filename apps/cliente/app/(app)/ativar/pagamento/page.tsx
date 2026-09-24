@@ -93,7 +93,7 @@ export default async function Pagamento({ searchParams }: PropsDePagina) {
       <Card className="flex items-start gap-3 border-signal-200 bg-signal-50">
         <Icone de={Seguranca} tamanho="destaque" className="mt-0.5 shrink-0 text-signal-600" />
         <p className="max-w-[58ch] text-corpo text-ink">
-          Esta é a taxa de gestão da Marketize. A verba de R$ 2.000,00 continua sendo paga por você direto à
+          Esta é a taxa de gestão da Marketize. A verba de R$ 1.200,00 continua sendo paga por você direto à
           Meta, com o seu cartão —{' '}
           <Link href="/aprender/fundamentos/verba-e-taxa" className={elo}>
             a diferença entre os dois está explicada aqui

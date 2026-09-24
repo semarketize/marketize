@@ -782,15 +782,26 @@ export const ROTULO_DO_PERIODO: Record<PeriodoDeRelatorio, string> = {
 /**
  * O ciclo corrente da conta demo.
  *
- * **Os R$ 1.700 não são número solto:** são a soma da verba das campanhas que
- * estão no ar ou pausadas (R$ 800 + R$ 400 + R$ 500). "Salgados para festa"
- * fica de fora porque está em revisão — verba em revisão não foi declarada nem
- * paga, e somá-la faria a tela prometer uma faixa que ninguém comprou.
+ * **A linha do tempo da Padaria Souza, escrita uma vez para todas as telas
+ * seguirem a mesma:**
  *
- * E o acumulado cai de propósito na **zona morta** da tabela do MND: entre
- * R$ 1.333,34 e R$ 1.999,99, declarar mais custa menos taxa. É o estado em que
- * o incentivo de faixa aparece, e é o que precisa estar visível na tela para
- * ser revisado.
+ * 1. O Gestor de Mídia propôs um plano de **R$ 1.200** em duas campanhas
+ *    (`PLANO_DE_MIDIA`). O cliente aprovou e pagou R$ 360 — 30%, porque o mês
+ *    ainda não tinha chegado aos R$ 2.000.
+ * 2. Ele mesmo criou "Café da manhã executivo" pelo assistente, +R$ 500. O
+ *    acumulado foi a R$ 1.700 e a taxa somou R$ 150 — mesma faixa.
+ * 3. O agente criou "Salgados para festa" sozinho, R$ 300, e ela está **em
+ *    revisão**. Não entra no acumulado nem gerou cobrança: campanha
+ *    auto-criada não fatura até o cliente confirmar a verba (ADR-0009).
+ *
+ * Daí os R$ 1.700 declarados e os R$ 510 pagos. Some a verba das três
+ * campanhas que saíram do papel e o número bate; some as quatro e não bate,
+ * que é o teste rápido de que alguém mexeu num lugar só.
+ *
+ * **O acumulado cai de propósito na zona morta** da tabela do MND: entre
+ * R$ 1.333,34 e R$ 1.999,99, declarar mais custa menos taxa. É o único estado
+ * em que o incentivo de faixa aparece, e ele precisa estar visível na tela
+ * para ser revisado.
  */
 export const CICLO_DEMO: CicloDeInvestimento = {
   competencia: 'Setembro de 2026',

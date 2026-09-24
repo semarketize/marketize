@@ -111,7 +111,7 @@ export default function Ativar() {
         <Requisito
           numero={3}
           titulo="Taxa de gestão paga"
-          descricao="R$ 400,00, calculados sobre a verba de R$ 2.000,00 que você aprovou. Cobrado uma vez, antes de as campanhas subirem."
+          descricao="R$ 360,00, calculados sobre a verba de R$ 1.200,00 que você aprovou. Cobrado uma vez, antes de as campanhas subirem."
           estado="pendente"
           acao={
             <Link href="/ativar/pagamento" className={aparenciaDeBotao()}>

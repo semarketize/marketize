@@ -24,7 +24,7 @@ Para a encomenda de bolo, o movimento é outro: o público busca com antecedênc
 O que não vamos fazer: campanha de alcance genérico para "moradores de Belo Horizonte". A cidade tem 2,5 milhões de pessoas e a sua padaria atende quem está a dez minutos a pé. Alcance amplo gastaria a verba do mês em uma semana sem trazer uma visita a mais.`,
 };
 
-const MIDIA_PARCIAL = `Dos R$ 2.000,00 do mês, R$ 1.200,00 vão para o café da manhã e R$ 800,00 para a encomenda de bolo. A divisão não é meio a meio porque os dois não custam o mesmo: alcance de bairro é barato e converte em visita; encomenda disputa espaço na pesquisa com confeitaria`;
+const MIDIA_PARCIAL = `Dos R$ 1.200,00 do mês, R$ 800,00 vão para o pão na chapa e R$ 400,00 para a encomenda de bolo. A divisão não é meio a meio porque os dois não custam o mesmo: alcance de bairro é barato e converte em visita; encomenda disputa espaço na pesquisa com confeitaria`;
 
 export const MIDIA = {
   parcial: MIDIA_PARCIAL,

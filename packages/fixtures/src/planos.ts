@@ -27,30 +27,40 @@ export const PLANO_ESTRATEGICO = {
     {
       titulo: 'O que não vamos fazer agora',
       corpo:
-        'Nada de delivery nem de datas comemorativas neste primeiro mês. Testar quatro coisas com R$ 2.000 é não testar nenhuma — cada uma receberia verba pequena demais para gerar resultado interpretável.',
+        'Nada de delivery nem de datas comemorativas neste primeiro mês. Testar quatro coisas com R$ 1.200 é não testar nenhuma — cada uma receberia verba pequena demais para gerar resultado interpretável.',
     },
   ],
 };
 
-/** O plano de mídia: onde a verba vai, campanha por campanha. */
+/**
+ * O plano de mídia: onde a verba vai, campanha por campanha.
+ *
+ * **As verbas daqui são as mesmas de `CAMPANHAS`, e isso não é detalhe.** Uma
+ * conta demo precisa contar **uma** história: este plano foi aprovado e virou
+ * as campanhas `c1` e `c2`, com os valores que elas têm. Enquanto os dois
+ * divergiam, quem navegasse do plano para o gerenciador via a mesma campanha
+ * com dois orçamentos diferentes.
+ *
+ * A linha do tempo completa da conta demo está em `CICLO_DEMO`.
+ */
 export const PLANO_DE_MIDIA = {
   agente: 'Gestor de Mídia' as const,
   quando: 'há 2 dias',
   resumo:
-    'R$ 2.000 divididos em duas campanhas, com 60% no que já funciona e 40% no que precisa ser descoberto.',
+    'R$ 1.200 divididos em duas campanhas, com dois terços no que já funciona e um terço no que precisa ser descoberto.',
   campanhas: [
     {
       nome: 'Pão na chapa — bairro Savassi',
-      verba: 'R$ 1.200,00',
-      porcentagem: 60,
+      verba: 'R$ 800,00',
+      porcentagem: 67,
       objetivo: 'Levar gente à loja no período da manhã',
       justificativa:
         'Recebe a maior fatia porque é o produto com prova: você já vende bem, então o anúncio não precisa convencer de que é bom, só lembrar que existe.',
     },
     {
       nome: 'Encomenda de bolo — datas comemorativas',
-      verba: 'R$ 800,00',
-      porcentagem: 40,
+      verba: 'R$ 400,00',
+      porcentagem: 33,
       objetivo: 'Gerar pedidos por WhatsApp no período da tarde',
       justificativa:
         'Verba menor porque é hipótese: ticket alto e horário ocioso combinam no papel, e sete dias de dado dizem se combinam na prática.',

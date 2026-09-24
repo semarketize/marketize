@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { CURSOS, PROGRESSO_DEMO } from '../src/catalogo';
 import { cursosPublicados } from '../src/cursos';
 import { aulasDoCurso } from '../src/cursos-puros';
-import { METRICAS_POR_PERIODO } from '../src/dados';
+import { CAMPANHAS, CICLO_DEMO, METRICAS_POR_PERIODO } from '../src/dados';
+import { COBRANCAS, PLANO_DE_MIDIA } from '../src/planos';
+import { faixaDe } from '@marketize/core/taxa';
 import { valorEmReais } from '../src/metricas';
 
 /**
@@ -146,5 +148,87 @@ describe('métricas por período', () => {
   it.each(entradas)('%s: o custo por resultado bate com gasto ÷ resultados', (_onde, m) => {
     if (m.resultados === 0) return;
     expect(valorEmReais(m.custoPorResultado)).toBeCloseTo(valorEmReais(m.gasto) / m.resultados, 1);
+  });
+});
+
+/**
+ * A conta demo precisa contar **uma** história.
+ *
+ * O ciclo diz R$ 1.700 declarados e R$ 510 pagos; as campanhas dizem as
+ * verbas; o plano de mídia diz de onde as duas primeiras vieram. Os três são
+ * escritos à mão em arquivos diferentes, e nada no TypeScript impede alguém
+ * de mexer num só.
+ *
+ * O sintoma seria uma tela afirmando que o cliente pagou 30% sobre um valor
+ * que outra tela diz ser outro — numa tela de dinheiro, é o defeito que custa
+ * a confiança inteira.
+ */
+describe('a linha do tempo da conta demo', () => {
+  const declaradas = CAMPANHAS.filter((c) => c.estado === 'ativa' || c.estado === 'pausada');
+
+  it('o acumulado do ciclo é a soma das campanhas que saíram do papel', () => {
+    const soma = declaradas.reduce((total, c) => total + Math.round(valorEmReais(c.verba) * 100), 0);
+    expect(soma).toBe(CICLO_DEMO.acumuladoTaxavel);
+  });
+
+  /**
+   * Campanha em revisão não entra. É a regra do ADR-0009 que resolve o Risco 2
+   * do ADR-0006: campanha auto-criada não fatura até o cliente confirmar a
+   * verba. Se alguém somá-la aqui, o acumulado sobe sem cobrança
+   * correspondente e o ciclo passa a mentir.
+   */
+  it('campanha em revisão fica de fora do acumulado', () => {
+    const emRevisao = CAMPANHAS.filter((c) => c.estado === 'em_revisao');
+    expect(emRevisao.length).toBeGreaterThan(0);
+
+    const comTodas = CAMPANHAS.reduce(
+      (total, c) => total + Math.round(valorEmReais(c.verba) * 100),
+      0,
+    );
+    expect(comTodas).toBeGreaterThan(CICLO_DEMO.acumuladoTaxavel);
+  });
+
+  it('a taxa já paga bate com a faixa do acumulado', () => {
+    const faixa = faixaDe(CICLO_DEMO.acumuladoTaxavel + CICLO_DEMO.saldoConsumido);
+    expect(faixa).toBeDefined();
+    expect(Math.round((CICLO_DEMO.acumuladoTaxavel * (faixa ?? 0)) / 10_000)).toBe(
+      CICLO_DEMO.jaPago,
+    );
+  });
+
+  /**
+   * O plano é a origem das duas primeiras campanhas, então os nomes e as
+   * verbas precisam ser os mesmos. Divergindo, quem navega do plano para o
+   * gerenciador vê a mesma campanha com dois orçamentos.
+   */
+  it('as campanhas do plano existem com a mesma verba no gerenciador', () => {
+    for (const doPlano of PLANO_DE_MIDIA.campanhas) {
+      const real = CAMPANHAS.find((c) => c.nome === doPlano.nome);
+      expect(real, `"${doPlano.nome}" não existe em CAMPANHAS`).toBeDefined();
+      expect(real?.verba).toBe(doPlano.verba);
+    }
+  });
+
+  it('a competência do ciclo é a mesma da cobrança mais recente', () => {
+    expect(COBRANCAS[0]?.competencia).toBe(CICLO_DEMO.competencia);
+
+    /*
+      Espaço normalizado antes de comparar: `Intl` põe um espaço
+      **não-separável** entre "R$" e o número, e os fixtures foram escritos com
+      espaço comum. Os dois renderizam igual e não são a mesma string — o tipo
+      de diferença que produz um "expected 'R$ 510,00' to be 'R$ 510,00'" e
+      faz alguém perder meia hora.
+    */
+    const semNbsp = (v: string) => v.replace(/\u00A0/g, ' ');
+
+    expect(semNbsp(COBRANCAS[0]?.fee ?? '')).toBe(
+      semNbsp(
+        (CICLO_DEMO.jaPago / 100).toLocaleString('pt-BR', {
+          style: 'currency',
+          currency: 'BRL',
+          minimumFractionDigits: 2,
+        }),
+      ),
+    );
   });
 });

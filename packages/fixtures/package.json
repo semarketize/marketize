@@ -13,6 +13,7 @@
     "test": "vitest run"
   },
   "devDependencies": {
+    "@marketize/core": "workspace:*",
     "@types/node": "^24.5.2",
     "typescript": "^5.9.2",
     "vitest": "^3.2.7"
