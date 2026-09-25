@@ -15,22 +15,28 @@ import {
   elo,
 } from '@marketize/ui';
 import { Prazo, Ver } from '@marketize/ui/icones';
-import { CONTAS, SOLICITACOES, type Solicitacao } from '@marketize/fixtures';
+import { ATIVIDADE, CONTAS, SOLICITACOES, type Solicitacao } from '@marketize/fixtures';
+import { LinhaDeAtividade } from './atividade/LinhaDeAtividade';
 import { lerEstado, type PropsDePagina } from '../_dev/estado';
 
-export const metadata = { title: 'Fila · Gestor' };
+export const metadata = { title: 'Supervisão · Gestor' };
 
 /**
- * A home do gestor é a fila, ordenada por idade decrescente (ADR-0007 §6).
+ * A home do gestor é **supervisão**, não despacho — ADR-0010 §7.
  *
- * Job to be done: "Esvaziar a fila sem errar de conta." Duas metades, e as
- * duas importam — velocidade contra a promessa de mediana abaixo de 4 horas
- * úteis, e precisão de contexto, porque errar de conta é o risco operacional
- * mais caro do produto (ADR-0002).
+ * O job mudou junto com a política. Era "esvaziar a fila sem errar de conta";
+ * agora é **"está tudo normal?"**, com a fila como o que sobrou dela: só
+ * exceção. Com o nível 2 do ADR-0010, o pedido comum do cliente executa sem
+ * passar por aqui, e aprovar pedido a pedido era custo linear no número de
+ * clientes.
  *
- * Por isso cada card da fila nomeia a conta **com avatar e segmento**, não só
- * com o texto do pedido: o operador salta de conta em conta o dia inteiro, e a
- * identidade precisa estar no card que ele está lendo, não numa migalha acima.
+ * **Exceção primeiro, atividade depois.** A ordem não é cronológica: o que
+ * espera decisão tem prazo atrelado e o resto não tem. É o mesmo argumento de
+ * primazia que põe a Fila no topo do menu (§5.2).
+ *
+ * Cada card de exceção nomeia a conta **com avatar e segmento**, não só com o
+ * texto do pedido: o operador salta de conta em conta o dia inteiro, e errar
+ * de conta é o risco operacional mais caro do produto (ADR-0002).
  */
 const ABERTAS = [...SOLICITACOES]
   .filter((s) => s.estado === 'pendente')
@@ -54,39 +60,78 @@ export default async function Fila({ searchParams }: PropsDePagina) {
 
   const maisAntiga = ABERTAS[0];
 
+  const bloqueadas = ATIVIDADE.filter((a) => a.desfecho === 'bloqueada').length;
+
   return (
     <div className="flex flex-col gap-10">
       <CabecalhoDePagina
-        titulo="Fila"
-        descricao="Ordenada pela mais antiga. A promessa é mediana abaixo de 4 horas úteis."
+        titulo="Supervisão"
+        descricao="O que os agentes estão fazendo na carteira, e o que precisa de você."
       />
 
       {/*
-        Um número domina: a idade da mais antiga. É o único que pode quebrar a
-        promessa. Os outros dois ficam em peso menor de propósito — dar peso
-        igual aos três daria a mesma importância à contagem, que sozinha não
-        decide nada.
+        Os números respondem "está tudo normal?", que é a pergunta da tela. O
+        que espera decisão vem primeiro porque é o único com prazo atrelado —
+        os outros descrevem, não cobram.
       */}
-      <section aria-label="Estado da fila" className="grade-de-cartoes">
+      <section aria-label="Estado da operação" className="grade-de-cartoes">
         <Metrica
-          rotulo="Solicitação mais antiga"
-          valor={maisAntiga !== undefined ? idadeLegivel(maisAntiga.idadeEmHoras) : '—'}
-          apoio="limite de 4h úteis"
-          variacao="1h"
-          sentido="subiu"
-          leitura="ruim"
+          rotulo="Precisa de você"
+          valor={String(ABERTAS.length)}
+          apoio={
+            maisAntiga !== undefined
+              ? `mais antiga há ${idadeLegivel(maisAntiga.idadeEmHoras)}`
+              : 'nada esperando'
+          }
         />
-        <Metrica rotulo="Abertas" valor={String(ABERTAS.length)} apoio="aguardando decisão" />
-        <Metrica rotulo="Mediana de hoje" valor="2h 40min" apoio="dentro da promessa" />
+        <Metrica
+          rotulo="Os agentes fizeram"
+          valor={String(ATIVIDADE.length)}
+          apoio="ações nas últimas 24 horas"
+        />
+        <Metrica
+          rotulo="Recusadas pela política"
+          valor={String(bloqueadas)}
+          apoio={bloqueadas > 0 ? 'viraram sugestão ou exceção' : 'nenhuma'}
+        />
       </section>
 
       <SecaoDePagina
-        titulo="Aguardando decisão"
-        descricao="A mais antiga no topo. Cada card nomeia a conta antes do pedido."
+        titulo="Precisa de você"
+        descricao="Só o que nenhum agente resolve: baixa confiança, erro de plataforma, teto estourado e pedido sem ação mapeada."
+      >
+        {ABERTAS.length > 0 ? (
+          <div className="flex flex-col gap-4">
+            {ABERTAS.map((solicitacao) => (
+              <CardDeDecisao key={solicitacao.id} solicitacao={solicitacao} />
+            ))}
+          </div>
+        ) : (
+          <NadaPendente
+            titulo="Nada esperando decisão"
+            descricao="Os agentes estão dando conta. O que eles fizeram aparece abaixo."
+          />
+        )}
+      </SecaoDePagina>
+
+      {/*
+        A atividade é o corpo da tela, não um anexo: é ela que responde "está
+        tudo normal?". Reaproveita a linha da tela de atividade — duas cópias
+        de uma linha que audita decisão de máquina sobre verba de cliente é
+        como uma delas para de mostrar o desfecho bloqueado.
+      */}
+      <SecaoDePagina
+        titulo="O que os agentes fizeram"
+        descricao="Da mais recente para a mais antiga, em todas as contas."
+        acao={
+          <Link href="/atividade" className={elo}>
+            Ver o histórico completo
+          </Link>
+        }
       >
         <div className="flex flex-col gap-4">
-          {ABERTAS.map((solicitacao) => (
-            <CardDeDecisao key={solicitacao.id} solicitacao={solicitacao} />
+          {ATIVIDADE.map((entrada) => (
+            <LinhaDeAtividade key={entrada.id} entrada={entrada} />
           ))}
         </div>
       </SecaoDePagina>
@@ -156,21 +201,26 @@ function FilaVazia() {
   return (
     <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-8">
       <CabecalhoDePagina
-        titulo="Fila"
-        descricao="Ordenada pela mais antiga. A promessa é mediana abaixo de 4 horas úteis."
+        titulo="Supervisão"
+        descricao="O que os agentes estão fazendo na carteira, e o que precisa de você."
       />
 
       {/*
-        Fila vazia é boa notícia, e o §4 separa relato de convite: sem caixa,
-        sem ação primária. Dar a ela o mesmo peso de um estado vazio de cliente
-        transformaria "nada pendente" em "algo faltando".
+        Nada esperando é boa notícia, e o §4 separa relato de convite: sem
+        caixa, sem ação primária. Dar a isto o mesmo peso de um estado vazio de
+        cliente transformaria "está tudo normal" em "algo faltando".
+
+        E o texto mudou junto com a política: com o ADR-0010, a ausência de
+        exceção deixou de significar "ninguém pediu nada" e passou a significar
+        "os agentes deram conta do que pediram" — que é o desfecho esperado,
+        não a exceção.
       */}
       <NadaPendente
-        titulo="Fila vazia"
-        descricao="Nenhuma solicitação aguardando decisão. Quando um cliente pedir algo, pelo painel ou pelo WhatsApp, aparece aqui com a mais antiga no topo."
+        titulo="Nada esperando decisão"
+        descricao="Os agentes estão dando conta do que os clientes pediram. Só chega aqui o que nenhum deles resolve — baixa confiança, erro de plataforma, teto estourado ou pedido sem ação mapeada."
         saida={
-          <Link href="/contas" className={elo}>
-            Ver as contas
+          <Link href="/atividade" className={elo}>
+            Ver o que eles fizeram
           </Link>
         }
       />
@@ -207,7 +257,7 @@ function FilaCarregando() {
 function FilaComErro() {
   return (
     <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-6">
-      <CabecalhoDePagina titulo="Fila" />
+      <CabecalhoDePagina titulo="Supervisão" />
 
       {/*
         Erro no painel de operação precisa dizer o que **não** parou: o

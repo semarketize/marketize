@@ -203,24 +203,38 @@ export const SOLICITACOES: Solicitacao[] = [
     estado: 'aprovado',
     abertaEm: '02/09/2026',
     idadeEmHoras: 192,
-    devolutiva: 'Verba ajustada. A mudança começa a valer no próximo ciclo de cobrança.',
+    devolutiva:
+      'Resolvido pelo agente, sem passar pela equipe: você confirmou a mudança e ela valeu na hora.',
     automatica: true,
   },
+  /*
+    As pendentes são **exceção**, não pedido comum — ADR-0010 §7.
+
+    Antes eram "troca de criativo" e "pausar campanha", que agora executam sem
+    operador nenhum. Deixá-las aqui faria a tela de supervisão contradizer a
+    política que ela existe para supervisionar: o operador veria na fila
+    justamente o que o produto promete resolver sozinho.
+
+    O que sobrou são os casos que nenhum agente fecha: a plataforma recusou, e
+    o pedido não mapeia para ação nenhuma.
+  */
   {
     id: 's2',
-    contaId: 'padaria-souza',
-    tipo: 'Troca de criativo',
-    descricao: 'Subi fotos novas da vitrine. Dá para usar nos anúncios?',
+    contaId: 'pet-shop-zoo',
+    tipo: 'Erro na plataforma',
+    descricao:
+      'A Meta recusou a criação da campanha: a conta de anúncios não concluiu a verificação de negócio. O agente tentou duas vezes e parou.',
     estado: 'pendente',
     abertaEm: '09/09/2026',
     idadeEmHoras: 26,
-    automatica: false,
+    automatica: true,
   },
   {
     id: 's3',
     contaId: 'clinica-bom-sorriso',
-    tipo: 'Pausar campanha',
-    descricao: 'A agenda lotou. Preciso pausar até a semana que vem.',
+    tipo: 'Outra coisa',
+    descricao:
+      'A nota fiscal de setembro veio com o CNPJ da outra unidade. Dá para reemitir?',
     estado: 'pendente',
     abertaEm: '10/09/2026',
     idadeEmHoras: 4,
@@ -377,7 +391,7 @@ export const ATIVIDADE: EntradaDeAtividade[] = [
     agente: 'Gestor de Mídia',
     acao: 'Trocar criativo',
     detalhe:
-      'Sugestão de trocar o criativo de "Café da manhã executivo". Ação não elegível a automático no MVP.',
+      'Sugestão de trocar o criativo de "Café da manhã executivo". Por iniciativa do agente a ação não executa sozinha — virou sugestão para o cliente aplicar.',
     quando: 'ontem',
     desfecho: 'bloqueada',
   },
@@ -387,9 +401,47 @@ export const ATIVIDADE: EntradaDeAtividade[] = [
     agente: 'Estrategista',
     acao: 'Gerar plano de mídia',
     detalhe:
-      'Plano de R$ 2.000,00 distribuído em três campanhas, com fee de R$ 400,00 na faixa de 20%.',
+      'Plano de R$ 1.200,00 distribuído em duas campanhas, com taxa de gestão de R$ 360,00 na faixa de 30%.',
     quando: 'há 3 dias',
     desfecho: 'executada',
+  },
+
+  /*
+    Outras contas entram aqui porque a `/` do gestor virou **supervisão**
+    (ADR-0010 §7): ela mostra o que os agentes estão fazendo na carteira
+    inteira. Com atividade de uma conta só, a tela não exercita a pergunta que
+    o operador faz ali — "está tudo normal?" — nem mostra como ela se lê com
+    volume.
+  */
+  {
+    id: 'a5',
+    contaId: 'clinica-bom-sorriso',
+    agente: 'Gestor de Mídia',
+    acao: 'Trocar criativo',
+    detalhe:
+      'A cliente pediu pelo suporte e confirmou a troca. Arte "Clareamento — antes e depois" no lugar de "Fachada da clínica".',
+    quando: 'há 40 minutos',
+    desfecho: 'executada',
+  },
+  {
+    id: 'a6',
+    contaId: 'barbearia-vintage',
+    agente: 'Gestor de Mídia',
+    acao: 'Alterar público',
+    detalhe:
+      'O cliente pediu pelo suporte e confirmou. De 18–45 anos para homens de 20–40, mesmo raio de 2 km.',
+    quando: 'há 1 hora',
+    desfecho: 'executada',
+  },
+  {
+    id: 'a7',
+    contaId: 'pet-shop-zoo',
+    agente: 'Gestor de Mídia',
+    acao: 'Criar campanha',
+    detalhe:
+      'A API da Meta recusou: a conta de anúncios ainda não concluiu a verificação de negócio.',
+    quando: 'há 3 horas',
+    desfecho: 'bloqueada',
   },
 ];
 

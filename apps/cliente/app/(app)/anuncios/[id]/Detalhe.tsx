@@ -48,7 +48,7 @@ const HISTORICO: EventoDaLinha[] = [
     tom: 'bloqueado',
     icone: Rejeitado,
     detalhe:
-      'O agente propôs usar "Café e pão de queijo". Trocar criativo não é elegível a automático no MVP, então virou sugestão — está na sua fila de solicitações.',
+      'O agente propôs usar "Café e pão de queijo". Por iniciativa dele, trocar criativo não executa sozinho — virou sugestão, e basta um clique seu para aplicar.',
   },
   {
     id: 'h3',
@@ -386,8 +386,8 @@ function AbaDoCriativo({ campanha }: { campanha: Campanha }) {
               página: o degrau que falta é o do meio. */}
           <TituloDeCard como="h2">Quer trocar este criativo?</TituloDeCard>
           <p className="mt-1 text-apoio text-muted">
-            Troca de criativo nunca é automática. Você escolhe entre os aprovados e a gente
-            aplica.
+            Escolha entre os aprovados e a troca vale na hora. Dá para desfazer — a arte
+            anterior continua na biblioteca.
           </p>
         </div>
         <TrocarCriativo aprovados={CRIATIVOS.filter((c) => c.aprovado)} />

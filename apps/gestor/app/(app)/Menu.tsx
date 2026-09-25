@@ -24,8 +24,12 @@ import { CONTAS, SOLICITACOES } from '@marketize/fixtures';
  *
  * A ordem é argumentada:
  *
- *   Fila abre porque é o único item com promessa de tempo atrelada
- *   (mediana < 4h úteis). Primazia para o que tem prazo.
+ *   Supervisão abre porque é onde a exceção aparece, e exceção é o único item
+ *   com promessa de tempo atrelada (mediana < 4h úteis). Primazia para o que
+ *   tem prazo. O item chamava "Fila" até o ADR-0010 reduzir a fila a exceção:
+ *   com o pedido comum executando sem operador, o trabalho de quem abre esta
+ *   tela deixou de ser esvaziar uma lista e passou a ser conferir se está
+ *   tudo normal.
  *
  *   Auditoria fecha porque é o item que se procura deliberadamente e quase
  *   sempre sob pressão — sob estresse a última posição é a mais rápida de
@@ -39,8 +43,9 @@ import { CONTAS, SOLICITACOES } from '@marketize/fixtures';
  * Administração é real: o operador vive no primeiro, o administrador entra
  * no segundo.
  *
- * Só a Fila leva contador. É o único item onde algo espera por alguém, e
- * contador em item sem trabalho acumulado treina o olho a ignorá-los.
+ * Só a Supervisão leva contador. É o único item onde algo espera por alguém, e
+ * contador em item sem trabalho acumulado treina o olho a ignorá-los. O número
+ * conta **exceções**, não atividade: a atividade é para ver, não para atender.
  */
 const ABERTAS = SOLICITACOES.filter((s) => s.estado === 'pendente').length;
 
@@ -48,7 +53,7 @@ const GRUPOS: GrupoDeMenu[] = [
   {
     titulo: 'Operação',
     itens: [
-      { rotulo: 'Fila', href: '/', icone: Fila, contador: ABERTAS },
+      { rotulo: 'Supervisão', href: '/', icone: Fila, contador: ABERTAS },
       { rotulo: 'Contas', href: '/contas', icone: Contas },
       { rotulo: 'Atividade dos agentes', href: '/atividade', icone: AtividadeDeAgente },
     ],

@@ -68,13 +68,22 @@ export function InterruptorDaCampanha({
 }
 
 /**
- * Trocar o criativo de um anúncio — a ação que o MVP **nunca** automatiza,
- * nem com política adulterada.
+ * Trocar o criativo de um anúncio — **executa na hora** (ADR-0010, nível 2).
  *
- * Por isso ela é uma escolha visual e não uma confirmação: a pessoa precisa
- * ver o que está escolhendo. Só criativos aprovados entram na grade — oferecer
- * um não aprovado seria oferecer algo que a plataforma pode recusar depois,
- * e a recusa chegaria como erro sem causa aparente.
+ * Antes virava pedido na fila do operador: a pessoa escolhia a arte e a equipe
+ * aplicava. Aquele operador estava aprovando a decisão do cliente, sobre o
+ * dinheiro do cliente, com a informação que o cliente já tinha — era fila, não
+ * controle de risco.
+ *
+ * **Escolher da grade já é o diff.** O passo de confirmação do modal de
+ * suporte existe porque lá o pedido chega em texto livre e o agente precisa
+ * interpretar; aqui a pessoa aponta a arte exata, e mostrar de novo o que ela
+ * acabou de apontar seria confirmação sem informação nova.
+ *
+ * Só criativos aprovados entram na grade — oferecer um não aprovado seria
+ * oferecer algo que a plataforma pode recusar depois, e a recusa chegaria como
+ * erro sem causa aparente. **Por iniciativa do agente a ação continua
+ * bloqueada**, e é o `origem` do motor de autonomia que separa os dois casos.
  */
 export function TrocarCriativo({ aprovados }: { aprovados: Criativo[] }) {
   const [aberto, setAberto] = useState(false);
@@ -93,8 +102,9 @@ export function TrocarCriativo({ aprovados }: { aprovados: Criativo[] }) {
       setEscolhido(null);
       avisar({
         tom: 'sucesso',
-        mensagem: `Pedido de troca enviado: ${alvo.nome}`,
-        detalhe: 'A equipe aplica e avisa aqui. O anúncio atual continua no ar até lá.',
+        mensagem: `Arte trocada para “${alvo.nome}”`,
+        detalhe: 'Já está no ar. A anterior continua na biblioteca.',
+        acao: { rotulo: 'Desfazer', aoAcionar: () => undefined },
       });
     }, 700);
   };
@@ -109,7 +119,7 @@ export function TrocarCriativo({ aprovados }: { aprovados: Criativo[] }) {
         <Modal
           aberto
           titulo="Escolher outro criativo"
-          descricao="Só aparecem os que já foram aprovados para uso em anúncio. O atual continua no ar até a troca ser aplicada."
+          descricao="Só aparecem os que já foram aprovados para uso em anúncio. A troca vale assim que você escolher, e dá para desfazer."
           aoFechar={() => setAberto(false)}
           tamanho="lg"
           acoes={
@@ -120,7 +130,7 @@ export function TrocarCriativo({ aprovados }: { aprovados: Criativo[] }) {
                 onClick={trocar}
                 disabled={escolhido === null}
               >
-                Pedir a troca
+                Trocar agora
               </Botao>
               <Botao variante="fantasma" onClick={() => setAberto(false)}>
                 Cancelar

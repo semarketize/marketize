@@ -10,7 +10,9 @@ import {
   type ReactNode,
 } from 'react';
 import {
+  Alerta,
   AreaDeTexto,
+  BlocoDoAgente,
   Botao,
   EnvioDeArquivo,
   Icone,
@@ -18,6 +20,7 @@ import {
   Seletor,
   cn,
   elo,
+  useAvisos,
   type ArquivoEscolhido,
   type VarianteDeBotao,
 } from '@marketize/ui';
@@ -242,6 +245,72 @@ export function AjudaNoRodape() {
   );
 }
 
+/**
+ * O que o agente entende de cada tipo de pedido — ADR-0010 §3.
+ *
+ * **Andaime, e o comentário existe para ninguém confundir.** No produto de
+ * verdade quem produz isto é o Gestor de Mídia: lê o texto livre, lê o estado
+ * atual da conta e devolve a mudança concreta em saída estruturada. Aqui são
+ * interpretações plausíveis por tipo, fixas, porque o passo que precisa ser
+ * revisado é a **tela de confirmação**, não a qualidade da interpretação.
+ *
+ * Tipo sem entrada aqui é tipo que nenhuma ação resolve — vai para a fila do
+ * operador, que é o nível 3.
+ */
+type Interpretacao = {
+  /** O que vai acontecer, em uma linha. Vira o título da confirmação. */
+  resumo: string;
+  antes: string;
+  depois: string;
+  /**
+   * O que a mudança custa, quando custa. Aparece **antes** da confirmação,
+   * porque era o operador quem avisava disso e ele saiu do caminho.
+   */
+  consequencia?: string;
+  /** Até quando o desfazer vale, em palavras. */
+  desfazer: string;
+  /**
+   * O que o desfazer **não** devolve. Mudar público reinicia o aprendizado da
+   * plataforma, e voltar atrás não traz o aprendizado de volta — dizer só
+   * "dá para desfazer" seria meia verdade no lugar onde ela custa mais caro.
+   */
+  ressalva?: string;
+};
+
+const INTERPRETACOES: Record<string, Interpretacao> = {
+  criativo: {
+    resumo: 'Trocar a arte de “Pão na chapa — bairro Savassi”',
+    antes: 'Pão na chapa (no ar desde 12/09)',
+    depois: 'A foto que você acabou de enviar',
+    desfazer: 'a qualquer momento',
+  },
+  verba: {
+    resumo: 'Mudar a verba de “Pão na chapa — bairro Savassi”',
+    antes: 'R$ 800,00 no ciclo',
+    depois: 'R$ 1.000,00 no ciclo',
+    consequencia:
+      'A taxa de gestão dos R$ 200,00 a mais é cobrada antes de a mudança valer. Você vê a conta no passo seguinte.',
+    desfazer: 'antes do pagamento',
+  },
+  pausar: {
+    resumo: 'Pausar “Pão na chapa — bairro Savassi”',
+    antes: 'Ativa, gastando cerca de R$ 32,00 por dia',
+    depois: 'Pausada — para de gastar agora',
+    desfazer: 'a qualquer momento',
+  },
+  publico: {
+    resumo: 'Mudar quem vê “Pão na chapa — bairro Savassi”',
+    antes: '25 a 55 anos · 3 km da Savassi',
+    depois: 'Mulheres de 25 a 45 anos · 3 km da Savassi',
+    consequencia:
+      'Mudar o público reinicia o aprendizado da Meta. O custo por resultado costuma subir por 3 a 5 dias antes de estabilizar de novo.',
+    desfazer: 'por 24 horas',
+    ressalva: 'Desfazer devolve o público antigo, mas não devolve o aprendizado — ele recomeça de qualquer jeito.',
+  },
+};
+
+type Etapa = 'pedindo' | 'confirmando' | 'feito' | 'enfileirado';
+
 function ModalDeAjuda({
   contexto,
   aoFechar,
@@ -252,18 +321,41 @@ function ModalDeAjuda({
   const [tipo, setTipo] = useState(contexto.tipo ?? '');
   const [descricao, setDescricao] = useState('');
   const [anexos, setAnexos] = useState<ArquivoEscolhido[]>([]);
-  const [enviando, setEnviando] = useState(false);
-  const [enviado, setEnviado] = useState(false);
+  const [etapa, setEtapa] = useState<Etapa>('pedindo');
+  const [trabalhando, setTrabalhando] = useState(false);
+  const avisar = useAvisos();
 
-  const enviar = () => {
-    setEnviando(true);
+  const interpretacao = INTERPRETACOES[tipo];
+
+  /**
+   * Quem resolve o pedido — ADR-0010, os três níveis.
+   *
+   * Tipo mapeado vai para a confirmação do diff e executa na hora (nível 2).
+   * O que sobra é exceção e vai para a fila do operador (nível 3).
+   */
+  const interpretar = () => {
+    setTrabalhando(true);
     window.setTimeout(() => {
-      setEnviando(false);
-      setEnviado(true);
-    }, 600);
+      setTrabalhando(false);
+      setEtapa(interpretacao === undefined ? 'enfileirado' : 'confirmando');
+    }, 700);
   };
 
-  if (enviado) {
+  const executar = () => {
+    setTrabalhando(true);
+    window.setTimeout(() => {
+      setTrabalhando(false);
+      setEtapa('feito');
+    }, 700);
+  };
+
+  const desfazer = () => {
+    aoFechar();
+    avisar({ tom: 'informacao', mensagem: 'Desfeito', detalhe: 'A campanha voltou como estava.' });
+  };
+
+  /* ── Nível 3: virou pedido para gente ─────────────────────────────── */
+  if (etapa === 'enfileirado') {
     return (
       <Modal
         aberto
@@ -289,7 +381,7 @@ function ModalDeAjuda({
         <div className="flex items-start gap-3">
           <Icone de={Aprovado} tamanho="acao" className="mt-0.5 shrink-0 text-aprovado" />
           <div className="flex flex-col gap-2">
-            <p className="text-corpo text-ink">Chegou na fila da equipe. {PRAZO_DE_RESPOSTA}</p>
+            <p className="text-corpo text-ink">Este é dos que precisam de gente. {PRAZO_DE_RESPOSTA}</p>
             <p className="text-apoio text-muted">
               A resposta vem por escrito e fica guardada junto do pedido — você também recebe um
               aviso aqui no painel.
@@ -300,11 +392,124 @@ function ModalDeAjuda({
     );
   }
 
+  /* ── Nível 2, depois de executar ──────────────────────────────────── */
+  if (etapa === 'feito' && interpretacao !== undefined) {
+    return (
+      <Modal
+        aberto
+        titulo="Feito"
+        aoFechar={aoFechar}
+        tamanho="sm"
+        acoes={
+          <>
+            <Botao variante="primaria" onClick={aoFechar}>
+              Voltar ao que eu estava fazendo
+            </Botao>
+            {/* O desfazer é ação, não link: ele muda a campanha. */}
+            <Botao variante="secundaria" onClick={desfazer}>
+              Desfazer
+            </Botao>
+          </>
+        }
+      >
+        <div className="flex flex-col gap-4">
+          <div className="flex items-start gap-3">
+            <Icone de={Aprovado} tamanho="acao" className="mt-0.5 shrink-0 text-aprovado" />
+            <div className="flex flex-col gap-2">
+              <p className="text-corpo text-ink">{interpretacao.resumo}.</p>
+              <p className="text-apoio text-muted">
+                Já valeu — o agente aplicou agora. Dá para desfazer {interpretacao.desfazer}, aqui
+                ou na linha do tempo da campanha.
+              </p>
+            </div>
+          </div>
+
+          {/*
+            A ressalva vem junto do sucesso, não escondida. Dizer só "dá para
+            desfazer" quando o desfazer não devolve tudo é meia verdade no
+            lugar onde ela custa mais caro.
+          */}
+          {interpretacao.ressalva !== undefined ? (
+            <p className="rounded-campo bg-mist px-4 py-3 text-apoio text-ink">
+              {interpretacao.ressalva}
+            </p>
+          ) : null}
+        </div>
+      </Modal>
+    );
+  }
+
+  /* ── Nível 2, confirmação do diff ─────────────────────────────────── */
+  if (etapa === 'confirmando' && interpretacao !== undefined) {
+    return (
+      <Modal
+        aberto
+        titulo="O agente entendeu assim"
+        descricao="Confira antes de aplicar. Se não for isso, volte e escreva de outro jeito."
+        aoFechar={aoFechar}
+        fecharNoBackdrop={false}
+        acoes={
+          <>
+            <Botao variante="primaria" carregando={trabalhando} onClick={executar}>
+              Confirmar e aplicar
+            </Botao>
+            <Botao variante="fantasma" onClick={() => setEtapa('pedindo')}>
+              Não é isso, voltar
+            </Botao>
+          </>
+        }
+      >
+        <div className="flex flex-col gap-6">
+          <BlocoDoAgente agente="Gestor de Mídia" quando="agora">
+            <p className="text-titulo-de-card font-medium">{interpretacao.resumo}</p>
+
+            {/*
+              O estado anterior ao lado do novo, e não só o novo.
+
+              É o que faz a pessoa **ler** em vez de confirmar no automático:
+              comparar exige olhar os dois. Mostrar só o resultado
+              transformaria a confirmação naquele "sim" que ninguém lê, que é
+              exatamente o risco de tirar o operador do caminho (ADR-0010,
+              Risco 1).
+            */}
+            <dl className="mt-5 flex flex-col gap-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-signal-200 pb-3">
+                <dt className="text-apoio text-muted">Como está hoje</dt>
+                <dd className="text-corpo text-ink">{interpretacao.antes}</dd>
+              </div>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <dt className="text-apoio font-medium text-ink">Como vai ficar</dt>
+                <dd className="text-corpo font-medium text-ink">{interpretacao.depois}</dd>
+              </div>
+            </dl>
+          </BlocoDoAgente>
+
+          {/*
+            A consequência antes da mudança, não depois. Era o operador quem
+            avisava que mudar público reinicia o aprendizado da plataforma; sem
+            ele no caminho, o aviso precisa estar aqui — no instante da
+            decisão, que é onde ele serve (ADR-0010 §4).
+          */}
+          {interpretacao.consequencia !== undefined ? (
+            <Alerta tom="atencao">{interpretacao.consequencia}</Alerta>
+          ) : null}
+
+          <p className="text-apoio text-muted">
+            Você pediu: “{descricao.trim()}”
+          </p>
+        </div>
+      </Modal>
+    );
+  }
+
+  /* ── O pedido ─────────────────────────────────────────────────────── */
+  const resolveNaHora = interpretacao !== undefined;
+
   return (
     <Modal
       aberto
       titulo="Falar com suporte"
-      descricao="Conte o que você precisa com suas palavras. Alguém lê, responde por escrito, e a resposta fica guardada junto do pedido."
+      descricao="Conte o que você precisa com suas palavras. O agente resolve o que dá na hora; o resto vai para a equipe."
       aoFechar={aoFechar}
       // Há texto a perder aqui dentro: fechar sem perguntar é aceitável quando
       // o modal só mostra, não quando ele guarda o que a pessoa escreveu.
@@ -320,16 +525,28 @@ function ModalDeAjuda({
         <>
           <Botao
             variante="primaria"
-            carregando={enviando}
-            onClick={enviar}
+            carregando={trabalhando}
+            onClick={interpretar}
             disabled={tipo === '' || descricao.trim() === ''}
           >
-            Enviar pedido
+            {resolveNaHora ? 'Ver o que vai mudar' : 'Enviar pedido'}
           </Botao>
           <Botao variante="fantasma" onClick={aoFechar}>
             Cancelar
           </Botao>
-          <p className="text-apoio text-muted">{PRAZO_DE_RESPOSTA}</p>
+
+          {/*
+            O prazo deixou de valer para tudo. Prometer 4 horas para pausar uma
+            campanha — que o agente resolve em segundos — era a interface
+            escondendo a autonomia que o produto já tinha.
+          */}
+          <p className="text-apoio text-muted">
+            {tipo === ''
+              ? 'Depende do que você precisa.'
+              : resolveNaHora
+                ? 'O agente resolve agora, sem esperar.'
+                : PRAZO_DE_RESPOSTA}
+          </p>
         </>
       }
     >
@@ -351,7 +568,7 @@ function ModalDeAjuda({
 
         <Seletor
           rotulo="Do que se trata"
-          apoio="Serve para a gente encaminhar mais rápido. Se nada encaixar, escolha “Outra coisa”."
+          apoio="Serve para o agente saber o que fazer. Se nada encaixar, escolha “Outra coisa” — aí vai para a equipe."
           opcoes={TIPOS}
           value={tipo}
           onChange={(e) => setTipo(e.target.value)}
@@ -389,15 +606,15 @@ function ModalDeAjuda({
         />
 
         {/*
-          O que a página apagada dizia no rodapé e valia manter: nem todo
-          pedido precisa de gente, e saber disso muda a expectativa de quem
-          está esperando resposta.
+          Antes esta linha dizia que "algumas mudanças o agente resolve
+          sozinho" — informação verdadeira e inútil, porque não dizia quais.
+          Agora o rodapé do modal responde por tipo, e aqui fica só o caminho
+          para o histórico.
         */}
         <p className="border-t border-line pt-5 text-apoio text-muted">
-          Algumas mudanças o agente resolve sozinho em minutos, dentro dos limites que você
-          definiu —{' '}
+          Tudo que você pedir fica registrado —{' '}
           <Link href="/configuracoes/solicitacoes" className={elo} onClick={aoFechar}>
-            as respondidas ficam no histórico
+            veja o histórico
           </Link>
           .
         </p>

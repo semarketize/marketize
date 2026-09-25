@@ -16,10 +16,21 @@ import { CONTAS, type EntradaDeAtividade } from '@marketize/fixtures';
  * O desfecho decide ícone, selo e texto ao mesmo tempo — três sinais para a
  * mesma informação (§4). Aqui redundância não é excesso.
  */
+/*
+  O desfecho diz **quem** está esperando, não só que alguém está.
+
+  Com os três níveis do ADR-0010, "aguardando aprovação" virou ambíguo: pode
+  ser o cliente confirmando a verba de uma campanha que o agente criou, ou o
+  operador decidindo uma exceção. São filas diferentes, com donos diferentes, e
+  o operador que lê "aguardando" sem saber de quem vai procurar na dele.
+
+  Aqui é sempre o cliente: o que espera operador não aparece nesta lista, vai
+  para "Precisa de você".
+*/
 const DESFECHO = {
   executada: { icone: Automatico, tom: 'automatico' as const, texto: 'Executada automaticamente' },
-  aguardando: { icone: Pendente, tom: 'pendente' as const, texto: 'Aguardando aprovação' },
-  bloqueada: { icone: Rejeitado, tom: 'rejeitado' as const, texto: 'Bloqueada pela política' },
+  aguardando: { icone: Pendente, tom: 'pendente' as const, texto: 'Aguardando o cliente' },
+  bloqueada: { icone: Rejeitado, tom: 'rejeitado' as const, texto: 'Não executa sozinha' },
 };
 
 export function LinhaDeAtividade({
