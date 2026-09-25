@@ -199,7 +199,12 @@ estado de ciclo em volta dele e liga o gate.
 - [ ] Teto de gasto verificado **antes** da chamada — teste prova que estouro é recusado
 - [ ] Dry-run obrigatório antes do modo real
 - [ ] Kill switch global e por conta interrompe escrita **imediatamente** — testado
-- [ ] `alterar_publico` e `trocar_criativo` não executam sem aprovação humana, mesmo com policy adulterada
+- [ ] `alterar_publico` e `trocar_criativo` com `origem: 'agente'` não executam sem aprovação humana, mesmo com policy adulterada — teste prova que a configuração é recusada
+- [ ] `alterar_publico` e `trocar_criativo` com `origem: 'cliente'` executam **só depois** do diff confirmado; teste prova que o texto livre sozinho não escreve (ADR-0010)
+- [ ] O diff mostra o estado **anterior** ao lado do novo, e a consequência antes da confirmação
+- [ ] Toda execução de nível 2 registra o desfazer e a janela em que ele vale
+- [ ] Default de `criar_campanha` por conta é **ligado**, e desligar é uma linha — teste cobre os dois sentidos
+- [ ] Se o eval e o histórico de dry-runs do ADR-0006 §9 não estiverem registrados no fim da fase, o default volta a desligado
 - [ ] Envelope de `criar_campanha` automático aplicado **antes** da chamada — teste prova recusa em cada limite: 20% por campanha, 40% acumulado no mês, 2/semana, 5/mês
 - [ ] Campanha auto-criada tem data de término obrigatória, teto de 14 dias — sem prazo é erro, não default
 - [ ] Auto-criação recusada quando não há criativo aprovado na conta; tier grátis dispara upsell

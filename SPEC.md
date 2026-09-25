@@ -146,18 +146,24 @@ type ActionKind =
   | 'ajuste_orcamento' | 'pausar_campanha' | 'retomar_campanha'
   | 'criar_campanha'   | 'alterar_publico' | 'trocar_criativo';
 
+/**
+ * Quem pediu. É o parâmetro que separa "a máquina decidiu" de "o cliente
+ * decidiu e a máquina executou" — ADR-0010.
+ */
+type Origem = 'agente' | 'cliente';
+
 type Decision =
   | { effect: 'auto' }
   | { effect: 'requer_aprovacao_humana'; motivo: string }
   | { effect: 'bloqueado'; motivo: string };
 
-evaluate(accountId: string, action: ActionKind, params: unknown): Decision
+evaluate(accountId: string, action: ActionKind, origem: Origem, params: unknown): Decision
 ```
 
-- Default global conservador: apenas `pausar_campanha` e `retomar_campanha` são `auto`.
-- `ajuste_orcamento` pode ser `auto` por conta, limitado a ±20% com teto absoluto em BRL.
-- `criar_campanha` é elegível a `auto` **por conta**, default global `requer_aprovacao_humana` (ADR-0006). Ligar exige envelope de verba, prazo e criativo aprovado — ver abaixo.
-- `alterar_publico` e `trocar_criativo` **nunca** são `auto` no MVP, independentemente da configuração — o motor rejeita a configuração inválida.
+- `pausar_campanha` e `retomar_campanha` são `auto` nas duas origens.
+- `ajuste_orcamento` é `auto` por conta, limitado a ±20% com teto absoluto em BRL quando `origem: 'agente'`. Com `origem: 'cliente'` o limite é o teto de gasto do ciclo, não o percentual — é a verba dele.
+- `criar_campanha` é elegível a `auto` **por conta**, e a conta nasce **ligada** (ADR-0006 §2, default invertido pelo ADR-0010). Executa dentro do envelope de verba, prazo e criativo aprovado — ver abaixo.
+- `alterar_publico` e `trocar_criativo` com `origem: 'agente'` **nunca** são `auto` no MVP, independentemente da configuração — o motor rejeita a configuração inválida. Com `origem: 'cliente'` são `auto`, **depois de o cliente confirmar o diff**: a interpretação do pedido em texto livre nunca vira escrita sem passar pela confirmação.
 
 **Envelope de `criar_campanha` automático** (ADR-0006), verificado **antes** da chamada:
 

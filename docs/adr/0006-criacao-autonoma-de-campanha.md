@@ -2,7 +2,7 @@
 
 **Status:** Aceito · **Data:** 08/09/2026
 **Emenda a:** ADR-0003 (§6, linha "Motor de autonomia") e ADR-0004 (§2)
-**Emendado por:** ADR-0009 em 24/09/2026 — o Risco 2 está resolvido
+**Emendado por:** ADR-0009 em 24/09/2026 (Risco 2 resolvido) e ADR-0010 em 25/09/2026 (§1 e §2)
 
 ## Contexto
 
@@ -31,15 +31,34 @@ configurável por conta, como `ajuste_orcamento` já era.
 motor continua recusando a configuração. Ver §7 para a resolução da tensão que
 isso cria.
 
+> **Emenda do ADR-0010 (25/09/2026).** A frase acima continua valendo para
+> ação de **iniciativa do agente**, que é o que ela sempre quis dizer. O que o
+> ADR-0010 acrescenta é o parâmetro que faltava para dizer isso com precisão:
+> a **origem**. Quando quem pede é o cliente, as duas ações executam na hora,
+> depois de ele confirmar o diff — porque a decisão é dele, sobre o dinheiro
+> dele. Com `origem: 'agente'` seguem bloqueadas, e o motor segue recusando a
+> configuração que tente liberá-las.
+
 ### 2. Não é liberação global: é opt-in por conta
 
-O default global permanece `requer_aprovacao_humana`. A capacidade existe desde
-o lançamento e é ligada por conta, pelo operador, no painel do gestor.
+~~O default global permanece `requer_aprovacao_humana`.~~ A capacidade existe
+desde o lançamento e é ligada por conta, pelo operador, no painel do gestor.
 
-O motivo de não ser ligada para todos por padrão: a primeira conta a rodar com
-criação autônoma deve ser escolhida, não sorteada pela ordem de cadastro. Ligar
-por conta é uma linha de configuração — se a intenção for ligar para todo mundo
-no dia 1, é uma decisão de operação, não de engenharia.
+~~O motivo de não ser ligada para todos por padrão: a primeira conta a rodar
+com criação autônoma deve ser escolhida, não sorteada pela ordem de cadastro.~~
+Ligar por conta é uma linha de configuração — se a intenção for ligar para todo
+mundo no dia 1, é uma decisão de operação, não de engenharia.
+
+> **Emenda do ADR-0010 (25/09/2026): o default inverteu.** A conta nasce com
+> `criar_campanha: auto`, e o operador pode desligar. Com o default anterior a
+> maioria das contas nasceria em modo aprovação, e "agência operada por
+> agentes" viraria "ferramenta de apoio ao operador" — que é o que a abertura
+> deste ADR diz querer evitar.
+>
+> **O interruptor por conta permanece**, e é o que o §9 abaixo continua
+> protegendo. O que mudou de lugar foi o gate: as duas evidências do §9 deixam
+> de ser pré-requisito por conta e passam a ser pré-requisito **de fase** — se
+> a Fase 8 fechar sem elas, o default volta a ser desligado.
 
 ### 3. Envelope de verba, não teto por campanha
 

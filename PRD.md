@@ -56,7 +56,7 @@ O MND seção 10 deixou seis perguntas para o PRD. Respostas:
 **5.1 — O que o agente faz sozinho e quando escala para humano?**
 Governado pelo `autonomy_policy`, configurável por conta com default global. No MVP o default é conservador: o agente **propõe**, o humano **aprova**. Ações de baixo risco e reversíveis podem ser marcadas como automáticas por conta — ajuste de orçamento dentro de ±20% com teto absoluto, pausar campanha, retomar campanha.
 
-**Criar campanha é elegível a execução automática por conta (ADR-0006)**, com default global em aprovação humana. Quando ligada, executa apenas dentro do envelope: no máximo 20% da verba mensal por campanha, 40% acumulado no mês, 2 campanhas por semana, prazo obrigatório de no máximo 14 dias, e criativo já aprovado na conta. A criação autônoma acontece **dentro de um plano de mídia que o cliente já aprovou** (RF-13 e RF-21) — o que a autonomia dispensa é a conferência do operador campanha a campanha, não o aceite do cliente.
+**Criar campanha é elegível a execução automática por conta (ADR-0006)**, e a conta **nasce com ela ligada** (default invertido pelo ADR-0010; o operador pode desligar). Quando ligada, executa apenas dentro do envelope: no máximo 20% da verba mensal por campanha, 40% acumulado no mês, 2 campanhas por semana, prazo obrigatório de no máximo 14 dias, e criativo já aprovado na conta. A criação autônoma acontece **dentro de um plano de mídia que o cliente já aprovou** (RF-13 e RF-21) — o que a autonomia dispensa é a conferência do operador campanha a campanha, não o aceite do cliente.
 
 Alterar público e subir criativo novo **sempre** exigem aprovação humana no MVP, independentemente da configuração. Escala para humano também por gatilho: erro de API, gasto acima do teto, ou baixa confiança declarada pelo próprio agente.
 
@@ -179,7 +179,12 @@ As jornadas abaixo descrevem a **sequência de negócio**. A tradução delas em
 - **RF-21** — Plano estratégico requer aprovação do cliente antes de seguir para o Gestor de Mídia.
 - **RF-22** — Agente Gestor de Mídia gera plano de mídia e mapa de necessidades a partir do plano aprovado.
 - **RF-23** — Ao identificar necessidade de criativo em conta de tier grátis, o agente emite oferta de upsell premium sem bloquear o fluxo.
-- **RF-24** — Toda ação de agente passa pelo `autonomy_policy` antes de executar.
+- **RF-24** — Toda ação de agente passa pelo `autonomy_policy` antes de executar, e o motor recebe a **origem** do pedido (agente ou cliente) como parâmetro (ADR-0010).
+- **RF-48** — Pedido do cliente que mapeia para uma ação conhecida executa **sem operador**. `trocar_criativo` e `alterar_publico` são elegíveis quando a origem é o cliente; por iniciativa do agente seguem bloqueados.
+- **RF-49** — Pedido em texto livre **nunca** vira escrita direto: o agente devolve o diff com o estado anterior ao lado do novo, e só a confirmação do cliente executa.
+- **RF-50** — A tela de confirmação declara a consequência da mudança antes dela — mudar o público de campanha em veiculação reinicia o aprendizado da plataforma.
+- **RF-51** — Toda execução de nível 2 é desfazível por uma janela, a partir da notificação e da linha do tempo da campanha. Quando a plataforma não aceitar reverter, a tela diz isso **antes** de confirmar.
+- **RF-52** — A fila do gestor contém apenas exceção: baixa confiança do agente, erro de API, criativo recusado, teto estourado, conta bloqueada, disputa de cobrança e pedido sem ação mapeada.
 - **RF-25** — Instruções e regras dos agentes ficam versionadas em arquivo, com rollback por Git.
 - **RF-42** — Campanha criada automaticamente respeita o envelope do ADR-0006 (percentual por campanha, acumulado mensal, frequência, prazo máximo, criativo aprovado), verificado antes da chamada à plataforma.
 - **RF-43** — Toda campanha criada automaticamente notifica cliente e operador com a intenção do agente, o payload e o envelope consumido, e pode ser pausada direto da notificação.

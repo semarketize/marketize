@@ -1,7 +1,7 @@
 # ADR-0004 — Orquestração e modelo dos agentes
 
 **Status:** Aceito · **Data:** 03/09/2026
-**Emendado por:** [ADR-0006](0006-criacao-autonoma-de-campanha.md) (08/09/2026) — `criar_campanha` passa a ser elegível a execução automática. **A decisão central deste ADR permanece intacta:** o modelo continua sem ferramenta de escrita, continua emitindo apenas intenção, e quem chama a API de anúncio é o nosso código depois do motor de autonomia. O que mudou foi a política, não a arquitetura.
+**Emendado por:** [ADR-0006](0006-criacao-autonoma-de-campanha.md) (08/09/2026) e [ADR-0010](0010-autonomia-em-tres-niveis.md) (25/09/2026) — `criar_campanha` passa a ser elegível a execução automática. **A decisão central deste ADR permanece intacta:** o modelo continua sem ferramenta de escrita, continua emitindo apenas intenção, e quem chama a API de anúncio é o nosso código depois do motor de autonomia. O que mudou foi a política, não a arquitetura.
 
 ## Contexto
 
@@ -35,6 +35,12 @@ Montar um loop agêntico completo onde uma chamada estruturada resolve é overen
 O agente produz **intenções de ação** estruturadas. Quem as executa é o nosso código, depois de passar pelo `autonomy-policy` (contrato em `SPEC.md` §5.3) e pelos guardrails de Ads (ADR-0003).
 
 Consequência deliberada: as ferramentas expostas ao modelo são **somente-leitura**. O modelo não tem, em nenhum momento, capacidade técnica de gastar dinheiro do cliente. A separação é arquitetural, não uma instrução no prompt — instrução em prompt não é controle de segurança.
+
+> **O ADR-0010 não mexe nisto, e vale dizer por quê.** Ele amplia o que executa
+> sem operador, não o que o modelo pode chamar. Mesmo no nível 2 — cliente
+> pede, agente executa — quem chama a API de anúncio continua sendo o nosso
+> código, depois do motor de autonomia. O que o modelo produz ali é a
+> **interpretação do pedido em diff**, que é saída estruturada, não escrita.
 
 ### 3. Modelo e parâmetros
 

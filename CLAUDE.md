@@ -25,6 +25,7 @@ Não leia todos os docs por padrão. Abra o que a tarefa exige.
 | Cores, tipografia, componentes, regras de interface | `docs/design-system.md` |
 | Telas, menus, sequência de uso, estados de página | `docs/fluxo-e-navegacao.md` |
 | **Por que** uma decisão foi tomada | `docs/adr/` |
+| Quem decide e quem executa cada ação | `docs/adr/0010-autonomia-em-tres-niveis.md` |
 | Modelo de negócio, faixas de fee, projeções | `marketize-modelo-de-negocio.md` |
 | Referência visual renderizada | `docs/design-system-reference.html` |
 | Vitrine viva dos componentes | `/estilo` no app cliente, em desenvolvimento |
@@ -49,6 +50,11 @@ Dois apps Next.js separados no monorepo, com builds independentes. O bundle do c
 
 **Agentes** (ADR-0004)
 Modelo `claude-opus-5`. **Não são loop agêntico:** o Estrategista é chamada única com saída estruturada; o Gestor de Mídia é tool runner com **ferramentas somente-leitura**. O agente emite *intenção*; quem executa é o nosso código, depois do motor de autonomia.
+
+**Autonomia** (ADR-0010)
+**Três níveis: quem decide não é quem executa.** (1) o *agente* decide dentro do envelope do ADR-0006; (2) o *cliente* decide e o agente executa na hora, sem operador; (3) o que sobra é **exceção** e vai para a fila. A `/` do gestor é supervisão, não despacho.
+
+> **O pedido do cliente conta como aprovação humana.** É o que destrava `trocar_criativo` e `alterar_publico` sem enfraquecer nada: por iniciativa do *agente* as duas seguem bloqueadas. A condição inegociável é que **texto livre nunca vira escrita direto** — o agente devolve o diff, com o estado anterior ao lado, e o cliente confirma.
 
 **Ads** (ADR-0003, emendado pelo ADR-0006)
 Meta já liberada para contas de terceiros. Token do Google Ads pendente. Ordem obrigatória: leitura → taxa → escrita.
@@ -92,8 +98,11 @@ Violar qualquer um destes quebra o produto, o CI ou a conformidade.
 - Todo webhook é idempotente
 
 **Agentes e Ads**
-- `alterar_publico` e `trocar_criativo` nunca são automáticos no MVP, mesmo com política adulterada
-- `criar_campanha` automático (ADR-0006) só executa dentro do envelope: ≤20% da verba por campanha, ≤40% acumulado no mês, ≤2/semana, prazo máximo de 14 dias, criativo aprovado exigido
+- `alterar_publico` e `trocar_criativo` **por iniciativa do agente** nunca são automáticos no MVP, mesmo com política adulterada. Com `origem: 'cliente'` executam na hora (ADR-0010) — o motor recebe a origem como parâmetro, e é ela que separa os dois casos
+- **Pedido em texto livre nunca vira escrita direto.** O agente devolve o diff com o estado anterior ao lado, e só a confirmação do cliente executa
+- Toda execução do nível 2 é desfazível por uma janela, e quando a plataforma não aceitar reverter a tela diz isso **antes** de confirmar
+- `criar_campanha` automático (ADR-0006, com default invertido pelo ADR-0010) só executa dentro do envelope: ≤20% da verba por campanha, ≤40% acumulado no mês, ≤2/semana, prazo máximo de 14 dias, criativo aprovado exigido
+- A conta nasce com criação automática **ligada**, e o operador pode desligar. Se a Fase 8 fechar sem o eval e o histórico de dry-runs do ADR-0006 §9, o default volta a ser desligado
 - Varredura completa na API de Ads é proibida — só ingestão incremental por watermark
 - Teto de gasto verificado **antes** da chamada de escrita, não depois
 
