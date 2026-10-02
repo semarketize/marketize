@@ -208,6 +208,18 @@ importers:
         specifier: ^3.2.4
         version: 3.2.7(@types/node@24.13.4)(happy-dom@20.14.0)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.13)
 
+  packages/whatsapp:
+    devDependencies:
+      '@types/node':
+        specifier: ^24.5.2
+        version: 24.13.4
+      typescript:
+        specifier: ^5.9.2
+        version: 5.9.3
+      vitest:
+        specifier: ^3.2.4
+        version: 3.2.7(@types/node@24.13.4)(happy-dom@20.14.0)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.13)
+
 packages:
 
   '@adobe/css-tools@4.5.0':
@@ -2647,7 +2659,7 @@ snapshots:
 
   '@types/ws@8.18.1':
     dependencies:
-      '@types/node': 22.20.2
+      '@types/node': 24.13.4
 
   '@typescript-eslint/eslint-plugin@8.70.0(@typescript-eslint/parser@8.70.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3))(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3)':
     dependencies:
@@ -2836,7 +2848,7 @@ snapshots:
 
   buffer-image-size@0.6.4:
     dependencies:
-      '@types/node': 22.20.2
+      '@types/node': 24.13.4
 
   cac@6.7.14: {}
 
