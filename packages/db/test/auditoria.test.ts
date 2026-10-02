@@ -6,20 +6,17 @@
  * da auditoria falhar, a leitura não acontece. Auditoria que pode ser
  * pulada em caso de erro não é auditoria, é registro de melhor esforço.
  */
-import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { beforeAll, afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { criarBanco, criarConexao, type Banco, type Conexao } from '../src/client';
 import * as acessoDeOperador from '../src/acesso-operador';
 import { subirPostgresEfemero, type BancoEfemero } from './postgres-efemero';
-
-const MIGRATIONS = join(dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
+import { aplicarMigrations } from './aplicar-migrations';
 
 let efemero: BancoEfemero;
 let conexao: Conexao;
 let banco: Banco;
 
+const donoA = 'a1a1a1a1-a1a1-4a1a-8a1a-a1a1a1a1a1a1';
 const contaA = '11111111-1111-4111-8111-111111111111';
 const contaB = '22222222-2222-4222-8222-222222222222';
 const operadora = { id: 'ceceecec-ecec-4ece-8ece-ececececece1', papel: 'operador' } as const;
@@ -45,17 +42,18 @@ beforeAll(async () => {
   conexao = criarConexao(efemero.url);
   banco = criarBanco(conexao);
 
-  await conexao.unsafe(readFileSync(join(MIGRATIONS, '0001_fundacao.sql'), 'utf8'));
+  await aplicarMigrations(conexao);
   await conexao`
     insert into accounts (id, nome) values
       (${contaA}, 'Restaurante Alfa'),
       (${contaB}, 'Clínica Beta')
   `;
   await conexao`
-    insert into users (id, account_id, papel, email) values
-      (gen_random_uuid(), ${contaA}, 'cliente', 'dono@alfa.com.br'),
-      (${operadora.id},   null,      'operador', 'operacao@semarketize.com')
+    insert into users (id, papel, email, telefone) values
+      (${donoA},        'cliente',  'dono@alfa.com.br',         '+5531911111111'),
+      (${operadora.id}, 'operador', 'operacao@semarketize.com', null)
   `;
+  await conexao`insert into usuarios_contas (user_id, account_id) values (${donoA}, ${contaA})`;
 }, 180_000);
 
 afterAll(async () => {

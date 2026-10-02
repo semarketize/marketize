@@ -11,6 +11,7 @@ import { promisify } from 'node:util';
 import { beforeAll, afterAll, describe, expect, it } from 'vitest';
 import { criarConexao, type Conexao } from '../src/client';
 import { subirPostgresEfemero, type BancoEfemero } from './postgres-efemero';
+import { arquivosDeMigration } from './aplicar-migrations';
 
 const executar = promisify(execFile);
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -44,14 +45,22 @@ afterAll(async () => {
 
 describe('runner de migrations', () => {
   it('aplica em banco limpo e é idempotente na segunda vez', async () => {
+    // A contagem vem da pasta, não de um número escrito aqui: a segunda
+    // migration quebrou este teste sem ter nada de errado, e a terceira
+    // quebraria de novo.
+    const arquivos = arquivosDeMigration();
+    expect(arquivos.length).toBeGreaterThan(0);
+
     const primeira = await migrar();
     expect(primeira.codigo).toBe(0);
-    expect(primeira.saida).toContain('aplicada: 0001_fundacao.sql');
+    for (const nome of arquivos) {
+      expect(primeira.saida).toContain(`aplicada: ${nome}`);
+    }
 
     const linhas = await conexao<{ contagem: number }[]>`
       select count(*)::int as contagem from public._migrations
     `;
-    expect(linhas[0]?.contagem).toBe(1);
+    expect(linhas[0]?.contagem).toBe(arquivos.length);
 
     const segunda = await migrar();
     expect(segunda.codigo).toBe(0);

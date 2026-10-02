@@ -3,7 +3,7 @@ import type { Ator } from '@marketize/core/audit';
 import { auditoriaEm } from './audit/auditoria-em-postgres';
 import type { Banco } from './client';
 import { comContexto } from './contexto';
-import { accounts, users, type Account, type Usuario } from './schema/index';
+import { accounts, users, usuariosContas, type Account, type Usuario } from './schema/index';
 
 /**
  * Todo acesso de operador a dado de cliente passa por aqui.
@@ -66,7 +66,15 @@ export async function lerUsuariosDaConta(
   accountId: string,
 ): Promise<Usuario[]> {
   return comContexto(banco, { papel: operador.papel, userId: operador.id }, async (tx) => {
-    const linhas = await tx.select().from(users).where(eq(users.accountId, accountId));
+    // Junção, e não coluna: desde a migration 0002 o vínculo entre usuário e
+    // negócio mora em `usuarios_contas`, porque um usuário pode ter vários
+    // (ADR-0014 §5).
+    const linhas = await tx
+      .select({ users })
+      .from(users)
+      .innerJoin(usuariosContas, eq(usuariosContas.userId, users.id))
+      .where(eq(usuariosContas.accountId, accountId))
+      .then((resultado) => resultado.map((linha) => linha.users));
 
     await auditoriaEm(tx).registrar({
       ator: comoAtor(operador),

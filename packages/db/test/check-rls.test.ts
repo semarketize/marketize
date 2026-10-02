@@ -6,13 +6,13 @@
  * experimento manual vale uma vez, um teste vale em todo commit futuro.
  */
 import { execFile } from 'node:child_process';
-import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { beforeAll, afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { criarConexao, type Conexao } from '../src/client';
 import { subirPostgresEfemero, type BancoEfemero } from './postgres-efemero';
+import { aplicarMigrations } from './aplicar-migrations';
 
 const executar = promisify(execFile);
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -38,7 +38,7 @@ async function rodarCheckRls(): Promise<Resultado> {
 beforeAll(async () => {
   banco = await subirPostgresEfemero();
   conexao = criarConexao(banco.url);
-  await conexao.unsafe(readFileSync(join(RAIZ, 'migrations', '0001_fundacao.sql'), 'utf8'));
+  await aplicarMigrations(conexao);
 }, 180_000);
 
 afterAll(async () => {
@@ -51,7 +51,7 @@ beforeEach(async () => {
 });
 
 describe('db:check-rls', () => {
-  it('passa no schema da fundação', async () => {
+  it('passa no schema inteiro, migration a migration', async () => {
     const { codigo, saida } = await rodarCheckRls();
 
     expect(codigo).toBe(0);

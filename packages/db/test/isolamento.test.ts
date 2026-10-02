@@ -8,17 +8,13 @@
  * Cada teste abaixo tenta ativamente atravessar a fronteira. Um teste que só
  * confirma o caminho feliz não prova isolamento nenhum.
  */
-import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { beforeAll, afterAll, describe, expect, it } from 'vitest';
 import { criarBanco, criarConexao, type Banco, type Conexao } from '../src/client';
 import { comContexto } from '../src/contexto';
-import { accounts, users, auditLog } from '../src/schema/index';
+import { accounts, users, auditLog, usuariosContas, linksMagicos } from '../src/schema/index';
 import { subirPostgresEfemero, type BancoEfemero } from './postgres-efemero';
-import { recusaDoBanco, PRIVILEGIO_INSUFICIENTE, VIOLACAO_DE_CHECK } from './recusa';
-
-const MIGRATIONS = join(dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
+import { recusaDoBanco, PRIVILEGIO_INSUFICIENTE } from './recusa';
+import { aplicarMigrations } from './aplicar-migrations';
 
 let banco: BancoEfemero;
 let conexao: Conexao;
@@ -29,13 +25,15 @@ const contaB = '22222222-2222-4222-8222-222222222222';
 const usuarioA = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const usuarioB = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const operadora = 'ceceecec-ecec-4ece-8ece-ececececece1';
+/** O dono de duas lojas do ADR-0014 §5. Vinculado a A **e** a B. */
+const usuarioDeDois = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 
 beforeAll(async () => {
   banco = await subirPostgresEfemero();
   conexao = criarConexao(banco.url);
   banco_ = criarBanco(conexao);
 
-  await conexao.unsafe(readFileSync(join(MIGRATIONS, '0001_fundacao.sql'), 'utf8'));
+  await aplicarMigrations(conexao);
 
   // Semeadura como dono da conexão, fora de qualquer papel de requisição:
   // os testes precisam de dado das duas contas para poder tentar cruzá-lo.
@@ -45,10 +43,21 @@ beforeAll(async () => {
       (${contaB}, 'Clínica Beta')
   `;
   await conexao`
-    insert into users (id, account_id, papel, email) values
-      (${usuarioA}, ${contaA}, 'cliente',  'dono@alfa.com.br'),
-      (${usuarioB}, ${contaB}, 'cliente',  'dono@beta.com.br'),
-      (${operadora}, null,     'operador', 'operacao@semarketize.com')
+    insert into users (id, papel, email, telefone) values
+      (${usuarioA},      'cliente',  'dono@alfa.com.br',          '+5531900000001'),
+      (${usuarioB},      'cliente',  'dono@beta.com.br',          '+5531900000002'),
+      (${usuarioDeDois}, 'cliente',  'dono@duas-lojas.com.br',    '+5531900000003'),
+      (${operadora},     'operador', 'operacao@semarketize.com',  null)
+  `;
+  // O vínculo saiu de `users.account_id` e virou tabela (migration 0002). O
+  // terceiro usuário pertence às duas contas — é ele que prova que a sessão,
+  // e não o cadastro, decide o que se enxerga.
+  await conexao`
+    insert into usuarios_contas (user_id, account_id) values
+      (${usuarioA},      ${contaA}),
+      (${usuarioB},      ${contaB}),
+      (${usuarioDeDois}, ${contaA}),
+      (${usuarioDeDois}, ${contaB})
   `;
 }, 120_000);
 
@@ -72,7 +81,14 @@ describe('conta A não enxerga dado da conta B', () => {
   it('lê apenas os usuários da própria conta', async () => {
     const linhas = await comContexto(banco_, comoClienteA, (db) => db.select().from(users));
 
-    expect(linhas.map((linha) => linha.email)).toEqual(['dono@alfa.com.br']);
+    // O dono de duas lojas aparece aqui **porque** tem vínculo com a conta A.
+    // Quem não tem vínculo não aparece, e é isso que o teste prova: a lista
+    // sai de `usuarios_contas`, não de uma coluna na linha do usuário.
+    expect(linhas.map((linha) => linha.email).sort()).toEqual([
+      'dono@alfa.com.br',
+      'dono@duas-lojas.com.br',
+    ]);
+    expect(linhas.map((linha) => linha.email)).not.toContain('dono@beta.com.br');
   });
 
   it('não enxerga o operador, que não pertence a conta nenhuma', async () => {
@@ -165,28 +181,72 @@ describe('a falha é fechada', () => {
   });
 });
 
-describe('restrições do schema', () => {
-  it('operador com account_id é recusado pelo banco', async () => {
-    const erro = await recusaDoBanco(
-      conexao`
-        insert into users (id, account_id, papel, email)
-        values (gen_random_uuid(), ${contaA}, 'operador', 'infiltrado@semarketize.com')
-      `,
-    );
+/**
+ * O caso que o ADR-0014 §5 cria e nomeia como o mais perigoso do produto: um
+ * usuário com dois negócios. O risco é a campanha subir na conta errada, e o
+ * que o banco precisa garantir é que **a sessão decide**, não o cadastro.
+ */
+describe('um usuário, dois negócios', () => {
+  const naLojaA = { papel: 'cliente', accountId: contaA, userId: usuarioDeDois } as const;
+  const naLojaB = { papel: 'cliente', accountId: contaB, userId: usuarioDeDois } as const;
 
-    expect(erro.code).toBe(VIOLACAO_DE_CHECK);
-    expect(erro.constraint_name).toBe('usuario_cliente_tem_conta');
+  it('agindo na loja A, enxerga só a loja A — mesmo pertencendo às duas', async () => {
+    const linhas = await comContexto(banco_, naLojaA, (db) => db.select().from(accounts));
+
+    expect(linhas).toHaveLength(1);
+    expect(linhas[0]?.id).toBe(contaA);
   });
 
-  it('cliente sem account_id é recusado pelo banco', async () => {
+  it('o mesmo usuário, agindo na loja B, enxerga só a loja B', async () => {
+    const linhas = await comContexto(banco_, naLojaB, (db) => db.select().from(accounts));
+
+    expect(linhas).toHaveLength(1);
+    expect(linhas[0]?.id).toBe(contaB);
+  });
+
+  it('não enxerga o próprio vínculo com a outra conta', async () => {
+    const linhas = await comContexto(banco_, naLojaA, (db) => db.select().from(usuariosContas));
+
+    // Saber que existe outra conta é informação da sessão, não do banco.
+    expect(linhas).toHaveLength(2);
+    expect(linhas.every((l) => l.accountId === contaA)).toBe(true);
+  });
+});
+
+describe('o vínculo é o que dá acesso', () => {
+  it('usuário sem linha em usuarios_contas não aparece para quem está na conta', async () => {
+    const solto = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+    await conexao`
+      insert into users (id, papel, email, telefone)
+      values (${solto}, 'cliente', 'solto@lugar-nenhum.com.br', '+5531900000009')
+      on conflict (id) do nothing
+    `;
+
+    const linhas = await comContexto(banco_, comoClienteA, (db) => db.select().from(users));
+
+    expect(linhas.map((l) => l.id)).not.toContain(solto);
+  });
+});
+
+/**
+ * Link mágico é credencial: quem lê, entra como a outra pessoa. Nem o cliente
+ * nem o operador recebem grant — e operador tem acesso transversal a tudo o
+ * mais, então este é o caso em que a exceção precisa ser provada.
+ */
+describe('links mágicos não são legíveis por ninguém além do sistema', () => {
+  it('o cliente não lê', async () => {
     const erro = await recusaDoBanco(
-      conexao`
-        insert into users (id, account_id, papel, email)
-        values (gen_random_uuid(), null, 'cliente', 'orfao@alfa.com.br')
-      `,
+      comContexto(banco_, comoClienteA, (db) => db.select().from(linksMagicos)),
     );
 
-    expect(erro.code).toBe(VIOLACAO_DE_CHECK);
-    expect(erro.constraint_name).toBe('usuario_cliente_tem_conta');
+    expect(erro.code).toBe(PRIVILEGIO_INSUFICIENTE);
+  });
+
+  it('o operador também não lê', async () => {
+    const erro = await recusaDoBanco(
+      comContexto(banco_, comoOperadora, (db) => db.select().from(linksMagicos)),
+    );
+
+    expect(erro.code).toBe(PRIVILEGIO_INSUFICIENTE);
   });
 });

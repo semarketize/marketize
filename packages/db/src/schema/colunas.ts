@@ -7,6 +7,15 @@
  */
 import { timestamp } from 'drizzle-orm/pg-core';
 
-export { pgTable, pgEnum, uuid, text, jsonb, index, uniqueIndex } from 'drizzle-orm/pg-core';
+export {
+  pgTable,
+  pgEnum,
+  uuid,
+  text,
+  jsonb,
+  index,
+  uniqueIndex,
+  primaryKey,
+} from 'drizzle-orm/pg-core';
 
 export const timestamptz = (nome: string) => timestamp(nome, { withTimezone: true, mode: 'date' });

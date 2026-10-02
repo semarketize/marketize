@@ -1,0 +1,37 @@
+import { pgTable, uuid, text, timestamptz, index } from './colunas';
+import { users } from './users';
+import { accounts } from './accounts';
+
+/**
+ * Credencial de uso único para entrar no portal (RF-60, ADR-0014 §4).
+ *
+ * **Guarda o resumo, nunca o código.** Banco vazado não entrega link
+ * utilizável. O tipo não expressa isso — o nome da coluna e a migration
+ * expressam, e nenhum papel de cliente ou operador tem grant aqui.
+ */
+export const linksMagicos = pgTable(
+  'links_magicos',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    /** sha256 do código, em hex. */
+    resumo: text('resumo').notNull().unique(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /** Para qual negócio o link abre. Nulo quando o destino não depende de conta. */
+    accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }),
+    /** O que este link destrava. Link de conectar conta não serve de chave mestra. */
+    finalidade: text('finalidade').notNull(),
+    expiraEm: timestamptz('expira_em').notNull(),
+    usadoEm: timestamptz('usado_em'),
+    criadoEm: timestamptz('criado_em').notNull().defaultNow(),
+  },
+  (tabela) => [
+    index('links_magicos_user_id').on(tabela.userId),
+    index('links_magicos_account_id').on(tabela.accountId),
+    index('links_magicos_expira_em').on(tabela.expiraEm),
+  ],
+);
+
+export type LinkMagico = typeof linksMagicos.$inferSelect;
+export type NovoLinkMagico = typeof linksMagicos.$inferInsert;
