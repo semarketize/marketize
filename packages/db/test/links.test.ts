@@ -9,6 +9,7 @@
 import { beforeAll, afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { criarBanco, criarConexao, type Banco, type Conexao } from '../src/client';
 import {
+  conferirLink,
   criarLink,
   criarUsuarioDoNumero,
   limparLinksVencidos,
@@ -249,5 +250,40 @@ describe('primeiro contato', () => {
     expect(segundo).toBe(primeiro);
 
     await conexao`delete from users where id = ${primeiro}`;
+  });
+});
+
+describe('conferir sem queimar', () => {
+  it('abrir a tela não gasta o link — quem fecha a aba sem preencher ainda consegue voltar', async () => {
+    const { codigo } = await criarLink(banco, { userId: usuario, finalidade: 'cadastro' });
+
+    const primeira = await conferirLink(banco, { codigo, finalidadeEsperada: 'cadastro' });
+    const segunda = await conferirLink(banco, { codigo, finalidadeEsperada: 'cadastro' });
+
+    expect(primeira.ok).toBe(true);
+    expect(segunda.ok).toBe(true);
+
+    // E a troca de verdade ainda funciona depois das duas conferências.
+    expect((await trocarLinkPorSessao(banco, { codigo, finalidadeEsperada: 'cadastro' })).ok).toBe(
+      true,
+    );
+  });
+
+  it('devolve nome e telefone, que é o que o formulário pré-preenche (RF-58)', async () => {
+    const { codigo } = await criarLink(banco, { userId: usuario, finalidade: 'cadastro' });
+
+    const conferido = await conferirLink(banco, { codigo, finalidadeEsperada: 'cadastro' });
+
+    expect(conferido).toMatchObject({ ok: true, telefone: '+5531999998888' });
+  });
+
+  it('recusa o que já foi queimado', async () => {
+    const { codigo } = await criarLink(banco, { userId: usuario, finalidade: 'cadastro' });
+    await trocarLinkPorSessao(banco, { codigo, finalidadeEsperada: 'cadastro' });
+
+    expect(await conferirLink(banco, { codigo, finalidadeEsperada: 'cadastro' })).toEqual({
+      ok: false,
+      motivo: 'ja_usado',
+    });
   });
 });

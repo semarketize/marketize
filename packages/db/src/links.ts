@@ -117,6 +117,58 @@ export async function trocarLinkPorSessao(
   });
 }
 
+export type LinkConferido =
+  | {
+      ok: true;
+      userId: string;
+      accountId: string | null;
+      nome: string | null;
+      telefone: string | null;
+    }
+  | { ok: false; motivo: 'inexistente' | 'expirado' | 'ja_usado' | 'finalidade_errada' };
+
+/**
+ * Confere o código **sem queimar**.
+ *
+ * Existe porque abrir a tela e enviar o formulário são dois momentos: quem
+ * toca no link precisa ver o formulário, e quem fecha a aba sem preencher não
+ * pode perder o link. A queima acontece no envio, com `trocarLinkPorSessao` —
+ * e é lá que ela precisa ser atômica, porque é lá que a sessão nasce.
+ *
+ * Devolve o nome e o telefone junto porque é o que o formulário pré-preenche
+ * (RF-58), e buscá-los em outra consulta custaria uma ida a mais ao banco
+ * para o mesmo dado.
+ */
+export async function conferirLink(
+  banco: Banco,
+  { codigo, finalidadeEsperada }: { codigo: string; finalidadeEsperada: FinalidadeDoLink },
+): Promise<LinkConferido> {
+  const resumo = resumoDe(codigo);
+
+  return comContexto(banco, { papel: 'sistema', motivo: 'conferir link mágico' }, async (tx) => {
+    const [link] = await tx.select().from(linksMagicos).where(eq(linksMagicos.resumo, resumo));
+
+    if (link === undefined) return { ok: false, motivo: 'inexistente' };
+    if (link.usadoEm !== null) return { ok: false, motivo: 'ja_usado' };
+    if (link.expiraEm.getTime() <= Date.now()) return { ok: false, motivo: 'expirado' };
+    if (link.finalidade !== finalidadeEsperada) return { ok: false, motivo: 'finalidade_errada' };
+
+    const [usuario] = await tx
+      .select({ nome: users.nome, telefone: users.telefone })
+      .from(users)
+      .where(eq(users.id, link.userId))
+      .limit(1);
+
+    return {
+      ok: true,
+      userId: link.userId,
+      accountId: link.accountId,
+      nome: usuario?.nome ?? null,
+      telefone: usuario?.telefone ?? null,
+    };
+  });
+}
+
 /** Apaga o que já venceu. Roda em cron — expirado não é estado de leitura, é lixo. */
 export async function limparLinksVencidos(banco: Banco): Promise<number> {
   return comContexto(banco, { papel: 'sistema', motivo: 'limpar links vencidos' }, async (tx) => {
