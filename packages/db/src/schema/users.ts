@@ -19,7 +19,8 @@ export const users = pgTable(
      * admin, que entram por e-mail e senha (RF-02).
      */
     telefone: text('telefone'),
-    email: text('email').notNull(),
+    /** Nulo até o cadastro (RF-58). Operador e admin são obrigados a ter. */
+    email: text('email'),
     nome: text('nome'),
     /** CPF ou CNPJ, sem formatação. O Asaas exige um dos dois para criar cliente. */
     cpfCnpj: text('cpf_cnpj'),

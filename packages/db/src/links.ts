@@ -181,10 +181,9 @@ export async function criarUsuarioDoNumero(
         id: sql`gen_random_uuid()`,
         papel: 'cliente',
         telefone,
-        // O e-mail real vem no cadastro. A coluna é `not null` desde a
-        // fundação, e afrouxá-la para acomodar o primeiro contato enfraqueceria
-        // a garantia para todo o resto.
-        email: '',
+        // Sem e-mail: ele vem no cadastro. String vazia colidiria no índice
+        // `users_email_unico` já no segundo cliente — foi assim que o vão
+        // apareceu, num teste com dois números.
         ...(nome !== undefined ? { nome } : {}),
       })
       .onConflictDoNothing()

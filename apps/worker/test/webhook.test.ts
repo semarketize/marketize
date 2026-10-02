@@ -1,0 +1,347 @@
+/**
+ * O webhook, ponta a ponta: assinatura, idempotência, identidade e resposta.
+ *
+ * Contra Postgres real, pelo mesmo motivo de `packages/db`: o que esta fatia
+ * promete é que dois números não se enxergam, e isso é imposto pelo motor do
+ * banco. Mock provaria que o código chama o que achamos que chama.
+ *
+ * A Meta é dublê — a única parte que não vale a pena ter de verdade, porque
+ * o protocolo dela já está preso nos testes de `packages/whatsapp`.
+ */
+import { createHmac } from 'node:crypto';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { beforeAll, afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { criarBanco, criarConexao, type Banco, type Conexao } from '@marketize/db';
+import EmbeddedPostgres from 'embedded-postgres';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { criarWebhook } from '../src/webhook';
+import { registrarMensagemEm } from '../src/registro-de-mensagens';
+
+const APP_SECRET = 'segredo-do-app';
+const VERIFY_TOKEN = 'token-de-verificacao';
+const MIGRATIONS = join(import.meta.dirname, '..', '..', '..', 'packages', 'db', 'migrations');
+
+let pg: EmbeddedPostgres | undefined;
+let diretorio: string | undefined;
+let conexao: Conexao;
+let banco: Banco;
+let enviadas: { para: string; texto: string }[];
+let manipular: (requisicao: Request) => Promise<Response>;
+
+function buscarDublê(): typeof fetch {
+  return (async (_url: string, opcoes: RequestInit) => {
+    const corpo = JSON.parse(opcoes.body as string) as {
+      to: string;
+      text: { body: string };
+    };
+    enviadas.push({ para: corpo.to, texto: corpo.text.body });
+    return new Response(
+      JSON.stringify({ messages: [{ id: `wamid.${String(enviadas.length)}` }] }),
+      {
+        status: 200,
+      },
+    );
+  }) as unknown as typeof fetch;
+}
+
+function entrega(mensagem: Record<string, unknown>, contato?: Record<string, unknown>): string {
+  return JSON.stringify({
+    object: 'whatsapp_business_account',
+    entry: [
+      {
+        id: '1',
+        changes: [
+          {
+            field: 'messages',
+            value: {
+              messaging_product: 'whatsapp',
+              contacts: contato === undefined ? [] : [contato],
+              messages: [mensagem],
+            },
+          },
+        ],
+      },
+    ],
+  });
+}
+
+function textoDe(de: string, corpo: string, id = `wamid.${String(Math.random())}`) {
+  return { from: de, id, timestamp: '1759400000', type: 'text', text: { body: corpo } };
+}
+
+function post(corpo: string, segredo = APP_SECRET): Request {
+  return new Request('https://worker.semarketize.com/whatsapp', {
+    method: 'POST',
+    headers: {
+      'x-hub-signature-256': `sha256=${createHmac('sha256', segredo).update(corpo).digest('hex')}`,
+    },
+    body: corpo,
+  });
+}
+
+beforeAll(async () => {
+  const externo = process.env['DATABASE_URL_TEST'];
+  let url: string;
+
+  if (externo !== undefined && externo.trim() !== '') {
+    url = externo;
+  } else {
+    diretorio = mkdtempSync(join(tmpdir(), 'marketize-worker-'));
+    const porta = 20_000 + Math.floor(Math.random() * 20_000);
+    pg = new EmbeddedPostgres({
+      databaseDir: diretorio,
+      user: 'postgres',
+      password: 'postgres',
+      port: porta,
+      persistent: false,
+    });
+    await pg.initialise();
+    await pg.start();
+    await pg.createDatabase('marketize_worker');
+    url = `postgresql://postgres:postgres@localhost:${String(porta)}/marketize_worker`;
+  }
+
+  conexao = criarConexao(url);
+  banco = criarBanco(conexao);
+
+  for (const nome of readdirSync(MIGRATIONS)
+    .filter((n) => n.endsWith('.sql'))
+    .sort()) {
+    await conexao.unsafe(readFileSync(join(MIGRATIONS, nome), 'utf8'));
+  }
+
+  manipular = criarWebhook({
+    banco,
+    registrarMensagem: registrarMensagemEm(banco),
+    configuracao: {
+      appSecret: APP_SECRET,
+      verifyToken: VERIFY_TOKEN,
+      urlDoPortal: 'https://app.semarketize.com',
+      envio: {
+        phoneNumberId: '1',
+        token: 't',
+        versao: 'v23.0',
+        buscar: buscarDublê(),
+      },
+    },
+  });
+}, 180_000);
+
+afterAll(async () => {
+  await conexao?.end();
+  await pg?.stop();
+  if (diretorio !== undefined) rmSync(diretorio, { recursive: true, force: true });
+});
+
+beforeEach(async () => {
+  enviadas = [];
+  await conexao`delete from whatsapp_mensagens`;
+  await conexao`delete from links_magicos`;
+  await conexao`delete from usuarios_contas`;
+  await conexao`delete from users`;
+  await conexao`delete from accounts`;
+});
+
+describe('verificação do webhook', () => {
+  it('devolve o desafio quando o token confere', async () => {
+    const resposta = await manipular(
+      new Request(
+        `https://w/whatsapp?hub.mode=subscribe&hub.verify_token=${VERIFY_TOKEN}&hub.challenge=4242`,
+      ),
+    );
+
+    expect(resposta.status).toBe(200);
+    expect(await resposta.text()).toBe('4242');
+  });
+
+  it('recusa token errado', async () => {
+    const resposta = await manipular(
+      new Request('https://w/whatsapp?hub.mode=subscribe&hub.verify_token=chutado&hub.challenge=1'),
+    );
+
+    expect(resposta.status).toBe(403);
+  });
+});
+
+describe('assinatura', () => {
+  it('recusa payload assinado com outro segredo, e não responde nada no WhatsApp', async () => {
+    const corpo = entrega(textoDe('5531999998888', 'oi'));
+
+    const resposta = await manipular(post(corpo, 'segredo-de-outro-app'));
+
+    expect(resposta.status).toBe(403);
+    expect(enviadas).toHaveLength(0);
+  });
+
+  it('recusa quando não há assinatura nenhuma', async () => {
+    const resposta = await manipular(
+      new Request('https://w/whatsapp', { method: 'POST', body: entrega(textoDe('553199', 'oi')) }),
+    );
+
+    expect(resposta.status).toBe(403);
+  });
+
+  it('payload que não é JSON devolve 200 — reentregar não melhora', async () => {
+    const resposta = await manipular(post('isto não é json'));
+
+    expect(resposta.status).toBe(200);
+    expect(enviadas).toHaveLength(0);
+  });
+});
+
+describe('primeiro contato', () => {
+  it('cria o usuário a partir do número e responde a apresentação', async () => {
+    const corpo = entrega(textoDe('5531999998888', 'oi'), {
+      wa_id: '5531999998888',
+      profile: { name: 'Marcos Souza' },
+    });
+
+    const resposta = await manipular(post(corpo));
+
+    expect(resposta.status).toBe(200);
+    expect(enviadas).toHaveLength(1);
+    expect(enviadas[0]?.para).toBe('+5531999998888');
+    expect(enviadas[0]?.texto).toContain('de graça');
+
+    const [usuario] = await conexao<
+      { telefone: string; nome: string | null; cadastro_completo_em: Date | null }[]
+    >`select telefone, nome, cadastro_completo_em from users`;
+
+    expect(usuario).toMatchObject({
+      telefone: '+5531999998888',
+      nome: 'Marcos Souza',
+      cadastro_completo_em: null,
+    });
+  });
+
+  it('o número é guardado em E.164, com o + que a Meta não manda', async () => {
+    await manipular(post(entrega(textoDe('5531999998888', 'oi'))));
+
+    const [usuario] = await conexao<{ telefone: string }[]>`select telefone from users`;
+    expect(usuario?.telefone).toBe('+5531999998888');
+  });
+});
+
+describe('idempotência', () => {
+  it('a mesma mensagem reentregue não responde duas vezes', async () => {
+    // O caso real: a Meta reentrega quando não recebe 200 a tempo. Sem isto,
+    // uma lentidão nossa viraria duas respostas — e um dia, duas campanhas.
+    const corpo = entrega(textoDe('5531999998888', 'oi', 'wamid.MESMA'));
+
+    await manipular(post(corpo));
+    await manipular(post(corpo));
+
+    expect(enviadas).toHaveLength(1);
+  });
+
+  it('e não cria dois usuários', async () => {
+    const corpo = entrega(textoDe('5531999998888', 'oi', 'wamid.MESMA'));
+
+    await manipular(post(corpo));
+    await manipular(post(corpo));
+
+    const linhas = await conexao<
+      { contagem: number }[]
+    >`select count(*)::int as contagem from users`;
+    expect(linhas[0]?.contagem).toBe(1);
+  });
+});
+
+describe('o portão do cadastro', () => {
+  it('pedir campanha sem cadastro gera link, e o link vai sozinho na segunda mensagem', async () => {
+    await manipular(post(entrega(textoDe('5531999998888', 'oi'))));
+    enviadas = [];
+
+    await manipular(post(entrega(textoDe('5531999998888', 'quero subir uma campanha'))));
+
+    expect(enviadas).toHaveLength(2);
+    // A segunda mensagem é só o link: tocar e segurar copia a mensagem
+    // inteira, e link no meio de uma frase não dá para isolar.
+    expect(enviadas[1]?.texto).toMatch(
+      /^https:\/\/app\.semarketize\.com\/cadastro\/[A-Za-z0-9_-]{43}$/,
+    );
+    expect(enviadas[1]?.texto).not.toContain(' ');
+  });
+
+  it('o banco guarda o resumo do código, não o código que foi para a conversa', async () => {
+    await manipular(post(entrega(textoDe('5531999998888', 'oi'))));
+    await manipular(post(entrega(textoDe('5531999998888', 'quero anunciar'))));
+
+    const codigo = enviadas[enviadas.length - 1]?.texto.split('/').pop() ?? '';
+    const linhas = await conexao`select * from links_magicos`;
+
+    expect(codigo).toHaveLength(43);
+    expect(JSON.stringify(linhas)).not.toContain(codigo);
+  });
+
+  it('só conversar não gera link nenhum', async () => {
+    await manipular(post(entrega(textoDe('5531999998888', 'oi'))));
+    await manipular(post(entrega(textoDe('5531999998888', 'vocês atendem em Belo Horizonte?'))));
+
+    const linhas = await conexao<{ contagem: number }[]>`
+      select count(*)::int as contagem from links_magicos
+    `;
+    expect(linhas[0]?.contagem).toBe(0);
+  });
+});
+
+describe('dois números não se misturam', () => {
+  it('cada um vira um usuário, e cada resposta vai para quem falou', async () => {
+    await manipular(
+      post(
+        entrega(textoDe('5531999998888', 'oi'), {
+          wa_id: '5531999998888',
+          profile: { name: 'Marcos' },
+        }),
+      ),
+    );
+    await manipular(
+      post(
+        entrega(textoDe('5511888887777', 'oi'), {
+          wa_id: '5511888887777',
+          profile: { name: 'Ana' },
+        }),
+      ),
+    );
+
+    const usuarios = await conexao<{ telefone: string; nome: string }[]>`
+      select telefone, nome from users order by telefone
+    `;
+
+    expect(usuarios).toEqual([
+      { telefone: '+5511888887777', nome: 'Ana' },
+      { telefone: '+5531999998888', nome: 'Marcos' },
+    ]);
+    expect(enviadas.map((e) => e.para)).toEqual(['+5531999998888', '+5511888887777']);
+  });
+
+  it('o link de um não serve para o outro — cada código é de um usuário só', async () => {
+    await manipular(post(entrega(textoDe('5531999998888', 'quero anunciar'))));
+    await manipular(post(entrega(textoDe('5511888887777', 'quero anunciar'))));
+
+    const links = await conexao<{ user_id: string }[]>`select user_id from links_magicos`;
+    expect(new Set(links.map((l) => l.user_id)).size).toBe(2);
+  });
+});
+
+describe('conta suspensa', () => {
+  it('não recebe nem apresentação nem convite, só o aviso', async () => {
+    await manipular(post(entrega(textoDe('5531999998888', 'oi'))));
+    await conexao`update users set bloqueado_em = now()`;
+    enviadas = [];
+
+    await manipular(post(entrega(textoDe('5531999998888', 'quero subir uma campanha'))));
+
+    expect(enviadas).toHaveLength(1);
+    expect(enviadas[0]?.texto).toContain('suspensa');
+  });
+});
+
+describe('método não suportado', () => {
+  it('DELETE não é webhook', async () => {
+    const resposta = await manipular(new Request('https://w/whatsapp', { method: 'DELETE' }));
+    expect(resposta.status).toBe(405);
+  });
+});

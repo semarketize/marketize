@@ -1,0 +1,20 @@
+{
+  "name": "@marketize/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@marketize/db": "workspace:*",
+    "@marketize/whatsapp": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.5.2",
+    "typescript": "^5.9.2",
+    "vitest": "^3.2.4",
+    "embedded-postgres": "17.10.0-beta.17"
+  }
+}

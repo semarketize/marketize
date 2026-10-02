@@ -104,6 +104,28 @@ importers:
         specifier: ^5.9.2
         version: 5.9.3
 
+  apps/worker:
+    dependencies:
+      '@marketize/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@marketize/whatsapp':
+        specifier: workspace:*
+        version: link:../../packages/whatsapp
+    devDependencies:
+      '@types/node':
+        specifier: ^24.5.2
+        version: 24.13.4
+      embedded-postgres:
+        specifier: 17.10.0-beta.17
+        version: 17.10.0-beta.17
+      typescript:
+        specifier: ^5.9.2
+        version: 5.9.3
+      vitest:
+        specifier: ^3.2.4
+        version: 3.2.7(@types/node@24.13.4)(happy-dom@20.14.0)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.13)
+
   packages/core:
     devDependencies:
       '@types/node':
@@ -3083,7 +3105,7 @@ snapshots:
 
   happy-dom@20.14.0:
     dependencies:
-      '@types/node': 22.20.2
+      '@types/node': 24.13.4
       '@types/whatwg-mimetype': 3.0.2
       '@types/ws': 8.18.1
       buffer-image-size: 0.6.4

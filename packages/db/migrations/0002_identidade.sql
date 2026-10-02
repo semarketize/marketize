@@ -24,6 +24,16 @@
 --
 -- Nulo para operador e admin: eles entram por e-mail e senha (RF-02).
 
+-- O e-mail deixa de ser obrigatório. Quem chega por uma mensagem **não tem**
+-- e-mail até preencher o cadastro, e `null` diz isso — enquanto string vazia
+-- colidiria no índice `users_email_unico` já no segundo cliente. Operador e
+-- admin continuam obrigados a ter, porque entram por ele (RF-02).
+alter table public.users alter column email drop not null;
+
+alter table public.users
+  add constraint operador_tem_email
+  check (papel = 'cliente' or email is not null);
+
 alter table public.users add column if not exists telefone text;
 alter table public.users add column if not exists cpf_cnpj text;
 alter table public.users add column if not exists cadastro_completo_em timestamptz;
@@ -42,8 +52,11 @@ alter table public.users
 -- `cpfCnpj` são os campos obrigatórios de lá. Marcar a data sem o documento
 -- produziria cliente que não dá para cobrar.
 alter table public.users
-  add constraint cadastro_completo_tem_documento
-  check (cadastro_completo_em is null or (cpf_cnpj is not null and nome is not null));
+  add constraint cadastro_completo_tem_o_que_o_asaas_pede
+  check (
+    cadastro_completo_em is null
+    or (cpf_cnpj is not null and nome is not null and email is not null)
+  );
 
 comment on column public.users.telefone is
   'Identidade no WhatsApp, em E.164. Verificado pela Meta — o webhook só entrega número registrado.';
