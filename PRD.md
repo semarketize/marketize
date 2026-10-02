@@ -70,7 +70,7 @@ Dispara para conta cadastrada que nunca rodou campanha: **D+3, D+7 e D+14** apó
 **Mesma plataforma, feature flags por `plan_tier` na conta.** Não são duas experiências. O agente Gestor de Mídia consulta o tier ao montar o plano de mídia; quando identifica necessidade de criativo e o tier é grátis, emite a oferta de upsell em vez de bloquear o fluxo.
 
 **5.5 — Portal do cliente: grátis vs premium?**
-Grátis: dashboard de campanhas e métricas, envio de solicitações, histórico e devolutivas, área de membros, upload do próprio criativo, plano estratégico e plano de mídia gerados por IA.
+Grátis: dashboard de campanhas e métricas, envio de solicitações, histórico e devolutivas, área de membros, criativo por qualquer das três origens do ADR-0012 (upload, publicação existente do Instagram, imagem pelo WhatsApp), legenda e título sugeridos por IA, plano estratégico e plano de mídia gerados por IA.
 Premium (fase 2, fora do MVP): criativos curados em tendência, acesso a consultor humano, direcionamento estratégico contínuo, criação de imagem e roteiro de vídeo.
 
 **5.6 — Área de membros?**
@@ -83,6 +83,7 @@ Hierarquia módulo → curso → aula. Vídeo por YouTube não-listado, embedado
 ### Dentro do MVP
 
 - Cadastro gratuito e onboarding com contexto do negócio
+- Criativo por três origens: upload pelo portal, publicação existente do Instagram e imagem enviada pelo WhatsApp (ADR-0012)
 - Painel cliente: visualização, solicitações, histórico, área de membros
 - Painel gestor: fila de solicitações, aprovação, devolutiva, gestão e bloqueio de usuários, policy de autonomia, audit log
 - Agente Estrategista e agente Gestor de Mídia Paga (text-only)
@@ -146,6 +147,7 @@ As jornadas abaixo descrevem a **sequência de negócio**. A tradução delas em
 ### Identidade e contas
 
 - **RF-01** — Cadastro gratuito com e-mail e senha, com verificação de e-mail.
+- **RF-57** — Recuperação de senha por e-mail. Sem ela, um erro de digitação tranca a conta para sempre — vão identificado em T0.21 e nunca registrado aqui.
 - **RF-02** — Autenticação separada por superfície: credencial de cliente não acessa `gestor.semarketize.com`.
 - **RF-03** — Cada conta acessa exclusivamente os próprios dados, com isolamento imposto pelo banco (RLS), não apenas pela aplicação.
 - **RF-04** — Administrador pode bloquear e desbloquear usuário; conta bloqueada perde acesso imediatamente e tem campanhas pausadas.
@@ -162,7 +164,11 @@ As jornadas abaixo descrevem a **sequência de negócio**. A tradução delas em
 - **RF-09** — Dashboard com campanhas, status e métricas de performance da própria conta.
 - **RF-10** — Envio de solicitações com tipo, descrição e anexo opcional.
 - **RF-11** — Histórico de solicitações com status e devolutiva do operador.
-- **RF-12** — Upload de criativo próprio.
+- **RF-12** — Upload de criativo próprio, armazenado em Supabase Storage (ADR-0012).
+- **RF-53** — Listar as publicações do Instagram da conta conectada, com imagem, legenda e permalink, para escolha como criativo.
+- **RF-54** — Criar anúncio a partir de publicação existente do Instagram, por `source_instagram_media_id`, sem re-upload da mídia. O anúncio herda curtidas e comentários do post original.
+- **RF-55** — Receber imagem enviada pelo cliente no WhatsApp e convertê-la em criativo da galeria da conta.
+- **RF-56** — Gerar legenda e título quando o criativo não tiver, como **sugestão** que o cliente confirma — nunca escrita direta (ADR-0010).
 - **RF-13** — Visualização e aprovação do plano estratégico e do plano de mídia.
 
 ### Painel gestor
@@ -276,7 +282,7 @@ As jornadas abaixo descrevem a **sequência de negócio**. A tradução delas em
 | ~~Q1~~ | ~~Provedor de pagamento do fee — precisa de PIX. Asaas ou Stripe~~ — **Decidido: Asaas**, para PIX e cartão avulsos. Com o ADR-0009 não é preciso tokenização nem recorrência | Resolvido em 24/09/2026 |
 | ~~Q2~~ | ~~Provedor de WhatsApp — Cloud API oficial ou BSP~~ — **Decidido:** Cloud API oficial da Meta. WABA já provisionado e configurado | Resolvido em 09/09/2026 |
 | Q3 | Cadência do relatório de performance — diário, semanal ou por evento | Fase 9 |
-| Q4 | Escopo real dos tokens **Meta** já concedidos | Fase 0, por auditoria |
+| Q4 | Escopo real dos tokens **Meta** já concedidos, incluindo `instagram_basic` e listagem de mídia | Fase 0, por auditoria |
 | Q5 | Redução de fee para premium — não validada no MND | Pós-MVP |
 | ~~Q6~~ | ~~**Base de cálculo do fee** — ver 11.1~~ — **Decidido:** pré-pago sobre a verba declarada, com faixa acumulativa no ciclo e verba sem taxa. Ver ADR-0009 | Resolvido em 24/09/2026 |
 | **Q7** | **Destino do upsell premium no MVP** — ver 11.2 | **Antes da Fase 5** |

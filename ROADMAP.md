@@ -21,7 +21,7 @@ A Fase 10 (área de membros) está fora do MVP apesar de simples, porque não bl
 **Entrega:** monorepo funcionando, dois apps no ar em seus subdomínios, autenticação separada por superfície, base de RLS e auditoria.
 
 **Tarefas de calendário (começam no dia 1, em paralelo ao código):**
-- Auditar o escopo real dos tokens Meta já concedidos
+- Auditar o escopo real dos tokens Meta já concedidos — **incluindo `instagram_basic` e a listagem de mídia da conta**, de que o RF-53 depende
 - ~~Solicitar developer token do Google Ads~~ — deixou de ser tarefa da Fase 0 pelo ADR-0011; vira preparação da primeira fase pós-MVP
 
 **Critérios de aceite:**
@@ -33,6 +33,7 @@ A Fase 10 (área de membros) está fora do MVP apesar de simples, porque não bl
 - [ ] `audit_log` grava acesso de operador a dado de cliente
 - [ ] Alerta de IO e de conexões configurado
 - [ ] Port de auth em `packages/auth` — nenhum app importa o SDK do Supabase diretamente
+- [ ] Recuperação de senha ponta a ponta: pedido, link por e-mail, redefinição e login com a nova (RF-57)
 
 ---
 
@@ -127,6 +128,7 @@ A Fase 10 (área de membros) está fora do MVP apesar de simples, porque não bl
 - [ ] Plano de mídia e mapa de necessidades gerados a partir do plano aprovado
 - [ ] Ferramentas expostas ao modelo são **somente-leitura** — auditado no código
 - [ ] Agente emite intenção de ação; nunca executa diretamente
+- [ ] Criativo sem legenda ou título recebe **sugestão** do agente, apresentada para confirmação do cliente — nunca aplicada direto (RF-56)
 - [ ] Falta de criativo em conta grátis dispara oferta de upsell **sem bloquear o fluxo**
 - [ ] Conta premium não recebe a oferta
 - [ ] Evals passando, incluindo o disparo correto do gatilho por tier
@@ -146,8 +148,11 @@ Vem **antes** do fee porque o cálculo depende do valor aportado na plataforma d
 **Critérios de aceite:**
 - [ ] OAuth de Meta por **Facebook Login for Business** — modal embutido, cliente não sai da plataforma (ADR-0003 §8)
 - [ ] **Tela de pré-enquadramento antes do modal da Meta** — o que a Marketize pode fazer, o que não pode, e que a conta continua no nome do cliente
-- [ ] Onboarding cobre os quatro estados do cliente sem reunião manual: já impulsionou (estrutura implícita reconhecida), Instagram business sem anúncio prévio (ad account criado no modal), Instagram pessoal (conversão orientada fora do modal, dentro do próprio Instagram), sem conta Meta (criação de login)
-- [ ] **Cada um dos quatro estados tem desfecho nomeado e caminho de recuperação** — nenhum cai em erro genérico
+- [ ] Onboarding cobre os **cinco** estados do cliente sem reunião manual: já impulsionou (estrutura implícita reconhecida), Instagram business sem anúncio prévio (ad account criado no modal), Instagram pessoal (conversão orientada fora do modal, dentro do próprio Instagram), sem conta Meta (criação de login), **Instagram business sem Página do Facebook** (ADR-0012)
+- [ ] **Cada um dos cinco estados tem desfecho nomeado e caminho de recuperação** — nenhum cai em erro genérico
+- [ ] **A ausência de Página é detectada em `/ativar/conectar`** — teste prova que a conta sem Página não chega a pagar a taxa para só então falhar
+- [ ] Publicações do Instagram listadas por `GET /{ig-user-id}/media`, com imagem, legenda e permalink (RF-53)
+- [ ] Link de post colado na conversa casa pelo `permalink` da listagem da própria conta — link de terceiro é recusado por construção (RF-53)
 - [ ] **Escape humano após duas falhas de conexão** — cria `request` do tipo `conexao_conta` com o erro anexado
 - [ ] **`/ativar` instrumentada por linha e por desfecho**, não só ativou/não ativou — sem isso o gargalo dos 40% não tem diagnóstico
 - [ ] Business Manager e ad account criados sempre em nome do cliente — nunca da Marketize, mesmo quando criados dentro do fluxo
@@ -195,6 +200,8 @@ estado de ciclo em volta dele e liga o gate.
 
 **Critérios de aceite:**
 - [ ] Criação e alteração de campanha via API, idempotente por `(account_id, action_id)`
+- [ ] Anúncio a partir de publicação existente por `source_instagram_media_id`, sem re-upload — `instagram_user_id` e `page_id` enviados juntos (RF-54)
+- [ ] Recusa de impulsionamento pela plataforma (música licenciada, parceria paga) é desfecho nomeado, não erro genérico
 - [ ] Teto de gasto verificado **antes** da chamada — teste prova que estouro é recusado
 - [ ] Dry-run obrigatório antes do modo real
 - [ ] Kill switch global e por conta interrompe escrita **imediatamente** — testado
@@ -223,6 +230,8 @@ estado de ciclo em volta dele e liga o gate.
 
 **Critérios de aceite:**
 - [ ] Solicitação em linguagem natural vira registro em `requests`
+- [ ] Imagem enviada na conversa vira criativo da galeria da conta, armazenado em Supabase Storage (RF-55)
+- [ ] Link de publicação do Instagram colado na conversa é resolvido contra a listagem da própria conta (RF-53)
 - [ ] Intenção ambígua oferece opções numeradas em vez de adivinhar
 - [ ] **Confirmação explícita antes de qualquer ação que altere campanha**
 - [ ] Relatório de performance entregue na cadência definida

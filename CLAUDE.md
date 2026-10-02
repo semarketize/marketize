@@ -56,8 +56,13 @@ Modelo `claude-opus-5`. **Não são loop agêntico:** o Estrategista é chamada 
 
 > **O pedido do cliente conta como aprovação humana.** É o que destrava `trocar_criativo` e `alterar_publico` sem enfraquecer nada: por iniciativa do *agente* as duas seguem bloqueadas. A condição inegociável é que **texto livre nunca vira escrita direto** — o agente devolve o diff, com o estado anterior ao lado, e o cliente confirma.
 
-**Ads** (ADR-0003, emendado pelos ADR-0006 e ADR-0011)
+**Ads** (ADR-0003, emendado pelos ADR-0006, ADR-0011 e ADR-0012)
 **O MVP fecha em Meta** (ADR-0011) — Google Ads é a primeira plataforma pós-lançamento, e a interface comum de `packages/ads` fica de pé para recebê-lo. Meta já liberada para contas de terceiros. Ordem obrigatória: leitura → taxa → escrita.
+
+**Criativo** (ADR-0012)
+**Três origens, uma galeria:** upload pelo portal, **publicação existente do Instagram** e imagem enviada pelo WhatsApp. Publicação existente usa `source_instagram_media_id` — sem re-upload, e o anúncio herda curtidas e comentários do post. O creative exige `instagram_user_id` **e** `page_id` juntos, o que cria o **quinto estado de onboarding**: Instagram business sem Página do Facebook. Criativo é armazenado em Supabase Storage. Legenda e título gerados são **sugestão**, nunca escrita direta.
+
+> **A ausência de Página se descobre em `/ativar/conectar`, nunca depois do pagamento.** Sem isso o cliente conecta, aprova, paga a taxa e só então a campanha não sobe — o problema é a ordem da descoberta, não a exigência da Meta.
 
 **Pagamento** (Q1, decidido em 24/09/2026)
 **Asaas** é o gateway, para PIX e cartão avulsos da taxa de gestão. O ADR-0009 derrubou a exigência de tokenização e recorrência — cobrança avulsa basta. O meio de pagamento da **assinatura premium** segue em aberto (Asaas ou Hotmart), e entra junto com a Q7.
@@ -105,6 +110,8 @@ Violar qualquer um destes quebra o produto, o CI ou a conformidade.
 - A conta nasce com criação automática **ligada**, e o operador pode desligar. Se a Fase 8 fechar sem o eval e o histórico de dry-runs do ADR-0006 §9, o default volta a ser desligado
 - Varredura completa na API de Ads é proibida — só ingestão incremental por watermark
 - Teto de gasto verificado **antes** da chamada de escrita, não depois
+- Anúncio por publicação existente envia `instagram_user_id` e `page_id` **juntos**; `instagram_actor_id` está morto desde 09/09/2025
+- Link de post colado na conversa só vale se casar com o `permalink` da listagem **da própria conta** — é o que recusa link de terceiro por construção
 
 **Interface**
 - Card não tem sombra; sombra só onde há altura real (dropdown, modal, toast)
@@ -131,6 +138,7 @@ Violar qualquer um destes quebra o produto, o CI ou a conformidade.
 
 | # | O quê | Prazo |
 |---|---|---|
+| — | **Base legal e retenção para a listagem de mídia do Instagram** (RNF-07, RNF-09) — ler o conteúdo orgânico do cliente é tratamento novo | Antes da Fase 6 |
 | Q7 | **Destino do upsell premium no MVP** — o agente oferece criativo premium, mas a assinatura está fora do escopo. Inclui o meio de pagamento da assinatura: Asaas ou Hotmart | Antes da Fase 5 |
 | — | Ícone da logo está em `#2153DD`, divergente do sistema (`#2727FA`). Precisa ser regerado | Antes do primeiro deploy |
 | — | Confirmar que Geist carrega em produção; há fallback declarado para a pilha de sistema | Fase 0 |

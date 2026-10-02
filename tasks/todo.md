@@ -15,6 +15,7 @@ Ordenadas por dependência. Nenhuma task depende de algo posterior a ela.
   - Aceite: documentado o que o app Meta atual permite de fato sobre contas de **terceiros**, não sobre as próprias
   - Verificar: chamada real de leitura contra uma conta de cliente, resultado registrado
   - Alimenta o dimensionamento das Fases 7 e 8
+  - **Acrescentado em 01/10/2026 (ADR-0012):** confirmar na prática o acesso a `instagram_basic` e à listagem de mídia (`GET /{ig-user-id}/media`). O RF-53 depende disso e ninguém verificou ainda — e é a chamada que sustenta as duas formas de escolher publicação existente
 
 ---
 
@@ -159,7 +160,7 @@ em desenvolvimento; estas três são o que ela deixou apontando para o vazio.
   - Verificar: E2E de esqueci → e-mail → nova senha → login com a nova
   - Arquivos: `apps/cliente/app/(auth)/esqueci-senha/`
   - Depende de **T0.11**: sem o port de auth não há o que disparar
-  - **Não está no PRD.** A RF-01 prevê cadastro com e-mail e senha e verificação, e nada sobre recuperação. É um vão do documento, não uma escolha: sem isto, um erro de digitação na senha tranca a conta para sempre. O link já está sob o campo de senha em `/entrar`, apontando para o vazio — vale registrar a RF faltante no `PRD.md` junto com esta task
+  - ~~**Não está no PRD.**~~ **Registrado em 01/10/2026 como RF-57.** O vão era real: a RF-01 previa cadastro e verificação, e nada sobre recuperação. O link já está sob o campo de senha em `/entrar`
 
 ---
 

@@ -3,6 +3,7 @@
 **Status:** Aceito · **Data:** 03/09/2026
 **Emendado por:** [ADR-0006](0006-criacao-autonoma-de-campanha.md) (08/09/2026) — `criar_campanha` passa a admitir `auto` por conta. A linha "Motor de autonomia" da tabela de guardrails (§6) está superada; os demais guardrails permanecem válidos e ganham reforço.
 **Emendado por:** [ADR-0011](0011-google-ads-fora-do-mvp.md) (01/10/2026) — Google Ads sai do MVP. O §1 fica suspenso e o §7 passa a fechar o escopo em **Meta apenas**; a interface comum do §3 permanece, com um único adapter.
+**Emendado por:** [ADR-0012](0012-origem-do-criativo.md) (01/10/2026) — a tabela de estados de onboarding do §8 ganha um **quinto estado**: Instagram business sem Página do Facebook.
 
 ## Contexto
 
@@ -81,6 +82,7 @@ Casos de onboarding cobertos pelo mesmo fluxo, sem reunião com a equipe em nenh
 | Instagram business, nunca anunciou | Login cria ad account dentro do modal |
 | Instagram pessoal, nunca converteu | Precisa converter para business/creator primeiro — ação rápida no próprio Instagram, fora do modal, mas sem sair da Marketize |
 | Sem nenhuma conta Meta | Precisa criar login Meta — piso absoluto, não há como automatizar isso |
+| **Instagram business sem Página do Facebook** | **Acrescentado em 01/10/2026 pelo [ADR-0012](0012-origem-do-criativo.md).** Conecta com sucesso, mas o ad creative exige `page_id` — precisa criar ou conectar uma Página. Detectado em `/ativar/conectar`, nunca depois do pagamento |
 
 ## Consequências
 

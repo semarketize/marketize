@@ -18,13 +18,13 @@ Este documento é o **capability map** da iniciativa mais os contratos transvers
 | `members-area` | Módulos, cursos, aulas, progresso | `identity` |
 | `requests` | Solicitações do cliente, fila, aprovação, devolutiva | `identity`, `autonomy-policy` |
 | `agents-core` | Runtime dos agentes, prompts, base de conhecimento, harness de avaliação | `business-context`, `autonomy-policy` |
-| `ads-integration` | OAuth, adapter Meta, ingestão de métricas, escrita de campanha | `campaigns`, `autonomy-policy` |
+| `ads-integration` | OAuth, adapter Meta, ingestão de métricas, listagem de mídia do Instagram, escrita de campanha | `campaigns`, `autonomy-policy` |
 | `agent-strategist` | Agente Estrategista — plano estratégico | `agents-core` |
 | `billing-fee` | Cálculo de fee, cobrança, webhook, gate de ativação | `campaigns`, `ads-integration` |
 | `agent-media-manager` | Agente Gestor de Mídia — plano de mídia e mapa de necessidades | `agents-core`, `agent-strategist` |
 | `client-portal` | UI de `app.semarketize.com` | `business-context`, `requests`, `campaigns`, `billing-fee`, `members-area` |
 | `admin-console` | UI de `gestor.semarketize.com` | `requests`, `autonomy-policy`, `campaigns`, `agents-core` |
-| `whatsapp-channel` | Gateway, roteamento de intenção, relatórios, régua de reativação | `requests`, `agents-core`, `campaigns` |
+| `whatsapp-channel` | Gateway, roteamento de intenção, recebimento de imagem como criativo, relatórios, régua de reativação | `requests`, `agents-core`, `campaigns` |
 
 **Ordem de construção:**
 
