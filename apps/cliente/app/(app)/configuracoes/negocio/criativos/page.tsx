@@ -1,6 +1,6 @@
 import Link from 'next/link';
-import { CabecalhoDePagina, Icone } from '@marketize/ui';
-import { Voltar } from '@marketize/ui/icones';
+import { CabecalhoDePagina, Icone, aparenciaDeBotao } from '@marketize/ui';
+import { Gerenciagram, Voltar } from '@marketize/ui/icones';
 import { Galeria } from './Galeria';
 
 export const metadata = { title: 'Criativos · Marketize' };
@@ -28,6 +28,19 @@ export default function Criativos() {
       <CabecalhoDePagina
         titulo="Criativos"
         descricao="Suas fotos e vídeos. Os anúncios usam o que já é seu, e o agente só propõe o que você aprovou."
+        acao={
+          /*
+            A segunda das três origens do ADR-0012. Ela não entra na grade
+            abaixo porque não é a mesma coisa: o que está aqui é arquivo seu,
+            guardado por nós; o post continua no Instagram e nós guardamos só a
+            referência. Misturar os dois na mesma grade prometeria que apagar
+            daqui apaga de lá.
+          */
+          <Link href="/configuracoes/negocio/criativos/instagram" className={aparenciaDeBotao()}>
+            <Icone de={Gerenciagram} tamanho="acao" />
+            Usar um post do Instagram
+          </Link>
+        }
       />
 
       <Galeria />
