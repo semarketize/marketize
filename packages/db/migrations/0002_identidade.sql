@@ -187,7 +187,9 @@ create policy usuarios_contas_sistema on public.usuarios_contas
 -- Sem grant para cliente nem para operador. Um link é credencial: quem puder
 -- lê-lo pode entrar como outra pessoa, e operador tem acesso transversal.
 -- Nem o resumo sai daqui.
-grant select, insert, update on public.links_magicos to marketize_sistema;
+-- `delete` porque a varredura de vencidos é cron, e expirado não é estado de
+-- leitura: é lixo que só cresce na tabela que mais cresce por cliente ativo.
+grant select, insert, update, delete on public.links_magicos to marketize_sistema;
 
 create policy links_magicos_sistema on public.links_magicos
   for all to marketize_sistema
