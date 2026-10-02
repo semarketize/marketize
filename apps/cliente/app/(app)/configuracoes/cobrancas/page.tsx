@@ -25,7 +25,7 @@ export const metadata = { title: 'Cobranças · Marketize' };
 type Cobranca = (typeof COBRANCAS)[number];
 
 /**
- * `/configuracoes/cobrancas` — fluxo-e-navegacao.md §3, Fase 7.
+ * `/configuracoes/cobrancas` — fluxo-e-navegacao.md §3, Fase 6.
  *
  * A tela responde a pergunta que o cliente faz depois de dois meses: "quanto
  * eu já paguei a vocês, e por quê?". Por isso a faixa aplicada é uma coluna, e

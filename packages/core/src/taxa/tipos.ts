@@ -4,7 +4,7 @@
  * **Por que isto vive em `core` e não em `fixtures`.** O pacote de fixtures
  * declara no próprio índice que será apagado quando a origem real existir. O
  * cálculo da taxa é o oposto disso: é o contrato de dinheiro do produto, tem
- * teste de borda exigido pelo ROADMAP na Fase 7, e precisa rodar igual na tela
+ * teste de borda exigido pelo ROADMAP na Fase 6, e precisa rodar igual na tela
  * e no servidor. Um cálculo de dinheiro duplicado entre os dois é como as duas
  * pontas passam a discordar sobre quanto alguém deve.
  */

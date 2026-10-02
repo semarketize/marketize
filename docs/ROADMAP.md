@@ -1,14 +1,41 @@
 # ROADMAP — Marketize
 
-*Versão 1.0 · 03/09/2026 · Deriva de `PRD.md` e `SPEC.md`*
+*Versão 2.0 · 02/10/2026 · Deriva de `PRD.md` e `SPEC.md`*
 
 Cada fase entrega uma fatia verificável. Uma fase só é considerada concluída quando **todos** os seus critérios de aceite passam — não quando as tasks estão marcadas.
 
 ---
 
+## A ordem mudou em 02/10/2026
+
+**O produto é o agente no WhatsApp; o painel é apoio** (ADR-0013). A versão 1.0 deste documento colocava o canal na Fase 9 de 11 — depois de dois painéis inteiros, dos dois agentes e da integração com a Meta. Era construir o apoio antes do produto.
+
+O canal subiu para a Fase 1. Os painéis desceram para as Fases 8 e 9, e **isso não é adiar trabalho feito**: as telas já existem, construídas sobre fixtures e revisadas. O que aquelas fases passam a significar é **ligar dado real no que já está desenhado**.
+
+| Fase nova | O quê | Era |
+|---|---|---|
+| 0 | Fundação | 0 |
+| 1 | **WhatsApp** | 9 |
+| 2 | Onboarding e contexto | 1 |
+| 3 | Agente Estrategista | 4 |
+| 4 | Agente Gestor de Mídia | 5 |
+| 5 | Ads: leitura | 6 |
+| 6 | Taxa e gate de pagamento | 7 |
+| 7 | Ads: escrita | 8 |
+| 8 | Painel cliente | 2 |
+| 9 | Painel gestor | 3 |
+| 10 | Área de membros | 10 |
+| 11 | Endurecimento e lançamento | 11 |
+
+**Documentos escritos antes de 02/10/2026 usam a numeração antiga.** Os ADRs são registros datados e não foram reescritos — a tabela acima traduz. Atenção a uma armadilha: o modelo de negócio também fala em "fase 2" e "fase 3", para o premium e o marketplace, e **aquilo não é fase do roadmap**.
+
+---
+
 ## Linha de corte do MVP
 
-**Fases 0 a 9 formam o MVP.** As fases 10 e 11 vêm logo em seguida, mas o produto é lançável e cobra pelo fee ao fim da Fase 9.
+**Fases 0 a 7 formam o MVP.** Ao fim da Fase 7 o produto é lançável: o cliente conversa pelo WhatsApp, recebe plano, paga a taxa por PIX e tem a campanha no ar.
+
+As Fases 8 e 9 vêm logo em seguida e são as que ligam dado real nos painéis. **A Fase 9 ganha prioridade sobre a 8 se a operação crescer antes:** sem o painel do gestor, acompanhar o que os agentes fizeram depende de ler log e banco. O `audit_log` registra desde a Fase 0, então o dado existe — o que falta é a tela.
 
 A Fase 10 (área de membros) está fora do MVP apesar de simples, porque não bloqueia receita. Ela ganha prioridade se a métrica de ativação mostrar muitas contas cadastradas que não rodam campanha — é aí que ela vira ferramenta de ativação, não conteúdo.
 
@@ -18,7 +45,7 @@ A Fase 10 (área de membros) está fora do MVP apesar de simples, porque não bl
 
 **Módulos:** `platform-foundation`, `identity`
 
-**Entrega:** monorepo funcionando, dois apps no ar em seus subdomínios, autenticação separada por superfície, base de RLS e auditoria.
+**Entrega:** monorepo funcionando, dois apps no ar em seus subdomínios, identidade pelo telefone, autenticação separada por superfície, base de RLS e auditoria.
 
 **Tarefas de calendário (começam no dia 1, em paralelo ao código):**
 - Auditar o escopo real dos tokens Meta já concedidos — **incluindo `instagram_basic` e a listagem de mídia da conta**, de que o RF-53 depende
@@ -33,20 +60,55 @@ A Fase 10 (área de membros) está fora do MVP apesar de simples, porque não bl
 - [ ] `audit_log` grava acesso de operador a dado de cliente
 - [ ] Alerta de IO e de conexões configurado
 - [ ] Port de auth em `packages/auth` — nenhum app importa o SDK do Supabase diretamente
-- [ ] Recuperação de senha ponta a ponta: pedido, link por e-mail, redefinição e login com a nova (RF-57)
+- [ ] **Telefone como identidade**, único, e tabela de ligação usuário ↔ contas (ADR-0014, RF-61) — a tabela `users` com `account_id` como coluna única não suporta um usuário com dois negócios
+- [ ] **Link mágico ponta a ponta** (RF-60): código de uso único e 15 minutos, só o resumo criptográfico no banco, trocado por sessão e **queimado**; teste prova que o segundo uso falha
+- [ ] Sessão renova a cada uso; ação sensível exige link novo
+- [ ] A tela que pede o número responde o mesmo exista ou não a conta, e tem limite por número — senão o site vira conferidor de quem é cliente
+- [ ] Nenhuma senha no app do cliente; o gestor mantém e-mail e senha
 
 ---
 
-## Fase 1 — Onboarding e contexto do negócio
+## Fase 1 — WhatsApp
+
+**Módulos:** `whatsapp-channel`
+**Provedor:** Cloud API oficial da Meta — decidido, WABA já provisionado (Q2 do PRD resolvido em 09/09/2026)
+**Gate obrigatório:** `gsd-secure-phase` — é aqui que a identidade do cliente passa a existir
+
+**Entrega:** o número fala com o agente. É a primeira fatia do produto, e é o que todas as fases seguintes pressupõem.
+
+**Critérios de aceite:**
+- [ ] Webhook recebe mensagem com **assinatura verificada**; payload inválido é recusado
+- [ ] O número resolve a conta **antes** de o modelo ser chamado — teste prova que dois números não enxergam dado um do outro (ADR-0014 §6)
+- [ ] A janela de papel `sistema` resolve **só** o número, troca para `cliente` em seguida e grava em `audit_log` — auditado no código
+- [ ] Número desconhecido cria usuário e **conversa livremente**, sem pedir nada (RF-59)
+- [ ] Ação que mexe na conta exige cadastro completo, e o agente manda o **link pré-preenchido** com nome e telefone do webhook (RF-58)
+- [ ] Cadastro grava o que o Asaas exige e cria o cliente lá, com `externalReference` apontando para o nosso `account_id`
+- [ ] Usuário com mais de um negócio: o agente **nomeia o negócio** antes de qualquer ação com dinheiro (RF-61) — teste prova que a confirmação carrega o nome
+- [ ] Todo link que o agente manda aponta para o passo exato, nunca para a raiz do portal (RF-64)
+- [ ] Solicitação em linguagem natural vira registro em `requests`
+- [ ] Imagem enviada na conversa vira criativo da galeria da conta, armazenado em Supabase Storage (RF-55)
+- [ ] Link de publicação do Instagram colado na conversa é resolvido contra a listagem da própria conta (RF-53)
+- [ ] Intenção ambígua oferece opções numeradas em vez de adivinhar
+- [ ] **Confirmação explícita antes de qualquer ação que altere campanha**
+- [ ] Relatório de performance entregue na cadência definida
+- [ ] Régua de reativação em D+3, D+7, D+14, **no máximo 3 mensagens**
+- [ ] Opt-out encerra a régua permanentemente
+- [ ] Campanha ativada cancela as mensagens restantes
+
+---
+
+## Fase 2 — Onboarding e contexto do negócio
 
 **Módulos:** `business-context`
 
-**Entrega:** cadastro gratuito e questionário que captura o contexto que alimenta os dois agentes.
+**Entrega:** o contexto do negócio que alimenta os dois agentes, capturado **na conversa**, com o portal mostrando o que o agente entendeu.
 
-**Telas:** `/criar-conta`, `/verificar-email`, `/comecar`, `/negocio` — especificadas em `docs/fluxo-e-navegacao.md` §3
+**Telas:** `/comecar` (revisão), `/configuracoes/negocio` — `docs/fluxo-e-navegacao.md` §3
 
 **Critérios de aceite:**
-- [ ] Cadastro com verificação de e-mail funcionando ponta a ponta
+- [ ] **Briefing pela conversa, aceitando áudio** (RF-63) — é a vantagem que o canal tem e que nenhuma tela replica: "me conta o que você vende" por áudio leva 20 segundos
+- [ ] `/comecar` mostra o que o agente entendeu, e o cliente corrige o que estiver torto
+- [ ] As duas entradas escrevem no **mesmo contexto versionado**; quem responde por último vence, e o agente confirma o que mudou
 - [ ] Questionário salva contexto estruturado e versionado
 - [ ] **Onboarding em 3 passos temáticos (3-3-2)**, com medidor começando em 1/4 (ADR-0007 §2)
 - [ ] **Autosave ao avançar de passo** — contexto parcial é estado válido e retomável, não rascunho descartável
@@ -56,54 +118,7 @@ A Fase 10 (área de membros) está fora do MVP apesar de simples, porque não bl
 
 ---
 
-## Fase 2 — Painel cliente
-
-**Módulos:** `client-portal`, `requests` (lado cliente)
-
-**Entrega:** o cliente vê os próprios dados e envia solicitações.
-
-**Telas:** `/`, `/campanhas`, `/campanhas/{id}`, `/solicitacoes`, `/solicitacoes/nova`, `/negocio/criativos` — `docs/fluxo-e-navegacao.md` §3
-
-**Critérios de aceite:**
-- [ ] Dashboard mostra apenas dados da própria conta — verificado com duas contas reais
-- [ ] **`/` opera nos dois modos** — slot de próximo passo antes da ativação, dashboard depois (ADR-0007 §1)
-- [ ] Envio de solicitação com tipo, descrição e anexo
-- [ ] Histórico com status e devolutiva
-- [ ] Upload de criativo próprio
-- [ ] Estados de página implementados: 404, 403, sessão expirada, offline (`fluxo-e-navegacao.md` §10)
-- [ ] Análise de build confirma: bundle do cliente sem rota ou query administrativa
-- [ ] Acessível por teclado e com contraste adequado nas telas principais
-
----
-
-## Fase 3 — Painel gestor
-
-**Módulos:** `admin-console`, `autonomy-policy`, `requests` (lado operador)
-
-**Entrega:** supervisão completa e controle da autonomia dos agentes.
-
-**Gate obrigatório:** `gsd-secure-phase`
-
-**Telas:** `/` (fila), `/fila/{id}`, `/contas`, `/contas/{id}/*`, `/atividade`, `/usuarios`, `/autonomia`, `/auditoria` — `docs/fluxo-e-navegacao.md` §4
-
-**Critérios de aceite:**
-- [ ] **A home do gestor é a fila, ordenada por idade decrescente** (ADR-0007 §6)
-- [ ] Fila de solicitações filtrável por conta, tipo e idade
-- [ ] Aprovar, rejeitar ou ajustar — **devolutiva textual obrigatória**, sem exceção
-- [ ] Operador acessa qualquer conta, e **todo acesso grava em `audit_log`**
-- [ ] **Read-through, nunca impersonação** — dados do cliente renderizam na moldura do gestor, com barra de contexto nomeando a conta (ADR-0007 §5)
-- [ ] Trocar de conta volta para `/contas/{id}`, nunca para a página equivalente da conta anterior
-- [ ] `KillSwitch` com estado legível, fixo na moldura — nunca atrás de menu
-- [ ] `autonomy_policy` configurável por conta, com default global
-- [ ] Motor **rejeita** configuração que marque `alterar_publico` ou `trocar_criativo` como automática
-- [ ] `criar_campanha` é configurável por conta, default global `requer_aprovacao_humana` (ADR-0006)
-- [ ] Ligar `criar_campanha: auto` numa conta exige eval registrado e histórico de dry-run sem divergência
-- [ ] Bloqueio de usuário tira o acesso imediatamente e pausa campanhas
-- [ ] Histórico de ações de agente visível, com entrada, saída e decisão de policy
-
----
-
-## Fase 4 — Agente Estrategista
+## Fase 3 — Agente Estrategista
 
 **Módulos:** `agents-core`, `agent-strategist`
 **Antes de planejar:** `gsd-ai-integration-phase` → AI-SPEC com plano de avaliação
@@ -119,7 +134,7 @@ A Fase 10 (área de membros) está fora do MVP apesar de simples, porque não bl
 
 ---
 
-## Fase 5 — Agente Gestor de Mídia Paga
+## Fase 4 — Agente Gestor de Mídia Paga
 
 **Módulos:** `agent-media-manager`
 **Antes de planejar:** `gsd-ai-integration-phase`
@@ -135,7 +150,7 @@ A Fase 10 (área de membros) está fora do MVP apesar de simples, porque não bl
 
 ---
 
-## Fase 6 — Integração Ads: leitura
+## Fase 5 — Integração Ads: leitura
 
 **Módulos:** `ads-integration` (leitura)
 
@@ -165,7 +180,7 @@ Vem **antes** do fee porque o cálculo depende do valor aportado na plataforma d
 
 ---
 
-## Fase 7 — Taxa de gestão e gate de pagamento
+## Fase 6 — Taxa de gestão e gate de pagamento
 
 **Módulos:** `campaigns`, `billing-fee`
 **Gate obrigatório:** `gsd-secure-phase`
@@ -187,13 +202,15 @@ estado de ciclo em volta dele e liga o gate.
 - [ ] Verba declarada gravada como **teto de gasto na plataforma e lida de volta** antes de ativar; divergência bloqueia a ativação
 - [ ] Webhook idempotente: entrega duplicada não ativa duas vezes nem cobra duas vezes
 - [ ] Cliente vê a faixa aplicada, a memória de cálculo e o saldo de verba sem taxa
+- [ ] **PIX entregue na conversa em três mensagens separadas** (RF-62): o que está sendo cobrado, o código copia-e-cola **sozinho**, e o QR como imagem. Teste prova que a mensagem do código não carrega mais nada — tocar e segurar copia a mensagem inteira
+- [ ] Pagamento confirmado é avisado na conversa, nomeando o negócio e a campanha que subiu
 - [ ] Incentivo de faixa **não é exibido** abaixo do ponto de virada de cada degrau — teste cobre R$900 e R$1.300 (não exibe) e R$1.800 (exibe)
 - [ ] Recusa da campanha pela plataforma devolve a taxa integralmente
 - [ ] Transição inválida de estado é erro, não no-op silencioso
 
 ---
 
-## Fase 8 — Integração Ads: escrita autônoma
+## Fase 7 — Integração Ads: escrita autônoma
 
 **Módulos:** `ads-integration` (escrita)
 **Gate obrigatório:** `gsd-secure-phase`
@@ -221,25 +238,58 @@ estado de ciclo em volta dele e liga o gate.
 - [ ] Toda escrita em `audit_log` com autor, intenção, payload e resultado
 - [ ] Falha no meio da operação não deixa campanha em estado inconsistente
 
+**→ Fim do MVP. Produto lançável:** o cliente conversa pelo WhatsApp, recebe plano, paga por PIX e tem a campanha no ar.
+
 ---
 
-## Fase 9 — WhatsApp
+## Fase 8 — Painel cliente
 
-**Módulos:** `whatsapp-channel`
-**Provedor:** Cloud API oficial da Meta — decidido, WABA já provisionado (Q2 do PRD resolvido em 09/09/2026)
+**Módulos:** `client-portal`, `requests` (lado cliente)
+
+**Entrega:** o cliente vê os próprios dados e envia solicitações.
+
+**As telas já existem**, construídas sobre fixtures e revisadas. Esta fase liga dado real nelas — não desenha.
+
+**Telas:** `/`, `/campanhas`, `/campanhas/{id}`, `/solicitacoes`, `/solicitacoes/nova`, `/negocio/criativos` — `docs/fluxo-e-navegacao.md` §3
 
 **Critérios de aceite:**
-- [ ] Solicitação em linguagem natural vira registro em `requests`
-- [ ] Imagem enviada na conversa vira criativo da galeria da conta, armazenado em Supabase Storage (RF-55)
-- [ ] Link de publicação do Instagram colado na conversa é resolvido contra a listagem da própria conta (RF-53)
-- [ ] Intenção ambígua oferece opções numeradas em vez de adivinhar
-- [ ] **Confirmação explícita antes de qualquer ação que altere campanha**
-- [ ] Relatório de performance entregue na cadência definida
-- [ ] Régua de reativação em D+3, D+7, D+14, **no máximo 3 mensagens**
-- [ ] Opt-out encerra a régua permanentemente
-- [ ] Campanha ativada cancela as mensagens restantes
+- [ ] Dashboard mostra apenas dados da própria conta — verificado com duas contas reais
+- [ ] **`/` opera nos dois modos** — slot de próximo passo antes da ativação, dashboard depois (ADR-0007 §1)
+- [ ] Envio de solicitação com tipo, descrição e anexo
+- [ ] Histórico com status e devolutiva
+- [ ] Upload de criativo próprio
+- [ ] Estados de página implementados: 404, 403, sessão expirada, offline (`fluxo-e-navegacao.md` §10)
+- [ ] Análise de build confirma: bundle do cliente sem rota ou query administrativa
+- [ ] Acessível por teclado e com contraste adequado nas telas principais
 
-**→ Fim do MVP. Produto lançável.**
+---
+
+## Fase 9 — Painel gestor
+
+**Módulos:** `admin-console`, `autonomy-policy`, `requests` (lado operador)
+
+**Entrega:** supervisão completa e controle da autonomia dos agentes.
+
+**As telas já existem.** Esta fase liga dado real. **Ela é antecipada se a operação crescer antes** — até lá, acompanhar os agentes depende de ler `audit_log` e banco.
+
+**Gate obrigatório:** `gsd-secure-phase`
+
+**Telas:** `/` (fila), `/fila/{id}`, `/contas`, `/contas/{id}/*`, `/atividade`, `/usuarios`, `/autonomia`, `/auditoria` — `docs/fluxo-e-navegacao.md` §4
+
+**Critérios de aceite:**
+- [ ] **A home do gestor é a fila, ordenada por idade decrescente** (ADR-0007 §6)
+- [ ] Fila de solicitações filtrável por conta, tipo e idade
+- [ ] Aprovar, rejeitar ou ajustar — **devolutiva textual obrigatória**, sem exceção
+- [ ] Operador acessa qualquer conta, e **todo acesso grava em `audit_log`**
+- [ ] **Read-through, nunca impersonação** — dados do cliente renderizam na moldura do gestor, com barra de contexto nomeando a conta (ADR-0007 §5)
+- [ ] Trocar de conta volta para `/contas/{id}`, nunca para a página equivalente da conta anterior
+- [ ] `KillSwitch` com estado legível, fixo na moldura — nunca atrás de menu
+- [ ] `autonomy_policy` configurável por conta, com default global
+- [ ] Motor **rejeita** configuração que marque `alterar_publico` ou `trocar_criativo` como automática
+- [ ] `criar_campanha` é configurável por conta, default global `requer_aprovacao_humana` (ADR-0006)
+- [ ] Ligar `criar_campanha: auto` numa conta exige eval registrado e histórico de dry-run sem divergência
+- [ ] Bloqueio de usuário tira o acesso imediatamente e pausa campanhas
+- [ ] Histórico de ações de agente visível, com entrada, saída e decisão de policy
 
 ---
 
@@ -271,16 +321,19 @@ estado de ciclo em volta dele e liga o gate.
 
 ## Ordem de execução
 
-Fases 0 a 3 são estritamente sequenciais — cada uma é fundação da seguinte.
+**0 → 1 → 2** são estritamente sequenciais. Não há produto antes da Fase 1, e não há o que os agentes leiam antes da Fase 2.
 
-A partir da Fase 4 há paralelismo possível:
-- **4 → 5** sequencial (o Gestor de Mídia depende do Estrategista)
-- **6 → 7 → 8** sequencial e obrigatório nessa ordem: a leitura de Ads dá a base verificável do fee, e o gate de pagamento precede a escrita real de campanha
-- **9** depende de 5 e de 6
-- **10** independente a partir da Fase 1
+A partir da Fase 3 há paralelismo possível:
 
-Sugestão de paralelização com duas frentes: `4 → 5` numa, `6 → 7 → 8` na outra, convergindo na 9.
+- **3 → 4** sequencial (o Gestor de Mídia depende do plano do Estrategista)
+- **5 → 6 → 7** sequencial e obrigatório nessa ordem: a leitura de Ads dá a base verificável da taxa, e o gate de pagamento precede a escrita real de campanha
+- **8 e 9** dependem de 1 a 7 terem dado o que mostrar, e entre si são independentes
+- **10** independente a partir da Fase 2
 
-**Correção registrada na revisão:** a ordem original colocava o fee antes da leitura de Ads, o que tornava impossível cumprir o critério de calcular o fee sobre valor verificado por API. Fee e leitura foram trocados de posição.
+Sugestão de paralelização com duas frentes: `3 → 4` numa, `5 → 6 → 7` na outra, convergindo na 8.
 
-**Corte de escopo de 01/10/2026 (ADR-0011):** o Google Ads saiu do MVP. As Fases 6 e 8 fecham numa plataforma só, e nenhuma fase depende mais da fila de aprovação do developer token.
+**Correção registrada na revisão de 03/09/2026:** a ordem original colocava a taxa antes da leitura de Ads, o que tornava impossível calcular a taxa sobre valor verificado por API. Taxa e leitura foram trocadas de posição, e continuam nessa ordem.
+
+**Corte de escopo de 01/10/2026 (ADR-0011):** o Google Ads saiu do MVP. As fases de Ads fecham numa plataforma só, e nenhuma fase depende da fila de aprovação do developer token.
+
+**Inversão de 02/10/2026 (ADR-0013):** o WhatsApp saiu da Fase 9 e virou a Fase 1. Registrado na tabela do topo.

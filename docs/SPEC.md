@@ -11,7 +11,7 @@ Este documento é o **capability map** da iniciativa mais os contratos transvers
 | Module id | Responsabilidade | Depende de |
 |---|---|---|
 | `platform-foundation` | Monorepo, CI, config, deploy, observabilidade base | — |
-| `identity` | Contas, sessões, papéis, bloqueio, base de RLS, audit log | `platform-foundation` |
+| `identity` | Contas, **telefone como identidade**, ligação usuário ↔ contas, sessão por link mágico, papéis, bloqueio, base de RLS, audit log | `platform-foundation` |
 | `business-context` | Onboarding, questionário, versionamento do contexto do negócio | `identity` |
 | `autonomy-policy` | Motor de política: avalia toda ação de agente antes de executar | `identity` |
 | `campaigns` | Entidade campanha e sua máquina de estado | `identity` |
@@ -24,9 +24,9 @@ Este documento é o **capability map** da iniciativa mais os contratos transvers
 | `agent-media-manager` | Agente Gestor de Mídia — plano de mídia e mapa de necessidades | `agents-core`, `agent-strategist` |
 | `client-portal` | UI de `app.semarketize.com` | `business-context`, `requests`, `campaigns`, `billing-fee`, `members-area` |
 | `admin-console` | UI de `gestor.semarketize.com` | `requests`, `autonomy-policy`, `campaigns`, `agents-core` |
-| `whatsapp-channel` | Gateway, roteamento de intenção, recebimento de imagem como criativo, relatórios, régua de reativação | `requests`, `agents-core`, `campaigns` |
+| `whatsapp-channel` | **O produto** (ADR-0013). Gateway, identidade pelo número, cadastro por link, roteamento de intenção, recebimento de imagem como criativo, entrega do PIX, relatórios, régua de reativação | `identity`, `requests`, `agents-core`, `campaigns` |
 
-**Ordem de construção:**
+**Ordem de construção.** A dependência entre módulos é esta; a **ordem das fases** está no `ROADMAP.md` e mudou em 02/10/2026 — o `whatsapp-channel` subiu para logo depois da fundação, porque é o produto (ADR-0013).
 
 ```
 platform-foundation

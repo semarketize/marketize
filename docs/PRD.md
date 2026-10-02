@@ -18,7 +18,7 @@ Construir a plataforma que operacionaliza a Marketize: uma agência de marketing
 
 Estas são decisões que tomei na ausência de definição explícita. **Corrija qualquer uma antes da Fase 1.**
 
-1. **1 usuário : 1 conta** no MVP. O schema já carrega `account_id` separado de `user_id` para suportar múltiplos usuários por conta depois, sem migração.
+1. ~~**1 usuário : 1 conta** no MVP.~~ **Derrubada em 02/10/2026 pelo ADR-0014:** um usuário pode ter vários negócios, e passa a existir tabela de ligação entre usuário e conta. O dono de duas lojas fala pelo mesmo número.
 2. **Moeda única: BRL.** Sem multi-moeda, sem internacionalização no MVP.
 3. **Idioma único: pt-BR** em toda a interface e em toda saída dos agentes.
 4. **O cliente conecta a própria conta de anúncios** (Meta; o Google saiu do MVP pelo ADR-0011). A Marketize nunca é dona da conta nem intermedia verba de mídia — conforme MND seção 4. A conexão acontece por **Facebook Login for Business**, modal embutido no `app.semarketize.com` — o cliente não sai da plataforma nem precisa de reunião com a equipe, mesmo sem Business Manager prévia (detalhe do mecanismo e casos de onboarding cobertos em ADR-0003 §8).
@@ -82,7 +82,8 @@ Hierarquia módulo → curso → aula. Vídeo por YouTube não-listado, embedado
 
 ### Dentro do MVP
 
-- Cadastro gratuito e onboarding com contexto do negócio
+- **O agente no WhatsApp — o produto** (ADR-0013). O painel é apoio, alcançado por link
+- Cadastro por link e onboarding com contexto do negócio
 - Criativo por três origens: upload pelo portal, publicação existente do Instagram e imagem enviada pelo WhatsApp (ADR-0012)
 - Painel cliente: visualização, solicitações, histórico, área de membros
 - Painel gestor: fila de solicitações, aprovação, devolutiva, gestão e bloqueio de usuários, policy de autonomia, audit log
@@ -146,9 +147,12 @@ As jornadas abaixo descrevem a **sequência de negócio**. A tradução delas em
 
 ### Identidade e contas
 
-- **RF-01** — Cadastro gratuito com e-mail e senha, com verificação de e-mail.
-- **RF-57** — Recuperação de senha por e-mail. Sem ela, um erro de digitação tranca a conta para sempre — vão identificado em T0.21 e nunca registrado aqui.
-- **RF-02** — Autenticação separada por superfície: credencial de cliente não acessa `gestor.semarketize.com`.
+- ~~**RF-01** — Cadastro gratuito com e-mail e senha~~ · ~~**RF-57** — Recuperação de senha~~ — **substituídos em 02/10/2026 pelo ADR-0014.** Sem senha no app do cliente, não há o que recuperar.
+- **RF-58** — Cadastro por link mandado pelo agente, pré-preenchido com nome e telefone que o webhook do WhatsApp já entrega. Campos: nome, e-mail, telefone, empresa, CPF (obrigatório) e CNPJ (opcional) — o que o Asaas exige para criar cliente.
+- **RF-59** — A conversa é livre antes do cadastro. Ação que mexe na conta — briefing, plano, campanha — exige cadastro completo.
+- **RF-60** — Sessão do portal por link mágico: código de uso único, 15 minutos, amarrado à finalidade, guardado como resumo criptográfico, trocado por sessão e queimado. A sessão renova a cada uso; ação sensível exige link novo.
+- **RF-61** — Um usuário pode ter vários negócios. O agente **nomeia o negócio** em toda ação que envolve dinheiro.
+- **RF-02** — Autenticação separada por superfície: credencial de cliente não acessa `gestor.semarketize.com`. O gestor mantém e-mail e senha.
 - **RF-03** — Cada conta acessa exclusivamente os próprios dados, com isolamento imposto pelo banco (RLS), não apenas pela aplicação.
 - **RF-04** — Administrador pode bloquear e desbloquear usuário; conta bloqueada perde acesso imediatamente e tem campanhas pausadas.
 - **RF-05** — Todo acesso de operador a dados de conta de cliente é gravado em `audit_log` com autor, ação, alvo e timestamp.
@@ -222,6 +226,9 @@ As jornadas abaixo descrevem a **sequência de negócio**. A tradução delas em
 - **RF-37** — Confirmação explícita antes de qualquer ação que altere campanha.
 - **RF-38** — Envio de relatório de performance conforme cadência definida.
 - **RF-39** — Régua de reativação em D+3, D+7 e D+14, com no máximo 3 mensagens e opt-out obrigatório.
+- **RF-62** — PIX entregue na conversa em **três mensagens separadas**: o que está sendo cobrado, o código copia-e-cola **sozinho**, e o QR como imagem. Tocar e segurar copia a mensagem inteira — código misturado com texto faz a pessoa colar a frase toda no banco.
+- **RF-63** — Briefing pela conversa, com o portal mostrando o que o agente entendeu, para revisão. As duas entradas escrevem no mesmo contexto versionado (RF-06 e RF-08).
+- **RF-64** — Todo link que o agente manda aponta para o passo exato, nunca para a raiz do portal. Fluxo que só existe dentro de modal não é alcançável pelo agente.
 
 ### Área de membros
 

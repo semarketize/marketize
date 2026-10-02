@@ -17,7 +17,7 @@ import { BotaoDeAjuda } from '../../_componentes/PedirAjuda';
 export const metadata = { title: 'Plano estratégico · Marketize' };
 
 /**
- * Arquétipo "documento com decisão" (fluxo-e-navegacao.md §8), Fase 4.
+ * Arquétipo "documento com decisão" (fluxo-e-navegacao.md §8), Fase 3.
  *
  * Página própria e barra fixa (ADR-0007 §3). O plano é longo e se lê inteiro
  * antes de decidir; aprovar dentro de um card no meio de outra tela convidaria

@@ -206,7 +206,7 @@ export function Conexao() {
       {/*
         O modal representa a janela da Meta. Aqui ele é um dublê que deixa
         escolher o desfecho — é o que permite revisar as cinco saídas sem
-        depender do OAuth real, que só existe na Fase 6.
+        depender do OAuth real, que só existe na Fase 5.
       */}
       <Modal
         aberto={modalAberto}

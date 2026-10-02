@@ -20,7 +20,7 @@ import { MetodoDePagamento } from './MetodoDePagamento';
 export const metadata = { title: 'Pagar a taxa de gestão · Marketize' };
 
 /**
- * Fase 7. O gate de pagamento antes de as campanhas subirem.
+ * Fase 6. O gate de pagamento antes de as campanhas subirem.
  *
  * Duas coisas aqui são invariante, não escolha de tela:
  *

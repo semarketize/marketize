@@ -11,8 +11,9 @@ import { GaleriaDePecas } from '../../../_componentes/GaleriaDePecas';
  * Cliente porque o filtro e o envio guardam estado local. É o único pedaço
  * interativo da tela — o resto de `/configuracoes/negocio` renderiza no servidor.
  *
- * O upload não sobe nada: entrega os arquivos e mostra a prévia. Storage é
- * Fase 2, e um controle que finge ter salvado é pior que um que avisa.
+ * O upload não sobe nada: entrega os arquivos e mostra a prévia. Storage
+ * chega na Fase 1, com a imagem que entra pelo WhatsApp, e este upload liga na
+ * Fase 8 — e um controle que finge ter salvado é pior que um que avisa.
  */
 export function Galeria() {
   const [filtro, setFiltro] = useState('todos');

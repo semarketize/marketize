@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
  * Por isso não há interruptor aqui **ainda**: o §9 do ADR condiciona ligar o
  * opt-in a duas evidências registradas — eval do Gestor de Mídia passando na
  * dimensão de viabilidade, e histórico de dry-runs sem divergência nesta
- * conta. Nenhuma das duas existe antes da Fase 8. Um interruptor que ignore
+ * conta. Nenhuma das duas existe antes da Fase 7. Um interruptor que ignore
  * os pré-requisitos é pior que nenhum: ele transforma um gate em caixa de
  * marcar.
  *
@@ -78,7 +78,7 @@ export default async function AutonomiaDaConta({ params }: { params: Promise<{ i
             <Requisito
               numero={1}
               titulo="Eval do Gestor de Mídia aprovado"
-              descricao="Na dimensão “viabilidade do plano dentro da verba informada”. Chega na Fase 8."
+              descricao="Na dimensão “viabilidade do plano dentro da verba informada”. Chega na Fase 7."
               estado="pendente"
             />
             <Requisito

@@ -863,7 +863,7 @@ function GaleriaDeEscolha({
  * O passo que destrava a publicação.
  *
  * **Nada aqui cobra de verdade**, e a tela diz isso. O provedor de pagamento é
- * da Fase 7; fingir uma cobrança seria o único lugar deste produto onde
+ * da Fase 6; fingir uma cobrança seria o único lugar deste produto onde
  * "parece que funcionou" custa mais caro que "não funcionou" — a pessoa
  * esperaria uma campanha que nunca sobe e uma fatura que nunca chega.
  *

@@ -161,7 +161,7 @@ export function Questionario() {
             </button>
           </div>
           <p className="text-apoio text-muted">
-            O envio de verdade chega na Fase 1. Daqui o plano leva cerca de 40 segundos para ficar
+            O envio de verdade chega na Fase 2. Daqui o plano leva cerca de 40 segundos para ficar
             pronto —{' '}
             <Link href="/plano/estrategico" className={elo}>
               veja como ele fica

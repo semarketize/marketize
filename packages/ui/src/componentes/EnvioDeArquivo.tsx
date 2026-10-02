@@ -27,7 +27,7 @@ export type ArquivoEscolhido = {
  * lista não pula quando as imagens decodificam (§4).
  *
  * Não sobe nada. Entrega os arquivos escolhidos a quem chamou — o upload de
- * verdade depende de storage, que é Fase 2.
+ * verdade depende de storage, que chega na Fase 1.
  */
 export function EnvioDeArquivo({
   rotulo,

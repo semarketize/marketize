@@ -4,11 +4,15 @@ Agência de marketing operada por agentes de IA para negócio físico local (res
 
 Duas superfícies: **`app.semarketize.com`** (cliente — cadastro grátis, visualização, solicitações) e **`gestor.semarketize.com`** (operação — supervisão, aprovação, acesso a todas as contas).
 
-**Estágio: interface completa sobre fixtures, sem backend.**
+**O produto é o agente no WhatsApp** (ADR-0013). As duas interfaces web são apoio, alcançadas por link que o agente manda — nunca porta de entrada.
+
+**Estágio: interface completa sobre fixtures, sem backend. O agente não existe ainda.**
 
 O monorepo existe e roda: 33 rotas no app cliente, 10 no gestor, design system em `packages/ui` e o cálculo da taxa em `packages/core`. Tudo alimentado por `packages/fixtures` — **não há banco, autenticação nem chamada de rede.** A Fase 0 do roadmap está parcialmente feita (ver `tasks/todo.md`); as fases de integração não começaram.
 
 A ordem de construção foi deliberadamente invertida em relação ao ROADMAP: a interface inteira primeiro, para ser revisada e aprovada, e só depois a origem dos dados. Quando o backend chegar, o que muda é de onde o dado vem — os componentes já estão certos.
+
+**O ROADMAP foi reordenado em 02/10/2026** (versão 2.0): o WhatsApp saiu da Fase 9 e virou a Fase 1; os painéis desceram para as Fases 8 e 9, onde o trabalho é ligar dado real no que já está desenhado. Documentos anteriores a essa data usam a numeração antiga, e a tabela no topo do ROADMAP traduz.
 
 ---
 
@@ -64,6 +68,11 @@ Modelo `claude-opus-5`. **Não são loop agêntico:** o Estrategista é chamada 
 
 > **A ausência de Página se descobre em `/ativar/conectar`, nunca depois do pagamento.** Sem isso o cliente conecta, aprova, paga a taxa e só então a campanha não sobe — o problema é a ordem da descoberta, não a exigência da Meta.
 
+**Identidade e cadastro** (ADR-0014)
+**No WhatsApp o número é a identidade**, verificada pela Meta — nome e telefone chegam de graça no webhook. **A conversa é livre; o cadastro é exigido para agir** (briefing, plano, campanha). O cadastro vem por link pré-preenchido e coleta o que o Asaas exige: nome, e-mail, telefone, empresa, **CPF obrigatório e CNPJ opcional**. O portal entra por **link mágico** — uso único, 15 minutos, amarrado à finalidade, só o resumo criptográfico no banco, trocado por sessão e queimado; a sessão renova a cada uso, e ação sensível pede link novo. Sem senha no app do cliente; o gestor mantém e-mail e senha.
+
+> **Um usuário pode ter vários negócios**, e isso cria um passo de escolha de conta — que é exatamente onde campanha sobe na conta errada. O agente **nomeia o negócio** em toda ação com dinheiro: nunca "confirma?", sempre "confirma subir R$ 500 na Padaria Souza?".
+
 **Pagamento** (Q1, decidido em 24/09/2026)
 **Asaas** é o gateway, para PIX e cartão avulsos da taxa de gestão. O ADR-0009 derrubou a exigência de tokenização e recorrência — cobrança avulsa basta. O meio de pagamento da **assinatura premium** segue em aberto (Asaas ou Hotmart), e entra junto com a Q7.
 
@@ -101,6 +110,14 @@ Violar qualquer um destes quebra o produto, o CI ou a conformidade.
 - Verba sem taxa é consumida **antes** de qualquer cobrança nova
 - **O incentivo de faixa só aparece quando o total devido no ciclo diminui.** Abaixo do ponto de virada de um degrau, investir mais custa mais — sugerir ali é empurrar despesa que rende a nós. A regra mora em `incentivoDeFaixa`, numa função só
 - Todo webhook é idempotente
+- **O PIX vai em três mensagens separadas**, e o código copia-e-cola vai **sozinho** na dele: tocar e segurar no WhatsApp copia a mensagem inteira, e código misturado com texto faz a pessoa colar a frase toda no banco
+
+**Identidade**
+- A conta vem do **número**, nunca da conversa. O modelo não escolhe conta nem a recebe como parâmetro
+- `comContexto()` é o **único** caminho para dado de cliente; as políticas leem `current_account_id()` dos claims, nunca de coluna passada pela aplicação
+- O papel de conexão é `noinherit` sem grant próprio: esquecer o contexto dá *permission denied*, nunca a tabela inteira
+- O webhook roda como `sistema` **só para resolver de quem é o número**, e troca para `cliente` antes de qualquer outra coisa. É a única janela de papel amplo, e ela grava em `audit_log`
+- Link mágico é credencial: uso único, 15 minutos, só o resumo no banco, queimado na troca por sessão
 
 **Agentes e Ads**
 - `alterar_publico` e `trocar_criativo` **por iniciativa do agente** nunca são automáticos no MVP, mesmo com política adulterada. Com `origem: 'cliente'` executam na hora (ADR-0010) — o motor recebe a origem como parâmetro, e é ela que separa os dois casos

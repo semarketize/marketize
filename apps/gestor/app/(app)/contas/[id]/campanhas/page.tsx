@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
  * Aqui quem age é um operador sobre a verba de outra pessoa, e o invariante
  * manda registrar em `audit_log` — ação de um clique, sem confirmação e sem
  * registro visível, é o caminho mais curto para alguém pausar a campanha da
- * conta errada. A intervenção real entra na Fase 3, por solicitação com
+ * conta errada. A intervenção real entra na Fase 9, por solicitação com
  * autor e motivo.
  */
 const COLUNAS: Array<ColunaDeTabela<Campanha>> = [

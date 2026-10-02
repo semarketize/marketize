@@ -5,7 +5,7 @@ import { Questionario } from './Questionario';
 export const metadata = { title: 'Suas respostas · Marketize' };
 
 /**
- * Arquétipo "formulário em passos" (fluxo-e-navegacao.md §8), Fase 1.
+ * Arquétipo "formulário em passos" (fluxo-e-navegacao.md §8), Fase 2.
  *
  * **Esta tela deixou de ser a porta de entrada.** Quem chega pela primeira vez
  * responde em `/bem-vindo`, uma pergunta por tela, sem moldura em volta —

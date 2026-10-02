@@ -22,7 +22,7 @@ import { BotaoDeAjuda } from '../../_componentes/PedirAjuda';
 export const metadata = { title: 'Plano de mídia · Marketize' };
 
 /**
- * Arquétipo "documento com decisão", Fase 5.
+ * Arquétipo "documento com decisão", Fase 4.
  *
  * O fee aparece **antes** da aprovação, e essa é a primeira das cinco
  * investidas contra o gargalo dos 40% (fluxo-e-navegacao.md §7). Guardá-lo

@@ -6,7 +6,7 @@ const reais = (v: number) => Math.round(v * 100);
 
 describe('faixa por acumulado', () => {
   /**
-   * As bordas que o ROADMAP (Fase 7) exige nominalmente. Degrau de tabela é
+   * As bordas que o ROADMAP (Fase 6) exige nominalmente. Degrau de tabela é
    * onde o erro de `>` contra `>=` mora, e ele vale centenas de reais: em
    * R$ 2.000 a diferença entre 30% e 20% é R$ 200.
    */

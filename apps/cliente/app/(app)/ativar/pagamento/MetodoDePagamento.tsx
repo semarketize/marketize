@@ -62,7 +62,7 @@ export function MetodoDePagamento({ metodo }: { metodo: 'pix' | 'cartao' }) {
                   avisar({
                     tom: 'informacao',
                     mensagem: 'Nada foi cobrado',
-                    detalhe: 'O provedor de pagamento entra na Fase 7.',
+                    detalhe: 'O provedor de pagamento entra na Fase 6.',
                   });
                 }}
               >

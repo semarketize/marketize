@@ -60,7 +60,7 @@ function Leitura({ notificacao, aoFechar }: { notificacao: Notificacao; aoFechar
     // local; entregar um texto a outra pessoa, não.
     window.setTimeout(() => {
       setEnviando(false);
-      setErro('O envio ainda não está ligado. Falta o módulo de mensagens, que é a Fase 2.');
+      setErro('O envio ainda não está ligado. Falta o módulo de solicitações, que é a Fase 8.');
     }, 600);
   }
 
