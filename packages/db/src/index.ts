@@ -8,3 +8,4 @@ export { auditoriaEm } from './audit/auditoria-em-postgres';
 export * as acessoDeOperador from './acesso-operador';
 export type { Operador } from './acesso-operador';
 export * from './links';
+export * from './identidade';

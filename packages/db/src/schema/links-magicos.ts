@@ -1,5 +1,5 @@
 import { pgTable, uuid, text, timestamptz, index } from './colunas';
-import { users } from './users';
+import { contatos } from './contatos';
 import { accounts } from './accounts';
 
 /**
@@ -15,9 +15,14 @@ export const linksMagicos = pgTable(
     id: uuid('id').primaryKey().defaultRandom(),
     /** sha256 do código, em hex. */
     resumo: text('resumo').notNull().unique(),
-    userId: uuid('user_id')
+    /**
+     * Aponta para o contato, não para o usuário: o primeiro link que existe é
+     * o de cadastro, mandado para quem ainda não é usuário. Como todo usuário
+     * tem um contato, a referência serve aos dois casos.
+     */
+    contatoId: uuid('contato_id')
       .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
+      .references(() => contatos.id, { onDelete: 'cascade' }),
     /** Para qual negócio o link abre. Nulo quando o destino não depende de conta. */
     accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }),
     /** O que este link destrava. Link de conectar conta não serve de chave mestra. */
@@ -27,7 +32,7 @@ export const linksMagicos = pgTable(
     criadoEm: timestamptz('criado_em').notNull().defaultNow(),
   },
   (tabela) => [
-    index('links_magicos_user_id').on(tabela.userId),
+    index('links_magicos_contato_id').on(tabela.contatoId),
     index('links_magicos_account_id').on(tabela.accountId),
     index('links_magicos_expira_em').on(tabela.expiraEm),
   ],

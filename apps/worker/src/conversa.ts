@@ -5,14 +5,12 @@ import type { MensagemRecebida } from '@marketize/whatsapp';
  * chega. Vem do banco, resolvido pelo número (ADR-0014 §6, camada 1).
  */
 export type EstadoDeQuemFala =
+  /** O número nunca falou com a gente. */
   | { tipo: 'desconhecido' }
-  | {
-      tipo: 'conhecido';
-      nome: string | null;
-      cadastroCompleto: boolean;
-      bloqueado: boolean;
-      contas: string[];
-    };
+  /** Falou, não se cadastrou. Conversa, mas não age (RF-59). */
+  | { tipo: 'contato'; nome: string | null }
+  /** Cadastrado, com seus negócios. */
+  | { tipo: 'cliente'; nome: string; bloqueado: boolean; contas: string[] };
 
 export type Resposta =
   | { tipo: 'texto'; texto: string }
@@ -100,7 +98,7 @@ export function decidirResposta({
   }
 
   // Antes de qualquer outra coisa: conta suspensa não conversa.
-  if (estado.bloqueado) {
+  if (estado.tipo === 'cliente' && estado.bloqueado) {
     return { tipo: 'texto', texto: BLOQUEADO };
   }
 
@@ -109,20 +107,25 @@ export function decidirResposta({
   }
 
   // O portão do RF-59: conversa é livre, agir exige cadastro.
-  if (!estado.cadastroCompleto) {
+  if (estado.tipo === 'contato') {
     const pediuAcao = mensagem.tipo === 'texto' && parecePedidoDeAcao(mensagem.texto);
     if (pediuAcao) return { tipo: 'convite_de_cadastro', texto: CONVITE };
 
-    const saudacao = estado.nome === null ? '' : `${primeiroNome(estado.nome)}, `;
-    return {
-      tipo: 'texto',
-      texto: `${saudacao}${AINDA_SEM_AGENTE}`.replace(/^(.)/, (c) => c.toUpperCase()),
-    };
+    return { tipo: 'texto', texto: comSaudacao(estado.nome, AINDA_SEM_AGENTE) };
   }
 
-  return { tipo: 'texto', texto: AINDA_SEM_AGENTE };
+  return { tipo: 'texto', texto: comSaudacao(estado.nome, AINDA_SEM_AGENTE) };
 }
 
-function primeiroNome(nome: string): string {
-  return nome.trim().split(/\s+/)[0] ?? nome;
+/**
+ * "Marcos, recebi sua mensagem" em vez de "Recebi sua mensagem".
+ *
+ * Só o primeiro nome: o WhatsApp entrega o nome do perfil, que às vezes é
+ * nome completo e às vezes é "Padaria Souza 🥖". Tratar alguém pelo nome
+ * inteiro numa conversa soa como cobrança.
+ */
+function comSaudacao(nome: string | null, texto: string): string {
+  if (nome === null || nome.trim() === '') return texto;
+  const primeiro = nome.trim().split(/\s+/)[0] ?? nome;
+  return `${primeiro}, ${texto.charAt(0).toLowerCase()}${texto.slice(1)}`;
 }

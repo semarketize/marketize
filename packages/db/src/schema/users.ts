@@ -1,37 +1,32 @@
-import { pgEnum, pgTable, uuid, text, timestamptz, uniqueIndex } from './colunas';
+import { pgEnum, pgTable, uuid, text, timestamptz } from './colunas';
 
 export const papelUsuario = pgEnum('papel_usuario', ['cliente', 'operador', 'admin']);
 
 /**
- * `account_id` saiu na migration 0002: um usuário pode ter vários negócios
- * (ADR-0014 §5), e coluna única não representa isso. O vínculo mora em
- * `usuarios_contas`.
+ * Gente cadastrada — e sempre completa.
+ *
+ * Quem só conversou com o agente está em `contatos`. Essa separação é o que
+ * permite `nome` e `email` serem obrigatórios aqui: um `users` existir **é**
+ * o cadastro estar completo, e não há estado intermediário para consultar
+ * errado (ADR-0014).
+ *
+ * `accountId` saiu na migration 0002: um usuário pode ter vários negócios, e
+ * coluna única não representa isso. O vínculo mora em `usuarios_contas`.
  */
-export const users = pgTable(
-  'users',
-  {
-    /** Mesmo id do usuário no provedor de auth — pareados pelo port @marketize/auth. */
-    id: uuid('id').primaryKey(),
-    papel: papelUsuario('papel').notNull(),
-    /**
-     * A identidade no WhatsApp, em E.164 (`+5531999998888`). Verificada pela
-     * Meta — o webhook só entrega número registrado. Nula para operador e
-     * admin, que entram por e-mail e senha (RF-02).
-     */
-    telefone: text('telefone'),
-    /** Nulo até o cadastro (RF-58). Operador e admin são obrigados a ter. */
-    email: text('email'),
-    nome: text('nome'),
-    /** CPF ou CNPJ, sem formatação. O Asaas exige um dos dois para criar cliente. */
-    cpfCnpj: text('cpf_cnpj'),
-    /** Nulo = conversa livre, sem poder agir na conta (RF-58, RF-59). */
-    cadastroCompletoEm: timestamptz('cadastro_completo_em'),
-    bloqueadoEm: timestamptz('bloqueado_em'),
-    criadoEm: timestamptz('criado_em').notNull().defaultNow(),
-    atualizadoEm: timestamptz('atualizado_em').notNull().defaultNow(),
-  },
-  (tabela) => [uniqueIndex('users_telefone_unico').on(tabela.telefone)],
-);
+export const users = pgTable('users', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  papel: papelUsuario('papel').notNull(),
+  nome: text('nome').notNull(),
+  email: text('email').notNull(),
+  /**
+   * CPF ou CNPJ, sem formatação. Obrigatório para cliente — é o que o Asaas
+   * pede para criar cliente lá. Operador e admin não são cobrados.
+   */
+  cpfCnpj: text('cpf_cnpj'),
+  bloqueadoEm: timestamptz('bloqueado_em'),
+  criadoEm: timestamptz('criado_em').notNull().defaultNow(),
+  atualizadoEm: timestamptz('atualizado_em').notNull().defaultNow(),
+});
 
 export type Usuario = typeof users.$inferSelect;
 export type NovoUsuario = typeof users.$inferInsert;

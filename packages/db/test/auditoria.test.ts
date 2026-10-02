@@ -49,9 +49,9 @@ beforeAll(async () => {
       (${contaB}, 'Clínica Beta')
   `;
   await conexao`
-    insert into users (id, papel, email, telefone) values
-      (${donoA},        'cliente',  'dono@alfa.com.br',         '+5531911111111'),
-      (${operadora.id}, 'operador', 'operacao@semarketize.com', null)
+    insert into users (id, papel, nome, email, cpf_cnpj) values
+      (${donoA},        'cliente',  'Dono Alfa', 'dono@alfa.com.br',         '11111111111'),
+      (${operadora.id}, 'operador', 'Operadora', 'operacao@semarketize.com', null)
   `;
   await conexao`insert into usuarios_contas (user_id, account_id) values (${donoA}, ${contaA})`;
 }, 180_000);

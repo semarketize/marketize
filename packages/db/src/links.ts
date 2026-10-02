@@ -2,7 +2,7 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { Banco } from './client';
 import { comContexto } from './contexto';
-import { linksMagicos, users, usuariosContas } from './schema/index';
+import { contatos, linksMagicos } from './schema/index';
 
 /**
  * Link mágico: criar, e trocar por sessão uma vez só.
@@ -43,12 +43,12 @@ export type LinkCriado = {
 export async function criarLink(
   banco: Banco,
   {
-    userId,
+    contatoId,
     accountId,
     finalidade,
     validadeEmMinutos = VALIDADE_PADRAO_EM_MINUTOS,
   }: {
-    userId: string;
+    contatoId: string;
     accountId?: string;
     finalidade: FinalidadeDoLink;
     validadeEmMinutos?: number;
@@ -60,7 +60,7 @@ export async function criarLink(
   await comContexto(banco, { papel: 'sistema', motivo: 'criar link mágico' }, async (tx) => {
     await tx.insert(linksMagicos).values({
       resumo: resumoDe(codigo),
-      userId,
+      contatoId,
       ...(accountId !== undefined ? { accountId } : {}),
       finalidade,
       expiraEm,
@@ -71,7 +71,7 @@ export async function criarLink(
 }
 
 export type LinkTrocado =
-  | { ok: true; userId: string; accountId: string | null; finalidade: FinalidadeDoLink }
+  | { ok: true; contatoId: string; accountId: string | null; finalidade: FinalidadeDoLink }
   | { ok: false; motivo: 'inexistente' | 'expirado' | 'ja_usado' | 'finalidade_errada' };
 
 /**
@@ -110,7 +110,7 @@ export async function trocarLinkPorSessao(
 
     return {
       ok: true,
-      userId: link.userId,
+      contatoId: link.contatoId,
       accountId: link.accountId,
       finalidade: link.finalidade as FinalidadeDoLink,
     };
@@ -120,7 +120,7 @@ export async function trocarLinkPorSessao(
 export type LinkConferido =
   | {
       ok: true;
-      userId: string;
+      contatoId: string;
       accountId: string | null;
       nome: string | null;
       telefone: string | null;
@@ -153,18 +153,21 @@ export async function conferirLink(
     if (link.expiraEm.getTime() <= Date.now()) return { ok: false, motivo: 'expirado' };
     if (link.finalidade !== finalidadeEsperada) return { ok: false, motivo: 'finalidade_errada' };
 
-    const [usuario] = await tx
-      .select({ nome: users.nome, telefone: users.telefone })
-      .from(users)
-      .where(eq(users.id, link.userId))
+    // O que o formulário pré-preenche vem do **contato**, não do usuário: na
+    // hora do cadastro o usuário ainda não existe, e o que se sabe é o que o
+    // WhatsApp entregou de graça (RF-58).
+    const [contato] = await tx
+      .select({ nomeDoPerfil: contatos.nomeDoPerfil, telefone: contatos.telefone })
+      .from(contatos)
+      .where(eq(contatos.id, link.contatoId))
       .limit(1);
 
     return {
       ok: true,
-      userId: link.userId,
+      contatoId: link.contatoId,
       accountId: link.accountId,
-      nome: usuario?.nome ?? null,
-      telefone: usuario?.telefone ?? null,
+      nome: contato?.nomeDoPerfil ?? null,
+      telefone: contato?.telefone ?? null,
     };
   });
 }
@@ -181,84 +184,10 @@ export async function limparLinksVencidos(banco: Banco): Promise<number> {
 }
 
 /**
- * Quem é o dono deste número, e a quais negócios ele tem acesso.
- *
- * É a **camada 1** do ADR-0014 §6: a conta vem do número, nunca da conversa.
- * Roda como `sistema` porque o webhook chega sem sessão — e essa é a única
- * janela de papel amplo do produto, então ela não faz mais nada além disto.
- */
-export type DonoDoNumero = {
-  userId: string;
-  nome: string | null;
-  cadastroCompleto: boolean;
-  bloqueado: boolean;
-  contas: string[];
-};
-
-export async function quemE(banco: Banco, telefone: string): Promise<DonoDoNumero | undefined> {
-  return comContexto(banco, { papel: 'sistema', motivo: 'resolver número' }, async (tx) => {
-    const [usuario] = await tx.select().from(users).where(eq(users.telefone, telefone)).limit(1);
-    if (usuario === undefined) return undefined;
-
-    const vinculos = await tx
-      .select({ accountId: usuariosContas.accountId })
-      .from(usuariosContas)
-      .where(eq(usuariosContas.userId, usuario.id));
-
-    return {
-      userId: usuario.id,
-      nome: usuario.nome,
-      cadastroCompleto: usuario.cadastroCompletoEm !== null,
-      bloqueado: usuario.bloqueadoEm !== null,
-      contas: vinculos.map((v) => v.accountId),
-    };
-  });
-}
-
-/**
- * Cria o usuário de um número que nunca falou com a gente.
- *
- * Sem conta e sem cadastro: a conversa é livre (RF-59), e o negócio só nasce
- * quando a pessoa preenche o cadastro. Idempotente por telefone, porque a
- * reentrega da Meta pode trazer a mesma primeira mensagem duas vezes.
- */
-export async function criarUsuarioDoNumero(
-  banco: Banco,
-  { telefone, nome }: { telefone: string; nome?: string | undefined },
-): Promise<string> {
-  return comContexto(banco, { papel: 'sistema', motivo: 'primeiro contato' }, async (tx) => {
-    const [criado] = await tx
-      .insert(users)
-      .values({
-        id: sql`gen_random_uuid()`,
-        papel: 'cliente',
-        telefone,
-        // Sem e-mail: ele vem no cadastro. String vazia colidiria no índice
-        // `users_email_unico` já no segundo cliente — foi assim que o vão
-        // apareceu, num teste com dois números.
-        ...(nome !== undefined ? { nome } : {}),
-      })
-      .onConflictDoNothing()
-      .returning({ id: users.id });
-
-    if (criado !== undefined) return criado.id;
-
-    const [existente] = await tx
-      .select({ id: users.id })
-      .from(users)
-      .where(eq(users.telefone, telefone))
-      .limit(1);
-
-    if (existente === undefined) throw new Error(`número ${telefone} não criou nem existe`);
-    return existente.id;
-  });
-}
-
-/**
  * Comparação em tempo constante para códigos de mesmo tamanho.
  *
- * Exportada porque quem compara código fora daqui comete o erro de usar `===`,
- * que vaza pelo tempo quantos bytes iniciais coincidiram.
+ * Exportada porque quem compara código fora daqui comete o erro de usar
+ * `===`, que vaza pelo tempo quantos bytes iniciais coincidiram.
  */
 export function codigosConferem(a: string, b: string): boolean {
   const ba = Buffer.from(a);

@@ -13,12 +13,15 @@ function texto(corpo: string): MensagemRecebida {
   };
 }
 
-const CONHECIDO: Extract<EstadoDeQuemFala, { tipo: 'conhecido' }> = {
-  tipo: 'conhecido',
+/** Falou, não se cadastrou. É onde a maioria das conversas acontece. */
+const CONTATO: EstadoDeQuemFala = { tipo: 'contato', nome: 'Marcos Souza' };
+
+/** Cadastrado, com um negócio. */
+const CLIENTE: Extract<EstadoDeQuemFala, { tipo: 'cliente' }> = {
+  tipo: 'cliente',
   nome: 'Marcos Souza',
-  cadastroCompleto: false,
   bloqueado: false,
-  contas: [],
+  contas: ['11111111-1111-4111-8111-111111111111'],
 };
 
 describe('primeiro contato', () => {
@@ -47,7 +50,7 @@ describe('primeiro contato', () => {
 describe('o portão do cadastro (RF-59)', () => {
   it('quem só conversa não recebe formulário', () => {
     const resposta = decidirResposta({
-      estado: CONHECIDO,
+      estado: CONTATO,
       mensagem: texto('como é que funciona isso aí?'),
     });
 
@@ -56,7 +59,7 @@ describe('o portão do cadastro (RF-59)', () => {
 
   it('quem pede para agir recebe o convite', () => {
     const resposta = decidirResposta({
-      estado: CONHECIDO,
+      estado: CONTATO,
       mensagem: texto('quero subir uma campanha pro meu pão de queijo'),
     });
 
@@ -65,7 +68,7 @@ describe('o portão do cadastro (RF-59)', () => {
 
   it('quem já se cadastrou não recebe o convite de novo', () => {
     const resposta = decidirResposta({
-      estado: { ...CONHECIDO, cadastroCompleto: true },
+      estado: CLIENTE,
       mensagem: texto('quero subir uma campanha'),
     });
 
@@ -76,7 +79,7 @@ describe('o portão do cadastro (RF-59)', () => {
 describe('conta suspensa', () => {
   it('vem antes de tudo, inclusive do pedido de ação', () => {
     const resposta = decidirResposta({
-      estado: { ...CONHECIDO, bloqueado: true },
+      estado: { ...CLIENTE, bloqueado: true },
       mensagem: texto('quero subir uma campanha'),
     });
 
@@ -90,7 +93,7 @@ describe('conta suspensa', () => {
 describe('tipos de mensagem', () => {
   it('áudio é tratado como conversa — é como esse público responde', () => {
     const resposta = decidirResposta({
-      estado: CONHECIDO,
+      estado: CONTATO,
       mensagem: {
         id: 'w',
         telefone: '+5531999998888',
@@ -106,7 +109,7 @@ describe('tipos de mensagem', () => {
 
   it('o que não sabemos ler pede outro formato, em vez de ignorar', () => {
     const resposta = decidirResposta({
-      estado: CONHECIDO,
+      estado: CONTATO,
       mensagem: {
         id: 'w',
         telefone: '+5531999998888',

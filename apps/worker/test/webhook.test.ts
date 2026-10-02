@@ -139,6 +139,7 @@ beforeEach(async () => {
   enviadas = [];
   await conexao`delete from whatsapp_mensagens`;
   await conexao`delete from links_magicos`;
+  await conexao`delete from contatos`;
   await conexao`delete from usuarios_contas`;
   await conexao`delete from users`;
   await conexao`delete from accounts`;
@@ -192,7 +193,7 @@ describe('assinatura', () => {
 });
 
 describe('primeiro contato', () => {
-  it('cria o usuário a partir do número e responde a apresentação', async () => {
+  it('cria o contato a partir do número e responde a apresentação', async () => {
     const corpo = entrega(textoDe('5531999998888', 'oi'), {
       wa_id: '5531999998888',
       profile: { name: 'Marcos Souza' },
@@ -205,22 +206,29 @@ describe('primeiro contato', () => {
     expect(enviadas[0]?.para).toBe('+5531999998888');
     expect(enviadas[0]?.texto).toContain('de graça');
 
-    const [usuario] = await conexao<
-      { telefone: string; nome: string | null; cadastro_completo_em: Date | null }[]
-    >`select telefone, nome, cadastro_completo_em from users`;
+    // Contato, não usuário: quem só mandou "oi" não tem nome, e-mail nem
+    // documento, e `users` existe para quem tem os três (ADR-0014).
+    const [contato] = await conexao<
+      { telefone: string; nome_do_perfil: string | null; user_id: string | null }[]
+    >`select telefone, nome_do_perfil, user_id from contatos`;
 
-    expect(usuario).toMatchObject({
+    expect(contato).toMatchObject({
       telefone: '+5531999998888',
-      nome: 'Marcos Souza',
-      cadastro_completo_em: null,
+      nome_do_perfil: 'Marcos Souza',
+      user_id: null,
     });
+
+    const usuarios = await conexao<{ contagem: number }[]>`
+      select count(*)::int as contagem from users
+    `;
+    expect(usuarios[0]?.contagem).toBe(0);
   });
 
   it('o número é guardado em E.164, com o + que a Meta não manda', async () => {
     await manipular(post(entrega(textoDe('5531999998888', 'oi'))));
 
-    const [usuario] = await conexao<{ telefone: string }[]>`select telefone from users`;
-    expect(usuario?.telefone).toBe('+5531999998888');
+    const [contato] = await conexao<{ telefone: string }[]>`select telefone from contatos`;
+    expect(contato?.telefone).toBe('+5531999998888');
   });
 });
 
@@ -236,7 +244,7 @@ describe('idempotência', () => {
     expect(enviadas).toHaveLength(1);
   });
 
-  it('e não cria dois usuários', async () => {
+  it('e não cria dois contatos', async () => {
     const corpo = entrega(textoDe('5531999998888', 'oi', 'wamid.MESMA'));
 
     await manipular(post(corpo));
@@ -244,7 +252,7 @@ describe('idempotência', () => {
 
     const linhas = await conexao<
       { contagem: number }[]
-    >`select count(*)::int as contagem from users`;
+    >`select count(*)::int as contagem from contatos`;
     expect(linhas[0]?.contagem).toBe(1);
   });
 });
@@ -288,7 +296,7 @@ describe('o portão do cadastro', () => {
 });
 
 describe('dois números não se misturam', () => {
-  it('cada um vira um usuário, e cada resposta vai para quem falou', async () => {
+  it('cada um vira um contato, e cada resposta vai para quem falou', async () => {
     await manipular(
       post(
         entrega(textoDe('5531999998888', 'oi'), {
@@ -306,30 +314,41 @@ describe('dois números não se misturam', () => {
       ),
     );
 
-    const usuarios = await conexao<{ telefone: string; nome: string }[]>`
-      select telefone, nome from users order by telefone
+    const contatos = await conexao<{ telefone: string; nome_do_perfil: string }[]>`
+      select telefone, nome_do_perfil from contatos order by telefone
     `;
 
-    expect(usuarios).toEqual([
-      { telefone: '+5511888887777', nome: 'Ana' },
-      { telefone: '+5531999998888', nome: 'Marcos' },
+    expect(contatos).toEqual([
+      { telefone: '+5511888887777', nome_do_perfil: 'Ana' },
+      { telefone: '+5531999998888', nome_do_perfil: 'Marcos' },
     ]);
     expect(enviadas.map((e) => e.para)).toEqual(['+5531999998888', '+5511888887777']);
   });
 
-  it('o link de um não serve para o outro — cada código é de um usuário só', async () => {
+  it('o link de um não serve para o outro — cada código é de um contato só', async () => {
     await manipular(post(entrega(textoDe('5531999998888', 'quero anunciar'))));
     await manipular(post(entrega(textoDe('5511888887777', 'quero anunciar'))));
 
-    const links = await conexao<{ user_id: string }[]>`select user_id from links_magicos`;
-    expect(new Set(links.map((l) => l.user_id)).size).toBe(2);
+    const links = await conexao<{ contato_id: string }[]>`select contato_id from links_magicos`;
+    expect(new Set(links.map((l) => l.contato_id)).size).toBe(2);
   });
 });
 
 describe('conta suspensa', () => {
-  it('não recebe nem apresentação nem convite, só o aviso', async () => {
+  it('não recebe nem convite nem conversa, só o aviso', async () => {
     await manipular(post(entrega(textoDe('5531999998888', 'oi'))));
-    await conexao`update users set bloqueado_em = now()`;
+
+    // Vira cliente cadastrado e bloqueado. O bloqueio mora em `users` porque
+    // só existe para quem se cadastrou — não se suspende quem só mandou "oi".
+    const [contato] = await conexao<{ id: string }[]>`select id from contatos`;
+    const [usuario] = await conexao<{ id: string }[]>`
+      insert into users (papel, nome, email, cpf_cnpj, bloqueado_em)
+      values ('cliente', 'Marcos Souza', 'marcos@padaria.com.br', '12345678901', now())
+      returning id
+    `;
+    await conexao`
+      update contatos set user_id = ${usuario?.id ?? ''} where id = ${contato?.id ?? ''}
+    `;
     enviadas = [];
 
     await manipular(post(entrega(textoDe('5531999998888', 'quero subir uma campanha'))));

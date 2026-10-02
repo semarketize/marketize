@@ -43,11 +43,11 @@ beforeAll(async () => {
       (${contaB}, 'Clínica Beta')
   `;
   await conexao`
-    insert into users (id, papel, email, telefone) values
-      (${usuarioA},      'cliente',  'dono@alfa.com.br',          '+5531900000001'),
-      (${usuarioB},      'cliente',  'dono@beta.com.br',          '+5531900000002'),
-      (${usuarioDeDois}, 'cliente',  'dono@duas-lojas.com.br',    '+5531900000003'),
-      (${operadora},     'operador', 'operacao@semarketize.com',  null)
+    insert into users (id, papel, nome, email, cpf_cnpj) values
+      (${usuarioA},      'cliente',  'Dono Alfa',  'dono@alfa.com.br',         '11111111111'),
+      (${usuarioB},      'cliente',  'Dono Beta',  'dono@beta.com.br',         '22222222222'),
+      (${usuarioDeDois}, 'cliente',  'Dono Duas',  'dono@duas-lojas.com.br',   '33333333333'),
+      (${operadora},     'operador', 'Operadora',  'operacao@semarketize.com', null)
   `;
   // O vínculo saiu de `users.account_id` e virou tabela (migration 0002). O
   // terceiro usuário pertence às duas contas — é ele que prova que a sessão,
@@ -217,8 +217,8 @@ describe('o vínculo é o que dá acesso', () => {
   it('usuário sem linha em usuarios_contas não aparece para quem está na conta', async () => {
     const solto = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
     await conexao`
-      insert into users (id, papel, email, telefone)
-      values (${solto}, 'cliente', 'solto@lugar-nenhum.com.br', '+5531900000009')
+      insert into users (id, papel, nome, email, cpf_cnpj)
+      values (${solto}, 'cliente', 'Solto', 'solto@lugar-nenhum.com.br', '99999999999')
       on conflict (id) do nothing
     `;
 

@@ -11,9 +11,7 @@ import { criarBanco, criarConexao, type Banco, type Conexao } from '../src/clien
 import {
   conferirLink,
   criarLink,
-  criarUsuarioDoNumero,
   limparLinksVencidos,
-  quemE,
   resumoDe,
   trocarLinkPorSessao,
 } from '../src/links';
@@ -26,7 +24,7 @@ let banco: Banco;
 
 const conta = '11111111-1111-4111-8111-111111111111';
 const outraConta = '22222222-2222-4222-8222-222222222222';
-const usuario = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const contato = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 
 beforeAll(async () => {
   efemero = await subirPostgresEfemero();
@@ -41,10 +39,9 @@ beforeAll(async () => {
       (${outraConta}, 'Clínica Beta')
   `;
   await conexao`
-    insert into users (id, papel, email, telefone)
-    values (${usuario}, 'cliente', 'dono@padaria.com.br', '+5531999998888')
+    insert into contatos (id, telefone, nome_do_perfil)
+    values (${contato}, '+5531999998888', 'Marcos Souza')
   `;
-  await conexao`insert into usuarios_contas (user_id, account_id) values (${usuario}, ${conta})`;
 }, 180_000);
 
 afterAll(async () => {
@@ -58,7 +55,7 @@ beforeEach(async () => {
 
 describe('o código nunca é persistido', () => {
   it('o banco guarda o resumo, e o código em claro não aparece em lugar nenhum', async () => {
-    const { codigo } = await criarLink(banco, { userId: usuario, finalidade: 'entrar' });
+    const { codigo } = await criarLink(banco, { contatoId: contato, finalidade: 'entrar' });
 
     const linhas = await conexao<{ resumo: string }[]>`select resumo from links_magicos`;
 
@@ -72,7 +69,7 @@ describe('o código nunca é persistido', () => {
   });
 
   it('o código tem entropia de sobra — 32 bytes em base64url', async () => {
-    const { codigo } = await criarLink(banco, { userId: usuario, finalidade: 'entrar' });
+    const { codigo } = await criarLink(banco, { contatoId: contato, finalidade: 'entrar' });
 
     expect(codigo).toMatch(/^[A-Za-z0-9_-]{43}$/);
   });
@@ -80,7 +77,7 @@ describe('o código nunca é persistido', () => {
   it('dois links nunca saem iguais', async () => {
     const codigos = new Set<string>();
     for (let i = 0; i < 20; i += 1) {
-      const { codigo } = await criarLink(banco, { userId: usuario, finalidade: 'entrar' });
+      const { codigo } = await criarLink(banco, { contatoId: contato, finalidade: 'entrar' });
       codigos.add(codigo);
     }
     expect(codigos.size).toBe(20);
@@ -90,7 +87,7 @@ describe('o código nunca é persistido', () => {
 describe('uso único', () => {
   it('a primeira troca vale e devolve quem é', async () => {
     const { codigo } = await criarLink(banco, {
-      userId: usuario,
+      contatoId: contato,
       accountId: conta,
       finalidade: 'entrar',
     });
@@ -99,14 +96,14 @@ describe('uso único', () => {
 
     expect(trocado).toEqual({
       ok: true,
-      userId: usuario,
+      contatoId: contato,
       accountId: conta,
       finalidade: 'entrar',
     });
   });
 
   it('a segunda troca do mesmo código falha — é o que queimar significa', async () => {
-    const { codigo } = await criarLink(banco, { userId: usuario, finalidade: 'entrar' });
+    const { codigo } = await criarLink(banco, { contatoId: contato, finalidade: 'entrar' });
 
     await trocarLinkPorSessao(banco, { codigo, finalidadeEsperada: 'entrar' });
     const segunda = await trocarLinkPorSessao(banco, { codigo, finalidadeEsperada: 'entrar' });
@@ -117,7 +114,7 @@ describe('uso único', () => {
   it('duas trocas simultâneas: uma só passa', async () => {
     // A corrida é o caso real: a pessoa toca no link, a tela demora, ela toca
     // de novo. Conferir antes e marcar depois deixaria as duas passarem.
-    const { codigo } = await criarLink(banco, { userId: usuario, finalidade: 'entrar' });
+    const { codigo } = await criarLink(banco, { contatoId: contato, finalidade: 'entrar' });
 
     const resultados = await Promise.all(
       Array.from({ length: 5 }, () =>
@@ -133,7 +130,7 @@ describe('uso único', () => {
 describe('validade', () => {
   it('link vencido não troca', async () => {
     const { codigo } = await criarLink(banco, {
-      userId: usuario,
+      contatoId: contato,
       finalidade: 'entrar',
       validadeEmMinutos: -1,
     });
@@ -146,7 +143,7 @@ describe('validade', () => {
 
   it('o padrão são 15 minutos', async () => {
     const antes = Date.now();
-    const { expiraEm } = await criarLink(banco, { userId: usuario, finalidade: 'entrar' });
+    const { expiraEm } = await criarLink(banco, { contatoId: contato, finalidade: 'entrar' });
 
     const minutos = (expiraEm.getTime() - antes) / 60_000;
     expect(minutos).toBeGreaterThan(14.5);
@@ -154,8 +151,8 @@ describe('validade', () => {
   });
 
   it('a limpeza apaga o que venceu e não toca no que vale', async () => {
-    await criarLink(banco, { userId: usuario, finalidade: 'entrar', validadeEmMinutos: -1 });
-    await criarLink(banco, { userId: usuario, finalidade: 'entrar' });
+    await criarLink(banco, { contatoId: contato, finalidade: 'entrar', validadeEmMinutos: -1 });
+    await criarLink(banco, { contatoId: contato, finalidade: 'entrar' });
 
     expect(await limparLinksVencidos(banco)).toBe(1);
 
@@ -168,7 +165,7 @@ describe('validade', () => {
 
 describe('finalidade amarrada', () => {
   it('link de cadastro não abre o que é de entrar', async () => {
-    const { codigo } = await criarLink(banco, { userId: usuario, finalidade: 'cadastro' });
+    const { codigo } = await criarLink(banco, { contatoId: contato, finalidade: 'cadastro' });
 
     expect(await trocarLinkPorSessao(banco, { codigo, finalidadeEsperada: 'entrar' })).toEqual({
       ok: false,
@@ -177,7 +174,7 @@ describe('finalidade amarrada', () => {
   });
 
   it('e recusar pela finalidade não queima o link', async () => {
-    const { codigo } = await criarLink(banco, { userId: usuario, finalidade: 'cadastro' });
+    const { codigo } = await criarLink(banco, { contatoId: contato, finalidade: 'cadastro' });
 
     await trocarLinkPorSessao(banco, { codigo, finalidadeEsperada: 'entrar' });
     const certa = await trocarLinkPorSessao(banco, { codigo, finalidadeEsperada: 'cadastro' });
@@ -194,68 +191,9 @@ describe('código que não existe', () => {
   });
 });
 
-describe('o número resolve o dono — camada 1 do ADR-0014 §6', () => {
-  it('encontra quem é, e a quais negócios tem acesso', async () => {
-    const dono = await quemE(banco, '+5531999998888');
-
-    expect(dono).toMatchObject({
-      userId: usuario,
-      cadastroCompleto: false,
-      bloqueado: false,
-      contas: [conta],
-    });
-  });
-
-  it('número desconhecido não resolve conta nenhuma', async () => {
-    expect(await quemE(banco, '+5531900000000')).toBeUndefined();
-  });
-
-  it('o dono de duas lojas resolve as duas', async () => {
-    await conexao`
-      insert into usuarios_contas (user_id, account_id) values (${usuario}, ${outraConta})
-      on conflict do nothing
-    `;
-
-    const dono = await quemE(banco, '+5531999998888');
-    expect(dono?.contas.sort()).toEqual([conta, outraConta].sort());
-
-    await conexao`delete from usuarios_contas where user_id = ${usuario} and account_id = ${outraConta}`;
-  });
-});
-
-describe('primeiro contato', () => {
-  it('cria o usuário sem conta e sem cadastro — a conversa é livre (RF-59)', async () => {
-    const id = await criarUsuarioDoNumero(banco, {
-      telefone: '+5531977777777',
-      nome: 'Marcos Souza',
-    });
-
-    const dono = await quemE(banco, '+5531977777777');
-    expect(dono).toMatchObject({
-      userId: id,
-      nome: 'Marcos Souza',
-      cadastroCompleto: false,
-      contas: [],
-    });
-
-    await conexao`delete from users where id = ${id}`;
-  });
-
-  it('a mesma mensagem reentregue não cria dois usuários', async () => {
-    // A Meta reentrega quando não recebe 200 a tempo, e a primeira mensagem é
-    // justamente a que cria usuário.
-    const primeiro = await criarUsuarioDoNumero(banco, { telefone: '+5531966666666' });
-    const segundo = await criarUsuarioDoNumero(banco, { telefone: '+5531966666666' });
-
-    expect(segundo).toBe(primeiro);
-
-    await conexao`delete from users where id = ${primeiro}`;
-  });
-});
-
 describe('conferir sem queimar', () => {
   it('abrir a tela não gasta o link — quem fecha a aba sem preencher ainda consegue voltar', async () => {
-    const { codigo } = await criarLink(banco, { userId: usuario, finalidade: 'cadastro' });
+    const { codigo } = await criarLink(banco, { contatoId: contato, finalidade: 'cadastro' });
 
     const primeira = await conferirLink(banco, { codigo, finalidadeEsperada: 'cadastro' });
     const segunda = await conferirLink(banco, { codigo, finalidadeEsperada: 'cadastro' });
@@ -270,15 +208,21 @@ describe('conferir sem queimar', () => {
   });
 
   it('devolve nome e telefone, que é o que o formulário pré-preenche (RF-58)', async () => {
-    const { codigo } = await criarLink(banco, { userId: usuario, finalidade: 'cadastro' });
+    const { codigo } = await criarLink(banco, { contatoId: contato, finalidade: 'cadastro' });
 
     const conferido = await conferirLink(banco, { codigo, finalidadeEsperada: 'cadastro' });
 
-    expect(conferido).toMatchObject({ ok: true, telefone: '+5531999998888' });
+    // Vem do contato, não do usuário: na hora do cadastro o usuário ainda
+    // não existe, e o que se sabe é o que o WhatsApp entregou.
+    expect(conferido).toMatchObject({
+      ok: true,
+      telefone: '+5531999998888',
+      nome: 'Marcos Souza',
+    });
   });
 
   it('recusa o que já foi queimado', async () => {
-    const { codigo } = await criarLink(banco, { userId: usuario, finalidade: 'cadastro' });
+    const { codigo } = await criarLink(banco, { contatoId: contato, finalidade: 'cadastro' });
     await trocarLinkPorSessao(banco, { codigo, finalidadeEsperada: 'cadastro' });
 
     expect(await conferirLink(banco, { codigo, finalidadeEsperada: 'cadastro' })).toEqual({

@@ -8,10 +8,11 @@ import {
 } from '@marketize/whatsapp';
 import {
   criarLink,
-  criarUsuarioDoNumero,
+  marcarContatoAtivo,
   quemE,
+  registrarContato,
   type Banco,
-  type DonoDoNumero,
+  type QuemFalou,
 } from '@marketize/db';
 import { decidirResposta, type EstadoDeQuemFala } from './conversa';
 
@@ -102,50 +103,39 @@ async function atender(deps: Dependencias, mensagem: MensagemRecebida): Promise<
   if (!nova) return;
 
   // Camada 1 do ADR-0014 §6: a conta vem do número, nunca da conversa.
-  const dono = await quemE(deps.banco, mensagem.telefone);
+  const quem = await quemE(deps.banco, mensagem.telefone);
 
-  if (dono === undefined) {
-    const userId = await criarUsuarioDoNumero(deps.banco, {
+  if (quem.situacao === 'desconhecido') {
+    // O contato nasce aqui, e o id dele vai junto: quem chega já pedindo para
+    // anunciar recebe o link de cadastro na mesma resposta, e o link precisa
+    // saber de quem é.
+    const contatoId = await registrarContato(deps.banco, {
       telefone: mensagem.telefone,
-      nome: mensagem.nome,
+      nomeDoPerfil: mensagem.nome,
     });
 
-    // O usuário recém-criado vai junto: quem chega já pedindo para anunciar
-    // recebe o link de cadastro na mesma resposta, e para gerar o link é
-    // preciso saber de quem ele é.
-    await responder(
-      deps,
-      mensagem,
-      { tipo: 'desconhecido' },
-      {
-        userId,
-        nome: mensagem.nome ?? null,
-        cadastroCompleto: false,
-        bloqueado: false,
-        contas: [],
-      },
-    );
+    await responder(deps, mensagem, { tipo: 'desconhecido' }, contatoId);
     return;
   }
 
-  await responder(deps, mensagem, estadoDe(dono), dono);
+  // Quem já existe falou de novo — e é esta marca que a régua de reativação
+  // lê para saber quem sumiu.
+  await marcarContatoAtivo(deps.banco, quem.contatoId);
+
+  await responder(deps, mensagem, estadoDe(quem), quem.contatoId);
 }
 
-function estadoDe(dono: DonoDoNumero): EstadoDeQuemFala {
-  return {
-    tipo: 'conhecido',
-    nome: dono.nome,
-    cadastroCompleto: dono.cadastroCompleto,
-    bloqueado: dono.bloqueado,
-    contas: dono.contas,
-  };
+function estadoDe(quem: Exclude<QuemFalou, { situacao: 'desconhecido' }>): EstadoDeQuemFala {
+  return quem.situacao === 'contato'
+    ? { tipo: 'contato', nome: quem.nomeDoPerfil }
+    : { tipo: 'cliente', nome: quem.nome, bloqueado: quem.bloqueado, contas: quem.contas };
 }
 
 async function responder(
   deps: Dependencias,
   mensagem: MensagemRecebida,
   estado: EstadoDeQuemFala,
-  dono: DonoDoNumero | undefined,
+  contatoId: string,
 ): Promise<void> {
   const resposta = decidirResposta({ estado, mensagem });
   if (resposta.tipo === 'silencio') return;
@@ -153,9 +143,9 @@ async function responder(
   const enviar = (texto: string) =>
     enviarTexto(deps.configuracao.envio, { para: mensagem.telefone, texto });
 
-  if (resposta.tipo === 'convite_de_cadastro' && dono !== undefined) {
+  if (resposta.tipo === 'convite_de_cadastro') {
     const { codigo } = await criarLink(deps.banco, {
-      userId: dono.userId,
+      contatoId,
       finalidade: 'cadastro',
     });
 

@@ -1,0 +1,216 @@
+import { eq, sql } from 'drizzle-orm';
+import type { Banco } from './client';
+import { comContexto } from './contexto';
+import { accounts, contatos, users, usuariosContas } from './schema/index';
+
+/**
+ * Quem é o número que falou, e o que ele pode fazer.
+ *
+ * É a **camada 1** do ADR-0014 §6: a conta vem do número, nunca da conversa.
+ * Tudo aqui roda como `sistema`, porque o webhook chega sem sessão — e essa é
+ * a única janela de papel amplo do produto, então ela não faz nada além de
+ * resolver identidade.
+ */
+
+/** As três situações possíveis, e elas viram o estado do agente. */
+export type QuemFalou =
+  /** O número nunca falou com a gente. */
+  | { situacao: 'desconhecido' }
+  /** Falou, não se cadastrou. Conversa, mas não age (RF-59). */
+  | { situacao: 'contato'; contatoId: string; nomeDoPerfil: string | null }
+  /** Cadastrado, com seus negócios. */
+  | {
+      situacao: 'cliente';
+      contatoId: string;
+      userId: string;
+      nome: string;
+      bloqueado: boolean;
+      contas: string[];
+    };
+
+export async function quemE(banco: Banco, telefone: string): Promise<QuemFalou> {
+  return comContexto(banco, { papel: 'sistema', motivo: 'resolver número' }, async (tx) => {
+    const [contato] = await tx
+      .select()
+      .from(contatos)
+      .where(eq(contatos.telefone, telefone))
+      .limit(1);
+
+    if (contato === undefined) return { situacao: 'desconhecido' };
+
+    if (contato.userId === null) {
+      return {
+        situacao: 'contato',
+        contatoId: contato.id,
+        nomeDoPerfil: contato.nomeDoPerfil,
+      };
+    }
+
+    const [usuario] = await tx.select().from(users).where(eq(users.id, contato.userId)).limit(1);
+
+    // Contato apontando para usuário que não existe mais: o `on delete set
+    // null` impede, mas tratar o caso evita que uma inconsistência vire
+    // exceção na frente do cliente.
+    if (usuario === undefined) {
+      return { situacao: 'contato', contatoId: contato.id, nomeDoPerfil: contato.nomeDoPerfil };
+    }
+
+    const vinculos = await tx
+      .select({ accountId: usuariosContas.accountId })
+      .from(usuariosContas)
+      .where(eq(usuariosContas.userId, usuario.id));
+
+    return {
+      situacao: 'cliente',
+      contatoId: contato.id,
+      userId: usuario.id,
+      nome: usuario.nome,
+      bloqueado: usuario.bloqueadoEm !== null,
+      contas: vinculos.map((v) => v.accountId),
+    };
+  });
+}
+
+/**
+ * Registra o número que acabou de falar pela primeira vez.
+ *
+ * Idempotente por telefone: a Meta reentrega quando não recebe 200 a tempo, e
+ * a primeira mensagem é justamente a que cria o contato. Em vez de falhar na
+ * segunda, atualiza o nome do perfil e o último contato — que é o que a
+ * reentrega de fato significa.
+ */
+export async function registrarContato(
+  banco: Banco,
+  { telefone, nomeDoPerfil }: { telefone: string; nomeDoPerfil?: string | undefined },
+): Promise<string> {
+  return comContexto(banco, { papel: 'sistema', motivo: 'primeiro contato' }, async (tx) => {
+    const [contato] = await tx
+      .insert(contatos)
+      .values({ telefone, ...(nomeDoPerfil !== undefined ? { nomeDoPerfil } : {}) })
+      .onConflictDoUpdate({
+        target: contatos.telefone,
+        set: {
+          ultimoContatoEm: sql`now()`,
+          // `coalesce` para não apagar um nome que já tínhamos quando a
+          // entrega vier sem `contacts` — o que acontece em reentrega.
+          nomeDoPerfil: sql`coalesce(excluded.nome_do_perfil, ${contatos.nomeDoPerfil})`,
+        },
+      })
+      .returning({ id: contatos.id });
+
+    if (contato === undefined) throw new Error(`contato de ${telefone} não foi registrado`);
+    return contato.id;
+  });
+}
+
+/** Marca que este número falou de novo. Alimenta a régua de reativação. */
+export async function marcarContatoAtivo(banco: Banco, contatoId: string): Promise<void> {
+  await comContexto(banco, { papel: 'sistema', motivo: 'atividade do contato' }, async (tx) => {
+    await tx
+      .update(contatos)
+      .set({ ultimoContatoEm: sql`now()` })
+      .where(eq(contatos.id, contatoId));
+  });
+}
+
+export type DadosDoCadastro = {
+  contatoId: string;
+  nome: string;
+  email: string;
+  /** CPF ou CNPJ, só dígitos. */
+  cpfCnpj: string;
+  nomeDaEmpresa: string;
+};
+
+export type CadastroConcluido = { userId: string; accountId: string };
+
+/**
+ * O cadastro — e ele é **uma transação só**.
+ *
+ * Quatro escritas que não podem existir pela metade: o usuário, o negócio, o
+ * vínculo entre os dois, e o contato apontando para o usuário. Um usuário sem
+ * conta, ou uma conta sem dono, é exatamente o estado que a separação entre
+ * contato e usuário existe para abolir — então ele não pode voltar pela porta
+ * de uma falha no meio do caminho.
+ *
+ * Recusa quando o contato já virou usuário. Dois envios do mesmo formulário
+ * criariam dois negócios, e quem segura isso em primeiro lugar é a queima do
+ * link; esta é a segunda tranca, no banco.
+ */
+export async function concluirCadastro(
+  banco: Banco,
+  dados: DadosDoCadastro,
+): Promise<CadastroConcluido> {
+  return comContexto(banco, { papel: 'sistema', motivo: 'concluir cadastro' }, async (tx) => {
+    const [contato] = await tx
+      .select()
+      .from(contatos)
+      .where(eq(contatos.id, dados.contatoId))
+      .limit(1);
+
+    if (contato === undefined) throw new ContatoInexistente(dados.contatoId);
+    if (contato.userId !== null) throw new CadastroJaFeito(dados.contatoId);
+
+    const [usuario] = await tx
+      .insert(users)
+      .values({
+        papel: 'cliente',
+        nome: dados.nome,
+        email: dados.email,
+        cpfCnpj: dados.cpfCnpj,
+      })
+      .returning({ id: users.id });
+
+    if (usuario === undefined) throw new Error('usuário não foi criado');
+
+    const [conta] = await tx
+      .insert(accounts)
+      .values({ nome: dados.nomeDaEmpresa })
+      .returning({ id: accounts.id });
+
+    if (conta === undefined) throw new Error('conta não foi criada');
+
+    await tx.insert(usuariosContas).values({ userId: usuario.id, accountId: conta.id });
+
+    await tx.update(contatos).set({ userId: usuario.id }).where(eq(contatos.id, dados.contatoId));
+
+    return { userId: usuario.id, accountId: conta.id };
+  });
+}
+
+export class ContatoInexistente extends Error {
+  override readonly name = 'ContatoInexistente';
+  constructor(contatoId: string) {
+    super(`contato ${contatoId} não existe`);
+  }
+}
+
+export class CadastroJaFeito extends Error {
+  override readonly name = 'CadastroJaFeito';
+  constructor(contatoId: string) {
+    super(`contato ${contatoId} já tem cadastro`);
+  }
+}
+
+/**
+ * Acha o contato de um telefone sem criar nada.
+ *
+ * Existe para a tela de entrada: ela precisa saber se há para quem mandar o
+ * link, e **não pode** criar contato a partir de um número digitado no site —
+ * isso deixaria qualquer pessoa encher a nossa base com números alheios.
+ */
+export async function contatoDoTelefone(
+  banco: Banco,
+  telefone: string,
+): Promise<{ contatoId: string; cadastrado: boolean } | undefined> {
+  return comContexto(banco, { papel: 'sistema', motivo: 'achar contato' }, async (tx) => {
+    const [contato] = await tx
+      .select({ id: contatos.id, userId: contatos.userId })
+      .from(contatos)
+      .where(eq(contatos.telefone, telefone))
+      .limit(1);
+
+    if (contato === undefined) return undefined;
+    return { contatoId: contato.id, cadastrado: contato.userId !== null };
+  });
+}
