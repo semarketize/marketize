@@ -96,8 +96,7 @@ function explicacao(estado: string): string {
       'O plano foi aprovado e a taxa ainda não foi paga. Nenhuma campanha sobe até o webhook confirmar o pagamento — não há caminho manual, e isso é invariante, não configuração.',
     plano_midia_pronto:
       'O plano de mídia foi gerado e espera a aprovação do cliente. A conta não gasta nada até lá.',
-    plano_estrategico_pronto:
-      'A estratégia está pronta e o plano de mídia ainda não foi gerado.',
+    plano_estrategico_pronto: 'A estratégia está pronta e o plano de mídia ainda não foi gerado.',
     contexto_parcial:
       'O cliente começou a responder o contexto e parou no meio. Sem o contexto completo, os agentes não têm o que ler.',
     contexto_completo: 'O contexto está completo e a geração do plano pode começar.',

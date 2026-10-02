@@ -261,7 +261,8 @@ export function ProvedorDeCursos({ inicial, children }: { inicial: Curso[]; chil
           return {
             ...curso,
             modulos: curso.modulos.map((m) => {
-              if (m.id === origem.id) return { ...m, aulas: m.aulas.filter((a) => a.id !== aulaId) };
+              if (m.id === origem.id)
+                return { ...m, aulas: m.aulas.filter((a) => a.id !== aulaId) };
               if (m.id === destinoId) return { ...m, aulas: [...m.aulas, aula] };
               return m;
             }),

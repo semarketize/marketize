@@ -197,8 +197,7 @@ export function ListaDeCampanhas({ campanhas }: { campanhas: Campanha[] }) {
     em_revisao: comEstado.filter((c) => c.estado === 'em_revisao').length,
   };
 
-  const visiveis =
-    filtro === 'todas' ? comEstado : comEstado.filter((c) => c.estado === filtro);
+  const visiveis = filtro === 'todas' ? comEstado : comEstado.filter((c) => c.estado === filtro);
 
   /**
    * Pausar e retomar direto da linha, sem confirmação.

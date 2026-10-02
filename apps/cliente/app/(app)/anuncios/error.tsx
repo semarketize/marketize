@@ -11,7 +11,8 @@ export default function Erro({
 }) {
   return (
     <ErroDePagina titulo="Gerenciador de anúncios" erro={error} reset={reset}>
-      Não consegui buscar os números na plataforma de anúncios. As campanhas continuam rodando — só o relatório desta tela está atrasado.
+      Não consegui buscar os números na plataforma de anúncios. As campanhas continuam rodando — só
+      o relatório desta tela está atrasado.
     </ErroDePagina>
   );
 }

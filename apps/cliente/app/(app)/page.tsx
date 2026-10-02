@@ -65,7 +65,10 @@ const PASSOS: PassoDaJornada[] = [
           de uma pergunta por vez, sem moldura em volta. `/comecar` passou a
           ser o lugar de corrigir depois.
         */}
-        <Link href="/bem-vindo" className={aparenciaDeBotao({ variante: 'primaria', tamanho: 'lg' })}>
+        <Link
+          href="/bem-vindo"
+          className={aparenciaDeBotao({ variante: 'primaria', tamanho: 'lg' })}
+        >
           Responder as 8 perguntas
         </Link>
       </div>
@@ -141,8 +144,7 @@ function AntesDaAtivacao() {
 
       <p className="max-w-(--medida-largura-de-leitura) border-t border-line pt-6 text-apoio text-muted">
         Precisa de algo fora dessa ordem?{' '}
-        <EloDeAjuda sobre="Início — antes da ativação">Envie uma solicitação</EloDeAjuda>
-        .
+        <EloDeAjuda sobre="Início — antes da ativação">Envie uma solicitação</EloDeAjuda>.
       </p>
     </div>
   );
@@ -181,7 +183,11 @@ function DepoisDaAtivacao() {
           apoio="últimos 7 dias"
         />
         <Metrica rotulo="Resultados" valor="171" apoio="desde 01/09" />
-        <Metrica rotulo="Taxa de gestão" valor={CONTA_DEMO.feeAplicado} apoio={CONTA_DEMO.faixaDeFee} />
+        <Metrica
+          rotulo="Taxa de gestão"
+          valor={CONTA_DEMO.feeAplicado}
+          apoio={CONTA_DEMO.faixaDeFee}
+        />
       </section>
 
       <SecaoDePagina

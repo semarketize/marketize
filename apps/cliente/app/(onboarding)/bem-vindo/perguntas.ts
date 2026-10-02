@@ -82,10 +82,10 @@ export const PERGUNTAS: Pergunta[] = [
   {
     id: 'clientes',
     titulo: 'Quem entra na sua loja num dia comum?',
-    apoio: 'Escreva do seu jeito, sem termo técnico. É isto que o agente lê para montar a estratégia.',
+    apoio:
+      'Escreva do seu jeito, sem termo técnico. É isto que o agente lê para montar a estratégia.',
     tipo: 'texto-livre',
-    placeholder:
-      'De manhã é gente indo trabalhar, comprando pão e café. À tarde esvazia bastante.',
+    placeholder: 'De manhã é gente indo trabalhar, comprando pão e café. À tarde esvazia bastante.',
     limite: 600,
   },
   {
@@ -98,7 +98,8 @@ export const PERGUNTAS: Pergunta[] = [
   {
     id: 'meta',
     titulo: 'Se desse tudo certo em três meses, o que teria mudado?',
-    apoio: 'Mais gente à tarde? Mais encomenda? Fila menor de manhã? Quanto mais concreto, melhor o plano.',
+    apoio:
+      'Mais gente à tarde? Mais encomenda? Fila menor de manhã? Quanto mais concreto, melhor o plano.',
     tipo: 'texto-livre',
     placeholder: 'Queria encher a tarde. De manhã já vende sozinho.',
     limite: 600,

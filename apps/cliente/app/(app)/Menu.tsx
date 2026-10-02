@@ -4,13 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { Avatar, Icone, Moldura, type GrupoDeMenu } from '@marketize/ui';
-import {
-  Aprender,
-  Avancar,
-  GerenciadorDeAnuncios,
-  Inicio,
-  Projetos,
-} from '@marketize/ui/icones';
+import { Aprender, Avancar, GerenciadorDeAnuncios, Inicio, Projetos } from '@marketize/ui/icones';
 import { CONTA_DEMO, NOTIFICACOES, PERFIL_DEMO, type Notificacao } from '@marketize/fixtures';
 import { FERRAMENTAS } from './ferramentas/ferramentas';
 import { PainelDeNotificacoes } from './PainelDeNotificacoes';

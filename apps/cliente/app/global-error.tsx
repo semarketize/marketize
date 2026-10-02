@@ -101,7 +101,9 @@ export default function ErroGlobal({
           {error.digest !== undefined ? (
             <p style={{ marginTop: '2rem', fontSize: '0.9375rem', color: '#6B7280' }}>
               Código para informar à equipe:{' '}
-              <span style={{ fontWeight: 500, color: '#0A0A0A', fontVariantNumeric: 'tabular-nums' }}>
+              <span
+                style={{ fontWeight: 500, color: '#0A0A0A', fontVariantNumeric: 'tabular-nums' }}
+              >
                 {error.digest}
               </span>
             </p>

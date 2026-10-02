@@ -109,7 +109,9 @@ export default async function PlanoEstrategico({ searchParams }: PropsDePagina) 
             <span className="block text-titulo-de-card font-medium text-ink">
               Plano estratégico
             </span>
-            <span className="block">Aprovar libera o plano de mídia, com a verba e a taxa de gestão.</span>
+            <span className="block">
+              Aprovar libera o plano de mídia, com a verba e a taxa de gestão.
+            </span>
           </>
         }
         primaria={
@@ -121,7 +123,11 @@ export default async function PlanoEstrategico({ searchParams }: PropsDePagina) 
             <Icone de={Avancar} tamanho="acao" />
           </Link>
         }
-        secundaria={<BotaoDeAjuda variante="secundaria" sobre="Plano estratégico" tipo="outro">Pedir um ajuste</BotaoDeAjuda>}
+        secundaria={
+          <BotaoDeAjuda variante="secundaria" sobre="Plano estratégico" tipo="outro">
+            Pedir um ajuste
+          </BotaoDeAjuda>
+        }
       />
     </div>
   );

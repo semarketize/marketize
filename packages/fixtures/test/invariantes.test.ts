@@ -167,7 +167,10 @@ describe('a linha do tempo da conta demo', () => {
   const declaradas = CAMPANHAS.filter((c) => c.estado === 'ativa' || c.estado === 'pausada');
 
   it('o acumulado do ciclo é a soma das campanhas que saíram do papel', () => {
-    const soma = declaradas.reduce((total, c) => total + Math.round(valorEmReais(c.verba) * 100), 0);
+    const soma = declaradas.reduce(
+      (total, c) => total + Math.round(valorEmReais(c.verba) * 100),
+      0,
+    );
     expect(soma).toBe(CICLO_DEMO.acumuladoTaxavel);
   });
 

@@ -25,11 +25,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
  * devolutiva junto do pedido — que é a única forma de entender por que algo
  * foi recusado.
  */
-export default async function SolicitacoesDaConta({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default async function SolicitacoesDaConta({ params }: { params: Promise<{ id: string }> }) {
   const { conta, solicitacoes } = await carregarConta(params);
 
   const pendentes = solicitacoes.filter((s) => s.estado === 'pendente');
@@ -76,7 +72,9 @@ export default async function SolicitacoesDaConta({
           <SecaoDePagina
             titulo="Histórico"
             descricao={
-              resolvidas.length > 0 ? 'Da mais recente para a mais antiga.' : 'Nada resolvido ainda.'
+              resolvidas.length > 0
+                ? 'Da mais recente para a mais antiga.'
+                : 'Nada resolvido ainda.'
             }
           >
             {resolvidas.length > 0 ? (

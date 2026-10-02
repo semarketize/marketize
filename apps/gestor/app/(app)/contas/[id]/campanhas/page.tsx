@@ -92,8 +92,8 @@ export default async function CampanhasDaConta({ params }: { params: Promise<{ i
           <div className="max-w-[62ch]">
             <TituloDeCard como="h3">{conta.verbaMensal} no ciclo</TituloDeCard>
             <p className="mt-1 text-apoio text-muted">
-              O teto é do cliente sobre o sistema inteiro (RF-34). Alterá-lo é solicitação com
-              autor e motivo, não um campo editável aqui.
+              O teto é do cliente sobre o sistema inteiro (RF-34). Alterá-lo é solicitação com autor
+              e motivo, não um campo editável aqui.
             </p>
           </div>
         </Card>

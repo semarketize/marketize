@@ -11,7 +11,11 @@ describe('Destaque', () => {
 
   it('com imagem, o alt chega à árvore de acessibilidade', () => {
     render(
-      <Destaque titulo="Fotos que vendem" imagem="/capa.png" alt="Capa do curso Fotos que vendem" />,
+      <Destaque
+        titulo="Fotos que vendem"
+        imagem="/capa.png"
+        alt="Capa do curso Fotos que vendem"
+      />,
     );
 
     // Duas composições no DOM — a empilhada do celular e a da faixa larga —

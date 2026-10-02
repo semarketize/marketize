@@ -2,7 +2,8 @@ import { Documento } from '../Documento';
 
 export const metadata = {
   title: 'Política de privacidade · Marketize',
-  description: 'Que dados a Marketize trata, por quê, por quanto tempo e como você pede para apagar.',
+  description:
+    'Que dados a Marketize trata, por quê, por quanto tempo e como você pede para apagar.',
 };
 
 /**
@@ -31,8 +32,8 @@ export default function Privacidade() {
         </li>
         <li>
           <span>
-            <strong>Negócio:</strong> segmento, cidade, produtos, serviços, preços, site e redes —
-            o que você cadastra em Meu negócio.
+            <strong>Negócio:</strong> segmento, cidade, produtos, serviços, preços, site e redes — o
+            que você cadastra em Meu negócio.
           </span>
         </li>
         <li>
@@ -48,8 +49,8 @@ export default function Privacidade() {
         </li>
         <li>
           <span>
-            <strong>Financeiro:</strong> o histórico de fees cobrados e a memória de cálculo de
-            cada um.
+            <strong>Financeiro:</strong> o histórico de fees cobrados e a memória de cálculo de cada
+            um.
           </span>
         </li>
       </ul>
@@ -65,9 +66,9 @@ export default function Privacidade() {
       <h2>3. Seus dados não treinam modelo de terceiro</h2>
       <p>
         Esta é a pergunta que uma agência operada por IA precisa responder direto. O que você
-        escreve sobre o seu negócio é enviado ao modelo apenas para gerar a sua estratégia e os
-        seus anúncios, sob contrato que veda o uso desse conteúdo para treinamento. Não vendemos
-        seus dados e não os cedemos para fins publicitários de terceiros.
+        escreve sobre o seu negócio é enviado ao modelo apenas para gerar a sua estratégia e os seus
+        anúncios, sob contrato que veda o uso desse conteúdo para treinamento. Não vendemos seus
+        dados e não os cedemos para fins publicitários de terceiros.
       </p>
 
       <h2>4. Com quem compartilhamos</h2>
@@ -97,8 +98,8 @@ export default function Privacidade() {
         </li>
       </ul>
       <p>
-        Nenhum deles recebe mais do que precisa para a própria função, e todos estão sob contrato
-        de tratamento de dados.
+        Nenhum deles recebe mais do que precisa para a própria função, e todos estão sob contrato de
+        tratamento de dados.
       </p>
 
       <h2>5. Por quanto tempo guardamos</h2>
@@ -112,8 +113,8 @@ export default function Privacidade() {
       <h2>6. Seus direitos</h2>
       <p>
         Você pode pedir a qualquer momento para confirmar o que tratamos, acessar, corrigir, levar
-        seus dados para outro lugar ou apagá-los. O pedido vai pelo botão de ajuda dentro do
-        painel, e a resposta vem por escrito.
+        seus dados para outro lugar ou apagá-los. O pedido vai pelo botão de ajuda dentro do painel,
+        e a resposta vem por escrito.
       </p>
 
       <h3>Sobre apagar</h3>
@@ -125,9 +126,9 @@ export default function Privacidade() {
 
       <h2>7. Segurança</h2>
       <p>
-        As credenciais de acesso às plataformas de anúncios são armazenadas cifradas. Todo acesso
-        de alguém da nossa equipe a dados de um cliente fica registrado, com quem acessou e quando.
-        O isolamento entre contas é imposto pelo próprio banco de dados, não apenas pelo código da
+        As credenciais de acesso às plataformas de anúncios são armazenadas cifradas. Todo acesso de
+        alguém da nossa equipe a dados de um cliente fica registrado, com quem acessou e quando. O
+        isolamento entre contas é imposto pelo próprio banco de dados, não apenas pelo código da
         aplicação.
       </p>
 

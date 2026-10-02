@@ -67,45 +67,45 @@ export function SeletorDePeriodo({
 
   return (
     <div className={cn('flex flex-col items-end gap-2', className)}>
-    <div className="flex items-center gap-2">
-      {/* O ícone acompanha o grupo e não carrega significado sozinho — o
+      <div className="flex items-center gap-2">
+        {/* O ícone acompanha o grupo e não carrega significado sozinho — o
           rótulo acessível abaixo é quem nomeia o controle (§1.9). */}
-      <Icone de={Prazo} tamanho="acao" className="shrink-0 text-muted" aria-hidden />
+        <Icone de={Prazo} tamanho="acao" className="shrink-0 text-muted" aria-hidden />
 
-      <span id={id} className="sr-only">
-        {rotulo}
-      </span>
+        <span id={id} className="sr-only">
+          {rotulo}
+        </span>
 
-      <div
-        role="radiogroup"
-        aria-labelledby={id}
-        className="flex flex-wrap gap-1 rounded-controle border border-line bg-paper p-1"
-      >
-        {lista.map((opcao) => {
-          const selecionado = opcao.valor === ativo;
+        <div
+          role="radiogroup"
+          aria-labelledby={id}
+          className="flex flex-wrap gap-1 rounded-controle border border-line bg-paper p-1"
+        >
+          {lista.map((opcao) => {
+            const selecionado = opcao.valor === ativo;
 
-          return (
-            <button
-              key={opcao.valor}
-              type="button"
-              role="radio"
-              aria-checked={selecionado}
-              onClick={() => aoEscolher(opcao.valor)}
-              className={cn(
-                'alvo-de-toque rounded-controle px-3 py-1.5 text-apoio whitespace-nowrap',
-                'transition-colors duration-(--movimento-rapido) ease-out',
-                'foco-visivel',
-                selecionado
-                  ? 'bg-signal-600 font-medium text-paper'
-                  : 'text-muted hover:bg-mist hover:text-ink',
-              )}
-            >
-              {opcao.rotulo}
-            </button>
-          );
-        })}
+            return (
+              <button
+                key={opcao.valor}
+                type="button"
+                role="radio"
+                aria-checked={selecionado}
+                onClick={() => aoEscolher(opcao.valor)}
+                className={cn(
+                  'alvo-de-toque rounded-controle px-3 py-1.5 text-apoio whitespace-nowrap',
+                  'transition-colors duration-(--movimento-rapido) ease-out',
+                  'foco-visivel',
+                  selecionado
+                    ? 'bg-signal-600 font-medium text-paper'
+                    : 'text-muted hover:bg-mist hover:text-ink',
+                )}
+              >
+                {opcao.rotulo}
+              </button>
+            );
+          })}
+        </div>
       </div>
-    </div>
 
       {/*
         Os campos aparecem **abaixo** do seletor, não num popover: são dois

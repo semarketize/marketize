@@ -58,8 +58,7 @@ export default async function LayoutDaConta({
 
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-container border border-line bg-mist px-5 py-4">
         <p className="text-corpo text-ink">
-          Você está vendo dados de{' '}
-          <strong className="font-medium">{conta.nome}</strong>.{' '}
+          Você está vendo dados de <strong className="font-medium">{conta.nome}</strong>.{' '}
           <span className="text-muted">Tudo que você abrir aqui fica registrado na auditoria.</span>
         </p>
 

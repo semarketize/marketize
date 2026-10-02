@@ -153,12 +153,7 @@ export function Questionario() {
             placeholder="R$ 2.000,00"
           />
           <div className="flex flex-wrap items-center gap-4">
-            <Botao
-              variante="primaria"
-              tamanho="lg"
-              carregando={enviando}
-              onClick={enviar}
-            >
+            <Botao variante="primaria" tamanho="lg" carregando={enviando} onClick={enviar}>
               Enviar para o Estrategista
             </Botao>
             <button type="button" onClick={() => setBloco(2)} className={elo}>

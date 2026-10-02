@@ -455,8 +455,8 @@ function Fluxo({
             />
             <p className="text-apoio text-muted">
               Sobram <span className="font-medium text-ink tabular-nums">{reais(disponivel)}</span>{' '}
-              do teto que você definiu. Ele vale para a verba de anúncio somada do mês — inclusive
-              o que o agente cria sozinho.
+              do teto que você definiu. Ele vale para a verba de anúncio somada do mês — inclusive o
+              que o agente cria sozinho.
             </p>
           </Card>
 
@@ -468,9 +468,7 @@ function Fluxo({
             required
             value={verba}
             onChange={(e) => setVerba(e.target.value)}
-            {...(passaDoTeto
-              ? { erro: `Sobram ${reais(disponivel)} do teto deste mês.` }
-              : {})}
+            {...(passaDoTeto ? { erro: `Sobram ${reais(disponivel)} do teto deste mês.` } : {})}
             acessorio={<span className="pr-3 text-apoio text-muted">R$</span>}
           />
 
@@ -492,15 +490,17 @@ function Fluxo({
               <p className="font-medium">Investindo um pouco mais, você paga menos</p>
               <p className="mt-2 max-w-[62ch]">
                 Você já declarou{' '}
-                <strong className="font-medium tabular-nums">{emReais(ciclo.acumuladoTaxavel)}</strong>{' '}
+                <strong className="font-medium tabular-nums">
+                  {emReais(ciclo.acumuladoTaxavel)}
+                </strong>{' '}
                 este mês, na faixa de {porcento(faixaDoCiclo)}. Declarando mais{' '}
                 <strong className="font-medium tabular-nums">{emReais(incentivo.falta)}</strong>{' '}
                 você entra na faixa de {porcento(incentivo.pontosBase)} — que vale para o mês
                 inteiro, inclusive o que já foi pago.
               </p>
               <p className="mt-2 max-w-[62ch]">
-                Resultado: esta campanha sai{' '}
-                <strong className="font-medium">sem taxa</strong> e você ainda recebe{' '}
+                Resultado: esta campanha sai <strong className="font-medium">sem taxa</strong> e
+                você ainda recebe{' '}
                 <strong className="font-medium tabular-nums">
                   {emReais(incentivo.verbaGerada)}
                 </strong>{' '}
@@ -532,10 +532,7 @@ function Fluxo({
             <Linha rotulo="O que anunciar" valor={ofertaEscolhida?.nome ?? '—'} />
             <Linha rotulo="Arte" valor={nomeDaArte} />
             <Linha rotulo="Duração" valor={`${prazo} dias`} />
-            <Linha
-              rotulo="Conta como resultado"
-              valor={objetivoEscolhido?.resultado ?? '—'}
-            />
+            <Linha rotulo="Conta como resultado" valor={objetivoEscolhido?.resultado ?? '—'} />
           </Card>
 
           {/*
@@ -558,8 +555,8 @@ function Fluxo({
 
             {negociado ? (
               <p className="max-w-[62ch] text-corpo text-ink">
-                Acima de R$ 1.000.000 por mês a taxa é negociada caso a caso — não há percentual
-                de tabela. A equipe entra em contato antes de qualquer cobrança.
+                Acima de R$ 1.000.000 por mês a taxa é negociada caso a caso — não há percentual de
+                tabela. A equipe entra em contato antes de qualquer cobrança.
               </p>
             ) : (
               <MemoriaDeCalculo
@@ -935,10 +932,7 @@ function Pagamento({
             posição (§4). A superfície de espera não recebe texto — a
             explicação fica embaixo dela.
           */}
-          <div
-            aria-hidden
-            className="size-48 rounded-midia bg-(--midia-superficie-de-espera)"
-          />
+          <div aria-hidden className="size-48 rounded-midia bg-(--midia-superficie-de-espera)" />
           <p className="max-w-[46ch] text-center text-apoio text-muted">
             Aqui aparece o QR Code para você pagar pelo aplicativo do banco, com o código
             copia-e-cola logo abaixo.
@@ -946,7 +940,10 @@ function Pagamento({
         </Card>
       ) : (
         <Card className="flex flex-col gap-4">
-          <div aria-hidden className="h-40 w-full rounded-midia bg-(--midia-superficie-de-espera)" />
+          <div
+            aria-hidden
+            className="h-40 w-full rounded-midia bg-(--midia-superficie-de-espera)"
+          />
           <p className="max-w-[52ch] text-apoio text-muted">
             Aqui abre o formulário do provedor de pagamento, dentro desta mesma janela. Os dados do
             cartão não passam pela Marketize.

@@ -1,9 +1,4 @@
-import {
-  Alerta,
-  AreaCarregando,
-  CabecalhoDePagina,
-  Esqueleto,
-} from '@marketize/ui';
+import { Alerta, AreaCarregando, CabecalhoDePagina, Esqueleto } from '@marketize/ui';
 import { lerEstado, type PropsDePagina } from '../../_dev/estado';
 import { ListaDeCursos, NovoCurso } from './ListaDeCursos';
 

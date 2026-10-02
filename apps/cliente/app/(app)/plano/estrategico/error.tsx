@@ -11,7 +11,8 @@ export default function Erro({
 }) {
   return (
     <ErroDePagina titulo="Plano estratégico" erro={error} reset={reset}>
-      Não consegui carregar o plano. Ele continua guardado do jeito que estava — nada foi aprovado nem descartado.
+      Não consegui carregar o plano. Ele continua guardado do jeito que estava — nada foi aprovado
+      nem descartado.
     </ErroDePagina>
   );
 }

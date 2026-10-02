@@ -36,9 +36,9 @@ export function Documento({
       </header>
 
       <Alerta tom="atencao">
-        Este texto ainda não passou por revisão jurídica. Ele descreve com precisão como a
-        Marketize funciona hoje, mas não substitui o documento definitivo — que é o que vale a
-        partir do lançamento.
+        Este texto ainda não passou por revisão jurídica. Ele descreve com precisão como a Marketize
+        funciona hoje, mas não substitui o documento definitivo — que é o que vale a partir do
+        lançamento.
       </Alerta>
 
       {/*

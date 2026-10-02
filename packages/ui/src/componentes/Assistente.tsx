@@ -113,7 +113,11 @@ export function Assistente({
       <div className="flex flex-col gap-2">
         {/* `tabIndex={-1}` para poder receber foco por código sem entrar na
             ordem de tabulação. */}
-        <h3 ref={cabecalho} tabIndex={-1} className="text-secao font-semibold text-ink foco-visivel">
+        <h3
+          ref={cabecalho}
+          tabIndex={-1}
+          className="text-secao font-semibold text-ink foco-visivel"
+        >
           {passo.titulo}
         </h3>
 
@@ -123,7 +127,6 @@ export function Assistente({
       </div>
 
       <div>{passo.conteudo}</div>
-
     </div>
   );
 }

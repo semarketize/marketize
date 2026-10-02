@@ -30,14 +30,14 @@ export default function Termos() {
 
       <h2>2. A conta de anúncios é sua</h2>
       <p>
-        Este é o ponto mais importante destes termos. A conta de anúncios, o Business Manager e
-        tudo que existe dentro deles são criados em seu nome e permanecem seus.
+        Este é o ponto mais importante destes termos. A conta de anúncios, o Business Manager e tudo
+        que existe dentro deles são criados em seu nome e permanecem seus.
       </p>
       <ul>
         <li>
           <span>
-            A Marketize nunca é dona da sua conta de anúncios e nunca intermedia a verba de mídia
-            — você paga as plataformas diretamente, com o seu meio de pagamento.
+            A Marketize nunca é dona da sua conta de anúncios e nunca intermedia a verba de mídia —
+            você paga as plataformas diretamente, com o seu meio de pagamento.
           </span>
         </li>
         <li>
@@ -56,8 +56,8 @@ export default function Termos() {
 
       <h2>3. Quanto custa</h2>
       <p>
-        Não há taxa de adesão, mensalidade mínima nem fidelidade. Cobramos um fee percentual sobre
-        o seu investimento em mídia, e o percentual é apresentado no plano de mídia antes de você
+        Não há taxa de adesão, mensalidade mínima nem fidelidade. Cobramos um fee percentual sobre o
+        seu investimento em mídia, e o percentual é apresentado no plano de mídia antes de você
         aprovar qualquer coisa.
       </p>
       <ul>
@@ -75,8 +75,7 @@ export default function Termos() {
         </li>
         <li>
           <span>
-            A verba de mídia não passa por nós. O que você paga à Marketize é exclusivamente o
-            fee.
+            A verba de mídia não passa por nós. O que você paga à Marketize é exclusivamente o fee.
           </span>
         </li>
       </ul>
@@ -117,22 +116,22 @@ export default function Termos() {
         </li>
         <li>
           <span>
-            Que você tenha direito de usar as imagens e os vídeos que enviar, e que eles não
-            violem as políticas de publicidade de Meta e Google.
+            Que você tenha direito de usar as imagens e os vídeos que enviar, e que eles não violem
+            as políticas de publicidade de Meta e Google.
           </span>
         </li>
         <li>
           <span>
-            Que o produto ou serviço anunciado seja lícito. Não trabalhamos com o que as
-            plataformas proíbem.
+            Que o produto ou serviço anunciado seja lícito. Não trabalhamos com o que as plataformas
+            proíbem.
           </span>
         </li>
       </ul>
 
       <h2>6. O que não prometemos</h2>
       <p>
-        Nenhuma agência pode garantir resultado de anúncio, e nós não garantimos. O que garantimos
-        é método, transparência do que foi feito e o custo por resultado sempre visível para você
+        Nenhuma agência pode garantir resultado de anúncio, e nós não garantimos. O que garantimos é
+        método, transparência do que foi feito e o custo por resultado sempre visível para você
         julgar. O desempenho depende de fatores fora do nosso controle — concorrência, sazonalidade
         e as próprias plataformas.
       </p>
@@ -152,8 +151,8 @@ export default function Termos() {
 
       <h2>9. Falar com a gente</h2>
       <p>
-        Qualquer dúvida sobre estes termos pode ser enviada pelo botão de ajuda dentro do painel —
-        a resposta vem por escrito e fica guardada junto do pedido.
+        Qualquer dúvida sobre estes termos pode ser enviada pelo botão de ajuda dentro do painel — a
+        resposta vem por escrito e fica guardada junto do pedido.
       </p>
     </Documento>
   );

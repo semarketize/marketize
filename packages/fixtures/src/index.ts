@@ -109,4 +109,3 @@ export {
  * não chega a existir em tempo de execução.
  */
 export type { AulaNoCurso } from './cursos-puros';
-

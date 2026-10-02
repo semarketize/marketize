@@ -43,8 +43,8 @@ export default async function ContextoDaConta({ params }: { params: Promise<{ id
       />
 
       <Alerta tom="informacao">
-        Somente leitura. Corrigir o contexto é pedido do cliente ou solicitação com autor e motivo
-        — edição de operador sem rastro contradiz o registro em auditoria.
+        Somente leitura. Corrigir o contexto é pedido do cliente ou solicitação com autor e motivo —
+        edição de operador sem rastro contradiz o registro em auditoria.
       </Alerta>
 
       {semContexto ? (

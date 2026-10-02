@@ -117,15 +117,13 @@ export default async function Cobrancas({ searchParams }: PropsDePagina) {
           <Card className="flex flex-col gap-4">
             <div className="flex flex-wrap items-baseline justify-between gap-3">
               <TituloDeCard>{VERBA_SEM_TAXA_DEMO.origem}</TituloDeCard>
-              <p className="text-titulo-de-pagina font-semibold text-ink tabular-nums">
-                R$ 240,00
-              </p>
+              <p className="text-titulo-de-pagina font-semibold text-ink tabular-nums">R$ 240,00</p>
             </div>
 
             <p className="max-w-[62ch] text-corpo text-ink">
-              Em agosto você declarou R$ 1.800,00 e rodaram R$ 1.560,00. A gestão dos R$ 240,00
-              que sobraram já está paga, então eles voltam como verba: a próxima campanha até esse
-              valor <strong className="font-medium">não gera taxa nenhuma</strong>.
+              Em agosto você declarou R$ 1.800,00 e rodaram R$ 1.560,00. A gestão dos R$ 240,00 que
+              sobraram já está paga, então eles voltam como verba: a próxima campanha até esse valor{' '}
+              <strong className="font-medium">não gera taxa nenhuma</strong>.
             </p>
 
             {/*

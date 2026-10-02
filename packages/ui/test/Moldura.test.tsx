@@ -99,9 +99,7 @@ describe('hrefAtivo — o mais específico vence', () => {
   });
 
   it('a home continua exigindo igualdade dentro da lista', () => {
-    const global: GrupoDeMenu[] = [
-      { titulo: 'Operação', itens: [{ rotulo: 'Fila', href: '/' }] },
-    ];
+    const global: GrupoDeMenu[] = [{ titulo: 'Operação', itens: [{ rotulo: 'Fila', href: '/' }] }];
     expect(hrefAtivo(global, '/')).toBe('/');
     expect(hrefAtivo(global, '/contas')).toBeUndefined();
   });

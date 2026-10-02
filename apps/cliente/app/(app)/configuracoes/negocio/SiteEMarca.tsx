@@ -94,8 +94,8 @@ export function SiteEMarca({ marca }: { marca: Marca }) {
         <p className="flex items-start gap-2.5 border-t border-line pt-4 text-apoio text-muted">
           <Icone de={Informacao} tamanho="inline" className="mt-0.5 shrink-0" />
           <span>
-            Por ora o endereço fica guardado como referência para a equipe. Ler o site e preencher
-            o cadastro sozinho é o que estamos construindo.
+            Por ora o endereço fica guardado como referência para a equipe. Ler o site e preencher o
+            cadastro sozinho é o que estamos construindo.
           </span>
         </p>
       </Card>
@@ -146,7 +146,9 @@ export function SiteEMarca({ marca }: { marca: Marca }) {
               código nosso. Um botão que chama `input.click()` precisa
               reimplementar foco e tecla Enter à mão.
             */}
-            <label className={cn(aparenciaDeBotao({ variante: 'secundaria' }), 'w-fit cursor-pointer')}>
+            <label
+              className={cn(aparenciaDeBotao({ variante: 'secundaria' }), 'w-fit cursor-pointer')}
+            >
               <Icone de={Enviar} tamanho="acao" />
               Enviar a logo
               <input

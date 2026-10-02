@@ -123,7 +123,10 @@ export default async function DetalheDaSolicitacao({
 
       <section className="flex flex-col gap-4">
         <h2 className="text-secao font-semibold text-ink">O caminho do pedido</h2>
-        <LinhaDoTempo rotulo="Histórico deste pedido" eventos={linhaDoTempo(solicitacao, respondida)} />
+        <LinhaDoTempo
+          rotulo="Histórico deste pedido"
+          eventos={linhaDoTempo(solicitacao, respondida)}
+        />
       </section>
     </div>
   );

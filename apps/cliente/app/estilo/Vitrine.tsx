@@ -73,31 +73,31 @@ export function Vitrine() {
     // dele — e o componente **lança** sem provedor, de propósito. Aqui isso é
     // o que permite acionar um toast de verdade em vez de desenhar um estático.
     <ProvedorDeAvisos>
-    <div className="mx-auto flex max-w-[1100px] flex-col gap-12 px-6 py-10">
-      <CabecalhoDePagina
-        titulo="Vitrine do design system"
-        descricao="Cada peça abaixo é o componente real, com os tokens reais. Só existe em desenvolvimento."
-        acao={
-          <Link href="/" className={elo}>
-            Ir para o app
-          </Link>
-        }
-      />
+      <div className="mx-auto flex max-w-[1100px] flex-col gap-12 px-6 py-10">
+        <CabecalhoDePagina
+          titulo="Vitrine do design system"
+          descricao="Cada peça abaixo é o componente real, com os tokens reais. Só existe em desenvolvimento."
+          acao={
+            <Link href="/" className={elo}>
+              Ir para o app
+            </Link>
+          }
+        />
 
-      <Cores />
-      <Tipografia />
-      <Icones />
-      <Formas />
-      <Botoes />
-      <Estados />
-      <Midia />
-      <Dados />
-      <Controles />
-      <Escolha />
-      <Conducao />
-      <Vazios />
-      <Carregando />
-    </div>
+        <Cores />
+        <Tipografia />
+        <Icones />
+        <Formas />
+        <Botoes />
+        <Estados />
+        <Midia />
+        <Dados />
+        <Controles />
+        <Escolha />
+        <Conducao />
+        <Vazios />
+        <Carregando />
+      </div>
     </ProvedorDeAvisos>
   );
 }
@@ -779,8 +779,14 @@ function Conducao() {
           descricao="Fundamentos de tráfego · Verba e taxa · 6 min"
           imagem={CRIATIVOS[0]?.imagem ?? ''}
           alt="Capa do curso"
-          acao={<Botao variante="primaria" tamanho="lg">Continuar</Botao>}
-          apoio={<Medidor rotulo="Fundamentos de tráfego" de={3} ate={8} descricao="3 de 8 aulas" />}
+          acao={
+            <Botao variante="primaria" tamanho="lg">
+              Continuar
+            </Botao>
+          }
+          apoio={
+            <Medidor rotulo="Fundamentos de tráfego" de={3} ate={8} descricao="3 de 8 aulas" />
+          }
         />
 
         <p className="max-w-[62ch] text-apoio text-muted">
@@ -818,8 +824,8 @@ function Conducao() {
 
           <p className="max-w-[62ch] text-apoio text-muted">
             O botão do meio é só-ícone: ele tem `aria-label` <strong>e</strong> dica visível, que é
-            o par exigido pelo §1.9. O terceiro dispara um toast com desfazer — a rede de quem
-            pausa sem confirmação.
+            o par exigido pelo §1.9. O terceiro dispara um toast com desfazer — a rede de quem pausa
+            sem confirmação.
           </p>
         </div>
 

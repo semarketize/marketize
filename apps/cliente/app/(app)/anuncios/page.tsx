@@ -53,12 +53,13 @@ const VERBA_MENSAL = 5000;
 
   Em revisão fica de fora: não foi declarada nem paga.
 */
-const COMPROMETIDO = CAMPANHAS.filter(
-  (c) => c.estado === 'ativa' || c.estado === 'pausada',
-).reduce((soma, c) => {
-  const valor = Number.parseFloat(c.verba.replace(/[^\d,]/g, '').replace(',', '.'));
-  return soma + (Number.isFinite(valor) ? valor : 0);
-}, 0);
+const COMPROMETIDO = CAMPANHAS.filter((c) => c.estado === 'ativa' || c.estado === 'pausada').reduce(
+  (soma, c) => {
+    const valor = Number.parseFloat(c.verba.replace(/[^\d,]/g, '').replace(',', '.'));
+    return soma + (Number.isFinite(valor) ? valor : 0);
+  },
+  0,
+);
 
 export const metadata = { title: 'Gerenciador de anúncios · Marketize' };
 

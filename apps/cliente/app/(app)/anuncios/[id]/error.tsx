@@ -11,7 +11,8 @@ export default function Erro({
 }) {
   return (
     <ErroDePagina titulo="Campanha" erro={error} reset={reset}>
-      Não consegui abrir esta campanha. Se ela estava no ar, continua no ar — nada foi pausado por causa disto.
+      Não consegui abrir esta campanha. Se ela estava no ar, continua no ar — nada foi pausado por
+      causa disto.
     </ErroDePagina>
   );
 }

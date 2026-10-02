@@ -335,8 +335,8 @@ function LeituraDoAgente({
           <p className="max-w-[62ch] border-t border-signal-200 pt-4 text-apoio text-ink">
             Nada travando a campanha agora: cada pessoa viu o anúncio{' '}
             {leituras.frequencia.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} vezes e{' '}
-            {porcento(leituras.ctr)} de quem viu clicou — os dois dentro do esperado para anúncio
-            de bairro. Se mexer em algo, que seja na verba.
+            {porcento(leituras.ctr)} de quem viu clicou — os dois dentro do esperado para anúncio de
+            bairro. Se mexer em algo, que seja na verba.
           </p>
         ) : null}
       </div>
@@ -386,8 +386,8 @@ function AbaDoCriativo({ campanha }: { campanha: Campanha }) {
               página: o degrau que falta é o do meio. */}
           <TituloDeCard como="h2">Quer trocar este criativo?</TituloDeCard>
           <p className="mt-1 text-apoio text-muted">
-            Escolha entre os aprovados e a troca vale na hora. Dá para desfazer — a arte
-            anterior continua na biblioteca.
+            Escolha entre os aprovados e a troca vale na hora. Dá para desfazer — a arte anterior
+            continua na biblioteca.
           </p>
         </div>
         <TrocarCriativo aprovados={CRIATIVOS.filter((c) => c.aprovado)} />

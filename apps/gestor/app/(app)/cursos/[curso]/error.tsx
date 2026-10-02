@@ -11,7 +11,8 @@ export default function Erro({
 }) {
   return (
     <ErroDePagina titulo="Curso" erro={error} reset={reset}>
-      Não consegui abrir este curso. Nada do que já estava salvo se perdeu, e o estado de publicação não mudou.
+      Não consegui abrir este curso. Nada do que já estava salvo se perdeu, e o estado de publicação
+      não mudou.
     </ErroDePagina>
   );
 }

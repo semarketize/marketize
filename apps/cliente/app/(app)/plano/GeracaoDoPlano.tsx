@@ -103,8 +103,8 @@ function ComStreaming({
     <div className="flex flex-col gap-6">
       {erro ? (
         <Alerta tom="atencao">
-          A conexão caiu no meio da geração. O que já ficou pronto está guardado — ao continuar,
-          o agente segue exatamente de onde parou, sem refazer nada.
+          A conexão caiu no meio da geração. O que já ficou pronto está guardado — ao continuar, o
+          agente segue exatamente de onde parou, sem refazer nada.
         </Alerta>
       ) : null}
 

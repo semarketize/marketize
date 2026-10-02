@@ -233,8 +233,7 @@ export const SOLICITACOES: Solicitacao[] = [
     id: 's3',
     contaId: 'clinica-bom-sorriso',
     tipo: 'Outra coisa',
-    descricao:
-      'A nota fiscal de setembro veio com o CNPJ da outra unidade. Dá para reemitir?',
+    descricao: 'A nota fiscal de setembro veio com o CNPJ da outra unidade. Dá para reemitir?',
     estado: 'pendente',
     abertaEm: '10/09/2026',
     idadeEmHoras: 4,
@@ -519,8 +518,6 @@ export const OPERADORES: Operador[] = [
   },
 ];
 
-
-
 /* ───────────────────────── O universo do negócio ───────────────────────── */
 
 /**
@@ -579,8 +576,7 @@ export const OFERTAS: Oferta[] = [
     contaId: 'padaria-souza',
     nome: 'Café da manhã para empresa',
     tipo: 'servico',
-    descricao:
-      'Entrega de kit para reunião e evento corporativo no bairro. Mínimo de 10 pessoas.',
+    descricao: 'Entrega de kit para reunião e evento corporativo no bairro. Mínimo de 10 pessoas.',
     preco: 'A partir de R$ 28,00 por pessoa',
     destaque: false,
     imagem: '',
@@ -735,10 +731,7 @@ export const POSTS_DO_INSTAGRAM: PostDoInstagram[] = [
  * A progressão é plausível: o gasto acumula, o custo por resultado cai
  * conforme a plataforma aprende, e "hoje" é uma fatia pequena e barulhenta.
  */
-export const METRICAS_POR_PERIODO: Record<
-  PeriodoDeRelatorio,
-  Record<string, MetricasDoPeriodo>
-> = {
+export const METRICAS_POR_PERIODO: Record<PeriodoDeRelatorio, Record<string, MetricasDoPeriodo>> = {
   hoje: {
     c1: {
       gasto: 'R$ 41,20',
@@ -756,8 +749,22 @@ export const METRICAS_POR_PERIODO: Record<
       impressoes: 830,
       cliques: 14,
     },
-    c3: { gasto: 'R$ 0,00', resultados: 0, custoPorResultado: '—', alcance: 0, impressoes: 0, cliques: 0 },
-    c4: { gasto: 'R$ 0,00', resultados: 0, custoPorResultado: '—', alcance: 0, impressoes: 0, cliques: 0 },
+    c3: {
+      gasto: 'R$ 0,00',
+      resultados: 0,
+      custoPorResultado: '—',
+      alcance: 0,
+      impressoes: 0,
+      cliques: 0,
+    },
+    c4: {
+      gasto: 'R$ 0,00',
+      resultados: 0,
+      custoPorResultado: '—',
+      alcance: 0,
+      impressoes: 0,
+      cliques: 0,
+    },
   },
   '7dias': {
     c1: {
@@ -778,8 +785,22 @@ export const METRICAS_POR_PERIODO: Record<
       impressoes: 5_620,
       cliques: 96,
     },
-    c3: { gasto: 'R$ 0,00', resultados: 0, custoPorResultado: '—', alcance: 0, impressoes: 0, cliques: 0 },
-    c4: { gasto: 'R$ 0,00', resultados: 0, custoPorResultado: '—', alcance: 0, impressoes: 0, cliques: 0 },
+    c3: {
+      gasto: 'R$ 0,00',
+      resultados: 0,
+      custoPorResultado: '—',
+      alcance: 0,
+      impressoes: 0,
+      cliques: 0,
+    },
+    c4: {
+      gasto: 'R$ 0,00',
+      resultados: 0,
+      custoPorResultado: '—',
+      alcance: 0,
+      impressoes: 0,
+      cliques: 0,
+    },
   },
   '30dias': {
     c1: {
@@ -808,7 +829,14 @@ export const METRICAS_POR_PERIODO: Record<
       impressoes: 6_240,
       cliques: 212,
     },
-    c4: { gasto: 'R$ 0,00', resultados: 0, custoPorResultado: '—', alcance: 0, impressoes: 0, cliques: 0 },
+    c4: {
+      gasto: 'R$ 0,00',
+      resultados: 0,
+      custoPorResultado: '—',
+      alcance: 0,
+      impressoes: 0,
+      cliques: 0,
+    },
   },
   mes: {
     c1: {
@@ -836,7 +864,14 @@ export const METRICAS_POR_PERIODO: Record<
       impressoes: 6_240,
       cliques: 212,
     },
-    c4: { gasto: 'R$ 0,00', resultados: 0, custoPorResultado: '—', alcance: 0, impressoes: 0, cliques: 0 },
+    c4: {
+      gasto: 'R$ 0,00',
+      resultados: 0,
+      custoPorResultado: '—',
+      alcance: 0,
+      impressoes: 0,
+      cliques: 0,
+    },
   },
 };
 

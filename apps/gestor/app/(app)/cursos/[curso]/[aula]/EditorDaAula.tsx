@@ -28,13 +28,7 @@ import { useCursos } from '../../ProvedorDeCursos';
  * repetível de pontos passa fácil. Além disso, quem escreve uma aula quer a
  * aba aberta, o refresh seguro e o endereço mandável.
  */
-export function EditorDaAula({
-  cursoSlug,
-  aulaSlug,
-}: {
-  cursoSlug: string;
-  aulaSlug: string;
-}) {
+export function EditorDaAula({ cursoSlug, aulaSlug }: { cursoSlug: string; aulaSlug: string }) {
   const { acharCurso } = useCursos();
   const curso = acharCurso(cursoSlug);
   const modulo = curso?.modulos.find((m) => m.aulas.some((a) => a.slug === aulaSlug));
@@ -170,9 +164,7 @@ function Formulario({ curso, aula, moduloId }: { curso: Curso; aula: Aula; modul
                     rotulo={`Ponto ${String(indice + 1)}`}
                     value={ponto}
                     onChange={(e) =>
-                      setPontos((atual) =>
-                        atual.map((p, i) => (i === indice ? e.target.value : p)),
-                      )
+                      setPontos((atual) => atual.map((p, i) => (i === indice ? e.target.value : p)))
                     }
                   />
                 </div>

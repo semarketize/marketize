@@ -140,4 +140,3 @@ export const COBRANCAS = [
 ];
 
 /** Uma aula aberta, com o conteúdo que a tela de aula mostra. */
-

@@ -2,15 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import {
-  AreaDeTexto,
-  Botao,
-  Campo,
-  GrupoDeOpcoes,
-  Icone,
-  Logotipo,
-  cn,
-} from '@marketize/ui';
+import { AreaDeTexto, Botao, Campo, GrupoDeOpcoes, Icone, Logotipo, cn } from '@marketize/ui';
 import { Avancar, Voltar } from '@marketize/ui/icones';
 import { PERGUNTAS } from './perguntas';
 

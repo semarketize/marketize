@@ -1,14 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useMemo,
-  useState,
-  type ReactNode,
-} from 'react';
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import {
   Alerta,
   AreaDeTexto,
@@ -151,7 +144,10 @@ export function EloDeAjuda({
       type="button"
       onClick={() => {
         antes?.();
-        abrir({ ...(sobre !== undefined ? { sobre } : {}), ...(tipo !== undefined ? { tipo } : {}) });
+        abrir({
+          ...(sobre !== undefined ? { sobre } : {}),
+          ...(tipo !== undefined ? { tipo } : {}),
+        });
       }}
       aria-haspopup="dialog"
       className={cn(elo, 'text-left')}
@@ -179,7 +175,12 @@ export function BotaoDeAjuda({
     <Botao
       variante={variante}
       aria-haspopup="dialog"
-      onClick={() => abrir({ ...(sobre !== undefined ? { sobre } : {}), ...(tipo !== undefined ? { tipo } : {}) })}
+      onClick={() =>
+        abrir({
+          ...(sobre !== undefined ? { sobre } : {}),
+          ...(tipo !== undefined ? { tipo } : {}),
+        })
+      }
     >
       {children}
     </Botao>
@@ -211,7 +212,6 @@ const TIPOS = [
 ];
 
 const PRAZO_DE_RESPOSTA = 'Resposta em menos de 4 horas úteis.';
-
 
 /**
  * "Falar com suporte" no rodapé da sidebar, ao lado das notificações.
@@ -305,7 +305,8 @@ const INTERPRETACOES: Record<string, Interpretacao> = {
     consequencia:
       'Mudar o público reinicia o aprendizado da Meta. O custo por resultado costuma subir por 3 a 5 dias antes de estabilizar de novo.',
     desfazer: 'por 24 horas',
-    ressalva: 'Desfazer devolve o público antigo, mas não devolve o aprendizado — ele recomeça de qualquer jeito.',
+    ressalva:
+      'Desfazer devolve o público antigo, mas não devolve o aprendizado — ele recomeça de qualquer jeito.',
   },
 };
 
@@ -381,7 +382,9 @@ function ModalDeAjuda({
         <div className="flex items-start gap-3">
           <Icone de={Aprovado} tamanho="acao" className="mt-0.5 shrink-0 text-aprovado" />
           <div className="flex flex-col gap-2">
-            <p className="text-corpo text-ink">Este é dos que precisam de gente. {PRAZO_DE_RESPOSTA}</p>
+            <p className="text-corpo text-ink">
+              Este é dos que precisam de gente. {PRAZO_DE_RESPOSTA}
+            </p>
             <p className="text-apoio text-muted">
               A resposta vem por escrito e fica guardada junto do pedido — você também recebe um
               aviso aqui no painel.
@@ -494,9 +497,7 @@ function ModalDeAjuda({
             <Alerta tom="atencao">{interpretacao.consequencia}</Alerta>
           ) : null}
 
-          <p className="text-apoio text-muted">
-            Você pediu: “{descricao.trim()}”
-          </p>
+          <p className="text-apoio text-muted">Você pediu: “{descricao.trim()}”</p>
         </div>
       </Modal>
     );
@@ -561,7 +562,7 @@ function ModalDeAjuda({
             {/* O espaço é literal, não só o `gap`: o leitor de tela lê o
                 texto concatenado dos dois elementos, e sem ele sai
                 "Sobre:Erro ao carregar" numa palavra só. */}
-            <span>Sobre:{' '}</span>
+            <span>Sobre: </span>
             <span className="font-medium text-ink">{contexto.sobre}</span>
           </p>
         ) : null}

@@ -128,9 +128,7 @@ export function GrupoDeOpcoes({
                 className="sr-only"
               />
 
-              {opcao.visual !== undefined ? (
-                <span className="shrink-0">{opcao.visual}</span>
-              ) : null}
+              {opcao.visual !== undefined ? <span className="shrink-0">{opcao.visual}</span> : null}
 
               <span className="flex min-w-0 flex-1 flex-col gap-1">
                 <span className={cn('text-corpo', escolhida ? 'font-medium text-ink' : 'text-ink')}>

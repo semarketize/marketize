@@ -91,12 +91,18 @@ export function MetodoDePagamento({ metodo }: { metodo: 'pix' | 'cartao' }) {
                     ]
                 ).map((passo) => (
                   <li key={passo} className="flex gap-2.5">
-                    <span aria-hidden className="mt-[0.6em] size-1 shrink-0 rounded-full bg-line-strong" />
+                    <span
+                      aria-hidden
+                      className="mt-[0.6em] size-1 shrink-0 rounded-full bg-line-strong"
+                    />
                     <span>{passo}</span>
                   </li>
                 ))}
                 <li className="flex gap-2.5">
-                  <span aria-hidden className="mt-[0.6em] size-1 shrink-0 rounded-full bg-line-strong" />
+                  <span
+                    aria-hidden
+                    className="mt-[0.6em] size-1 shrink-0 rounded-full bg-line-strong"
+                  />
                   <span>
                     As campanhas sobem sozinhas quando o pagamento é confirmado — nunca por um
                     clique daqui. É o que garante que nada vá ao ar sem a taxa de gestão paga.

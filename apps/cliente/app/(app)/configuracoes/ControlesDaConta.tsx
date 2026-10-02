@@ -1,15 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import {
-  Botao,
-  Campo,
-  CampoDeSenha,
-  Confirmacao,
-  Icone,
-  Modal,
-  useAvisos,
-} from '@marketize/ui';
+import { Botao, Campo, CampoDeSenha, Confirmacao, Icone, Modal, useAvisos } from '@marketize/ui';
 import { Sair, Senha } from '@marketize/ui/icones';
 import type { Perfil } from '@marketize/fixtures';
 
@@ -122,7 +114,8 @@ export function TrocarASenha() {
       avisar({
         tom: 'sucesso',
         mensagem: 'Senha trocada',
-        detalhe: 'As outras sessões continuam abertas. Se você não reconhece alguma, fale com a equipe.',
+        detalhe:
+          'As outras sessões continuam abertas. Se você não reconhece alguma, fale com a equipe.',
       });
     }, 600);
   };

@@ -66,8 +66,7 @@ export function Reenvio() {
           <span className="flex items-start gap-2">
             <Icone de={Aprovado} tamanho="inline" className="mt-0.5 shrink-0 text-aprovado" />
             <span>
-              Mandamos de novo. Se não chegar, confira a caixa de spam — é para onde a maioria
-              vai.
+              Mandamos de novo. Se não chegar, confira a caixa de spam — é para onde a maioria vai.
             </span>
           </span>
         ) : (

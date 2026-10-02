@@ -221,7 +221,11 @@ export default async function PlanoDeMidia({ searchParams }: PropsDePagina) {
             <Icone de={Avancar} tamanho="acao" />
           </Link>
         }
-        secundaria={<BotaoDeAjuda variante="secundaria" sobre="Plano de mídia" tipo="verba">Pedir um ajuste</BotaoDeAjuda>}
+        secundaria={
+          <BotaoDeAjuda variante="secundaria" sobre="Plano de mídia" tipo="verba">
+            Pedir um ajuste
+          </BotaoDeAjuda>
+        }
       />
     </div>
   );

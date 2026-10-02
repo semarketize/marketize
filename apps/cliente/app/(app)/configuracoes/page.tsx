@@ -62,7 +62,11 @@ export default async function PerfilEConta({ searchParams }: PropsDePagina) {
       <Card className="flex flex-col gap-5">
         <TituloDeCard>Acesso</TituloDeCard>
 
-        <Dado rotulo="E-mail" valor={PERFIL_DEMO.email} selo={<Selo tom="aprovado">Verificado</Selo>} />
+        <Dado
+          rotulo="E-mail"
+          valor={PERFIL_DEMO.email}
+          selo={<Selo tom="aprovado">Verificado</Selo>}
+        />
         <Dado rotulo="Telefone" valor={PERFIL_DEMO.telefone} />
 
         <div className="flex flex-wrap items-center gap-4 border-t border-line pt-5">

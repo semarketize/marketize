@@ -66,9 +66,7 @@ export function SeletorDeColunas<T>({
     // Alcance para o fim, e a tabela mudaria de ordem sem ninguém pedir.
     const proximas = colunas
       .map((coluna) => coluna.chave)
-      .filter((outra) =>
-        outra === chave ? marcar : visiveis.includes(outra),
-      );
+      .filter((outra) => (outra === chave ? marcar : visiveis.includes(outra)));
 
     aoMudar(proximas);
   };

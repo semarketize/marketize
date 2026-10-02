@@ -75,9 +75,7 @@ export function Ofertas({ iniciais }: { iniciais: Oferta[] }) {
 
       {visiveis.length === 0 ? (
         <EstadoVazio
-          titulo={
-            filtro === 'servico' ? 'Nenhum serviço cadastrado' : 'Nenhum produto cadastrado'
-          }
+          titulo={filtro === 'servico' ? 'Nenhum serviço cadastrado' : 'Nenhum produto cadastrado'}
           descricao="Os agentes escrevem os anúncios a partir do que está aqui. Sem nada cadastrado, eles só têm o segmento do negócio para trabalhar — e anúncio genérico custa mais por resultado."
           acao={
             <Botao variante="primaria" onClick={() => setCriando(true)}>
@@ -122,9 +120,7 @@ export function Ofertas({ iniciais }: { iniciais: Oferta[] }) {
         </GradeDeCartoes>
       )}
 
-      {criando ? (
-        <ModalDeOferta aoFechar={() => setCriando(false)} aoSalvar={adicionar} />
-      ) : null}
+      {criando ? <ModalDeOferta aoFechar={() => setCriando(false)} aoSalvar={adicionar} /> : null}
     </div>
   );
 }

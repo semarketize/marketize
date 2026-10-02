@@ -99,7 +99,6 @@ export function retomarEm(
   publicados: Curso[],
   progresso: ProgressoDoAluno,
 ): (AulaNoCurso & { curso: Curso; novo: boolean }) | undefined {
-
   // 1 e 2 — o ponteiro da última aula aberta.
   if (progresso.ultimaAula !== undefined) {
     for (const curso of publicados) {
@@ -113,7 +112,9 @@ export function retomarEm(
       }
 
       // Já concluída: a próxima do mesmo curso, se houver.
-      const seguinte = lista.slice(indice + 1).find((item) => !aulaConcluida(progresso, item.aula.id));
+      const seguinte = lista
+        .slice(indice + 1)
+        .find((item) => !aulaConcluida(progresso, item.aula.id));
       if (seguinte !== undefined) return { ...seguinte, curso, novo: false };
     }
   }

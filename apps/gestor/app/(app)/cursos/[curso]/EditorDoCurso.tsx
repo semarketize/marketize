@@ -105,9 +105,7 @@ function Identidade({ curso }: { curso: Curso }) {
         <Card className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center gap-3">
             <TituloDeCard>Capa</TituloDeCard>
-            <p className="text-apoio text-muted">
-              O cartão nas prateleiras. Proporção 16 por 9.
-            </p>
+            <p className="text-apoio text-muted">O cartão nas prateleiras. Proporção 16 por 9.</p>
           </div>
 
           <div className="max-w-(--medida-largura-de-cartao)">
@@ -427,8 +425,7 @@ function Publicacao({ curso }: { curso: Curso }) {
 
   const temImagens = curso.banner !== '' && curso.capa !== '';
   const temDescricao = curso.descricao.trim().length > 20;
-  const conteudoPronto =
-    curso.modulos.length > 0 && curso.modulos.every((m) => m.aulas.length > 0);
+  const conteudoPronto = curso.modulos.length > 0 && curso.modulos.every((m) => m.aulas.length > 0);
 
   const pronto = temImagens && temDescricao && conteudoPronto;
 
@@ -480,7 +477,9 @@ function Publicacao({ curso }: { curso: Curso }) {
               </Botao>
               <Link
                 href={`/aprender/${curso.slug}`}
-                className={cn('inline-flex items-center gap-2 text-apoio text-muted hover:text-ink foco-visivel rounded-campo')}
+                className={cn(
+                  'inline-flex items-center gap-2 text-apoio text-muted hover:text-ink foco-visivel rounded-campo',
+                )}
               >
                 <Icone de={Ver} tamanho="acao" />
                 Como o cliente vê

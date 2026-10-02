@@ -26,9 +26,7 @@ export default function Manutencao() {
       explicacao="O painel volta em alguns minutos. É uma parada planejada, não uma falha."
       tranquilizador="Suas campanhas continuam rodando normalmente — a manutenção é só desta tela. Nenhuma verba deixa de ser investida e nenhum resultado deixa de ser contado."
       acoes={
-        <p className="text-apoio text-muted">
-          Recarregue a página em alguns minutos para voltar.
-        </p>
+        <p className="text-apoio text-muted">Recarregue a página em alguns minutos para voltar.</p>
       }
     />
   );

@@ -180,7 +180,6 @@ export type Operador = {
   ultimoAcesso: string;
 };
 
-
 /** Espelha `LinhaDoCalculo` do design system, para o pacote não depender da UI. */
 export type LinhaDoCalculo = { rotulo: string; valor: string; detalhe?: string };
 

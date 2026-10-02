@@ -106,8 +106,8 @@ describe('ControleDeOrdem', () => {
     const subir = screen.getByRole('button', { name: 'Mover Aula B para cima' });
     await usuario.hover(subir);
 
-    expect(screen.getAllByText('Mover para cima').some((e) => e.className.includes('opacity-100'))).toBe(
-      true,
-    );
+    expect(
+      screen.getAllByText('Mover para cima').some((e) => e.className.includes('opacity-100')),
+    ).toBe(true);
   });
 });

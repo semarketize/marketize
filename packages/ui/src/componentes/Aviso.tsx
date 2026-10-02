@@ -141,13 +141,7 @@ const TOM: Record<TomDoAviso, { icone: typeof Aprovado; cor: string }> = {
   informacao: { icone: Informacao, cor: 'text-signal-600' },
 };
 
-function CaixaDeAviso({
-  aviso,
-  aoDispensar,
-}: {
-  aviso: Aviso;
-  aoDispensar: (id: string) => void;
-}) {
+function CaixaDeAviso({ aviso, aoDispensar }: { aviso: Aviso; aoDispensar: (id: string) => void }) {
   const [pausado, setPausado] = useState(false);
   const { icone, cor } = TOM[aviso.tom];
 

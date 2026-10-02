@@ -60,9 +60,9 @@ describe('fronteira entre o catálogo e o cliente', () => {
   it('o índice não alcança o catálogo por nenhum caminho de valor', () => {
     const fonte = ler('packages/fixtures/src/index.ts');
 
-    const importaValor = [...fonte.matchAll(/^export\s+(?!type\s)\{[^}]*\}\s+from\s+'([^']+)'/gms)].map(
-      ([, modulo]) => modulo,
-    );
+    const importaValor = [
+      ...fonte.matchAll(/^export\s+(?!type\s)\{[^}]*\}\s+from\s+'([^']+)'/gms),
+    ].map(([, modulo]) => modulo);
 
     expect(importaValor).not.toContain('./catalogo');
     expect(importaValor).not.toContain('./cursos');

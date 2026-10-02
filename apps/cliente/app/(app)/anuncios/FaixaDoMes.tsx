@@ -17,13 +17,7 @@ import type { CicloDeInvestimento, VerbaSemTaxa } from '@marketize/fixtures';
  * assistente — duas telas perguntando à mesma função é o que garante que elas
  * não divirjam.
  */
-export function FaixaDoMes({
-  ciclo,
-  saldo,
-}: {
-  ciclo: CicloDeInvestimento;
-  saldo?: VerbaSemTaxa;
-}) {
+export function FaixaDoMes({ ciclo, saldo }: { ciclo: CicloDeInvestimento; saldo?: VerbaSemTaxa }) {
   const declarado = ciclo.acumuladoTaxavel + ciclo.saldoConsumido;
   const faixa = faixaDe(declarado);
 
@@ -70,16 +64,14 @@ export function FaixaDoMes({
             <span className="font-medium text-ink tabular-nums">{emReais(incentivo.falta)}</span>{' '}
             para a faixa de {String(incentivo.pontosBase / 100)}%. Ela vale para o mês inteiro,
             então você pagaria{' '}
-            <span className="font-medium text-ink tabular-nums">
-              {emReais(incentivo.economia)}
-            </span>{' '}
+            <span className="font-medium text-ink tabular-nums">{emReais(incentivo.economia)}</span>{' '}
             a menos investindo mais.
           </p>
         </div>
       ) : (
         <p className="max-w-[62ch] text-apoio text-muted">
-          <span className="font-medium text-ink tabular-nums">{emReais(declarado)}</span>{' '}
-          declarados este mês, com a taxa de gestão de{' '}
+          <span className="font-medium text-ink tabular-nums">{emReais(declarado)}</span> declarados
+          este mês, com a taxa de gestão de{' '}
           <span className="font-medium text-ink tabular-nums">{emReais(ciclo.jaPago)}</span> já
           paga.
         </p>

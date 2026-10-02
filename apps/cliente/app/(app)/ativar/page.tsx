@@ -144,7 +144,9 @@ export default function Ativar() {
           </div>
         </div>
 
-        <BotaoDeAjuda variante="secundaria" sobre="Ativação travada" tipo="outro">Pedir ajuda</BotaoDeAjuda>
+        <BotaoDeAjuda variante="secundaria" sobre="Ativação travada" tipo="outro">
+          Pedir ajuda
+        </BotaoDeAjuda>
       </Card>
     </div>
   );

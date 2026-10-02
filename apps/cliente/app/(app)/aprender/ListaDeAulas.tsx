@@ -1,12 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import {
-  Icone,
-  Selo,
-  cn,
-  formatarDuracao,
-} from '@marketize/ui';
+import { Icone, Selo, cn, formatarDuracao } from '@marketize/ui';
 import { Aprovado } from '@marketize/ui/icones';
 import { aulasDoCurso } from '@marketize/fixtures/cursos-puros';
 import type { AulaNoCurso, Curso } from '@marketize/fixtures';
