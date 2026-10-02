@@ -19,7 +19,7 @@ import {
 import { ATIVIDADE, CAMPANHAS, CONTA_DEMO } from '@marketize/fixtures';
 import { cursosRecentes } from '@marketize/fixtures/cursos';
 import { lerEstado, type PropsDePagina } from '../_dev/estado';
-import { EloDeAjuda } from './PedirAjuda';
+import { EloDeAjuda } from './_componentes/PedirAjuda';
 import { BotaoDeRecarregar } from '../_pagina/BotaoDeRecarregar';
 
 export const metadata = { title: 'Início · Marketize' };

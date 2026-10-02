@@ -19,7 +19,7 @@ import {
   VERBA_SEM_TAXA_DEMO,
 } from '@marketize/fixtures';
 import { lerEstado, type PropsDePagina } from '../../_dev/estado';
-import { EloDeAjuda } from '../PedirAjuda';
+import { EloDeAjuda } from '../_componentes/PedirAjuda';
 import { CriarCampanha } from './CriarCampanha';
 import { FaixaDoMes } from './FaixaDoMes';
 import { ListaDeCampanhas } from './ListaDeCampanhas';

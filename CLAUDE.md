@@ -18,15 +18,15 @@ Não leia todos os docs por padrão. Abra o que a tarefa exige.
 
 | Pergunta | Arquivo |
 |---|---|
-| O que o produto faz, para quem, requisitos RF/RNF | `PRD.md` |
-| Decomposição em módulos, contratos, estratégia de teste | `SPEC.md` |
-| Ordem de construção, critérios de aceite por fase | `ROADMAP.md` |
+| O que o produto faz, para quem, requisitos RF/RNF | `docs/PRD.md` |
+| Decomposição em módulos, contratos, estratégia de teste | `docs/SPEC.md` |
+| Ordem de construção, critérios de aceite por fase | `docs/ROADMAP.md` |
 | O que fazer agora | `tasks/todo.md` |
 | Cores, tipografia, componentes, regras de interface | `docs/design-system.md` |
 | Telas, menus, sequência de uso, estados de página | `docs/fluxo-e-navegacao.md` |
 | **Por que** uma decisão foi tomada | `docs/adr/` |
 | Quem decide e quem executa cada ação | `docs/adr/0010-autonomia-em-tres-niveis.md` |
-| Modelo de negócio, faixas de fee, projeções | `marketize-modelo-de-negocio.md` |
+| Modelo de negócio, faixas de fee, projeções | `docs/marketize-modelo-de-negocio.md` |
 | Referência visual renderizada | `docs/design-system-reference.html` |
 | Vitrine viva dos componentes | `/estilo` no app cliente, em desenvolvimento |
 | O cálculo da taxa, com os testes de borda | `packages/core/src/taxa/` |
@@ -143,4 +143,4 @@ Violar qualquer um destes quebra o produto, o CI ou a conformidade.
 | — | Ícone da logo está em `#2153DD`, divergente do sistema (`#2727FA`). Precisa ser regerado | Antes do primeiro deploy |
 | — | Confirmar que Geist carrega em produção; há fallback declarado para a pilha de sistema | Fase 0 |
 
-Detalhe de Q7 em `PRD.md` seção 11. **Q6 resolvida em 24/09/2026** pelo ADR-0009.
+Detalhe de Q7 em `docs/PRD.md` seção 11. **Q6 resolvida em 24/09/2026** pelo ADR-0009.

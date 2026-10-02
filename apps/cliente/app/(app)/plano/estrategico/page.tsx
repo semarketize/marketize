@@ -12,7 +12,7 @@ import { CONTA_DEMO, PLANO_ESTRATEGICO } from '@marketize/fixtures';
 import { lerGeracao, type PropsDePagina } from '../../../_dev/estado';
 import { GeracaoDoPlano } from '../GeracaoDoPlano';
 import { ESTRATEGICO } from '../textos-de-geracao';
-import { BotaoDeAjuda } from '../../PedirAjuda';
+import { BotaoDeAjuda } from '../../_componentes/PedirAjuda';
 
 export const metadata = { title: 'Plano estratégico · Marketize' };
 

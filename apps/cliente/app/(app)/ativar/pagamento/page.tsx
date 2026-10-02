@@ -13,7 +13,7 @@ import {
 import { Fee, Seguranca } from '@marketize/ui/icones';
 import { FEE } from '@marketize/fixtures';
 import { lerEstado, type PropsDePagina } from '../../../_dev/estado';
-import { EloDeAjuda } from '../../PedirAjuda';
+import { EloDeAjuda } from '../../_componentes/PedirAjuda';
 import { BotaoDeRecarregar } from '../../../_pagina/BotaoDeRecarregar';
 import { MetodoDePagamento } from './MetodoDePagamento';
 

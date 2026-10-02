@@ -16,7 +16,7 @@ import {
 } from '@marketize/ui';
 import { CONTA_DEMO, CRIATIVOS, MARCA, OFERTAS } from '@marketize/fixtures';
 import { lerEstado, type PropsDePagina } from '../../../_dev/estado';
-import { EloDeAjuda } from '../../PedirAjuda';
+import { EloDeAjuda } from '../../_componentes/PedirAjuda';
 import { Ofertas } from './Ofertas';
 import { SiteEMarca } from './SiteEMarca';
 import { BotaoDeRecarregar } from '../../../_pagina/BotaoDeRecarregar';

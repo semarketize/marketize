@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { BarraDeFiltros, EnvioDeArquivo, type ArquivoEscolhido } from '@marketize/ui';
 import { CRIATIVOS } from '@marketize/fixtures';
-import { GaleriaDePecas } from '../../../GaleriaDePecas';
+import { GaleriaDePecas } from '../../../_componentes/GaleriaDePecas';
 
 /**
  * A galeria de criativos do negócio.

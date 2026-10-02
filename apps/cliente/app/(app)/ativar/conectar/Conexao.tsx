@@ -9,7 +9,7 @@ import {
   LinkExterno,
   Seguranca,
 } from '@marketize/ui/icones';
-import { BotaoDeAjuda } from '../../PedirAjuda';
+import { BotaoDeAjuda } from '../../_componentes/PedirAjuda';
 
 type Desfecho =
   'inicio' | 'conectando' | 'sucesso' | 'sem_permissao' | 'sem_conta' | 'sem_pagina' | 'recusado';

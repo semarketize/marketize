@@ -16,7 +16,7 @@ import {
 import { Adicionar } from '@marketize/ui/icones';
 import { CONTA_DEMO, SOLICITACOES, type Solicitacao } from '@marketize/fixtures';
 import { lerEstado, type PropsDePagina } from '../../../_dev/estado';
-import { BotaoDeAjuda } from '../../PedirAjuda';
+import { BotaoDeAjuda } from '../../_componentes/PedirAjuda';
 
 export const metadata = { title: 'Solicitações · Marketize' };
 

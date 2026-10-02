@@ -1,8 +1,8 @@
 import { Suspense, type ReactNode } from 'react';
 import { ProvedorDeAvisos } from '@marketize/ui';
-import { Menu } from './Menu';
-import { ProvedorDeAjuda } from './PedirAjuda';
-import { AvisoDeOffline } from './AvisoDeOffline';
+import { Menu } from './_componentes/Menu';
+import { ProvedorDeAjuda } from './_componentes/PedirAjuda';
+import { AvisoDeOffline } from './_componentes/AvisoDeOffline';
 import { BarraDeDesenvolvimento } from '../_dev/AlternadorDeEstado';
 
 /**

@@ -167,7 +167,7 @@ em desenvolvimento; estas três são o que ela deixou apontando para o vazio.
 ## Fechamento da fase
 
 - [ ] **T0.22 — Verificar os critérios de aceite da Fase 0**
-  - Aceite: todos os itens do `ROADMAP.md` Fase 0 marcados **com evidência** — saída de teste, log de CI ou verificação manual registrada
+  - Aceite: todos os itens do `docs/ROADMAP.md` Fase 0 marcados **com evidência** — saída de teste, log de CI ou verificação manual registrada
   - Verificar: `gsd-verify-work`
   - Nada é marcado por "parece certo"
 

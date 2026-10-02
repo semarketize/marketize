@@ -13,7 +13,7 @@ import {
 } from '@marketize/ui';
 import { Conexao, Fee, Solicitacoes } from '@marketize/ui/icones';
 import { CRIATIVOS, FEE } from '@marketize/fixtures';
-import { BotaoDeAjuda } from '../PedirAjuda';
+import { BotaoDeAjuda } from '../_componentes/PedirAjuda';
 
 export const metadata = { title: 'Colocar no ar · Marketize' };
 

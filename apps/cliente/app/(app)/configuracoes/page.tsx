@@ -10,7 +10,7 @@ import {
 } from '@marketize/ui';
 import { CONTA_DEMO, PERFIL_DEMO } from '@marketize/fixtures';
 import { lerEstado, type PropsDePagina } from '../../_dev/estado';
-import { EloDeAjuda } from '../PedirAjuda';
+import { EloDeAjuda } from '../_componentes/PedirAjuda';
 import { Preferencias } from './Preferencias';
 import { BotaoDeRecarregar } from '../../_pagina/BotaoDeRecarregar';
 import { EditarDados, SairDaConta, TrocarASenha } from './ControlesDaConta';

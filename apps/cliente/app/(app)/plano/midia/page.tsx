@@ -17,7 +17,7 @@ import { calcularCobranca } from '@marketize/core/taxa';
 import { lerGeracao, type PropsDePagina } from '../../../_dev/estado';
 import { GeracaoDoPlano } from '../GeracaoDoPlano';
 import { MIDIA } from '../textos-de-geracao';
-import { BotaoDeAjuda } from '../../PedirAjuda';
+import { BotaoDeAjuda } from '../../_componentes/PedirAjuda';
 
 export const metadata = { title: 'Plano de mídia · Marketize' };
 

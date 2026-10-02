@@ -1,6 +1,6 @@
 # Plano técnico — Fase 0 (Fundação)
 
-*Deriva de `ROADMAP.md` Fase 0 · Módulos: `platform-foundation`, `identity`*
+*Deriva de `docs/ROADMAP.md` Fase 0 · Módulos: `platform-foundation`, `identity`*
 
 ## Objetivo da fase
 
@@ -41,4 +41,4 @@ Passos 3 e 4 não se separam: **nenhuma tabela com `account_id` é criada sem po
 
 ## Definição de pronto da fase
 
-Todos os critérios de aceite da Fase 0 no `ROADMAP.md` marcados, com evidência — saída de teste, log de CI ou verificação manual registrada. Sem "parece certo".
+Todos os critérios de aceite da Fase 0 no `docs/ROADMAP.md` marcados, com evidência — saída de teste, log de CI ou verificação manual registrada. Sem "parece certo".
