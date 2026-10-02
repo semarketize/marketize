@@ -6,51 +6,34 @@ import { Botao, CartaoDeMidia, GradeDeCartoes, Modal, Selo, aparenciaDeBotao } f
 import type { Criativo } from '@marketize/fixtures';
 
 /**
- * Uma peça na galeria, já resolvida no servidor.
+ * Grade de criativos que abre um visor — o padrão de **imagem**, oposto ao de
+ * documento.
  *
- * O projeto vem junto em vez de o cliente procurar: quem monta a galeria já
- * sabe de onde cada peça saiu, e mandar a lista inteira de projetos para o
- * navegador só para refazer essa conta seria pagar duas vezes pela mesma
- * resposta.
+ * A distinção vem do ADR-0007: rota própria para o que é documento longo,
+ * linkável por WhatsApp e precisa sobreviver a um refresh; camada sobre a
+ * página para a consulta rápida. Uma imagem é a segunda coisa — abre, se olha,
+ * e devolve quem olhou para a mesma posição da grade. Fosse rota, ver três
+ * peças seguidas custaria três navegações e três voltas, cada uma perdendo o
+ * lugar.
  */
-export type PecaNaGaleria = {
-  criativo: Criativo;
-  projeto?: { id: string; nome: string };
-};
-
-/**
- * Grade de peças que abre um visor — o padrão de **imagem**, oposto ao de
- * projeto.
- *
- * A distinção vem do ADR-0007, que já decidiu isso para o plano: rota própria
- * para o que é documento longo, linkável por WhatsApp e precisa sobreviver a
- * um refresh; camada sobre a página para a consulta rápida. Um projeto é a
- * primeira coisa — tem estratégia, anúncios, peças, e alguém vai querer mandar
- * o endereço dele para outra pessoa. Uma imagem é a segunda: abre, se olha, e
- * devolve quem olhou para a mesma posição da galeria.
- *
- * Fosse rota, ver três peças seguidas custaria três navegações e três voltas,
- * cada uma perdendo o lugar na grade.
- */
-export function GaleriaDePecas({ pecas }: { pecas: PecaNaGaleria[] }) {
-  const [aberta, setAberta] = useState<PecaNaGaleria | null>(null);
+export function GaleriaDePecas({ criativos }: { criativos: Criativo[] }) {
+  const [aberto, setAberto] = useState<Criativo | null>(null);
 
   return (
     <>
       <GradeDeCartoes>
-        {pecas.map((peca) => (
+        {criativos.map((criativo) => (
           <CartaoDeMidia
-            key={peca.criativo.id}
-            titulo={peca.criativo.nome}
+            key={criativo.id}
+            titulo={criativo.nome}
             // Quadrada na grade, proporção real no visor: aqui o assunto é a
             // coleção, e alinhar os rótulos vale mais; lá o assunto é a peça.
             proporcao="quadrado"
-            imagem={peca.criativo.imagem}
-            alt={peca.criativo.nome}
-            aoAbrir={() => setAberta(peca)}
-            {...(peca.projeto !== undefined ? { descricao: peca.projeto.nome } : {})}
+            imagem={criativo.imagem}
+            alt={criativo.nome}
+            aoAbrir={() => setAberto(criativo)}
             selo={
-              peca.criativo.aprovado ? (
+              criativo.aprovado ? (
                 <Selo tom="aprovado">Aprovado</Selo>
               ) : (
                 <Selo tom="pendente">Em revisão</Selo>
@@ -60,7 +43,7 @@ export function GaleriaDePecas({ pecas }: { pecas: PecaNaGaleria[] }) {
         ))}
       </GradeDeCartoes>
 
-      <Visor peca={aberta} aoFechar={() => setAberta(null)} />
+      <Visor criativo={aberto} aoFechar={() => setAberto(null)} />
     </>
   );
 }
@@ -71,42 +54,27 @@ export function GaleriaDePecas({ pecas }: { pecas: PecaNaGaleria[] }) {
  * mesma árvore deixaria a imagem anterior aparecendo por um quadro antes da
  * nova decodificar.
  */
-function Visor({ peca, aoFechar }: { peca: PecaNaGaleria | null; aoFechar: () => void }) {
-  if (peca === null) return null;
-
-  const { criativo, projeto } = peca;
+function Visor({ criativo, aoFechar }: { criativo: Criativo | null; aoFechar: () => void }) {
+  if (criativo === null) return null;
 
   return (
     <Modal
       aberto
       tamanho="lg"
       titulo={criativo.nome}
-      descricao={projeto !== undefined ? `Criado para ${projeto.nome}` : 'Ainda sem projeto'}
+      descricao={`Formato ${criativo.formato}`}
       aoFechar={aoFechar}
       acoes={
         <>
           {/*
-            Publicar é o que se quer fazer com uma peça pronta, e por isso
-            abre a lista — mas o Gerenciagram ainda não existe. O botão leva
-            à tela dele, que explica o que vem e oferece pedir para a equipe:
-            é o mesmo caminho honesto das outras ferramentas, não um controle
-            que finge publicar.
+            A ação de uma peça pronta é virar anúncio, e é só isso que o MVP
+            faz com ela. O botão leva ao assistente, que é onde a escolha
+            acontece de verdade — repeti-la aqui criaria dois lugares para a
+            mesma decisão.
           */}
-          <Link
-            href="/ferramentas/gerenciagram"
-            className={aparenciaDeBotao({ variante: 'primaria' })}
-          >
-            Publicar no Instagram
+          <Link href="/anuncios" className={aparenciaDeBotao({ variante: 'primaria' })}>
+            Usar numa campanha
           </Link>
-
-          {projeto !== undefined ? (
-            <Link
-              href={`/projetos/${projeto.id}`}
-              className={aparenciaDeBotao({ variante: 'secundaria' })}
-            >
-              Ver o projeto
-            </Link>
-          ) : null}
 
           <Botao variante="fantasma" onClick={aoFechar}>
             Fechar
@@ -130,15 +98,12 @@ function Visor({ peca, aoFechar }: { peca: PecaNaGaleria | null; aoFechar: () =>
         className="mx-auto max-h-[55vh] w-auto rounded-midia bg-(--midia-superficie-de-espera) object-contain"
       />
 
-      {/* Uma linha, não uma lista de definições: são dois dados curtos, e
-          empilhá-los em colunas custaria a altura que a imagem usa melhor. */}
       <div className="mt-4 flex flex-wrap items-center gap-3 text-apoio text-muted">
         {criativo.aprovado ? (
           <Selo tom="aprovado">Aprovado</Selo>
         ) : (
           <Selo tom="pendente">Em revisão</Selo>
         )}
-        <span>Formato {criativo.formato}</span>
       </div>
     </Modal>
   );

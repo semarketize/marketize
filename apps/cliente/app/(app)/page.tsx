@@ -19,7 +19,6 @@ import {
 import { ATIVIDADE, CAMPANHAS, CONTA_DEMO } from '@marketize/fixtures';
 import { cursosRecentes } from '@marketize/fixtures/cursos';
 import { lerEstado, type PropsDePagina } from '../_dev/estado';
-import { CriarProjeto } from './CriarProjeto';
 import { EloDeAjuda } from './PedirAjuda';
 import { BotaoDeRecarregar } from '../_pagina/BotaoDeRecarregar';
 
@@ -160,11 +159,19 @@ function DepoisDaAtivacao() {
       <CabecalhoDePagina
         titulo="Início"
         descricao={`${CONTA_DEMO.nome} · ${CONTA_DEMO.cidade}`}
-        // "Criar novo", não "Nova solicitação": a unidade de trabalho
-        // deste produto é o projeto, e a ação de maior peso da tela inicial
-        // precisa abrir aquilo que a pessoa já tem na cabeça — "Dia das
-        // Mães" —, não um formulário de pedido avulso.
-        acao={<CriarProjeto />}
+        // A ação de maior peso da tela leva ao caminho do dinheiro. Era
+        // "Criar novo", que abria um projeto; com `/projetos` fora do MVP
+        // (ADR-0013) a unidade de trabalho do produto passou a ser a campanha.
+        //
+        // Link para o assistente, e não o assistente aqui: ele precisa de
+        // objetivos, ofertas, criativos, posts, ciclo e saldo para calcular a
+        // taxa, e carregar tudo isso na home para um botão seria pagar a
+        // conta de uma tela que a pessoa talvez nem abra.
+        acao={
+          <Link href="/anuncios" className={aparenciaDeBotao({ variante: 'primaria' })}>
+            Criar campanha
+          </Link>
+        }
       />
 
       {/*

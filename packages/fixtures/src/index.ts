@@ -37,7 +37,6 @@ export type {
   EstadoDaCampanha,
   EstadoDaConta,
   EstadoDePublicacao,
-  EstadoDoProjeto,
   LeiturasDaCampanha,
   Marca,
   MetricasDoPeriodo,
@@ -50,7 +49,6 @@ export type {
   PeriodoDeRelatorio,
   PostDoInstagram,
   ProgressoDoAluno,
-  Projeto,
   Solicitacao,
   TipoDeOferta,
   VerbaSemTaxa,
@@ -77,7 +75,6 @@ export {
   PERFIL_DEMO,
   POSTS_DO_INSTAGRAM,
   ROTULO_DO_PERIODO,
-  PROJETOS,
   SOLICITACOES,
   VERBA_SEM_TAXA_DEMO,
 } from './dados';

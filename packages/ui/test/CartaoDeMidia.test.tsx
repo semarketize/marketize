@@ -19,7 +19,7 @@ describe('CartaoDeMidia', () => {
    * pessoa tenta num link.
    */
   it('com href, o cartão é um link', () => {
-    render(<CartaoDeMidia titulo="Pão na chapa" href="/projetos/p1" Link={Link} />);
+    render(<CartaoDeMidia titulo="Pão na chapa" href="/anuncios/c1" Link={Link} />);
 
     expect(screen.getByRole('link', { name: 'Pão na chapa' })).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
@@ -48,7 +48,7 @@ describe('CartaoDeMidia', () => {
    * não uma terceira intenção.
    */
   it('href e aoAbrir juntos: vence o link', () => {
-    render(<CartaoDeMidia titulo="Bolo" href="/projetos/p2" Link={Link} aoAbrir={() => {}} />);
+    render(<CartaoDeMidia titulo="Bolo" href="/anuncios/c2" Link={Link} aoAbrir={() => {}} />);
 
     expect(screen.getByRole('link', { name: 'Bolo' })).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();

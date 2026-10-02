@@ -4,9 +4,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { Avatar, Icone, Moldura, type GrupoDeMenu } from '@marketize/ui';
-import { Aprender, Avancar, GerenciadorDeAnuncios, Inicio, Projetos } from '@marketize/ui/icones';
+import { Aprender, Avancar, GerenciadorDeAnuncios, Inicio } from '@marketize/ui/icones';
 import { CONTA_DEMO, NOTIFICACOES, PERFIL_DEMO, type Notificacao } from '@marketize/fixtures';
-import { FERRAMENTAS } from './ferramentas/ferramentas';
 import { PainelDeNotificacoes } from './PainelDeNotificacoes';
 import { AjudaNoRodape } from './PedirAjuda';
 import { LeitorDeNotificacao } from './LeitorDeNotificacao';
@@ -32,13 +31,13 @@ import { LeitorDeNotificacao } from './LeitorDeNotificacao';
  * menu foi a mudança de fluxo que veio junto: "nova solicitação" em Início
  * virou "criar novo", que abre um projeto.
  *
- * **Campanhas virou Projetos, e agora de fato.** Em 17/09/2026 a
- * reestruturação saiu do papel: `/projetos` é a biblioteca do que o negócio
- * criou — cada projeto reunindo seus criativos, anúncios e posts — e as
- * campanhas foram para `/anuncios`, o Gerenciador de anúncios, que deixou de
- * ser "em breve" no mesmo movimento. A separação se paga num caso concreto:
- * existe projeto sem anúncio nenhum, e numa lista de campanhas ele não
- * apareceria.
+ * **Projetos e Marketize Tools saíram** (02/10/2026, ADR-0013). O produto é o
+ * agente no WhatsApp, e o painel é apoio: o que fica aqui é o que o agente
+ * precisa apontar. `/projetos` nunca teve requisito no PRD — nasceu durante a
+ * construção do front — e as cinco ferramentas eram telas de "em breve" de
+ * funcionalidades que o MVP não entrega. O Gerenciador de anúncios sobreviveu
+ * ao grupo e subiu para o primeiro nível, que é onde o caminho do dinheiro
+ * deve estar.
  *
  * **Meu negócio saiu do menu** (22/09/2026) e virou `/configuracoes/negocio`.
  *
@@ -54,14 +53,15 @@ import { LeitorDeNotificacao } from './LeitorDeNotificacao';
  * e o custo a vigiar é esse — se o cadastro começar a ficar desatualizado, é
  * aqui que se mexe primeiro.
  *
- * Sobra um menu de três: **Início**, **Projetos**, **Aprender**.
+ * Sobra um menu de três: **Início**, **Gerenciador de anúncios**, **Aprender**.
  *
  * A ordem permanece por posição serial: **Início** abre porque é onde mora a
  * ação pendente; **Aprender** fecha porque é retenção e nunca pode competir
- * com o caminho do dinheiro; o meio segue a ordem em que a atenção do dono
- * de negócio cai.
+ * com o caminho do dinheiro; e o meio agora é literalmente o caminho do
+ * dinheiro.
  *
- * Três itens dispensam cabeçalho de grupo, como quatro e cinco dispensavam.
+ * Três itens dispensam cabeçalho de grupo, como quatro e cinco dispensavam —
+ * e com um grupo só, "Marketize Tools" virava um título para um item.
  *
  * Nenhum item da lista leva contador — Solicitações era o único que levava, e
  * saiu do menu. O sino de notificações no rodapé (`PainelDeNotificacoes`) tem
@@ -74,30 +74,8 @@ const GRUPOS: GrupoDeMenu[] = [
     // vez. Um rótulo aqui só empurraria o primeiro item para baixo.
     itens: [
       { rotulo: 'Início', href: '/', icone: Inicio },
-      { rotulo: 'Projetos', href: '/projetos', icone: Projetos },
-      { rotulo: 'Aprender', href: '/aprender', icone: Aprender },
-    ],
-  },
-  {
-    titulo: 'Marketize Tools',
-    // Montado a partir de `FERRAMENTAS`, que é a mesma lista que a rota
-    // resolve: enquanto eram duas, bastava renomear uma ferramenta de um lado
-    // para o menu apontar para uma página inexistente.
-    //
-    // Os itens são links comuns, sem marca de "em breve". Quem clica chega
-    // numa tela que explica o que vem e oferece o caminho que já funciona —
-    // pedir para a equipe. O §5.1 alerta contra item de menu morto, e morto é
-    // o que abre 404: este abre uma tela que responde.
-    itens: [
-      // O Gerenciador de anúncios não sai de `FERRAMENTAS` porque aquela lista
-      // é só do que ainda não existe. Ele nasceu: tem rota própria e leva às
-      // campanhas de verdade, não a uma tela de "em breve".
       { rotulo: 'Gerenciador de anúncios', href: '/anuncios', icone: GerenciadorDeAnuncios },
-      ...FERRAMENTAS.map((ferramenta) => ({
-        rotulo: ferramenta.nome,
-        href: `/ferramentas/${ferramenta.slug}`,
-        icone: ferramenta.icone,
-      })),
+      { rotulo: 'Aprender', href: '/aprender', icone: Aprender },
     ],
   },
 ];

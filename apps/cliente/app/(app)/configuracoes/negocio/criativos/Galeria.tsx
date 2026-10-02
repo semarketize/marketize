@@ -37,13 +37,7 @@ export function Galeria() {
         aoEscolher={setFiltro}
       />
 
-      {/*
-        Mesmo visor da biblioteca: a peça é a mesma, e clicar nela numa tela e
-        não na outra seria a inconsistência que o padrão existe para evitar.
-        Aqui ela não carrega projeto — este é o acervo do negócio, não o
-        resultado de um trabalho.
-      */}
-      <GaleriaDePecas pecas={visiveis.map((criativo) => ({ criativo }))} />
+      <GaleriaDePecas criativos={visiveis} />
 
       <EnvioDeArquivo
         rotulo="Adicionar criativos"

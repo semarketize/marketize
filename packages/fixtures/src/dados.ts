@@ -15,7 +15,6 @@ import type {
   Perfil,
   PeriodoDeRelatorio,
   PostDoInstagram,
-  Projeto,
   Solicitacao,
   VerbaSemTaxa,
 } from './tipos';
@@ -250,65 +249,6 @@ export const SOLICITACOES: Solicitacao[] = [
     devolutiva:
       'O raio já estava em 5 km. O problema era o endereço cadastrado, que corrigimos junto com você por telefone.',
     automatica: false,
-  },
-];
-
-/**
- * Projetos — fluxo-e-navegacao.md §5.1 (revisão de 17/09/2026).
- *
- * Os quatro cobrem combinações diferentes de propósito, porque é isso que
- * distingue projeto de campanha:
- *
- *   - "Pão na chapa" tem criativos, anúncio e posts: o caso completo.
- *   - "Bolo por encomenda" nasceu de uma campanha criada pelo agente.
- *   - "Festa junina" **não tem anúncio nenhum** — só criativo e post. É o que
- *     prova que a biblioteca não é a lista de campanhas com outro nome.
- *   - "Café da manhã" está concluído com a campanha já encerrada.
- */
-export const PROJETOS: Projeto[] = [
-  {
-    id: 'p1',
-    nome: 'Pão na chapa pela manhã',
-    objetivo: 'Encher a padaria entre 7h e 10h, que é quando sobra fôrma vazia.',
-    estado: 'no_ar',
-    criadoEm: '02/09/2026',
-    capa: imagemFicticia('Pão na chapa'),
-    criativos: ['k1', 'k2'],
-    campanhas: ['c1'],
-    posts: 4,
-  },
-  {
-    id: 'p2',
-    nome: 'Bolo por encomenda',
-    objetivo: 'Pegar encomenda de aniversário e data comemorativa com antecedência.',
-    estado: 'no_ar',
-    criadoEm: '05/09/2026',
-    capa: imagemFicticia('Bolo de aniversário'),
-    criativos: ['k3'],
-    campanhas: ['c2'],
-    posts: 2,
-  },
-  {
-    id: 'p3',
-    nome: 'Festa junina do bairro',
-    objetivo: 'Aparecer na busca por quentão e bolo de fubá na época, sem gastar verba.',
-    estado: 'em_producao',
-    criadoEm: '11/09/2026',
-    capa: imagemFicticia('Festa junina'),
-    criativos: ['k4', 'k5'],
-    campanhas: [],
-    posts: 6,
-  },
-  {
-    id: 'p4',
-    nome: 'Café da manhã executivo',
-    objetivo: 'Vender combo de café e pão de queijo para escritório da região.',
-    estado: 'concluido',
-    criadoEm: '14/08/2026',
-    capa: imagemFicticia('Café executivo'),
-    criativos: ['k6'],
-    campanhas: ['c3'],
-    posts: 0,
   },
 ];
 
