@@ -6,12 +6,12 @@ Ordenadas por dependência. Nenhuma task depende de algo posterior a ela.
 
 ## Calendário (dia 1, em paralelo ao código)
 
-- [ ] **T0.1 — Solicitar developer token do Google Ads**
-  - Aceite: solicitação submetida, brand verification iniciada no projeto Google Cloud
-  - Verificar: número de protocolo registrado neste arquivo
-  - Não é código. Latência de fila, não de engenharia — por isso é a primeira
+- [~] **T0.1 — ~~Solicitar developer token do Google Ads~~** *(adiada para pós-MVP)*
+  - **Reclassificada em 01/10/2026 pelo ADR-0011.** O Google saiu do MVP; nada do lançamento depende desta fila
+  - Continua valendo solicitar cedo quando a fase pós-MVP abrir — fila não encurta esperando
+  - Deixou de ser a primeira task da fase
 
-- [ ] **T0.2 — Auditar escopo real dos tokens Meta**
+- [ ] **T0.2 — Auditar escopo real dos tokens Meta** *(agora a primeira task da fase)*
   - Aceite: documentado o que o app Meta atual permite de fato sobre contas de **terceiros**, não sobre as próprias
   - Verificar: chamada real de leitura contra uma conta de cliente, resultado registrado
   - Alimenta o dimensionamento das Fases 7 e 8

@@ -350,7 +350,7 @@ O operador acessa **todas** as contas de clientes. Num print, numa tela comparti
 | `FeeBreakdown` | Memória de cálculo com a faixa aplicada | RF-26, RF-30 |
 | `CampaignStateBadge` | Rascunho, aguardando, aprovada, ativa, pausada | RF-28 |
 | `MetricTile` | Número com variação, em tabulares | RF-09 |
-| `AdAccountConnect` | Conectar conta Meta e Google por OAuth | RF-31 |
+| `AdAccountConnect` | Conectar conta Meta por OAuth | RF-31 |
 | `SpendCapControl` | Teto de gasto por conta | RF-34 |
 | `KillSwitch` | Interromper toda escrita de agente, global e por conta | RF-35 |
 

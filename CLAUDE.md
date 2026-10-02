@@ -41,7 +41,7 @@ Não contrarie nenhuma em silêncio. Se achar que uma está errada, diga — mas
 
 **Infra e stack** (ADR-0001)
 TypeScript strict · Next.js 15 App Router · monorepo pnpm + Turborepo · PostgreSQL no Supabase · Drizzle ORM · Tailwind + shadcn/ui.
-Apps rodam em **Cloudflare Workers** via OpenNext. Workers de agente rodam em **Hostinger Business** (Node completo, por causa do gRPC do Google Ads). Vercel foi descartado.
+Apps rodam em **Cloudflare Workers** via OpenNext. Workers de agente rodam em **Hostinger Business** — **em revisão (ADR-0011)**: o motivo era o gRPC do Google Ads, que saiu do MVP; a consolidação na Cloudflare é avaliada na Fase 4, com medição. Vercel foi descartado.
 
 **Postgres, não MongoDB** (ADR-0001) — a RLS impõe isolamento no motor do banco. Mongo não tem equivalente.
 
@@ -56,8 +56,8 @@ Modelo `claude-opus-5`. **Não são loop agêntico:** o Estrategista é chamada 
 
 > **O pedido do cliente conta como aprovação humana.** É o que destrava `trocar_criativo` e `alterar_publico` sem enfraquecer nada: por iniciativa do *agente* as duas seguem bloqueadas. A condição inegociável é que **texto livre nunca vira escrita direto** — o agente devolve o diff, com o estado anterior ao lado, e o cliente confirma.
 
-**Ads** (ADR-0003, emendado pelo ADR-0006)
-Meta já liberada para contas de terceiros. Token do Google Ads pendente. Ordem obrigatória: leitura → taxa → escrita.
+**Ads** (ADR-0003, emendado pelos ADR-0006 e ADR-0011)
+**O MVP fecha em Meta** (ADR-0011) — Google Ads é a primeira plataforma pós-lançamento, e a interface comum de `packages/ads` fica de pé para recebê-lo. Meta já liberada para contas de terceiros. Ordem obrigatória: leitura → taxa → escrita.
 
 **Pagamento** (Q1, decidido em 24/09/2026)
 **Asaas** é o gateway, para PIX e cartão avulsos da taxa de gestão. O ADR-0009 derrubou a exigência de tokenização e recorrência — cobrança avulsa basta. O meio de pagamento da **assinatura premium** segue em aberto (Asaas ou Hotmart), e entra junto com a Q7.

@@ -21,8 +21,8 @@ A Fase 10 (área de membros) está fora do MVP apesar de simples, porque não bl
 **Entrega:** monorepo funcionando, dois apps no ar em seus subdomínios, autenticação separada por superfície, base de RLS e auditoria.
 
 **Tarefas de calendário (começam no dia 1, em paralelo ao código):**
-- Solicitar developer token do Google Ads + brand verification
 - Auditar o escopo real dos tokens Meta já concedidos
+- ~~Solicitar developer token do Google Ads~~ — deixou de ser tarefa da Fase 0 pelo ADR-0011; vira preparação da primeira fase pós-MVP
 
 **Critérios de aceite:**
 - [ ] `app.semarketize.com` e `gestor.semarketize.com` no ar, com TLS, servidos por builds separados
@@ -145,7 +145,6 @@ Vem **antes** do fee porque o cálculo depende do valor aportado na plataforma d
 
 **Critérios de aceite:**
 - [ ] OAuth de Meta por **Facebook Login for Business** — modal embutido, cliente não sai da plataforma (ADR-0003 §8)
-- [ ] OAuth de Google conectando conta de cliente
 - [ ] **Tela de pré-enquadramento antes do modal da Meta** — o que a Marketize pode fazer, o que não pode, e que a conta continua no nome do cliente
 - [ ] Onboarding cobre os quatro estados do cliente sem reunião manual: já impulsionou (estrutura implícita reconhecida), Instagram business sem anúncio prévio (ad account criado no modal), Instagram pessoal (conversão orientada fora do modal, dentro do próprio Instagram), sem conta Meta (criação de login)
 - [ ] **Cada um dos quatro estados tem desfecho nomeado e caminho de recuperação** — nenhum cai em erro genérico
@@ -274,3 +273,5 @@ A partir da Fase 4 há paralelismo possível:
 Sugestão de paralelização com duas frentes: `4 → 5` numa, `6 → 7 → 8` na outra, convergindo na 9.
 
 **Correção registrada na revisão:** a ordem original colocava o fee antes da leitura de Ads, o que tornava impossível cumprir o critério de calcular o fee sobre valor verificado por API. Fee e leitura foram trocados de posição.
+
+**Corte de escopo de 01/10/2026 (ADR-0011):** o Google Ads saiu do MVP. As Fases 6 e 8 fecham numa plataforma só, e nenhuma fase depende mais da fila de aprovação do developer token.

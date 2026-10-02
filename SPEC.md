@@ -18,7 +18,7 @@ Este documento é o **capability map** da iniciativa mais os contratos transvers
 | `members-area` | Módulos, cursos, aulas, progresso | `identity` |
 | `requests` | Solicitações do cliente, fila, aprovação, devolutiva | `identity`, `autonomy-policy` |
 | `agents-core` | Runtime dos agentes, prompts, base de conhecimento, harness de avaliação | `business-context`, `autonomy-policy` |
-| `ads-integration` | OAuth, adapters Meta e Google, ingestão de métricas, escrita de campanha | `campaigns`, `autonomy-policy` |
+| `ads-integration` | OAuth, adapter Meta, ingestão de métricas, escrita de campanha | `campaigns`, `autonomy-policy` |
 | `agent-strategist` | Agente Estrategista — plano estratégico | `agents-core` |
 | `billing-fee` | Cálculo de fee, cobrança, webhook, gate de ativação | `campaigns`, `ads-integration` |
 | `agent-media-manager` | Agente Gestor de Mídia — plano de mídia e mapa de necessidades | `agents-core`, `agent-strategist` |
@@ -48,7 +48,7 @@ platform-foundation
 **Notas de fronteira** — decisões que evitam ciclo e que valem sua revisão:
 
 - **`campaigns` não depende de `billing-fee`.** A campanha é dona do próprio estado; o `billing-fee` é quem *chama* a transição quando o pagamento confirma. A seta aponta de billing para campaigns, nunca o contrário. Isso mantém a máquina de estado testável sem provedor de pagamento.
-- **`ads-integration` depende de `autonomy-policy`**, não o inverso. O motor de política não sabe o que é Meta ou Google; ele avalia tipos de ação abstratos.
+- **`ads-integration` depende de `autonomy-policy`**, não o inverso. O motor de política não sabe o que é Meta; ele avalia tipos de ação abstratos.
 - **`agents-core` não depende de `ads-integration`.** Os agentes produzem *intenções de ação*; quem as traduz em chamada de API é o `ads-integration`. Isso permite testar agente sem tocar plataforma de anúncio.
 - **`requests` e `whatsapp-channel` são separados de propósito.** Uma solicitação é a mesma entidade tenha vindo do painel ou do WhatsApp; o canal é transporte, não domínio.
 
@@ -66,7 +66,7 @@ platform-foundation
 | Auth | Supabase Auth atrás de port em `packages/auth` | Migração em ordem de dias — ver ADR-0001 |
 | UI | Tailwind + shadcn/ui | Base compartilhada entre os dois apps |
 | Deploy dos apps | Cloudflare Workers via OpenNext | WAF e DDoS na frente do painel admin |
-| Workers de agente | Hostinger Business (Node completo) | gRPC do Google Ads e processos longos |
+| Workers de agente | Hostinger Business (Node completo) — **em revisão** | Motivo original era o gRPC do Google Ads, que saiu do MVP. Consolidação na Cloudflare avaliada na Fase 4, com medição (ADR-0011) |
 | LLM | Claude | Modelo definido no AI-SPEC de cada agente |
 | Testes | Vitest + Playwright | Unidade/integração e E2E |
 
@@ -102,7 +102,7 @@ packages/
   auth/             port de autenticação + adapter
   core/             domínio: fee, autonomia, campanhas, solicitações
   agents/           prompts, base de conhecimento, evals
-  ads/              adapters Meta e Google
+  ads/              interface comum + MetaAdsAdapter (Google entra pós-MVP)
   ui/               design system
 docs/
   adr/              decisões arquiteturais

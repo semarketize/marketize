@@ -11,7 +11,7 @@ Ao fim da Fase 0, os dois apps estão no ar em seus subdomínios, com autentica�
 ## Componentes e ordem
 
 ```
-1. Calendário (dia 1, paralelo)     → token Google Ads, auditoria Meta
+1. Calendário (dia 1, paralelo)     → auditoria dos tokens Meta
 2. Scaffold                          → monorepo, TS strict, lint, CI
 3. Banco                             → Supabase, Drizzle, schema base
 4. Isolamento                        → RLS, check-rls no CI, testes A vs B
@@ -27,7 +27,7 @@ Passos 3 e 4 não se separam: **nenhuma tabela com `account_id` é criada sem po
 
 | Risco | Mitigação |
 |---|---|
-| Token do Google Ads atrasa | Iniciado no dia 1; não bloqueia nada da Fase 0 |
+| ~~Token do Google Ads atrasa~~ | Risco extinto: o Google saiu do MVP (ADR-0011) |
 | Tamanho do Worker estoura (3 MiB free / 10 MiB pago) | Medir bundle no CI desde o primeiro deploy |
 | `check-rls` que não pega nada e passa falsa confiança | Teste que **provoca** a falha: cria tabela sem política e prova que o CI quebra |
 | Conexão direta na 5432 vazando no código | Lint rule ou grep no CI proibindo a string de conexão direta |

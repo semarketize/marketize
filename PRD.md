@@ -21,7 +21,7 @@ Estas são decisões que tomei na ausência de definição explícita. **Corrija
 1. **1 usuário : 1 conta** no MVP. O schema já carrega `account_id` separado de `user_id` para suportar múltiplos usuários por conta depois, sem migração.
 2. **Moeda única: BRL.** Sem multi-moeda, sem internacionalização no MVP.
 3. **Idioma único: pt-BR** em toda a interface e em toda saída dos agentes.
-4. **O cliente conecta a própria conta de anúncios** (Meta/Google). A Marketize nunca é dona da conta nem intermedia verba de mídia — conforme MND seção 4. A conexão acontece por **Facebook Login for Business**, modal embutido no `app.semarketize.com` — o cliente não sai da plataforma nem precisa de reunião com a equipe, mesmo sem Business Manager prévia (detalhe do mecanismo e casos de onboarding cobertos em ADR-0003 §8).
+4. **O cliente conecta a própria conta de anúncios** (Meta; o Google saiu do MVP pelo ADR-0011). A Marketize nunca é dona da conta nem intermedia verba de mídia — conforme MND seção 4. A conexão acontece por **Facebook Login for Business**, modal embutido no `app.semarketize.com` — o cliente não sai da plataforma nem precisa de reunião com a equipe, mesmo sem Business Manager prévia (detalhe do mecanismo e casos de onboarding cobertos em ADR-0003 §8).
 5. **Plano Premium fica fora do MVP** (MND o coloca na fase 2). O schema já carrega `plan_tier` para o upsell do agente funcionar como gancho comercial desde o início.
 6. **Área de membros usa YouTube não-listado** como provedor de vídeo. Sem upload nem hospedagem de vídeo.
 7. **Um único fuso: America/Sao_Paulo** para régua de reativação e agregação diária de métricas.
@@ -87,7 +87,7 @@ Hierarquia módulo → curso → aula. Vídeo por YouTube não-listado, embedado
 - Painel gestor: fila de solicitações, aprovação, devolutiva, gestão e bloqueio de usuários, policy de autonomia, audit log
 - Agente Estrategista e agente Gestor de Mídia Paga (text-only)
 - Cálculo de fee por faixa e gate server-side de ativação por pagamento confirmado
-- Integração Meta Ads e Google Ads (leitura de métricas e escrita de campanha)
+- Integração Meta Ads (leitura de métricas e escrita de campanha)
 - WhatsApp: solicitação, relatório, suporte, régua de reativação
 - Área de membros
 
@@ -98,7 +98,8 @@ Hierarquia módulo → curso → aula. Vídeo por YouTube não-listado, embedado
 - Marketplace de profissionais e de ferramentas (MND fase 3)
 - Agentes além dos dois definidos
 - Multi-usuário por conta, multi-moeda, multi-idioma
-- TikTok Ads e Mercado Livre Ads (o MND cita, mas o MVP fecha em Meta + Google)
+- **Google Ads** — primeira plataforma pós-MVP (ADR-0011). A interface comum de `packages/ads` permanece para recebê-lo sem tocar nos agentes
+- TikTok Ads e Mercado Livre Ads (o MND cita, mas o MVP fecha em Meta)
 - Redução de fee para assinantes premium — o MND marca como não validada
 - Base de conhecimento com RAG — instruções versionadas em arquivo no MVP
 
@@ -203,7 +204,7 @@ As jornadas abaixo descrevem a **sequência de negócio**. A tradução delas em
 
 ### Integração Ads
 
-- **RF-31** — Conectar conta de anúncios Meta e Google por OAuth, com token armazenado cifrado. No Meta, via Facebook Login for Business (modal embutido, sem sair da plataforma); estrutura (Business Manager, ad account) sempre criada e possuída pelo cliente, nunca pela Marketize (ADR-0003 §8).
+- **RF-31** — Conectar conta de anúncios **Meta** por OAuth, com token armazenado cifrado, via Facebook Login for Business (modal embutido, sem sair da plataforma); estrutura (Business Manager, ad account) sempre criada e possuída pelo cliente, nunca pela Marketize (ADR-0003 §8). Google Ads fica fora do MVP (ADR-0011).
 - **RF-32** — Ingestão incremental de métricas com rate limit e retry, sem varredura completa.
 - **RF-33** — Criação e alteração de campanha via API, com idempotência por chave de operação.
 - **RF-34** — Teto de gasto por conta, verificado antes de qualquer operação de escrita.
@@ -275,7 +276,7 @@ As jornadas abaixo descrevem a **sequência de negócio**. A tradução delas em
 | ~~Q1~~ | ~~Provedor de pagamento do fee — precisa de PIX. Asaas ou Stripe~~ — **Decidido: Asaas**, para PIX e cartão avulsos. Com o ADR-0009 não é preciso tokenização nem recorrência | Resolvido em 24/09/2026 |
 | ~~Q2~~ | ~~Provedor de WhatsApp — Cloud API oficial ou BSP~~ — **Decidido:** Cloud API oficial da Meta. WABA já provisionado e configurado | Resolvido em 09/09/2026 |
 | Q3 | Cadência do relatório de performance — diário, semanal ou por evento | Fase 9 |
-| Q4 | Escopo real dos tokens de Ads já concedidos | Fase 0, por auditoria |
+| Q4 | Escopo real dos tokens **Meta** já concedidos | Fase 0, por auditoria |
 | Q5 | Redução de fee para premium — não validada no MND | Pós-MVP |
 | ~~Q6~~ | ~~**Base de cálculo do fee** — ver 11.1~~ — **Decidido:** pré-pago sobre a verba declarada, com faixa acumulativa no ciclo e verba sem taxa. Ver ADR-0009 | Resolvido em 24/09/2026 |
 | **Q7** | **Destino do upsell premium no MVP** — ver 11.2 | **Antes da Fase 5** |

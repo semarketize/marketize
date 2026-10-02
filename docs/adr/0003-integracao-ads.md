@@ -2,6 +2,7 @@
 
 **Status:** Aceito · **Data:** 03/09/2026
 **Emendado por:** [ADR-0006](0006-criacao-autonoma-de-campanha.md) (08/09/2026) — `criar_campanha` passa a admitir `auto` por conta. A linha "Motor de autonomia" da tabela de guardrails (§6) está superada; os demais guardrails permanecem válidos e ganham reforço.
+**Emendado por:** [ADR-0011](0011-google-ads-fora-do-mvp.md) (01/10/2026) — Google Ads sai do MVP. O §1 fica suspenso e o §7 passa a fechar o escopo em **Meta apenas**; a interface comum do §3 permanece, com um único adapter.
 
 ## Contexto
 
@@ -18,9 +19,11 @@ Isso é relevante porque os requisitos de acesso são a fonte de latência, não
 
 ## Decisão
 
-### 1. O token do Google é tarefa de calendário da Fase 0
+### 1. ~~O token do Google é tarefa de calendário da Fase 0~~ — suspenso pelo ADR-0011
 
-Solicitar o developer token **no dia 1**, em paralelo ao código, junto com a brand verification para acelerar a fila. Não é trabalho de engenharia; é espera. Deixar para a Fase 7 adiaria o projeto sem necessidade.
+~~Solicitar o developer token **no dia 1**, em paralelo ao código, junto com a brand verification para acelerar a fila.~~
+
+**Superado em 01/10/2026.** Com o Google fora do MVP, nada do lançamento depende dessa fila. O argumento de solicitar cedo continua de pé — fila não encurta esperando — mas a tarefa deixa de ser de calendário da Fase 0 e vira preparação da primeira fase pós-MVP.
 
 ### 2. Auditoria de escopo antes de dimensionar a integração
 
@@ -54,9 +57,11 @@ Nenhum destes é opcional:
 | Motor de autonomia | ~~`criar_campanha` e `alterar_publico` **nunca** automáticos no MVP~~ — **superado pelo ADR-0006.** Vale: `alterar_publico` e `trocar_criativo` nunca automáticos; `criar_campanha` automático só dentro do envelope do ADR-0006 |
 | Auditoria | Toda escrita registrada com autor, intenção, payload e resultado |
 
-### 7. Escopo fechado em Meta e Google
+### 7. Escopo fechado em Meta ~~e Google~~
 
 O MND cita TikTok Ads e Mercado Livre Ads. Ficam fora do MVP.
+
+**Emendado em 01/10/2026 pelo ADR-0011:** o Google Ads também sai do MVP e passa a ser a primeira plataforma pós-lançamento. O MVP fecha numa plataforma só.
 
 ### 8. Onboarding do cliente por Facebook Login for Business, nunca por convite manual
 
@@ -87,8 +92,8 @@ Casos de onboarding cobertos pelo mesmo fluxo, sem reunião com a equipe em nenh
 
 ### Negativas e riscos
 - **Agente com escrita tem acesso a dinheiro real do cliente.** É o risco mais alto do produto. Endereçado pelos guardrails acima e por `gsd-secure-phase` como gate obrigatório da Fase 8
-- Token do Google pode atrasar → mitigado por iniciar no dia 1; a integração Meta não fica bloqueada por ele
-- Basic Access do Google limita a 15.000 operações/dia → suficiente na escala do MVP, revisar ao aproximar
+- ~~Token do Google pode atrasar~~ → risco extinto pelo ADR-0011: o Google saiu do MVP
+- ~~Basic Access do Google limita a 15.000 operações/dia~~ → volta a valer quando o Google entrar, pós-MVP
 
 ## Alternativas consideradas
 

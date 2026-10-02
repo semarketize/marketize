@@ -1,6 +1,7 @@
 # ADR-0001 — Infraestrutura e hospedagem
 
 **Status:** Aceito · **Data:** 03/09/2026
+**Emendado por:** [ADR-0011](0011-google-ads-fora-do-mvp.md) (01/10/2026) — com o Google fora do MVP, o gRPC deixa de justificar a Hostinger. A seção "Por que Hostinger Business para os workers" fica com ressalva, e a consolidação na Cloudflare é avaliada na Fase 4, com medição.
 
 ## Contexto
 
@@ -18,7 +19,7 @@ Projeção de usuários (MND seção 9): 100 no Ano 1, 500 no Ano 3, 5.000 no An
 |---|---|---|
 | Banco, Auth, RLS, Storage | Supabase — **1 projeto** | US$25/mês |
 | Os 2 apps Next.js, Queues, Cron | Cloudflare Workers (OpenNext 1.0 GA) | US$5/mês |
-| Workers de agente, cliente Google Ads | Hostinger Business (já pago) | R$0 marginal |
+| Workers de agente, ~~cliente Google Ads~~ | Hostinger Business (já pago) — **em revisão, ADR-0011** | R$0 marginal |
 | Site institucional | Hostinger Business | R$0 marginal |
 
 Total ≈ US$30/mês (~R$170).
@@ -46,6 +47,8 @@ O adapter OpenNext chegou a 1.0 GA em fevereiro de 2026 e é hoje a forma prefer
 ### Por que Hostinger Business para os workers
 
 O runtime dos Workers não é Node completo. O cliente Node do Google Ads usa gRPC, e a orquestração dos agentes pede processos longos. O Hostinger Business cobre exatamente essa lacuna com Node inteiro, a custo marginal zero.
+
+> **Ressalva de 01/10/2026 (ADR-0011).** As duas metades desse argumento caíram. O gRPC saiu junto com o Google Ads, e "processos longos" não descreve estes agentes — o ADR-0004 estabelece que eles não são loop agêntico, e o que demora numa chamada é esperar a API da Anthropic, que é espera de rede e **não conta como tempo de CPU** no Worker (limite de 30s por padrão no plano pago, elevável a 5 minutos). A consolidação na Cloudflare é avaliada na Fase 4, com medição real. A conta total não muda: a Hostinger já está paga.
 
 ## Consequências
 
