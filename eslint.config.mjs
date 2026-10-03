@@ -88,4 +88,38 @@ export default tseslint.config(
     files: ['packages/auth/src/adapters/**/*.ts'],
     rules: { 'no-restricted-imports': 'off' },
   },
+
+  {
+    // O banco entra no app do cliente por uma porta só: `app/_dados/`.
+    //
+    // No App Router, o que separa código de servidor de código de navegador é
+    // uma linha no topo do arquivo. Um módulo que fala com o banco e acaba
+    // alcançado por um componente `'use client'` manda a string de conexão e
+    // as consultas para o navegador da pessoa — não dá erro, funciona, e vaza.
+    //
+    // Esta é a segunda camada. A primeira é o `import 'server-only'` em cada
+    // módulo de `_dados/`, que **quebra o build** no mesmo caso: ela não
+    // depende de ninguém rodar o lint.
+    files: ['apps/cliente/**/*.{ts,tsx}'],
+    ignores: ['apps/cliente/app/_dados/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@supabase/*'],
+              message:
+                'Nenhum app importa o SDK do Supabase diretamente. Use o port em @marketize/auth (ADR-0001).',
+            },
+            {
+              group: ['@marketize/db', '@marketize/db/*'],
+              message:
+                'O banco entra no app por `app/_dados/`, e só por lá. Aqueles módulos importam `server-only`, que quebra o build se forem alcançados pelo navegador.',
+            },
+          ],
+        },
+      ],
+    },
+  },
 );

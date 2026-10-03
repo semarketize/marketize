@@ -15,10 +15,11 @@ const LEGAL = [
  * Job to be done: "Quero voltar pra onde eu estava."
  *
  * Duas colunas acima de 860px, uma abaixo — e a moldura é local, não a
- * `MolduraDeAutenticacao` compartilhada. `/criar-conta` continua na moldura
- * de coluna única com o painel da jornada ao lado: ela tem outro trabalho a
- * fazer, que é responder "no que estou entrando" antes de pedir a senha.
- * Quem chega aqui já respondeu isso.
+ * `MolduraDeAutenticacao` compartilhada.
+ *
+ * **Não existe mais tela de criar conta.** A conta nasce na conversa com o
+ * agente (ADR-0014), e esta tela é só para quem já é cliente e abriu o site
+ * direto — o caminho comum é o agente mandar o link.
  *
  * **Sem `Card`.** A coluna direita já é `paper`, então um cartão branco sobre
  * branco não desenha fronteira nenhuma — seria borda por hábito. O §1.11 é
@@ -51,16 +52,22 @@ export default function Entrar() {
           <div className="w-full max-w-(--medida-largura-de-cartao)">
             <div className="mb-8">
               <h1 className="text-titulo-de-pagina font-semibold text-ink">Entrar</h1>
-              <p className="mt-3 text-corpo text-muted">Você volta para onde parou.</p>
+              <p className="mt-3 text-corpo text-muted">
+                Sem senha. Eu mando o link no seu WhatsApp.
+              </p>
             </div>
 
             <FormularioDeEntrada />
 
-            <p className="mt-8 text-apoio text-muted">
-              Ainda não tem conta?{' '}
-              <Link href="/criar-conta" className={elo}>
-                Criar conta grátis
-              </Link>
+            {/*
+              Não há "criar conta aqui". A conta nasce na conversa (ADR-0014):
+              quem ainda não tem fala com o agente, e é ele quem manda o
+              cadastro. Mandar alguém para um formulário antes de o agente ter
+              provado alguma coisa é onde se perde quem ainda não decidiu.
+            */}
+            <p className="mt-8 max-w-[46ch] text-apoio text-muted">
+              Ainda não falou com a gente? Chame o agente no WhatsApp — ele abre sua conta durante a
+              conversa, sem formulário.
             </p>
           </div>
         </main>

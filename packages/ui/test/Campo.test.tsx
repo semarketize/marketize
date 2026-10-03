@@ -86,3 +86,18 @@ describe('Campo', () => {
     expect(screen.getByLabelText(/Nome do projeto/)).toHaveFocus();
   });
 });
+
+describe('somente-leitura', () => {
+  it('muda a superfície mas mantém o contraste do texto', () => {
+    // Travado não é desabilitado: o valor de um campo somente-leitura é
+    // exatamente o que a pessoa precisa conferir — o telefone de onde o link
+    // veio, por exemplo. Recuar o texto para `muted` ali tornaria mais difícil
+    // de ler justamente o que importa.
+    render(<Campo rotulo="Telefone" defaultValue="+5531999998888" readOnly />);
+
+    const campo = screen.getByLabelText('Telefone', { exact: false });
+    expect(campo).toHaveAttribute('readonly');
+    expect(campo.className).toContain('read-only:bg-mist');
+    expect(campo.className).not.toContain('read-only:text-muted');
+  });
+});

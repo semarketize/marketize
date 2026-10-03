@@ -32,12 +32,18 @@ importers:
       '@marketize/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@marketize/db':
+        specifier: workspace:*
+        version: link:../../packages/db
       '@marketize/fixtures':
         specifier: workspace:*
         version: link:../../packages/fixtures
       '@marketize/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@marketize/whatsapp':
+        specifier: workspace:*
+        version: link:../../packages/whatsapp
       next:
         specifier: ^15.5.3
         version: 15.5.25(@types/node@24.13.4)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
@@ -47,6 +53,9 @@ importers:
       react-dom:
         specifier: ^19.1.1
         version: 19.3.0(react@19.3.0)
+      server-only:
+        specifier: ^0.0.1
+        version: 0.0.1
     devDependencies:
       '@tailwindcss/postcss':
         specifier: ^4.1.13
@@ -1857,6 +1866,9 @@ packages:
     engines: {node: '>=10'}
     hasBin: true
 
+  server-only@0.0.1:
+    resolution: {integrity: sha512-qepMx2JxAa5jjfzxG79yPPq+8BuFToHd1hm7kI+Z4zAq1ftQiP7HcxMhDDItrbtwVeLg/cY2JnKnrcFkmiswNA==}
+
   sharp@0.35.4:
     resolution: {integrity: sha512-n++8XWcj+jCOr2IOl7h8LbKnGBDY4aPbmprMONBNFdn0ImXqpGVv5zliDs0V9HbmbCQLpbuo2ej9rAoOQTvMDA==}
     engines: {node: '>=20.9.0'}
@@ -3426,6 +3438,8 @@ snapshots:
   scheduler@0.28.0: {}
 
   semver@7.8.5: {}
+
+  server-only@0.0.1: {}
 
   sharp@0.35.4(@types/node@24.13.4):
     dependencies:

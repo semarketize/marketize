@@ -110,6 +110,13 @@ export function Campo({
             'transition-colors duration-(--movimento-rapido) ease-out',
             'foco-visivel',
             'disabled:cursor-not-allowed disabled:bg-mist disabled:text-muted',
+            // Somente-leitura **não** é desabilitado, e por isso não recebe o
+            // mesmo tratamento. O valor de um campo travado continua
+            // importando — é justamente o que a pessoa precisa conferir —,
+            // então ele mantém o contraste cheio do `ink`. O que muda é a
+            // superfície, que é o que diz "aqui não se digita" sem apagar o
+            // que está escrito.
+            'read-only:cursor-default read-only:bg-mist',
             erro !== undefined ? 'border-rejeitado' : 'border-line-strong',
             // O texto para antes do acessório em vez de correr por baixo dele.
             // Uma senha longa deslizando sob o botão do olho é ilegível
