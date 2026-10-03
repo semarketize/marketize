@@ -1,21 +1,20 @@
 'use client';
 
-import { useActionState } from 'react';
-import { Alerta, Botao, Campo } from '@marketize/ui';
+import { useState, useTransition } from 'react';
+import { Alerta, Campo, Logotipo, Quiz, type PassoDoQuiz } from '@marketize/ui';
 import { enviarCadastro, type EstadoDoEnvio } from './acoes';
 
-const INICIAL: EstadoDoEnvio = { estado: 'parado' };
-
 /**
- * O cadastro (RF-58), e ele é curto de propósito.
+ * O cadastro (RF-58), uma pergunta por tela.
  *
- * Quatro campos para digitar. O telefone já veio pelo WhatsApp e aparece
- * travado — não para esconder, mas porque é a única informação da tela que a
- * pessoa não precisa conferir: foi dela que o link saiu.
+ * **Quiz e não formulário**, pelo mesmo motivo que o briefing virou quiz: o
+ * público responde no celular, e cinco campos empilhados numa tela com teclado
+ * aberto viram uma parede. Uma pergunta de cada vez cabe na janela, mostra
+ * progresso e não deixa ninguém se perder no meio.
  *
- * O nome chega sugerido do perfil do WhatsApp, e é **editável**: o perfil às
- * vezes é "Padaria Souza 🥖", e o nome que vai no recibo precisa ser o da
- * pessoa.
+ * O telefone não é um passo. Ele já veio pelo WhatsApp — foi dele que o link
+ * saiu —, e perguntar o que já se sabe é o jeito mais rápido de parecer que
+ * não se sabe nada.
  */
 export function Formulario({
   codigo,
@@ -26,98 +25,117 @@ export function Formulario({
   nomeSugerido: string;
   telefone: string;
 }) {
-  const [estado, agir, enviando] = useActionState(enviarCadastro, INICIAL);
+  const [nome, setNome] = useState(nomeSugerido);
+  const [email, setEmail] = useState('');
+  const [empresa, setEmpresa] = useState('');
+  const [documento, setDocumento] = useState('');
+  const [estado, setEstado] = useState<EstadoDoEnvio>({ estado: 'parado' });
+  const [enviando, iniciarEnvio] = useTransition();
 
-  if (estado.estado === 'pronto') return <Pronto />;
-
-  return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-titulo-de-pagina font-medium text-ink">Seu cadastro</h1>
-        <p className="max-w-[52ch] text-corpo text-muted">
-          Preciso disso uma vez só, para emitir o recibo no seu nome quando você investir. Leva um
-          minuto, e depois a gente continua na conversa.
-        </p>
-      </div>
-
-      <form action={agir} className="flex flex-col gap-4">
-        <input type="hidden" name="codigo" value={codigo} />
-
-        <Campo
-          rotulo="Telefone"
-          name="telefone"
-          defaultValue={telefone}
-          apoio="É o número desta conversa. Não dá para mudar aqui."
-          readOnly
-          required
-        />
-
+  const passos: PassoDoQuiz[] = [
+    {
+      id: 'nome',
+      titulo: 'Como você se chama?',
+      apoio: 'É o nome que vai no recibo. Pode ser diferente do nome do negócio.',
+      pronto: nome.trim().length > 1,
+      conteudo: (
         <Campo
           rotulo="Seu nome"
-          name="nome"
-          defaultValue={nomeSugerido}
+          value={nome}
+          onChange={(evento) => setNome(evento.target.value)}
           autoComplete="name"
+          rotuloOculto
           required
+          autoFocus
         />
-
-        <Campo
-          rotulo="E-mail"
-          name="email"
-          type="email"
-          autoComplete="email"
-          apoio="É para onde vai o recibo."
-          required
-        />
-
+      ),
+      // O número aparece sem ser campo: a pessoa precisa saber qual conversa
+      // está sendo cadastrada, e perguntar o que já se sabe é o jeito mais
+      // rápido de parecer que não se sabe nada.
+      nota:
+        telefone === '' ? undefined : (
+          <p className="text-apoio text-muted">
+            Cadastrando o número <span className="tabular-nums text-ink">{telefone}</span> — foi
+            dele que veio este link.
+          </p>
+        ),
+    },
+    {
+      id: 'empresa',
+      titulo: 'E o seu negócio?',
+      apoio: 'Como seus clientes conhecem você. É o nome que vai aparecer nos anúncios.',
+      pronto: empresa.trim().length > 1,
+      conteudo: (
         <Campo
           rotulo="Nome do negócio"
-          name="empresa"
+          value={empresa}
+          onChange={(evento) => setEmpresa(evento.target.value)}
           autoComplete="organization"
-          apoio="Como seus clientes conhecem você."
+          rotuloOculto
           required
         />
-
+      ),
+    },
+    {
+      id: 'email',
+      titulo: 'Para onde mando o recibo?',
+      apoio: 'Só uso para isso. Quem conversa com você continua sendo o WhatsApp.',
+      pronto: /.+@.+\..+/.test(email.trim()),
+      conteudo: (
+        <Campo
+          rotulo="E-mail"
+          type="email"
+          value={email}
+          onChange={(evento) => setEmail(evento.target.value)}
+          autoComplete="email"
+          inputMode="email"
+          rotuloOculto
+          required
+        />
+      ),
+    },
+    {
+      id: 'documento',
+      titulo: 'Seu CPF ou o CNPJ do negócio',
+      apoio: 'Preciso dele para emitir a cobrança no seu nome quando você decidir investir.',
+      pronto: [11, 14].includes(documento.replace(/\D/g, '').length),
+      conteudo: (
         <Campo
           rotulo="CPF ou CNPJ"
-          name="documento"
+          value={documento}
+          onChange={(evento) => setDocumento(evento.target.value)}
           inputMode="numeric"
           autoComplete="off"
-          apoio="Se o negócio tem CNPJ, use ele. Se não tem, o seu CPF serve."
+          rotuloOculto
           required
         />
-
-        {estado.estado === 'erro' ? <Alerta tom="erro">{estado.mensagem}</Alerta> : null}
-
-        <div className="mt-2">
-          <Botao type="submit" variante="primaria" tamanho="lg" carregando={enviando}>
-            Concluir cadastro
-          </Botao>
-        </div>
-      </form>
-    </div>
-  );
-}
-
-/**
- * O fim do caminho é a conversa, não o portal.
- *
- * Nada de sessão aqui: o produto mora no WhatsApp, e manter a pessoa numa tela
- * depois do cadastro seria levá-la para onde ela não ia.
- */
-function Pronto() {
-  return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-titulo-de-pagina font-medium text-ink">Pronto!</h1>
-        <p className="max-w-[52ch] text-corpo text-muted">
-          Seu cadastro está feito. Agora é só voltar para a conversa no WhatsApp — já respondi por
-          lá, e a gente continua de onde parou.
+      ),
+      nota: (
+        <p className="text-apoio text-muted">
+          Se o negócio tem CNPJ, use ele. Se não tem, o seu CPF serve — a maioria começa assim.
         </p>
-      </div>
+      ),
+    },
+  ];
 
-      <Alerta tom="informacao">
-        Você não precisa guardar senha nenhuma. Quando precisar abrir o portal, eu mando o link.
-      </Alerta>
-    </div>
+  return (
+    <Quiz
+      passos={passos}
+      marca={<Logotipo />}
+      rotuloDoFim="Concluir cadastro"
+      enviando={enviando}
+      rodape={estado.estado === 'erro' ? <Alerta tom="erro">{estado.mensagem}</Alerta> : undefined}
+      aoConcluir={() => {
+        iniciarEnvio(async () => {
+          const dados = new FormData();
+          dados.set('codigo', codigo);
+          dados.set('nome', nome);
+          dados.set('email', email);
+          dados.set('empresa', empresa);
+          dados.set('documento', documento);
+          setEstado(await enviarCadastro({ estado: 'parado' }, dados));
+        });
+      }}
+    />
   );
 }

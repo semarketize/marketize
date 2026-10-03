@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Logotipo, cn, elo } from '@marketize/ui';
+import { Alerta, Logotipo, cn, elo } from '@marketize/ui';
 import { PainelDeMidia } from './PainelDeMidia';
 import { FormularioDeEntrada } from './FormularioDeEntrada';
 
@@ -29,7 +29,31 @@ const LEGAL = [
  * Tudo alinhado à esquerda, inclusive o rodapé. Formulário centralizado
  * obriga o olho a reencontrar o início de cada campo.
  */
-export default function Entrar() {
+/**
+ * Por que o link não serviu, quando ele não serve.
+ *
+ * O route handler de `/entrar/[codigo]` redireciona para cá com o motivo,
+ * porque ele não desenha HTML — e um redirecionamento mudo faria a pessoa
+ * achar que o link simplesmente não fez nada.
+ */
+const RECUSAS: Record<string, string> = {
+  expirado: 'Esse link venceu. Eles valem 15 minutos, porque quem tiver o link entra no seu lugar.',
+  ja_usado: 'Esse link já foi usado. Cada um funciona uma vez só.',
+  inexistente: 'Não reconheci esse link. Talvez tenha sido copiado pela metade.',
+  finalidade_errada:
+    'Esse link é de outra coisa. Cada um serve para uma coisa só — é o que impede um link de cadastro abrir suas cobranças.',
+  sem_cadastro:
+    'Esse número ainda não tem cadastro. Fale com o agente no WhatsApp: ele abre sua conta durante a conversa.',
+};
+
+export default async function Entrar({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const bruto = (await searchParams)['erro'];
+  const erro = typeof bruto === 'string' ? RECUSAS[bruto] : undefined;
+
   return (
     <div className="grid min-h-dvh amplo:grid-cols-2">
       <PainelDeMidia />
@@ -56,6 +80,12 @@ export default function Entrar() {
                 Sem senha. Eu mando o link no seu WhatsApp.
               </p>
             </div>
+
+            {erro === undefined ? null : (
+              <div className="mb-6">
+                <Alerta tom="atencao">{erro}</Alerta>
+              </div>
+            )}
 
             <FormularioDeEntrada />
 

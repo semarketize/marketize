@@ -1,5 +1,7 @@
 import { Suspense, type ReactNode } from 'react';
+import { redirect } from 'next/navigation';
 import { ProvedorDeAvisos } from '@marketize/ui';
+import { abrirSessao } from '../_dados/sessao';
 import { Menu } from './_componentes/Menu';
 import { ProvedorDeAjuda } from './_componentes/PedirAjuda';
 import { AvisoDeOffline } from './_componentes/AvisoDeOffline';
@@ -27,8 +29,19 @@ import { BarraDeDesenvolvimento } from '../_dev/AlternadorDeEstado';
  * dependeu do aninhamento: este é o layout do grupo `(app)`, e tela pública
  * (`/entrar`, `/termos`) está em outro grupo — não recebe nenhum dos dois de
  * qualquer jeito.
+ *
+ * **O portão da sessão mora aqui, no layout do grupo.** Uma verificação por
+ * página seria uma verificação a esquecer: a rota nova de amanhã nasceria
+ * aberta, e ninguém descobriria até alguém abrir o endereço direto. No layout,
+ * toda rota de `(app)` nasce fechada.
+ *
+ * Quem não tem sessão vai para `/entrar`, e não para um 403: dizer "proibido"
+ * a quem só precisa entrar é transformar um passo em parede.
  */
-export default function LayoutDoApp({ children }: { children: ReactNode }) {
+export default async function LayoutDoApp({ children }: { children: ReactNode }) {
+  const sessao = await abrirSessao();
+  if (sessao === undefined) redirect('/entrar');
+
   return (
     <ProvedorDeAvisos>
       <ProvedorDeAjuda>

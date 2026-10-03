@@ -1,8 +1,10 @@
 import 'server-only';
 
-import { conferirLink, contatoDoTelefone, criarLink } from '@marketize/db';
+import { contatoDoTelefone, criarLink, trocarLinkPorSessao } from '@marketize/db';
+import { quemEDoContato } from '@marketize/db';
 import { enviarTexto, paraE164 } from '@marketize/whatsapp';
 import { banco } from './banco';
+import { gravarSessao } from './sessao';
 
 /**
  * Entrar pelo portal, por iniciativa do cliente (RF-60).
@@ -89,16 +91,30 @@ export async function pedirLinkDeEntrada(telefoneDigitado: string): Promise<void
 
 export type EntradaConferida =
   | { ok: true }
-  | { ok: false; motivo: 'inexistente' | 'expirado' | 'ja_usado' | 'finalidade_errada' };
+  | {
+      ok: false;
+      motivo: 'inexistente' | 'expirado' | 'ja_usado' | 'finalidade_errada' | 'sem_cadastro';
+    };
 
 /**
- * Confere o código de entrada **sem queimar**.
+ * Troca o código de entrada por uma sessão, e **queima o código**.
  *
- * Sem queimar porque ainda não há sessão para trocar por ele: o port de auth
- * é a T0.11. Queimar agora gastaria o link da pessoa sem dar nada em troca —
- * e quando a sessão existir, é aqui que `trocarLinkPorSessao` entra.
+ * A queima é atômica em `trocarLinkPorSessao`: duas requisições com o mesmo
+ * código disputam a mesma linha e só uma passa. É o caso real de quem toca no
+ * link, a tela demora, e ela toca de novo.
+ *
+ * Recusa quem ainda não se cadastrou. O link de entrada só é mandado para
+ * quem já tem conta, mas um código vazado de outra finalidade não pode virar
+ * sessão sem usuário — `comContexto()` receberia um `account_id` que não
+ * existe, e a RLS devolveria vazio sem dizer por quê.
  */
-export async function conferirCodigoDeEntrada(codigo: string): Promise<EntradaConferida> {
-  const conferido = await conferirLink(banco(), { codigo, finalidadeEsperada: 'entrar' });
-  return conferido.ok ? { ok: true } : { ok: false, motivo: conferido.motivo };
+export async function entrarComCodigo(codigo: string): Promise<EntradaConferida> {
+  const trocado = await trocarLinkPorSessao(banco(), { codigo, finalidadeEsperada: 'entrar' });
+  if (!trocado.ok) return { ok: false, motivo: trocado.motivo };
+
+  const quem = await quemEDoContato(banco(), trocado.contatoId);
+  if (quem === undefined) return { ok: false, motivo: 'sem_cadastro' };
+
+  await gravarSessao({ userId: quem.userId, accountId: quem.accountId, papel: 'cliente' });
+  return { ok: true };
 }

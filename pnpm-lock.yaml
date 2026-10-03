@@ -11,9 +11,15 @@ importers:
       '@eslint/js':
         specifier: ^9.36.0
         version: 9.39.5
+      embedded-postgres:
+        specifier: 17.10.0-beta.17
+        version: 17.10.0-beta.17
       eslint:
         specifier: ^9.36.0
         version: 9.39.5(jiti@2.7.0)
+      postgres:
+        specifier: ^3.4.7
+        version: 3.4.9
       prettier:
         specifier: ^3.6.2
         version: 3.9.6
@@ -29,6 +35,9 @@ importers:
 
   apps/cliente:
     dependencies:
+      '@marketize/auth':
+        specifier: workspace:*
+        version: link:../../packages/auth
       '@marketize/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -44,6 +53,9 @@ importers:
       '@marketize/whatsapp':
         specifier: workspace:*
         version: link:../../packages/whatsapp
+      drizzle-orm:
+        specifier: ^0.44.6
+        version: 0.44.7(pg@8.23.0)(postgres@3.4.9)
       next:
         specifier: ^15.5.3
         version: 15.5.25(@types/node@24.13.4)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
@@ -128,6 +140,18 @@ importers:
       embedded-postgres:
         specifier: 17.10.0-beta.17
         version: 17.10.0-beta.17
+      typescript:
+        specifier: ^5.9.2
+        version: 5.9.3
+      vitest:
+        specifier: ^3.2.4
+        version: 3.2.7(@types/node@24.13.4)(happy-dom@20.14.0)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.13)
+
+  packages/auth:
+    devDependencies:
+      '@types/node':
+        specifier: ^24.5.2
+        version: 24.13.4
       typescript:
         specifier: ^5.9.2
         version: 5.9.3

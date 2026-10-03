@@ -51,6 +51,8 @@ export type { OpcaoDeFiltro } from './componentes/BarraDeFiltros';
 export { AreaDeTexto } from './componentes/AreaDeTexto';
 export type { PropsDeAreaDeTexto } from './componentes/AreaDeTexto';
 export { Seletor } from './componentes/Seletor';
+export { Quiz } from './componentes/Quiz';
+export type { PassoDoQuiz } from './componentes/Quiz';
 export { GrupoDeOpcoes } from './componentes/GrupoDeOpcoes';
 export type { OpcaoDeEscolha } from './componentes/GrupoDeOpcoes';
 export { Assistente, NavegacaoDoAssistente } from './componentes/Assistente';

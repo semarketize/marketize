@@ -17,11 +17,14 @@
     "typecheck": "turbo run typecheck",
     "db:migrate": "pnpm --filter @marketize/db migrate",
     "db:check-rls": "pnpm --filter @marketize/db check-rls",
-    "check:conexao-direta": "node scripts/check-conexao-direta.mjs"
+    "check:conexao-direta": "node scripts/check-conexao-direta.mjs",
+    "dev:completo": "node scripts/dev-completo.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.36.0",
+    "embedded-postgres": "17.10.0-beta.17",
     "eslint": "^9.36.0",
+    "postgres": "^3.4.7",
     "prettier": "^3.6.2",
     "turbo": "^2.5.8",
     "typescript": "^5.9.2",

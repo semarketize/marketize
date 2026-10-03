@@ -1,0 +1,166 @@
+'use client';
+
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Botao } from './Botao';
+import { Icone } from './Icone';
+import { Avancar, Voltar } from '../icones';
+import { cn } from '../cn';
+
+export type PassoDoQuiz = {
+  id: string;
+  /** A pergunta, do jeito que alguém falaria. Vira o `<h1>` da tela. */
+  titulo: string;
+  /** Por que estamos perguntando. Uma linha — ninguém responde no escuro. */
+  apoio?: string;
+  /** O controle do passo. Quem chama decide: campo, opções, área de texto. */
+  conteudo: ReactNode;
+  /** Se este passo pode avançar. Quem chama calcula, porque é quem tem o valor. */
+  pronto: boolean;
+  /** Uma observação abaixo do controle — "pode deixar em branco", por exemplo. */
+  nota?: ReactNode;
+};
+
+/**
+ * Uma pergunta por tela, no formato de aplicativo nativo.
+ *
+ * **Por que não o `Assistente`.** Aquele conduz um fluxo *dentro* de um modal,
+ * por cima de uma tela que continua sendo o contexto. Aqui não há contexto
+ * atrás: é a primeira coisa que a pessoa vê, ocupa a janela inteira e não tem
+ * para onde voltar. Reaproveitá-lo obrigaria a desfazer o que ele faz de
+ * melhor — o passo compacto dentro de uma caixa.
+ *
+ * **Por que não uma rota por passo.** Oito rotas produzem oito entradas no
+ * histórico: sair do fluxo exigiria apertar "voltar" oito vezes. O progresso é
+ * linear e curto; o índice aqui dentro é a forma honesta.
+ *
+ * **Só a casca mora aqui.** O conteúdo de cada passo vem de quem chama, e é o
+ * que permite o mesmo desenho servir ao briefing do negócio e ao cadastro, que
+ * perguntam coisas sem nenhuma relação.
+ */
+export function Quiz({
+  passos,
+  marca,
+  rotuloDoFim,
+  aoConcluir,
+  enviando = false,
+  rodape,
+}: {
+  passos: PassoDoQuiz[];
+  /** O logotipo. Numa tela sem moldura, é a única pista de onde a pessoa está. */
+  marca?: ReactNode;
+  rotuloDoFim: string;
+  aoConcluir: () => void;
+  enviando?: boolean;
+  /** Mensagem abaixo do conteúdo — um erro de envio, normalmente. */
+  rodape?: ReactNode;
+}) {
+  const [indice, setIndice] = useState(0);
+  const titulo = useRef<HTMLHeadingElement>(null);
+
+  /*
+    O foco vai para a pergunta nova a cada troca.
+
+    Sem isto, quem navega por teclado aperta "Continuar" e o foco fica no botão
+    do rodapé — de onde seria preciso tabular para trás para descobrir o que
+    mudou. E quem usa leitor de tela não recebe notícia nenhuma: a tela inteira
+    trocou em silêncio.
+  */
+  useEffect(() => {
+    titulo.current?.focus();
+  }, [indice]);
+
+  const passo = passos[indice];
+  if (passo === undefined) return null;
+
+  const ultimo = indice === passos.length - 1;
+
+  return (
+    <div className="flex min-h-dvh flex-col bg-paper">
+      <header className="sticky top-0 z-10 flex flex-col gap-4 bg-paper px-6 pt-6 pb-4">
+        <div className="mx-auto flex w-full max-w-(--medida-largura-de-leitura) items-center justify-between gap-4">
+          {marca}
+          <p className="text-apoio text-muted tabular-nums">
+            {indice + 1} de {passos.length}
+          </p>
+        </div>
+
+        <div
+          className="mx-auto flex w-full max-w-(--medida-largura-de-leitura) gap-1.5"
+          aria-hidden
+        >
+          {passos.map((outro, posicao) => (
+            <span
+              key={outro.id}
+              className={cn(
+                'h-1 flex-1 rounded-controle transition-colors duration-(--movimento-padrao) ease-out',
+                posicao <= indice ? 'bg-signal-600' : 'bg-line',
+              )}
+            />
+          ))}
+        </div>
+      </header>
+
+      {/*
+        `flex-1` com o conteúdo no topo, não centralizado verticalmente: um
+        passo de texto livre é muito mais alto que um de escolha, e centrar
+        faria o título saltar de posição a cada avanço — o que o §4 proíbe.
+      */}
+      <main className="flex-1 px-6 pb-32">
+        <div className="mx-auto flex w-full max-w-(--medida-largura-de-leitura) flex-col gap-8 pt-8">
+          <div className="flex flex-col gap-3">
+            {/* `tabIndex={-1}` para receber foco por código sem entrar na
+                ordem de tabulação. */}
+            <h1
+              ref={titulo}
+              tabIndex={-1}
+              className="text-titulo-de-pagina font-semibold text-ink foco-visivel"
+            >
+              {passo.titulo}
+            </h1>
+            {passo.apoio !== undefined ? (
+              <p className="max-w-[62ch] text-corpo text-muted">{passo.apoio}</p>
+            ) : null}
+          </div>
+
+          {passo.conteudo}
+
+          {passo.nota}
+          {rodape}
+        </div>
+      </main>
+
+      {/*
+        O rodapé é fixo, e isso foi decidido pelo celular: com o teclado aberto
+        numa tela de 390px, um rodapé que rola junto com o conteúdo empurra
+        "Continuar" para fora da janela.
+      */}
+      <footer className="fixed inset-x-0 bottom-0 border-t border-line bg-paper px-6 py-4">
+        <div className="mx-auto flex w-full max-w-(--medida-largura-de-leitura) items-center gap-3">
+          {/* "Voltar" some no primeiro passo em vez de ficar cinza: não há nada
+              antes, e um botão desabilitado ali sugeriria que há. */}
+          {indice > 0 ? (
+            <Botao variante="fantasma" onClick={() => setIndice(indice - 1)} disabled={enviando}>
+              <Icone de={Voltar} tamanho="acao" />
+              Voltar
+            </Botao>
+          ) : null}
+
+          <Botao
+            variante="primaria"
+            tamanho="lg"
+            className="ml-auto"
+            disabled={!passo.pronto}
+            carregando={ultimo && enviando}
+            onClick={() => {
+              if (ultimo) aoConcluir();
+              else setIndice(indice + 1);
+            }}
+          >
+            {ultimo ? rotuloDoFim : 'Continuar'}
+            {ultimo ? null : <Icone de={Avancar} tamanho="acao" />}
+          </Botao>
+        </div>
+      </footer>
+    </div>
+  );
+}

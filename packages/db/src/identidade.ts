@@ -214,3 +214,42 @@ export async function contatoDoTelefone(
     return { contatoId: contato.id, cadastrado: contato.userId !== null };
   });
 }
+
+/**
+ * O usuário e a conta de um contato, para a entrada pelo portal.
+ *
+ * Devolve **uma** conta — a primeira — porque a sessão age em uma por vez. Um
+ * usuário com dois negócios entra no primeiro e troca depois; qual é "o
+ * primeiro" vira pergunta de produto no dia em que alguém tiver dois, e até lá
+ * decidir por ordem de criação é mais honesto que inventar uma preferência que
+ * ninguém declarou.
+ *
+ * `undefined` quando o contato ainda não virou usuário: não há conta em que
+ * agir, e uma sessão com `account_id` inexistente faria a RLS devolver vazio
+ * sem dizer por quê.
+ */
+export async function quemEDoContato(
+  banco: Banco,
+  contatoId: string,
+): Promise<{ userId: string; accountId: string } | undefined> {
+  return comContexto(banco, { papel: 'sistema', motivo: 'entrada pelo portal' }, async (tx) => {
+    const [contato] = await tx
+      .select({ userId: contatos.userId })
+      .from(contatos)
+      .where(eq(contatos.id, contatoId))
+      .limit(1);
+
+    if (contato === undefined || contato.userId === null) return undefined;
+
+    const [vinculo] = await tx
+      .select({ accountId: usuariosContas.accountId })
+      .from(usuariosContas)
+      .where(eq(usuariosContas.userId, contato.userId))
+      .orderBy(usuariosContas.criadoEm)
+      .limit(1);
+
+    if (vinculo === undefined) return undefined;
+
+    return { userId: contato.userId, accountId: vinculo.accountId };
+  });
+}

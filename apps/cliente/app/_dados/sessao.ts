@@ -1,0 +1,56 @@
+import 'server-only';
+
+import { cookies } from 'next/headers';
+import {
+  NOME_DO_COOKIE,
+  VALIDADE_PADRAO_EM_DIAS,
+  criarPortDeSessao,
+  opcoesDoCookie,
+  type Sessao,
+} from '@marketize/auth';
+
+/**
+ * A sessão do app, do lado do servidor.
+ *
+ * **Ler não renova.** O Next só permite gravar cookie em Server Action ou
+ * Route Handler, e a leitura acontece no layout, que é componente de servidor
+ * — tentar renovar ali estoura. A renovação deslizante existe no port
+ * (`valeRenovar`) e entra quando houver um handler por onde a pessoa passe com
+ * frequência. Até lá a sessão vale 30 dias cravados, e quem perder recebe link
+ * novo do agente, que é o caminho normal deste produto.
+ *
+ * Nenhuma tela monta claims por conta própria: o que sai daqui é o que
+ * `comContexto()` recebe, e é dali que a RLS lê o `account_id`. Um caminho que
+ * montasse o contexto a partir de um parâmetro de URL ou de um campo do
+ * formulário seria a porta que todo o isolamento existe para não ter.
+ */
+
+function port() {
+  const segredo = process.env['SEGREDO_DA_SESSAO'] ?? '';
+  return criarPortDeSessao({ segredo });
+}
+
+export async function abrirSessao(): Promise<Sessao | undefined> {
+  const selo = (await cookies()).get(NOME_DO_COOKIE)?.value;
+  if (selo === undefined) return undefined;
+
+  const lida = port().abrir(selo);
+  return lida?.sessao;
+}
+
+export async function gravarSessao(sessao: Sessao): Promise<void> {
+  const selo = port().selar(sessao);
+
+  (await cookies()).set(
+    NOME_DO_COOKIE,
+    selo,
+    opcoesDoCookie({
+      producao: process.env.NODE_ENV === 'production',
+      validadeEmDias: VALIDADE_PADRAO_EM_DIAS,
+    }),
+  );
+}
+
+export async function encerrarSessao(): Promise<void> {
+  (await cookies()).delete(NOME_DO_COOKIE);
+}

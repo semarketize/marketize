@@ -10,11 +10,13 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@marketize/auth": "workspace:*",
     "@marketize/core": "workspace:*",
     "@marketize/db": "workspace:*",
     "@marketize/fixtures": "workspace:*",
     "@marketize/ui": "workspace:*",
     "@marketize/whatsapp": "workspace:*",
+    "drizzle-orm": "^0.44.6",
     "next": "^15.5.3",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",

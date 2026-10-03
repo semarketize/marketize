@@ -8,7 +8,10 @@ import {
   trocarLinkPorSessao,
 } from '@marketize/db';
 import { enviarTexto } from '@marketize/whatsapp';
+import { eq } from 'drizzle-orm';
+import { comContexto, schema } from '@marketize/db';
 import { banco } from './banco';
+import { gravarSessao } from './sessao';
 
 /**
  * O cadastro (RF-58), do lado do servidor.
@@ -74,13 +77,18 @@ export async function concluirCadastro(
   if (!trocado.ok || !conferido.ok) return { ok: false, motivo: 'codigo_invalido' };
 
   try {
-    const { accountId } = await concluirNoBanco(banco(), {
+    const { userId, accountId } = await concluirNoBanco(banco(), {
       contatoId: trocado.contatoId,
       nome: dados.nome,
       email: dados.email,
       cpfCnpj: dados.cpfCnpj,
       nomeDaEmpresa: dados.nomeDaEmpresa,
     });
+
+    // Quem provou ser dono do número está autenticado — o link mágico é a
+    // prova. A sessão nasce aqui, mesmo que a pessoa volte para a conversa:
+    // quando o agente mandar um link de alguma tela, ela já entra.
+    await gravarSessao({ userId, accountId, papel: 'cliente' });
 
     await avisarNaConversa(conferido.telefone, dados.nome);
 
@@ -123,4 +131,16 @@ async function avisarNaConversa(telefone: string | null, nome: string): Promise<
   } catch (erro) {
     console.error('cadastro salvo, mas o aviso na conversa não saiu', erro);
   }
+}
+
+/** O nome de quem está na sessão, para a tela de conclusão cumprimentar. */
+export async function nomeDaSessao(userId: string): Promise<string | undefined> {
+  return comContexto(banco(), { papel: 'sistema', motivo: 'nome para a saudação' }, async (tx) => {
+    const [usuario] = await tx
+      .select({ nome: schema.users.nome })
+      .from(schema.users)
+      .where(eq(schema.users.id, userId))
+      .limit(1);
+    return usuario?.nome;
+  });
 }

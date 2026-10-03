@@ -29,13 +29,13 @@ export default async function Cadastro({ params }: { params: Promise<{ codigo: s
     );
   }
 
+  // Sem `MolduraDeAutenticacao`: o quiz ocupa a janela inteira, como app
+  // nativo. A moldura é para as telas que são um cartão no meio da página.
   return (
-    <MolduraDeAutenticacao>
-      <Formulario
-        codigo={codigo}
-        nomeSugerido={conferido.nome ?? ''}
-        telefone={conferido.telefone ?? ''}
-      />
-    </MolduraDeAutenticacao>
+    <Formulario
+      codigo={codigo}
+      nomeSugerido={conferido.nome ?? ''}
+      telefone={conferido.telefone ?? ''}
+    />
   );
 }

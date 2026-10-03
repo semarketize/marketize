@@ -1,5 +1,6 @@
 'use server';
 
+import { redirect } from 'next/navigation';
 import { concluirCadastro } from '../../_dados/cadastro';
 
 /**
@@ -52,7 +53,14 @@ export async function enviarCadastro(
 
   const resultado = await concluirCadastro(codigo, { nome, email, nomeDaEmpresa, cpfCnpj });
 
-  if (resultado.ok) return { estado: 'pronto' };
+  // Redireciona em vez de devolver estado, e o motivo é concreto: gravar o
+  // cookie da sessão faz o Next re-renderizar a rota, o componente de servidor
+  // confere o código de novo — e ele acabou de ser queimado. A tela mostrava
+  // "esse link já foi usado" para um cadastro que tinha dado certo.
+  //
+  // `redirect` lança por dentro, então ele fica fora de qualquer try/catch e
+  // depois de toda escrita.
+  if (resultado.ok) redirect('/cadastro/pronto');
 
   if (resultado.motivo === 'ja_cadastrado') {
     return { estado: 'erro', mensagem: 'Esse cadastro já foi feito. Volte para a conversa.' };
