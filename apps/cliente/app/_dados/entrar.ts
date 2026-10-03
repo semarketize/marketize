@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { contatoDoTelefone, criarLink } from '@marketize/db';
+import { conferirLink, contatoDoTelefone, criarLink } from '@marketize/db';
 import { enviarTexto, paraE164 } from '@marketize/whatsapp';
 import { banco } from './banco';
 
@@ -85,4 +85,20 @@ export async function pedirLinkDeEntrada(telefoneDigitado: string): Promise<void
   } catch (erro) {
     console.error('link de entrada não saiu', erro);
   }
+}
+
+export type EntradaConferida =
+  | { ok: true }
+  | { ok: false; motivo: 'inexistente' | 'expirado' | 'ja_usado' | 'finalidade_errada' };
+
+/**
+ * Confere o código de entrada **sem queimar**.
+ *
+ * Sem queimar porque ainda não há sessão para trocar por ele: o port de auth
+ * é a T0.11. Queimar agora gastaria o link da pessoa sem dar nada em troca —
+ * e quando a sessão existir, é aqui que `trocarLinkPorSessao` entra.
+ */
+export async function conferirCodigoDeEntrada(codigo: string): Promise<EntradaConferida> {
+  const conferido = await conferirLink(banco(), { codigo, finalidadeEsperada: 'entrar' });
+  return conferido.ok ? { ok: true } : { ok: false, motivo: conferido.motivo };
 }

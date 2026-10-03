@@ -23,13 +23,26 @@ export function FormularioDeEntrada() {
 
   if (estado.estado === 'enviado') {
     return (
-      <Alerta tom="informacao">
-        <span>
-          Se houver uma conta com esse número,{' '}
-          <strong className="font-medium">o link já está no seu WhatsApp</strong>. Ele vale por 15
-          minutos e funciona uma vez só.
-        </span>
-      </Alerta>
+      <div className="flex flex-col gap-4">
+        <Alerta tom="informacao">
+          <span>
+            Se houver uma conta com esse número,{' '}
+            <strong className="font-medium">o link já está no seu WhatsApp</strong>. Ele vale por 15
+            minutos e funciona uma vez só.
+          </span>
+        </Alerta>
+
+        {/*
+          Dito antes de a pessoa clicar, não depois. A entrada pelo portal
+          depende do port de auth (T0.11); prometer "você volta para onde
+          parou" e entregar uma tela de aviso seria o tipo de surpresa que faz
+          alguém desconfiar do resto do produto.
+        */}
+        <p className="max-w-[46ch] text-apoio text-muted">
+          A entrada pelo portal ainda está sendo ligada. Hoje o caminho que funciona é a conversa —
+          é por lá que o agente resolve tudo.
+        </p>
+      </div>
     );
   }
 
