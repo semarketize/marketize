@@ -1,6 +1,7 @@
 # ADR-0014 — Identidade, cadastro e sessão
 
 **Status:** Aceito · **Data:** 02/10/2026
+**Emendado em 03/10/2026** — §8: quem ainda não se cadastrou **não é um usuário**, é um contato. Separação de tabela, e ela é o que permite `users` nunca existir pela metade.
 **Emenda:** `PRD.md` premissa 1 (derrubada), RF-01 e RF-57 (substituídos) · `ADR-0002` (o isolamento ganha a camada de identidade que faltava)
 
 ## Contexto
@@ -96,6 +97,47 @@ Quatro delas já existiam no código desde a Fase 0 e nunca tinham sido escritas
 O webhook do WhatsApp chega **sem sessão**: ninguém está autenticado ainda. Ele roda como papel `sistema` **apenas para descobrir de quem é o número**, e troca para `cliente` com o `account_id` resolvido antes de qualquer outra coisa.
 
 É a única passagem de papel amplo no produto. Regras: função própria, que não faz mais nada; nunca lê dado de negócio; e grava em `audit_log`.
+
+### 8. Contato e usuário são coisas diferentes
+
+**Acrescentado em 03/10/2026, depois de o problema aparecer no código.**
+
+O §1 diz que o número é a identidade, e o §2 que a conversa é livre antes do
+cadastro. As duas coisas juntas produzem um instante em que sabemos o telefone
+e mais nada — e a primeira implementação resolveu isso criando um `users` com
+e-mail nulo, esperando o cadastro chegar.
+
+Marco reclamou, e tinha razão. A reação natural é exigir o cadastro mais cedo,
+e isso **não resolve**: a janela incompleta não fica entre "cadastro opcional"
+e "obrigatório", fica entre a primeira mensagem e o cadastro preenchido.
+Enquanto o agente conversar antes — que é o que sustenta "o agente é grátis" —
+a janela existe.
+
+O que resolve é a separação:
+
+| | O que é | O que exige |
+|---|---|---|
+| `contatos` | Um número que falou com o agente | Telefone. Só |
+| `users` | Uma pessoa cadastrada | Nome, e-mail e documento, sempre |
+
+Com ela, `email` volta a ser obrigatório, `nome` passa a ser, e cliente sem
+CPF é recusado pelo banco. E some `cadastro_completo_em`: **um `users` existir
+é o cadastro estar completo.** Estado que não existe não é esquecido num
+`where`.
+
+`concluirCadastro` liga os dois numa transação só — usuário, negócio, vínculo
+e o contato apontando para o usuário. Usuário sem conta é exatamente o estado
+que esta separação existe para abolir, então ele não pode voltar pela porta de
+uma falha no meio.
+
+O link mágico aponta para o **contato**, não para o usuário: o primeiro link
+que existe é o de cadastro, mandado para quem ainda não é usuário. Como todo
+usuário tem um contato, a referência serve aos dois casos.
+
+**Ganho que não era o objetivo:** a régua de reativação (RF-39) só alcançava
+quem se cadastrou e não rodou campanha. Com `contatos` e `ultimo_contato_em`,
+ela passa a alcançar quem **conversou e não se cadastrou** — que é o furo
+maior do funil e não tinha onde ser registrado.
 
 ## Consequências
 

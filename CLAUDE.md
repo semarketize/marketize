@@ -69,6 +69,8 @@ Modelo `claude-opus-5`. **Não são loop agêntico:** o Estrategista é chamada 
 > **A ausência de Página se descobre em `/ativar/conectar`, nunca depois do pagamento.** Sem isso o cliente conecta, aprova, paga a taxa e só então a campanha não sobe — o problema é a ordem da descoberta, não a exigência da Meta.
 
 **Identidade e cadastro** (ADR-0014)
+**Quem falou é `contatos`; quem se cadastrou é `users`.** A separação é o que permite `users` nunca existir pela metade: nome, e-mail e documento são obrigatórios lá, e **um `users` existir já é o cadastro completo** — não há estado intermediário para esquecer num `where`. `concluirCadastro` liga os dois numa transação só.
+
 **No WhatsApp o número é a identidade**, verificada pela Meta — nome e telefone chegam de graça no webhook. **A conversa é livre; o cadastro é exigido para agir** (briefing, plano, campanha). O cadastro vem por link pré-preenchido e coleta o que o Asaas exige: nome, e-mail, telefone, empresa, **CPF obrigatório e CNPJ opcional**. O portal entra por **link mágico** — uso único, 15 minutos, amarrado à finalidade, só o resumo criptográfico no banco, trocado por sessão e queimado; a sessão renova a cada uso, e ação sensível pede link novo. Sem senha no app do cliente; o gestor mantém e-mail e senha.
 
 > **Um usuário pode ter vários negócios**, e isso cria um passo de escolha de conta — que é exatamente onde campanha sobe na conta errada. O agente **nomeia o negócio** em toda ação com dinheiro: nunca "confirma?", sempre "confirma subir R$ 500 na Padaria Souza?".
@@ -117,7 +119,9 @@ Violar qualquer um destes quebra o produto, o CI ou a conformidade.
 - `comContexto()` é o **único** caminho para dado de cliente; as políticas leem `current_account_id()` dos claims, nunca de coluna passada pela aplicação
 - O papel de conexão é `noinherit` sem grant próprio: esquecer o contexto dá *permission denied*, nunca a tabela inteira
 - O webhook roda como `sistema` **só para resolver de quem é o número**, e troca para `cliente` antes de qualquer outra coisa. É a única janela de papel amplo, e ela grava em `audit_log`
-- Link mágico é credencial: uso único, 15 minutos, só o resumo no banco, queimado na troca por sessão
+- Link mágico é credencial: uso único, 15 minutos, só o resumo no banco, queimado na troca por sessão. Ele aponta para o **contato**, não para o usuário — o primeiro link que existe é o de cadastro
+- **O app do cliente fala com o banco por `app/_dados/` e só por lá.** Cada módulo de lá importa `server-only`, que **quebra o build** se for alcançado por componente de cliente; a regra de lint é a segunda camada
+- **A tela de entrada devolve sempre a mesma resposta**, exista a conta ou não — inclusive quando o envio falha. Status diferente para quem tem conta é enumeração, e foi assim que o vazamento apareceu na verificação
 
 **Agentes e Ads**
 - `alterar_publico` e `trocar_criativo` **por iniciativa do agente** nunca são automáticos no MVP, mesmo com política adulterada. Com `origem: 'cliente'` executam na hora (ADR-0010) — o motor recebe a origem como parâmetro, e é ela que separa os dois casos
