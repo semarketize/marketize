@@ -78,15 +78,15 @@ Ordenadas por dependência. Nenhuma task depende de algo posterior a ela.
 
 ## Autenticação
 
-- [ ] **T0.11 — Port de auth**
-  - Aceite: interface em `packages/auth` com adapter Supabase por trás; **nenhum app importa o SDK do Supabase diretamente**
-  - Verificar: regra de dependência no lint falha se um app importar o SDK
-  - Arquivos: `packages/auth/src/port.ts`, `packages/auth/src/adapters/supabase.ts`
+- [x] **T0.11 — Port de auth**
+  - Aceite: interface em `packages/auth`; **nenhum app importa SDK de fornecedor**
+  - **Correção (03/10/2026):** o aceite original falava em "adapter Supabase por trás". Com entrada por link mágico (ADR-0014), o fornecedor somos nós — a sessão é um selo assinado com HMAC. O port continua valendo, e é ele que mantém o resto do código sem saber disso.
+  - **Evidência (03/10/2026):** `a6d149d`. `packages/auth` com port e adapter, 14 testes. O corpo do selo é legível de propósito; a assinatura impede **mudar** o `accountId`, e trocá-lo invalida o selo — testado. Regra de lint e `server-only` barram o banco fora de `app/_dados/`, as duas provocadas.
 
-- [ ] **T0.12 — Cadastro e login do cliente**
-  - Aceite: cadastro com verificação de e-mail; sessão emitindo JWT com `account_id`
-  - Verificar: E2E de cadastro → verificação → login
-  - Arquivos: `apps/cliente/app/(auth)/`
+- [x] **T0.12 — Cadastro e login do cliente**
+  - Aceite: cadastro funcionando; sessão emitindo claims com `account_id`
+  - **Correção (03/10/2026):** o aceite pedia "verificação de e-mail", que era do cadastro com senha. Sem senha não há o que verificar: a prova de identidade é o link mágico, que só chega no WhatsApp daquele número.
+  - **Evidência (03/10/2026):** `a6d149d` e `88e9fb6`. Cadastro em quiz de quatro passos; o link entra, cria sessão e redireciona. Verificado no navegador contra Postgres real: sem cookie vai para a entrada, cookie forjado cai em "sessão expirou", sair mata a sessão.
 
 - [ ] **T0.13 — Login do operador, separado**
   - Aceite: fluxo próprio no app gestor, com papel `operador` ou `admin`
@@ -149,18 +149,14 @@ em desenvolvimento; estas três são o que ela deixou apontando para o vazio.
   - **Não é código.** A constante `FOTO` no topo do arquivo tem as duas linhas exatas para descomentar, e o véu, a posição da marca e o contraste já estão dimensionados para ela — é por isso que a caixa existe antes da foto. Hoje a coluna mostra a superfície de espera escurecida: espaço reservado honesto, não tela pronta
   - Import estático, **não** caminho em `/public`: assim o `next/image` conhece as dimensões em build e a coluna não pisca enquanto decodifica
 
-- [ ] **T0.20 — Termos de uso e Política de privacidade**
+- [~] **T0.20 — Termos de uso e Política de privacidade** *(as telas existem; o texto é jurídico)*
   - Aceite: `/termos` e `/privacidade` existem e respondem
-  - Verificar: os dois links do rodapé de `/entrar` deixam de cair no 404
-  - Arquivos: `apps/cliente/app/termos/page.tsx`, `apps/cliente/app/privacidade/page.tsx`
-  - Os links já estão no rodapé, apontando para rotas que não existem. Conteúdo é jurídico, não de engenharia — a LGPD obriga a política antes do primeiro cadastro real, então isto **bloqueia o deploy** (T0.16), não a fase
+  - **Feito:** as duas rotas existem e respondem, com 159 e 148 linhas de conteúdo
+  - **Falta:** revisão jurídica do texto, e a base legal por finalidade que o RNF-07 exige — inclusive a da leitura do Instagram do cliente (ADR-0012, Risco 4). Continua **bloqueando o deploy** (T0.16), não a fase
 
-- [ ] **T0.21 — Recuperação de senha**
-  - Aceite: `/esqueci-senha` pede o e-mail, dispara o link de redefinição e a redefinição funciona
-  - Verificar: E2E de esqueci → e-mail → nova senha → login com a nova
-  - Arquivos: `apps/cliente/app/(auth)/esqueci-senha/`
-  - Depende de **T0.11**: sem o port de auth não há o que disparar
-  - ~~**Não está no PRD.**~~ **Registrado em 01/10/2026 como RF-57.** O vão era real: a RF-01 previa cadastro e verificação, e nada sobre recuperação. O link já está sob o campo de senha em `/entrar`
+- [x] ~~**T0.21 — Recuperação de senha**~~ *(deixou de existir)*
+  - **Removida em 03/10/2026.** Sem senha no app do cliente não há o que recuperar — a RF-57 já estava marcada como substituída no PRD pelo ADR-0014, e `/esqueci-senha` foi apagada junto com `/criar-conta`.
+  - O que faz o papel dela: pedir outro link ao agente, ou digitar o próprio número em `/entrar`.
 
 ---
 
