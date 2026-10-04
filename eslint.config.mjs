@@ -136,6 +136,41 @@ export default tseslint.config(
   },
 
   {
+    // Mesma porta no gestor, com a mesma razão e um detalhe a mais: o catálogo
+    // de cursos **com rascunhos** entra por `_dados/cursos.ts`, e rascunho
+    // alcançado por componente de cliente é dado administrativo no navegador
+    // (ADR-0002). Aqui o `server-only` não é só disciplina de migração.
+    //
+    // O gestor não tem exceção de vitrine: `/estilo` mora no app do cliente.
+    files: ['apps/gestor/**/*.{ts,tsx}'],
+    ignores: ['apps/gestor/app/_dados/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@supabase/*'],
+              message:
+                'Nenhum app importa o SDK do Supabase diretamente. Use o port em @marketize/auth (ADR-0001).',
+            },
+            {
+              group: ['@marketize/db', '@marketize/db/*'],
+              message:
+                'O banco entra no app por `app/_dados/`, e só por lá. Aqueles módulos importam `server-only`, que quebra o build se forem alcançados pelo navegador.',
+            },
+            {
+              group: ['@marketize/fixtures', '@marketize/fixtures/*'],
+              message:
+                'Os dados entram no app por `app/_dados/`, e só por lá. Componente de cliente recebe por prop; os tipos ficam em @marketize/core/dominio.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+
+  {
     // `/estilo` é a exceção, e é uma exceção de propósito.
     //
     // A vitrine existe para avaliar componente contra dado **representativo e

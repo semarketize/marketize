@@ -52,7 +52,7 @@ export default async function AtividadeDaConta({ params }: { params: Promise<{ i
             {atividade.map((entrada) => (
               // `mostrarConta={false}`: o nome já está na barra de contexto e
               // na sidebar, e o link "Abrir" levaria para onde já se está.
-              <LinhaDeAtividade key={entrada.id} entrada={entrada} mostrarConta={false} />
+              <LinhaDeAtividade key={entrada.id} entrada={entrada} />
             ))}
           </div>
         </SecaoDePagina>

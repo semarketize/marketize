@@ -17,7 +17,6 @@ import {
   Usuarios,
   Visao,
 } from '@marketize/ui/icones';
-import { CONTAS, SOLICITACOES } from '@marketize/fixtures';
 
 /**
  * fluxo-e-navegacao.md §5.2 — seis itens em dois grupos.
@@ -47,31 +46,31 @@ import { CONTAS, SOLICITACOES } from '@marketize/fixtures';
  * contador em item sem trabalho acumulado treina o olho a ignorá-los. O número
  * conta **exceções**, não atividade: a atividade é para ver, não para atender.
  */
-const ABERTAS = SOLICITACOES.filter((s) => s.estado === 'pendente').length;
-
-const GRUPOS: GrupoDeMenu[] = [
-  {
-    titulo: 'Operação',
-    itens: [
-      { rotulo: 'Supervisão', href: '/', icone: Fila, contador: ABERTAS },
-      { rotulo: 'Contas', href: '/contas', icone: Contas },
-      { rotulo: 'Atividade dos agentes', href: '/atividade', icone: AtividadeDeAgente },
-    ],
-  },
-  {
-    titulo: 'Administração',
-    itens: [
-      { rotulo: 'Usuários', href: '/usuarios', icone: Usuarios },
-      // Cursos entra na posição 2 — frequente, mas não urgente. As duas
-      // âncoras do grupo não se mexem: Usuários abre, Auditoria fecha porque
-      // é procurada sob pressão, e Autonomia continua enterrada no meio por
-      // ser a configuração mais perigosa e menos frequente.
-      { rotulo: 'Cursos', href: '/cursos', icone: Cursos },
-      { rotulo: 'Autonomia', href: '/autonomia', icone: Autonomia },
-      { rotulo: 'Auditoria', href: '/auditoria', icone: Auditoria },
-    ],
-  },
-];
+function gruposGlobais(abertas: number): GrupoDeMenu[] {
+  return [
+    {
+      titulo: 'Operação',
+      itens: [
+        { rotulo: 'Supervisão', href: '/', icone: Fila, contador: abertas },
+        { rotulo: 'Contas', href: '/contas', icone: Contas },
+        { rotulo: 'Atividade dos agentes', href: '/atividade', icone: AtividadeDeAgente },
+      ],
+    },
+    {
+      titulo: 'Administração',
+      itens: [
+        { rotulo: 'Usuários', href: '/usuarios', icone: Usuarios },
+        // Cursos entra na posição 2 — frequente, mas não urgente. As duas
+        // âncoras do grupo não se mexem: Usuários abre, Auditoria fecha porque
+        // é procurada sob pressão, e Autonomia continua enterrada no meio por
+        // ser a configuração mais perigosa e menos frequente.
+        { rotulo: 'Cursos', href: '/cursos', icone: Cursos },
+        { rotulo: 'Autonomia', href: '/autonomia', icone: Autonomia },
+        { rotulo: 'Auditoria', href: '/auditoria', icone: Auditoria },
+      ],
+    },
+  ];
+}
 
 /**
  * A navegação de dentro de uma conta — fluxo-e-navegacao.md §5.3.
@@ -123,17 +122,36 @@ function contaAberta(caminho: string): string | undefined {
   return partes[0] === 'contas' && partes[1] !== undefined ? partes[1] : undefined;
 }
 
-export function Menu({ children }: { children: ReactNode }) {
+export function Menu({
+  children,
+  abertas,
+  nomesDasContas,
+}: {
+  children: ReactNode;
+  /** Quantas exceções esperam decisão — o contador da Supervisão. */
+  abertas: number;
+  /**
+   * `id → nome` de toda a carteira, e **só** o nome.
+   *
+   * A sidebar deriva a conta aberta do caminho, que é client-side — por isso
+   * ela precisa do mapa inteiro, e não da conta já resolvida. Mas só o nome
+   * desce: mandar segmento, cidade e verba de cada cliente para o navegador
+   * por causa de um título de sidebar é pagar o payload de uma tela que não
+   * foi aberta.
+   */
+  nomesDasContas: Record<string, string>;
+}) {
   const caminho = usePathname();
   const [interrompido, setInterrompido] = useState(false);
 
   const id = contaAberta(caminho);
-  const conta = id === undefined ? undefined : CONTAS.find((c) => c.id === id);
+  const nome = id === undefined ? undefined : nomesDasContas[id];
 
   // Conta inexistente cai no 404 da rota; até lá, a navegação global continua
   // valendo. Trocar para a de conta antes de saber que ela existe deixaria a
   // sidebar nomeando um cliente que não existe.
-  const grupos = conta === undefined ? GRUPOS : gruposDaConta(conta.id, conta.nome);
+  const grupos =
+    id === undefined || nome === undefined ? gruposGlobais(abertas) : gruposDaConta(id, nome);
 
   return (
     <Moldura

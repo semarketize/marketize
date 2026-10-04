@@ -1,8 +1,7 @@
 import Link from 'next/link';
 import { Avatar, Card, Icone, Selo, elo } from '@marketize/ui';
 import { Automatico, Pendente, Rejeitado } from '@marketize/ui/icones';
-import { CONTAS } from '@marketize/fixtures';
-import { type EntradaDeAtividade } from '@marketize/core/dominio';
+import { type Conta, type EntradaDeAtividade } from '@marketize/core/dominio';
 
 /**
  * Uma intenção de agente, como ela aparece nas duas telas que a mostram — a
@@ -36,17 +35,28 @@ const DESFECHO = {
 
 export function LinhaDeAtividade({
   entrada,
-  mostrarConta = true,
+  contas,
 }: {
   entrada: EntradaDeAtividade;
   /**
-   * Dentro do contexto de conta o nome já está na barra e na sidebar; repeti-lo
-   * em cada uma das linhas gasta espaço para não dizer nada novo. E o link
-   * "Abrir" levaria para onde a pessoa já está.
+   * A carteira indexada, para a linha nomear a própria conta.
+   *
+   * **Índice e não a conta já resolvida** porque o `exactOptionalPropertyTypes`
+   * transforma `conta={mapa.get(id)}` em erro, e a volta era um IIFE dentro do
+   * JSX em cada uma das três telas. Passar o índice tira isso de três lugares
+   * e põe o `get` onde ele é barato.
+   *
+   * **Índice e não busca aqui** porque esta linha renderiza em lista, e uma
+   * consulta por linha é o N+1 clássico — a tela global desenha dezenas delas.
+   *
+   * Omitir é o que antes se dizia com `mostrarConta={false}`: dentro do
+   * contexto de conta o nome já está na barra e na sidebar, repeti-lo em cada
+   * linha gasta espaço para não dizer nada novo, e o link "Abrir" levaria para
+   * onde a pessoa já está.
    */
-  mostrarConta?: boolean;
+  contas?: ReadonlyMap<string, Conta>;
 }) {
-  const conta = CONTAS.find((c) => c.id === entrada.contaId);
+  const conta = contas?.get(entrada.contaId);
   const { icone, tom, texto } = DESFECHO[entrada.desfecho];
 
   return (
@@ -68,7 +78,7 @@ export function LinhaDeAtividade({
           <p className="text-titulo-de-card font-medium text-ink">{entrada.acao}</p>
           <p className="text-micro text-muted">
             {entrada.agente}
-            {mostrarConta && conta !== undefined ? ` · ${conta.nome}` : ''}
+            {conta !== undefined ? ` · ${conta.nome}` : ''}
           </p>
         </div>
 
@@ -79,7 +89,7 @@ export function LinhaDeAtividade({
 
       <p className="max-w-[68ch] text-corpo text-muted">{entrada.detalhe}</p>
 
-      {mostrarConta && conta !== undefined ? (
+      {conta !== undefined ? (
         <div className="flex items-center gap-3">
           <Avatar nome={conta.nome} tamanho="sm" />
           <Link href={`/contas/${conta.id}`} className={elo}>

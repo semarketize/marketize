@@ -7,7 +7,7 @@ import {
   Selo,
   TituloDeCard,
 } from '@marketize/ui';
-import { MARCA, OFERTAS } from '@marketize/fixtures';
+import { marcaDaConta, ofertasDaConta } from '../../../../_dados/negocio';
 import { carregarConta } from '../dados';
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -30,8 +30,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 export default async function ContextoDaConta({ params }: { params: Promise<{ id: string }> }) {
   const { conta } = await carregarConta(params);
 
-  const marca = MARCA.contaId === conta.id ? MARCA : undefined;
-  const ofertas = OFERTAS.filter((o) => o.contaId === conta.id);
+  const [marca, ofertas] = await Promise.all([marcaDaConta(conta.id), ofertasDaConta(conta.id)]);
 
   const semContexto = marca === undefined && ofertas.length === 0;
 

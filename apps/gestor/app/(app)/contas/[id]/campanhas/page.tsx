@@ -10,8 +10,8 @@ import {
   TituloDeCard,
   type ColunaDeTabela,
 } from '@marketize/ui';
-import { METRICAS_POR_PERIODO } from '@marketize/fixtures';
-import { type Campanha } from '@marketize/core/dominio';
+import { type Campanha, type MetricasPorPeriodo } from '@marketize/core/dominio';
+import { metricasPorPeriodo } from '../../../../_dados/campanhas';
 import { carregarConta } from '../dados';
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -30,53 +30,63 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
  * conta errada. A intervenção real entra na Fase 9, por solicitação com
  * autor e motivo.
  */
-const COLUNAS: Array<ColunaDeTabela<Campanha>> = [
-  {
-    chave: 'campanha',
-    rotulo: 'Campanha',
-    fixa: true,
-    celula: (c) => (
-      <div className="flex items-center gap-3">
-        <span className="w-10 shrink-0">
-          <Miniatura src={c.criativo} alt={`Criativo de ${c.nome}`} proporcao="quadrado" />
-        </span>
-        <span className="min-w-0">
-          <span className="block truncate font-medium text-ink">{c.nome}</span>
-          <span className="block truncate text-micro text-muted">anúncios {c.plataforma}</span>
-        </span>
-      </div>
-    ),
-  },
-  {
-    chave: 'estado',
-    rotulo: 'Status',
-    celula: (c) =>
-      c.estado === 'ativa' ? (
-        <Selo tom="aprovado">Ativo</Selo>
-      ) : c.estado === 'pausada' ? (
-        <Selo tom="neutro">Pausada</Selo>
-      ) : (
-        <Selo tom="pendente">Em revisão</Selo>
+function colunasCom(metricas: MetricasPorPeriodo): Array<ColunaDeTabela<Campanha>> {
+  return [
+    {
+      chave: 'campanha',
+      rotulo: 'Campanha',
+      fixa: true,
+      celula: (c) => (
+        <div className="flex items-center gap-3">
+          <span className="w-10 shrink-0">
+            <Miniatura src={c.criativo} alt={`Criativo de ${c.nome}`} proporcao="quadrado" />
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate font-medium text-ink">{c.nome}</span>
+            <span className="block truncate text-micro text-muted">anúncios {c.plataforma}</span>
+          </span>
+        </div>
       ),
-  },
-  {
-    chave: 'origem',
-    rotulo: 'Origem',
-    secundaria: true,
-    celula: (c) =>
-      c.criadaPorAgente ? <Selo tom="automatico">Agente</Selo> : <Selo tom="neutro">Cliente</Selo>,
-  },
-  { chave: 'verba', rotulo: 'Verba', numerica: true, celula: (c) => c.verba },
-  {
-    chave: 'gasto',
-    rotulo: 'Gasto (30 dias)',
-    numerica: true,
-    celula: (c) => METRICAS_POR_PERIODO['30dias'][c.id]?.gasto ?? '—',
-  },
-];
+    },
+    {
+      chave: 'estado',
+      rotulo: 'Status',
+      celula: (c) =>
+        c.estado === 'ativa' ? (
+          <Selo tom="aprovado">Ativo</Selo>
+        ) : c.estado === 'pausada' ? (
+          <Selo tom="neutro">Pausada</Selo>
+        ) : (
+          <Selo tom="pendente">Em revisão</Selo>
+        ),
+    },
+    {
+      chave: 'origem',
+      rotulo: 'Origem',
+      secundaria: true,
+      celula: (c) =>
+        c.criadaPorAgente ? (
+          <Selo tom="automatico">Agente</Selo>
+        ) : (
+          <Selo tom="neutro">Cliente</Selo>
+        ),
+    },
+    { chave: 'verba', rotulo: 'Verba', numerica: true, celula: (c) => c.verba },
+    {
+      chave: 'gasto',
+      rotulo: 'Gasto (30 dias)',
+      numerica: true,
+      celula: (c) => metricas['30dias'][c.id]?.gasto ?? '—',
+    },
+  ];
+}
 
 export default async function CampanhasDaConta({ params }: { params: Promise<{ id: string }> }) {
-  const { conta, campanhas } = await carregarConta(params);
+  const [{ conta, campanhas }, metricas] = await Promise.all([
+    carregarConta(params),
+    metricasPorPeriodo(),
+  ]);
+  const COLUNAS = colunasCom(metricas);
 
   return (
     <div className="flex flex-col gap-10">

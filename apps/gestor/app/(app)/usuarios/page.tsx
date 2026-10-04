@@ -14,7 +14,7 @@ import {
   type ColunaDeTabela,
 } from '@marketize/ui';
 import { Adicionar } from '@marketize/ui/icones';
-import { OPERADORES } from '@marketize/fixtures';
+import { operadores } from '../../_dados/operadores';
 import { type Operador } from '@marketize/core/dominio';
 import { lerEstado, type PropsDePagina } from '../../_dev/estado';
 
@@ -52,6 +52,8 @@ export default async function Usuarios({ searchParams }: PropsDePagina) {
 
   if (estado === 'carregando') return <UsuariosCarregando />;
   if (estado === 'erro') return <UsuariosComErro />;
+
+  const OPERADORES = await operadores();
 
   return (
     <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-10">

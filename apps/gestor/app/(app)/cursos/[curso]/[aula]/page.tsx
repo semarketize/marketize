@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { CabecalhoDePagina, Icone } from '@marketize/ui';
 import { Voltar } from '@marketize/ui/icones';
-import { CURSOS } from '@marketize/fixtures/cursos';
+import { curso as acharCurso } from '../../../../_dados/cursos';
 import { acharAula } from '@marketize/core/dominio';
 import { EditorDaAula } from './EditorDaAula';
 
@@ -12,7 +12,7 @@ export async function generateMetadata({
   params: Promise<{ curso: string; aula: string }>;
 }) {
   const { curso, aula } = await params;
-  const encontrado = CURSOS.find((c) => c.slug === curso);
+  const encontrado = await acharCurso(curso);
   const item = encontrado === undefined ? undefined : acharAula(encontrado, aula);
 
   return { title: item === undefined ? 'Aula · Gestor' : `${item.aula.titulo} · Gestor` };
@@ -25,7 +25,7 @@ export default async function PaginaDaAula({
 }) {
   const { curso: slugDoCurso, aula: slugDaAula } = await params;
 
-  const curso = CURSOS.find((c) => c.slug === slugDoCurso);
+  const curso = await acharCurso(slugDoCurso);
   if (curso === undefined) notFound();
 
   const item = acharAula(curso, slugDaAula);

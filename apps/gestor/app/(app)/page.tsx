@@ -15,8 +15,10 @@ import {
   elo,
 } from '@marketize/ui';
 import { Prazo, Ver } from '@marketize/ui/icones';
-import { ATIVIDADE, CONTAS, SOLICITACOES } from '@marketize/fixtures';
-import { type Solicitacao } from '@marketize/core/dominio';
+import { atividade } from '../_dados/atividade';
+import { contasPorId } from '../_dados/contas';
+import { solicitacoes } from '../_dados/solicitacoes';
+import { type Conta, type Solicitacao } from '@marketize/core/dominio';
 import { LinhaDeAtividade } from './atividade/LinhaDeAtividade';
 import { lerEstado, type PropsDePagina } from '../_dev/estado';
 
@@ -39,12 +41,17 @@ export const metadata = { title: 'Supervisão · Gestor' };
  * texto do pedido: o operador salta de conta em conta o dia inteiro, e errar
  * de conta é o risco operacional mais caro do produto (ADR-0002).
  */
-const ABERTAS = [...SOLICITACOES]
-  .filter((s) => s.estado === 'pendente')
-  .sort((a, b) => b.idadeEmHoras - a.idadeEmHoras);
-
-function contaDe(id: string) {
-  return CONTAS.find((c) => c.id === id);
+/**
+ * A fila, da mais antiga para a mais nova.
+ *
+ * Nessa ordem porque a promessa é de 4 horas úteis e quem está esperando mais
+ * é quem está mais perto de furá-la. Ordenar pela mais recente faria a tela
+ * mostrar o que acabou de chegar e esconder o que já está atrasado.
+ */
+function filaDe(todas: Solicitacao[]): Solicitacao[] {
+  return todas
+    .filter((s) => s.estado === 'pendente')
+    .sort((a, b) => b.idadeEmHoras - a.idadeEmHoras);
 }
 
 function idadeLegivel(horas: number): string {
@@ -59,9 +66,11 @@ export default async function Fila({ searchParams }: PropsDePagina) {
   if (estado === 'erro') return <FilaComErro />;
   if (estado === 'vazio') return <FilaVazia />;
 
-  const maisAntiga = ABERTAS[0];
+  const [TODAS, ACOES, CONTAS] = await Promise.all([solicitacoes(), atividade(), contasPorId()]);
 
-  const bloqueadas = ATIVIDADE.filter((a) => a.desfecho === 'bloqueada').length;
+  const ABERTAS = filaDe(TODAS);
+  const maisAntiga = ABERTAS[0];
+  const bloqueadas = ACOES.filter((a) => a.desfecho === 'bloqueada').length;
 
   return (
     <div className="flex flex-col gap-10">
@@ -87,7 +96,7 @@ export default async function Fila({ searchParams }: PropsDePagina) {
         />
         <Metrica
           rotulo="Os agentes fizeram"
-          valor={String(ATIVIDADE.length)}
+          valor={String(ACOES.length)}
           apoio="ações nas últimas 24 horas"
         />
         <Metrica
@@ -104,7 +113,7 @@ export default async function Fila({ searchParams }: PropsDePagina) {
         {ABERTAS.length > 0 ? (
           <div className="flex flex-col gap-4">
             {ABERTAS.map((solicitacao) => (
-              <CardDeDecisao key={solicitacao.id} solicitacao={solicitacao} />
+              <CardDeDecisao key={solicitacao.id} solicitacao={solicitacao} contas={CONTAS} />
             ))}
           </div>
         ) : (
@@ -131,8 +140,8 @@ export default async function Fila({ searchParams }: PropsDePagina) {
         }
       >
         <div className="flex flex-col gap-4">
-          {ATIVIDADE.map((entrada) => (
-            <LinhaDeAtividade key={entrada.id} entrada={entrada} />
+          {ACOES.map((entrada) => (
+            <LinhaDeAtividade key={entrada.id} entrada={entrada} contas={CONTAS} />
           ))}
         </div>
       </SecaoDePagina>
@@ -147,8 +156,14 @@ export default async function Fila({ searchParams }: PropsDePagina) {
  * adjacente: o §3 (Fitts) proíbe vizinhança entre destrutiva e primária, e
  * quem está com pressa clica no que pesa mais.
  */
-function CardDeDecisao({ solicitacao }: { solicitacao: Solicitacao }) {
-  const conta = contaDe(solicitacao.contaId);
+function CardDeDecisao({
+  solicitacao,
+  contas,
+}: {
+  solicitacao: Solicitacao;
+  contas: ReadonlyMap<string, Conta>;
+}) {
+  const conta = contas.get(solicitacao.contaId);
   const atrasada = solicitacao.idadeEmHoras > 4;
 
   return (

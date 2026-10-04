@@ -129,6 +129,9 @@ Ordenadas por dependência. Nenhuma task depende de algo posterior a ela.
   - Aceite: CI falha se rota ou query administrativa aparecer no bundle do cliente; tamanho do Worker medido e reportado
   - Verificar: provocar a falha adicionando um import administrativo no app cliente
   - Arquivos: `scripts/check-bundle.ts`, CI
+  - **Já em pé (04/10/2026):** as duas camadas de fronteira, nos dois apps. `server-only` em todo módulo de `app/_dados/` quebra o **build** se um componente de cliente alcançar um deles, e a regra de lint barra `@marketize/db` e `@marketize/fixtures` fora daquela pasta. Provocadas: no gestor o build falhou com "You're importing a component that needs server-only"; o lint acusou nos dois apps; e dentro de `/estilo` (a exceção da vitrine) o fixture passa mas o banco continua barrado.
+  - **Medido, não só estruturado:** o curso em rascunho do catálogo não aparece em nenhum chunk do app cliente, e o chunk de layout — onde ele vazava quando `Menu.tsx` importava fixtures — tem 9,5 kB sem dado de fixture.
+  - **Falta para fechar:** o script em CI (hoje a prova é manual) e a medição do tamanho do Worker.
 
 - [ ] **T0.18 — Alertas de saturação**
   - Aceite: alerta de Disk IO e de contagem de conexões configurado no Supabase, com destino definido

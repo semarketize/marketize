@@ -9,7 +9,7 @@ import {
   elo,
   type ColunaDeTabela,
 } from '@marketize/ui';
-import { AUDITORIA } from '@marketize/fixtures';
+import { auditoria } from '../../_dados/auditoria';
 import { type EntradaDeAuditoria } from '@marketize/core/dominio';
 import { lerEstado, type PropsDePagina } from '../../_dev/estado';
 
@@ -38,6 +38,8 @@ export default async function Auditoria({ searchParams }: PropsDePagina) {
 
   if (estado === 'carregando') return <AuditoriaCarregando />;
   if (estado === 'erro') return <AuditoriaComErro />;
+
+  const AUDITORIA = await auditoria();
 
   return (
     <div className="flex flex-col gap-10">

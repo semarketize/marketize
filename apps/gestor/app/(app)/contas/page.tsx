@@ -11,7 +11,7 @@ import {
   elo,
   type ColunaDeTabela,
 } from '@marketize/ui';
-import { CONTAS } from '@marketize/fixtures';
+import { contas } from '../../_dados/contas';
 import { type Conta } from '@marketize/core/dominio';
 import { SeloDaConta } from './estado-da-conta';
 import { lerEstado, type PropsDePagina } from '../../_dev/estado';
@@ -51,6 +51,7 @@ export default async function Contas({ searchParams }: PropsDePagina) {
   if (estado === 'carregando') return <ContasCarregando />;
   if (estado === 'erro') return <ContasComErro />;
 
+  const CONTAS = await contas();
   const ativas = CONTAS.filter((c) => c.estado === 'ativa');
 
   return (

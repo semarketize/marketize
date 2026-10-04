@@ -4,10 +4,14 @@ Cada arquivo aqui é **uma fronteira**. A tela chama a função; quem busca o da
 é este módulo. Hoje ele lê `@marketize/fixtures`; amanhã lê o banco, e nenhuma
 tela muda.
 
-Era o contrário até 04/10/2026: 36 telas importavam fixtures direto, e integrar
-o backend significaria editar 36 arquivos, cada um com sua forma de buscar
-dado. A regra que evita a volta disso está no índice das fixtures, em primeiro
-lugar: **nenhuma tela importa de lá.**
+Era o contrário até 04/10/2026: 36 telas aqui e 14 no gestor importavam
+fixtures direto, e integrar o backend significaria editar cinquenta arquivos,
+cada um com sua forma de buscar dado. A regra que evita a volta disso é de
+lint, e vale nos dois apps: **nenhuma tela importa de `@marketize/fixtures`.**
+
+O gestor tem o seu próprio funil, em [`apps/gestor/app/_dados/`](../../../gestor/app/_dados/README-fontes.md),
+e não um módulo compartilhado: a diferença entre os dois não é de formato, é de
+quem pode ver o quê.
 
 ## Três regras
 

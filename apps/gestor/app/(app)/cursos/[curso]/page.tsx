@@ -2,12 +2,12 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { CabecalhoDePagina, Icone, Selo } from '@marketize/ui';
 import { Voltar } from '@marketize/ui/icones';
-import { CURSOS } from '@marketize/fixtures/cursos';
+import { curso as acharCurso } from '../../../_dados/cursos';
 import { EditorDoCurso } from './EditorDoCurso';
 
 export async function generateMetadata({ params }: { params: Promise<{ curso: string }> }) {
   const { curso } = await params;
-  const encontrado = CURSOS.find((c) => c.slug === curso);
+  const encontrado = await acharCurso(curso);
 
   return { title: encontrado === undefined ? 'Curso · Gestor' : `${encontrado.titulo} · Gestor` };
 }
@@ -15,17 +15,17 @@ export async function generateMetadata({ params }: { params: Promise<{ curso: st
 /**
  * O editor de um curso.
  *
- * **Busca em `CURSOS`, não em `cursosPublicados`** — ao contrário do app
+ * **O `curso()` daqui acha rascunho**, ao contrário do homônimo no app
  * cliente. Ver e editar rascunho é o trabalho desta tela; é justamente o
  * estado em que um curso passa mais tempo.
  *
  * O `notFound` cobre só o primeiro carregamento: daqui em diante quem manda é
  * a árvore do provedor, que pode ter cursos criados nesta sessão e ainda
- * ausentes do fixture.
+ * ausentes da fonte.
  */
 export default async function PaginaDoCurso({ params }: { params: Promise<{ curso: string }> }) {
   const { curso: slug } = await params;
-  const curso = CURSOS.find((c) => c.slug === slug);
+  const curso = await acharCurso(slug);
 
   if (curso === undefined) notFound();
 

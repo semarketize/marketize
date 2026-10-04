@@ -8,7 +8,8 @@ import {
   SecaoDePagina,
   elo,
 } from '@marketize/ui';
-import { ATIVIDADE } from '@marketize/fixtures';
+import { atividade } from '../../_dados/atividade';
+import { contasPorId } from '../../_dados/contas';
 import { LinhaDeAtividade } from './LinhaDeAtividade';
 import { lerEstado, type PropsDePagina } from '../../_dev/estado';
 
@@ -20,6 +21,8 @@ export default async function Atividade({ searchParams }: PropsDePagina) {
   if (estado === 'carregando') return <AtividadeCarregando />;
   if (estado === 'erro') return <AtividadeComErro />;
   if (estado === 'vazio') return <AtividadeVazia />;
+
+  const [ATIVIDADE, CONTAS] = await Promise.all([atividade(), contasPorId()]);
 
   return (
     <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-10">
@@ -36,7 +39,7 @@ export default async function Atividade({ searchParams }: PropsDePagina) {
       <SecaoDePagina titulo="Últimas 24 horas" descricao="Da mais recente para a mais antiga.">
         <div className="flex flex-col gap-4">
           {ATIVIDADE.map((entrada) => (
-            <LinhaDeAtividade key={entrada.id} entrada={entrada} />
+            <LinhaDeAtividade key={entrada.id} entrada={entrada} contas={CONTAS} />
           ))}
         </div>
       </SecaoDePagina>

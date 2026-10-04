@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { Icone } from '@marketize/ui';
 import { SairDaConta, Voltar } from '@marketize/ui/icones';
-import { CONTAS } from '@marketize/fixtures';
+import { conta as acharConta } from '../../../_dados/contas';
 import { SeloDaConta } from '../estado-da-conta';
 
 /**
@@ -36,7 +36,7 @@ export default async function LayoutDaConta({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const conta = CONTAS.find((c) => c.id === id);
+  const conta = await acharConta(id);
 
   if (conta === undefined) notFound();
 
