@@ -11,7 +11,7 @@ import {
   elo,
 } from '@marketize/ui';
 import { Fee, Seguranca } from '@marketize/ui/icones';
-import { FEE } from '@marketize/fixtures';
+import { memoriaDaTaxa } from '../../../_dados/cobrancas';
 import { lerEstado, type PropsDePagina } from '../../../_dev/estado';
 import { EloDeAjuda } from '../../_componentes/PedirAjuda';
 import { BotaoDeRecarregar } from '../../../_pagina/BotaoDeRecarregar';
@@ -41,6 +41,7 @@ export const metadata = { title: 'Pagar a taxa de gestão · Marketize' };
  */
 export default async function Pagamento({ searchParams }: PropsDePagina) {
   const estado = lerEstado(await searchParams);
+  const FEE = await memoriaDaTaxa();
 
   if (estado === 'carregando') return <AguardandoConfirmacao />;
   if (estado === 'erro') return <PagamentoComErro />;

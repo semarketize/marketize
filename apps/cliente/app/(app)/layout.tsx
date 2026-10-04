@@ -2,6 +2,8 @@ import { Suspense, type ReactNode } from 'react';
 import { redirect } from 'next/navigation';
 import { ProvedorDeAvisos } from '@marketize/ui';
 import { lerSessao } from '../_dados/sessao';
+import { conta, perfil } from '../_dados/negocio';
+import { notificacoes } from '../_dados/notificacoes';
 import { Menu } from './_componentes/Menu';
 import { ProvedorDeAjuda } from './_componentes/PedirAjuda';
 import { AvisoDeOffline } from './_componentes/AvisoDeOffline';
@@ -48,10 +50,16 @@ export default async function LayoutDoApp({ children }: { children: ReactNode })
   if (leitura.estado === 'expirada') redirect('/sessao-expirada');
   if (leitura.estado === 'ausente') redirect('/entrar');
 
+  // O menu é cliente — ele guarda o estado das notificações lidas e lê o
+  // caminho atual — então quem busca é o layout. Buscar aqui tem um segundo
+  // efeito: é uma vez por sessão de navegação, porque o layout do grupo não
+  // remonta ao trocar de rota.
+  const [PESSOA, NEGOCIO, AVISOS] = await Promise.all([perfil(), conta(), notificacoes()]);
+
   return (
     <ProvedorDeAvisos>
       <ProvedorDeAjuda>
-        <Menu>
+        <Menu perfil={PESSOA} negocio={NEGOCIO.nome} notificacoesIniciais={AVISOS}>
           {/*
             Antes de tudo, inclusive da barra de desenvolvimento: quando a
             faixa de offline aparece, ela precisa ser a primeira coisa no topo

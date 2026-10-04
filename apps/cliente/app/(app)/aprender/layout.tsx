@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { PROGRESSO_DEMO } from '@marketize/fixtures/cursos';
+import { progressoDoAluno } from '../../_dados/cursos';
 import { ProvedorDeProgresso } from './ProgressoDoAluno';
 
 /**
@@ -9,9 +9,12 @@ import { ProvedorDeProgresso } from './ProgressoDoAluno';
  * rotas filhas: marcar uma aula como concluída e voltar para o curso mostra a
  * marca, que é o comportamento que faz o medidor significar alguma coisa.
  *
- * O valor inicial vem do fixture e é passado para baixo por prop — o provedor
- * é cliente e não importa nada de `@marketize/fixtures` por conta própria.
+ * O valor inicial vem de `_dados/` e é passado para baixo por prop — o provedor
+ * é cliente e não alcança a fonte por conta própria. Quando o progresso vier do
+ * banco, é só esta linha que muda.
  */
-export default function LayoutDeAprender({ children }: { children: ReactNode }) {
-  return <ProvedorDeProgresso inicial={PROGRESSO_DEMO}>{children}</ProvedorDeProgresso>;
+export default async function LayoutDeAprender({ children }: { children: ReactNode }) {
+  const inicial = await progressoDoAluno();
+
+  return <ProvedorDeProgresso inicial={inicial}>{children}</ProvedorDeProgresso>;
 }

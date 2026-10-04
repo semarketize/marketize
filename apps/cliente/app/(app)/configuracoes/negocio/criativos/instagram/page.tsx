@@ -11,7 +11,7 @@ import {
   aparenciaDeBotao,
 } from '@marketize/ui';
 import { Gerenciagram, Voltar } from '@marketize/ui/icones';
-import { POSTS_DO_INSTAGRAM } from '@marketize/fixtures';
+import { postsDoInstagram } from '../../../../../_dados/criativos';
 import { lerEstado, type PropsDePagina } from '../../../../../_dev/estado';
 
 export const metadata = { title: 'Posts do Instagram · Marketize' };
@@ -37,7 +37,7 @@ export default async function PostsDoInstagram({ searchParams }: PropsDePagina) 
   if (estado === 'carregando') return <PostsCarregando />;
   if (estado === 'erro') return <PostsComErro />;
 
-  const posts = estado === 'vazio' ? [] : POSTS_DO_INSTAGRAM;
+  const posts = estado === 'vazio' ? [] : await postsDoInstagram();
 
   return (
     <div className="flex flex-col gap-8">

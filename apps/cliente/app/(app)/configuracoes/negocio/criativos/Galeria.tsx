@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { BarraDeFiltros, EnvioDeArquivo, type ArquivoEscolhido } from '@marketize/ui';
-import { CRIATIVOS } from '@marketize/fixtures';
+import type { Criativo } from '@marketize/core/dominio';
 import { GaleriaDePecas } from '../../../_componentes/GaleriaDePecas';
 
 /**
@@ -14,23 +14,25 @@ import { GaleriaDePecas } from '../../../_componentes/GaleriaDePecas';
  * O upload não sobe nada: entrega os arquivos e mostra a prévia. Storage
  * chega na Fase 1, com a imagem que entra pelo WhatsApp, e este upload liga na
  * Fase 8 — e um controle que finge ter salvado é pior que um que avisa.
+ *
+ * Os criativos chegam por prop: componente de cliente não alcança a fonte.
  */
-export function Galeria() {
+export function Galeria({ criativos }: { criativos: Criativo[] }) {
   const [filtro, setFiltro] = useState('todos');
   const [novos, setNovos] = useState<ArquivoEscolhido[]>([]);
 
-  const aprovados = CRIATIVOS.filter((c) => c.aprovado);
-  const emRevisao = CRIATIVOS.filter((c) => !c.aprovado);
+  const aprovados = criativos.filter((c) => c.aprovado);
+  const emRevisao = criativos.filter((c) => !c.aprovado);
 
   const visiveis =
-    filtro === 'aprovados' ? aprovados : filtro === 'revisao' ? emRevisao : CRIATIVOS;
+    filtro === 'aprovados' ? aprovados : filtro === 'revisao' ? emRevisao : criativos;
 
   return (
     <div className="flex flex-col gap-6">
       <BarraDeFiltros
         rotulo="Filtrar criativos por situação"
         opcoes={[
-          { valor: 'todos', rotulo: 'Todos', contagem: CRIATIVOS.length },
+          { valor: 'todos', rotulo: 'Todos', contagem: criativos.length },
           { valor: 'aprovados', rotulo: 'Aprovados', contagem: aprovados.length },
           { valor: 'revisao', rotulo: 'Em revisão', contagem: emRevisao.length },
         ]}

@@ -17,12 +17,13 @@ import {
   type ColunaDeTabela,
 } from '@marketize/ui';
 import { Fee, Voltar } from '@marketize/ui/icones';
-import { COBRANCAS, FEE, VERBA_SEM_TAXA_DEMO } from '@marketize/fixtures';
+import { cobrancas, memoriaDaTaxa } from '../../../_dados/cobrancas';
+import { verbaSemTaxa } from '../../../_dados/campanhas';
 import { lerEstado, type PropsDePagina } from '../../../_dev/estado';
 
 export const metadata = { title: 'Cobranças · Marketize' };
 
-type Cobranca = (typeof COBRANCAS)[number];
+type Cobranca = Awaited<ReturnType<typeof cobrancas>>[number];
 
 /**
  * `/configuracoes/cobrancas` — fluxo-e-navegacao.md §3, Fase 6.
@@ -37,6 +38,13 @@ type Cobranca = (typeof COBRANCAS)[number];
  * também o que dá sentido ao aviso de faixa no assistente — quem olha aqui
  * entende por que a tela insiste que investir mais custaria menos.
  */
+const emReais = (centavos: number) =>
+  (centavos / 100).toLocaleString('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+    minimumFractionDigits: 2,
+  });
+
 const COLUNAS: Array<ColunaDeTabela<Cobranca>> = [
   { chave: 'competencia', rotulo: 'Mês', celula: (c) => c.competencia },
   { chave: 'verba', rotulo: 'Verba declarada', numerica: true, celula: (c) => c.verba },
@@ -50,6 +58,7 @@ const COLUNAS: Array<ColunaDeTabela<Cobranca>> = [
 ];
 
 export default async function Cobrancas({ searchParams }: PropsDePagina) {
+  const [COBRANCAS, FEE, SOBRA] = await Promise.all([cobrancas(), memoriaDaTaxa(), verbaSemTaxa()]);
   const estado = lerEstado(await searchParams);
 
   if (estado === 'carregando') return <CobrancasCarregando />;
@@ -81,11 +90,19 @@ export default async function Cobrancas({ searchParams }: PropsDePagina) {
             de queda ali afirmaria uma melhora que não houve. Métrica de
             dinheiro é onde a variação decorativa custa mais caro.
           */}
-          <Metrica
-            rotulo="Verba sem taxa"
-            valor="R$ 240,00"
-            apoio={`vale até ${VERBA_SEM_TAXA_DEMO.validoAte}`}
-          />
+          {/*
+            Conta sem sobra não ganha um cartão dizendo "R$ 0,00": a métrica
+            existe para responder "quanto eu tenho guardado", e zero não é a
+            resposta — é a ausência da pergunta. Quando `verbaSemTaxa()` vier
+            do banco, a maioria das contas cai aqui.
+          */}
+          {SOBRA !== undefined ? (
+            <Metrica
+              rotulo="Verba sem taxa"
+              valor={emReais(SOBRA.valor)}
+              apoio={`vale até ${SOBRA.validoAte}`}
+            />
+          ) : null}
         </section>
       ) : null}
 
@@ -109,15 +126,17 @@ export default async function Cobrancas({ searchParams }: PropsDePagina) {
         />
       </SecaoDePagina>
 
-      {!vazio && VERBA_SEM_TAXA_DEMO.valor > 0 ? (
+      {!vazio && SOBRA !== undefined && SOBRA.valor > 0 ? (
         <SecaoDePagina
           titulo="Sua verba sem taxa"
           descricao="Verba que você já pagou para gerenciar e que ainda não rodou."
         >
           <Card className="flex flex-col gap-4">
             <div className="flex flex-wrap items-baseline justify-between gap-3">
-              <TituloDeCard>{VERBA_SEM_TAXA_DEMO.origem}</TituloDeCard>
-              <p className="text-titulo-de-pagina font-semibold text-ink tabular-nums">R$ 240,00</p>
+              <TituloDeCard>{SOBRA.origem}</TituloDeCard>
+              <p className="text-titulo-de-pagina font-semibold text-ink tabular-nums">
+                {emReais(SOBRA.valor)}
+              </p>
             </div>
 
             <p className="max-w-[62ch] text-corpo text-ink">
@@ -132,8 +151,8 @@ export default async function Cobrancas({ searchParams }: PropsDePagina) {
               rodapé seria o jeito mais rápido de transformá-la em reclamação.
             */}
             <p className="max-w-[62ch] text-apoio text-muted">
-              Vale até {VERBA_SEM_TAXA_DEMO.validoAte}. Depois dessa data o valor não pode mais ser
-              usado, e ele também não é convertido em dinheiro.
+              Vale até {SOBRA.validoAte}. Depois dessa data o valor não pode mais ser usado, e ele
+              também não é convertido em dinheiro.
             </p>
           </Card>
         </SecaoDePagina>

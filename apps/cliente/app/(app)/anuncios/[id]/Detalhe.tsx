@@ -18,9 +18,11 @@ import {
   type FaixaDeDatas,
 } from '@marketize/ui';
 import { Automatico, Rejeitado } from '@marketize/ui/icones';
-import { CRIATIVOS, METRICAS_POR_PERIODO, ROTULO_DO_PERIODO } from '@marketize/fixtures';
 import {
+  ROTULO_DO_PERIODO,
   diagnosticar,
+  type Criativo,
+  type MetricasPorPeriodo,
   leiturasDe,
   valorEmReais,
   type Campanha,
@@ -101,7 +103,21 @@ const porcento = (fracao: number) =>
  * O contador na aba de atividade existe porque ali há coisa esperando por
  * você; nas outras não há, e contador em aba sem pendência é enfeite.
  */
-export function Detalhe({ campanha }: { campanha: Campanha }) {
+/*
+  Métricas e criativos chegam por prop: este é um componente de cliente, e
+  importar a fonte aqui a arrastaria para o bundle do navegador. A página busca
+  em `_dados/` e passa para baixo.
+*/
+export function Detalhe({
+  campanha,
+  metricasPorPeriodo,
+  aprovados,
+}: {
+  campanha: Campanha;
+  metricasPorPeriodo: MetricasPorPeriodo;
+  /** Só os criativos aprovados — é entre eles que a troca escolhe. */
+  aprovados: Criativo[];
+}) {
   const [aba, setAba] = useState('desempenho');
 
   const abas: Aba[] = [
@@ -112,13 +128,15 @@ export function Detalhe({ campanha }: { campanha: Campanha }) {
 
   return (
     <Abas rotulo="Detalhes da campanha" abas={abas} ativa={aba} aoTrocar={setAba}>
-      {aba === 'desempenho' ? <Desempenho campanha={campanha} /> : null}
+      {aba === 'desempenho' ? (
+        <Desempenho campanha={campanha} metricasPorPeriodo={metricasPorPeriodo} />
+      ) : null}
 
       {aba === 'atividade' ? (
         <LinhaDoTempo rotulo="Histórico da campanha" eventos={HISTORICO} />
       ) : null}
 
-      {aba === 'criativo' ? <AbaDoCriativo campanha={campanha} /> : null}
+      {aba === 'criativo' ? <AbaDoCriativo campanha={campanha} aprovados={aprovados} /> : null}
     </Abas>
   );
 }
@@ -135,14 +153,20 @@ export function Detalhe({ campanha }: { campanha: Campanha }) {
  * o mesmo tempo lendo "impressões" e "custo por resultado". A hierarquia é o
  * conteúdo aqui, não o enfeite.
  */
-function Desempenho({ campanha }: { campanha: Campanha }) {
+function Desempenho({
+  campanha,
+  metricasPorPeriodo,
+}: {
+  campanha: Campanha;
+  metricasPorPeriodo: MetricasPorPeriodo;
+}) {
   const [periodo, setPeriodo] = useState<string>('7dias');
   const [faixa, setFaixa] = useState<FaixaDeDatas>({ de: '', ate: '' });
 
   const chave: PeriodoDeRelatorio =
     periodo === PERIODO_PERSONALIZADO ? '30dias' : (periodo as PeriodoDeRelatorio);
 
-  const metricas = METRICAS_POR_PERIODO[chave][campanha.id];
+  const metricas = metricasPorPeriodo[chave][campanha.id];
   const janela =
     periodo === PERIODO_PERSONALIZADO ? 'no período escolhido' : ROTULO_DO_PERIODO[chave];
 
@@ -351,7 +375,7 @@ function LeituraDoAgente({
  * pergunta é outra — "esta arte está boa?" —, e ninguém responde isso num
  * quadrado do tamanho de um polegar.
  */
-function AbaDoCriativo({ campanha }: { campanha: Campanha }) {
+function AbaDoCriativo({ campanha, aprovados }: { campanha: Campanha; aprovados: Criativo[] }) {
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-6 amplo:flex-row amplo:items-start">
@@ -388,7 +412,7 @@ function AbaDoCriativo({ campanha }: { campanha: Campanha }) {
             continua na biblioteca.
           </p>
         </div>
-        <TrocarCriativo aprovados={CRIATIVOS.filter((c) => c.aprovado)} />
+        <TrocarCriativo aprovados={aprovados} />
       </Card>
     </div>
   );

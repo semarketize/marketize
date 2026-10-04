@@ -26,6 +26,7 @@ export type {
   LinhaDoCalculo,
   Marca,
   MetricasDoPeriodo,
+  MetricasPorPeriodo,
   Modulo,
   Notificacao,
   ObjetivoDeCampanha,
@@ -41,7 +42,7 @@ export type {
   VerbaSemTaxa,
 } from './tipos';
 
-export { diagnosticar, leiturasDe, valorEmReais } from './metricas';
+export { ROTULO_DO_PERIODO, diagnosticar, leiturasDe, valorEmReais } from './metricas';
 export type { Diagnostico } from './metricas';
 
 export {

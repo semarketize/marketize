@@ -14,7 +14,8 @@ import {
   Selo,
   elo,
 } from '@marketize/ui';
-import { CONTA_DEMO, CRIATIVOS, MARCA, OFERTAS } from '@marketize/fixtures';
+import { conta, marca, ofertas } from '../../../_dados/negocio';
+import { criativos } from '../../../_dados/criativos';
 import { lerEstado, type PropsDePagina } from '../../../_dev/estado';
 import { EloDeAjuda } from '../../_componentes/PedirAjuda';
 import { Ofertas } from './Ofertas';
@@ -52,6 +53,13 @@ export default async function MeuNegocio({ searchParams }: PropsDePagina) {
   if (estado === 'erro') return <NegocioComErro />;
   if (estado === 'vazio') return <NegocioVazio />;
 
+  const [CONTA, MARCA, OFERTAS, CRIATIVOS] = await Promise.all([
+    conta(),
+    marca(),
+    ofertas(),
+    criativos(),
+  ]);
+
   const aprovados = CRIATIVOS.filter((c) => c.aprovado);
   const destaques = OFERTAS.filter((o) => o.destaque).length;
 
@@ -68,12 +76,12 @@ export default async function MeuNegocio({ searchParams }: PropsDePagina) {
       />
 
       <Card className="flex flex-wrap items-center gap-5">
-        <Avatar nome={CONTA_DEMO.nome} tamanho="lg" />
+        <Avatar nome={CONTA.nome} tamanho="lg" />
 
         <div className="min-w-0 flex-1">
-          <p className="text-secao font-semibold text-ink">{CONTA_DEMO.nome}</p>
+          <p className="text-secao font-semibold text-ink">{CONTA.nome}</p>
           <p className="mt-1 text-apoio text-muted">
-            {CONTA_DEMO.segmento} · {CONTA_DEMO.cidade} · cliente desde {CONTA_DEMO.desde}
+            {CONTA.segmento} · {CONTA.cidade} · cliente desde {CONTA.desde}
           </p>
         </div>
 

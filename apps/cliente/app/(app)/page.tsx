@@ -16,8 +16,10 @@ import {
   elo,
   type PassoDaJornada,
 } from '@marketize/ui';
-import { ATIVIDADE, CAMPANHAS, CONTA_DEMO } from '@marketize/fixtures';
-import { cursosRecentes } from '@marketize/fixtures/cursos';
+import { campanhas } from '../_dados/campanhas';
+import { conta } from '../_dados/negocio';
+import { atividade } from '../_dados/atividade';
+import { cursosRecentes } from '../_dados/cursos';
 import { lerEstado, type PropsDePagina } from '../_dev/estado';
 import { EloDeAjuda } from './_componentes/PedirAjuda';
 import { BotaoDeRecarregar } from '../_pagina/BotaoDeRecarregar';
@@ -79,7 +81,7 @@ const PASSOS: PassoDaJornada[] = [
   { rotulo: 'Campanha no ar', estado: 'futuro' },
 ];
 
-function AntesDaAtivacao() {
+async function AntesDaAtivacao() {
   return (
     <div className="flex flex-col gap-12">
       <div className="max-w-(--medida-largura-de-leitura)">
@@ -125,7 +127,7 @@ function AntesDaAtivacao() {
         {/* Cursos e não aulas: quem ainda não ativou a conta precisa escolher
             um assunto, não cair no meio de um módulo. */}
         <Carrossel rotulo="Cursos em destaque">
-          {cursosRecentes(4).map((curso) => (
+          {(await cursosRecentes(4)).map((curso) => (
             <div key={curso.id} className="w-(--grade-largura-minima-de-cartao) shrink-0">
               <CartaoDeMidia
                 titulo={curso.titulo}
@@ -151,14 +153,18 @@ function AntesDaAtivacao() {
 
 /* ─────────────────────────── Depois da ativação ────────────────────────── */
 
-const NO_AR = CAMPANHAS.filter((c) => c.estado === 'ativa');
+async function DepoisDaAtivacao() {
+  const [LISTA, CONTA, ATIVIDADE] = await Promise.all([campanhas(), conta(), atividade()]);
 
-function DepoisDaAtivacao() {
+  // Só o que está no ar: este é o painel de "como vai agora", e campanha
+  // pausada ou em revisão não tem desempenho de hoje para mostrar.
+  const NO_AR = LISTA.filter((c) => c.estado === 'ativa');
+
   return (
     <div className="flex flex-col gap-12">
       <CabecalhoDePagina
         titulo="Início"
-        descricao={`${CONTA_DEMO.nome} · ${CONTA_DEMO.cidade}`}
+        descricao={`${CONTA.nome} · ${CONTA.cidade}`}
         // A ação de maior peso da tela leva ao caminho do dinheiro. Era
         // "Criar novo", que abria um projeto; com `/projetos` fora do MVP
         // (ADR-0013) a unidade de trabalho do produto passou a ser a campanha.
@@ -180,7 +186,7 @@ function DepoisDaAtivacao() {
         dono do negócio de fato usa para decidir.
       */}
       <section aria-label="Resumo do mês" className="grade-de-cartoes">
-        <Metrica rotulo="Verba do mês" valor={CONTA_DEMO.verbaMensal} apoio="setembro" />
+        <Metrica rotulo="Verba do mês" valor={CONTA.verbaMensal} apoio="setembro" />
         <Metrica
           rotulo="Custo por resultado"
           valor="R$ 4,14"
@@ -190,11 +196,7 @@ function DepoisDaAtivacao() {
           apoio="últimos 7 dias"
         />
         <Metrica rotulo="Resultados" valor="171" apoio="desde 01/09" />
-        <Metrica
-          rotulo="Taxa de gestão"
-          valor={CONTA_DEMO.feeAplicado}
-          apoio={CONTA_DEMO.faixaDeFee}
-        />
+        <Metrica rotulo="Taxa de gestão" valor={CONTA.feeAplicado} apoio={CONTA.faixaDeFee} />
       </section>
 
       <SecaoDePagina

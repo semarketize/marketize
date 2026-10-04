@@ -12,7 +12,7 @@ import {
   elo,
 } from '@marketize/ui';
 import { Avancar, Fee } from '@marketize/ui/icones';
-import { PLANO_DE_MIDIA } from '@marketize/fixtures';
+import { planoDeMidia } from '../../../_dados/planos';
 import { valorEmReais } from '@marketize/core/dominio';
 import { calcularCobranca } from '@marketize/core/taxa';
 import { lerGeracao, type PropsDePagina } from '../../../_dev/estado';
@@ -52,13 +52,6 @@ export const metadata = { title: 'Plano de mídia · Marketize' };
  * R$ 1.800 custaria R$ 540 de taxa — mais que os R$ 400 deste — e propor isso
  * seria o agente dando um conselho que a tabela contradiz.
  */
-const VERBA_DO_PLANO = PLANO_DE_MIDIA.campanhas.reduce(
-  (soma, campanha) => soma + Math.round(valorEmReais(campanha.verba) * 100),
-  0,
-);
-
-const COBRANCA_DO_PLANO = calcularCobranca({ declarado: VERBA_DO_PLANO });
-
 const emReais = (centavos: number) =>
   (centavos / 100).toLocaleString('pt-BR', {
     style: 'currency',
@@ -67,6 +60,13 @@ const emReais = (centavos: number) =>
   });
 export default async function PlanoDeMidia({ searchParams }: PropsDePagina) {
   const geracao = lerGeracao(await searchParams);
+  const PLANO_DE_MIDIA = await planoDeMidia();
+
+  const VERBA_DO_PLANO = PLANO_DE_MIDIA.campanhas.reduce(
+    (soma, campanha) => soma + Math.round(valorEmReais(campanha.verba) * 100),
+    0,
+  );
+  const COBRANCA_DO_PLANO = calcularCobranca({ declarado: VERBA_DO_PLANO });
 
   // Mesma regra do plano estratégico: sem plano inteiro, não há o que aprovar.
   // Mostrar a barra de aprovação sobre números pela metade seria pedir

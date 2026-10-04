@@ -5,8 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { Avatar, Icone, Moldura, type GrupoDeMenu } from '@marketize/ui';
 import { Aprender, Avancar, GerenciadorDeAnuncios, Inicio } from '@marketize/ui/icones';
-import { CONTA_DEMO, NOTIFICACOES, PERFIL_DEMO } from '@marketize/fixtures';
-import { type Notificacao } from '@marketize/core/dominio';
+import { type Notificacao, type Perfil } from '@marketize/core/dominio';
 import { PainelDeNotificacoes } from './PainelDeNotificacoes';
 import { AjudaNoRodape } from './PedirAjuda';
 import { LeitorDeNotificacao } from './LeitorDeNotificacao';
@@ -81,7 +80,18 @@ const GRUPOS: GrupoDeMenu[] = [
   },
 ];
 
-export function Menu({ children }: { children: ReactNode }) {
+export function Menu({
+  children,
+  perfil,
+  negocio,
+  notificacoesIniciais,
+}: {
+  children: ReactNode;
+  perfil: Perfil;
+  /** O nome do negócio — é ele que responde "em qual conta eu estou". */
+  negocio: string;
+  notificacoesIniciais: Notificacao[];
+}) {
   const caminho = usePathname();
 
   // Mora aqui, e não dentro de `PainelDeNotificacoes`, porque `Moldura`
@@ -89,7 +99,7 @@ export function Menu({ children }: { children: ReactNode }) {
   // e cada ocorrência de um componente é uma instância própria do React, com
   // seu próprio estado. `Menu` só existe uma vez, então é o único lugar onde
   // "notificações lidas" pode morar sem as duas cópias visuais divergirem.
-  const [notificacoes, setNotificacoes] = useState<Notificacao[]>(NOTIFICACOES);
+  const [notificacoes, setNotificacoes] = useState<Notificacao[]>(notificacoesIniciais);
   // A leitura mora aqui pelo mesmo motivo que a lista: `rodape` é renderizado
   // duas vezes, e um modal por instância significaria dois modais no DOM
   // disputando quem abre.
@@ -142,7 +152,7 @@ export function Menu({ children }: { children: ReactNode }) {
               aoAbrir={abrirNotificacao}
               aoMarcarComoLida={marcarComoLida}
             />
-            <CardDeUsuario />
+            <CardDeUsuario perfil={perfil} negocio={negocio} />
           </div>
         }
       >
@@ -168,7 +178,7 @@ export function Menu({ children }: { children: ReactNode }) {
  * negócio é uma seção de dentro daqui, e o card deixou de prometer uma coisa
  * e entregar outra.
  */
-function CardDeUsuario() {
+function CardDeUsuario({ perfil, negocio }: { perfil: Perfil; negocio: string }) {
   return (
     <Link
       href="/configuracoes"
@@ -181,11 +191,11 @@ function CardDeUsuario() {
         tela do estabelecimento. O negócio continua visível porque é ele que
         responde "em qual conta eu estou".
       */}
-      <Avatar nome={PERFIL_DEMO.nome} tamanho="md" />
+      <Avatar nome={perfil.nome} tamanho="md" />
 
       <div className="min-w-0 flex-1">
-        <p className="truncate text-apoio font-medium text-ink">{PERFIL_DEMO.nome}</p>
-        <p className="truncate text-micro text-muted">{CONTA_DEMO.nome}</p>
+        <p className="truncate text-apoio font-medium text-ink">{perfil.nome}</p>
+        <p className="truncate text-micro text-muted">{negocio}</p>
       </div>
 
       <Icone

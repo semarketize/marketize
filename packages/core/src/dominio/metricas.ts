@@ -1,4 +1,4 @@
-import type { LeiturasDaCampanha, MetricasDoPeriodo } from './tipos';
+import type { LeiturasDaCampanha, MetricasDoPeriodo, PeriodoDeRelatorio } from './tipos';
 
 /**
  * Seletores sobre as métricas de um período. **Nenhum import de valor** — é a
@@ -90,3 +90,17 @@ export function diagnosticar(metricas: MetricasDoPeriodo): Diagnostico | undefin
 
   return undefined;
 }
+
+/**
+ * Como cada período se chama na tela.
+ *
+ * Vocabulário do produto, não dado de cliente: a mesma frase vale para todo
+ * mundo, e ela precisa sobreviver ao dia em que as fixtures forem apagadas.
+ */
+/** O rótulo de cada janela, para a tela não remontar a frase à mão. */
+export const ROTULO_DO_PERIODO: Record<PeriodoDeRelatorio, string> = {
+  hoje: 'hoje',
+  '7dias': 'últimos 7 dias',
+  '30dias': 'últimos 30 dias',
+  mes: 'este mês',
+};

@@ -17,9 +17,10 @@ import {
   type ColunaDeTabela,
   type FaixaDeDatas,
 } from '@marketize/ui';
-import { METRICAS_POR_PERIODO, ROTULO_DO_PERIODO } from '@marketize/fixtures';
 import {
+  ROTULO_DO_PERIODO,
   valorEmReais,
+  type MetricasPorPeriodo,
   type Campanha,
   type EstadoDaCampanha,
   type PeriodoDeRelatorio,
@@ -130,7 +131,19 @@ function seloDe(campanha: Campanha) {
   return <Selo tom="pendente">Em revisão</Selo>;
 }
 
-export function ListaDeCampanhas({ campanhas }: { campanhas: Campanha[] }) {
+/*
+  As métricas chegam por prop e não por importação: este é um componente de
+  cliente, e puxar a fonte daqui a arrastaria para o bundle do navegador. A
+  página busca em `_dados/` e passa para baixo — a terceira das três regras do
+  `_dados/README-fontes.md`.
+*/
+export function ListaDeCampanhas({
+  campanhas,
+  metricasPorPeriodo,
+}: {
+  campanhas: Campanha[];
+  metricasPorPeriodo: MetricasPorPeriodo;
+}) {
   const [periodo, setPeriodo] = useState<string>('7dias');
   const [faixa, setFaixa] = useState<FaixaDeDatas>({ de: '', ate: '' });
   const [filtro, setFiltro] = useState('todas');
@@ -179,7 +192,7 @@ export function ListaDeCampanhas({ campanhas }: { campanhas: Campanha[] }) {
   const chaveDoPeriodo: PeriodoDeRelatorio =
     periodo === PERIODO_PERSONALIZADO ? '30dias' : (periodo as PeriodoDeRelatorio);
 
-  const metricas = METRICAS_POR_PERIODO[chaveDoPeriodo];
+  const metricas = metricasPorPeriodo[chaveDoPeriodo];
 
   /** O rótulo que acompanha cada número. A faixa à mão vira "de X até Y". */
   const janela =
@@ -340,7 +353,12 @@ export function ListaDeCampanhas({ campanhas }: { campanhas: Campanha[] }) {
           />
         </div>
 
-        <Resumo campanhas={comEstado} periodo={chaveDoPeriodo} janela={janela} />
+        <Resumo
+          campanhas={comEstado}
+          periodo={chaveDoPeriodo}
+          janela={janela}
+          metricasPorPeriodo={metricasPorPeriodo}
+        />
       </div>
 
       <div className="flex flex-col gap-4">
@@ -416,13 +434,15 @@ function Resumo({
   campanhas,
   periodo,
   janela,
+  metricasPorPeriodo,
 }: {
   campanhas: Campanha[];
   periodo: PeriodoDeRelatorio;
   /** O rótulo da janela, já montado — inclui a faixa escolhida à mão. */
   janela: string;
+  metricasPorPeriodo: MetricasPorPeriodo;
 }) {
-  const metricas = METRICAS_POR_PERIODO[periodo];
+  const metricas = metricasPorPeriodo[periodo];
 
   const gasto = campanhas.reduce((soma, c) => soma + valorEmReais(metricas[c.id]?.gasto ?? ''), 0);
   const resultados = campanhas.reduce((soma, c) => soma + (metricas[c.id]?.resultados ?? 0), 0);

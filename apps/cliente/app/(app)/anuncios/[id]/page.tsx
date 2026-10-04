@@ -2,7 +2,12 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { CabecalhoDePagina, Icone, Selo } from '@marketize/ui';
 import { Voltar } from '@marketize/ui/icones';
-import { CAMPANHAS } from '@marketize/fixtures';
+import {
+  campanha as acharCampanha,
+  campanhas,
+  metricasPorPeriodo,
+} from '../../../_dados/campanhas';
+import { criativosAprovados } from '../../../_dados/criativos';
 import { Detalhe } from './Detalhe';
 import { InterruptorDaCampanha } from './ControlesDaCampanha';
 
@@ -15,7 +20,7 @@ import { InterruptorDaCampanha } from './ControlesDaCampanha';
  */
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const campanha = CAMPANHAS.find((c) => c.id === id);
+  const campanha = await acharCampanha(id);
 
   return {
     title:
@@ -25,17 +30,19 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   };
 }
 
-export function generateStaticParams() {
-  return CAMPANHAS.map((c) => ({ id: c.id }));
+export async function generateStaticParams() {
+  return (await campanhas()).map((c) => ({ id: c.id }));
 }
 
 export default async function DetalheDaCampanha({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const campanha = CAMPANHAS.find((c) => c.id === id);
+  const campanha = await acharCampanha(id);
 
   // O §10 prevê 404 que nomeia o que não foi encontrado — o `not-found.tsx`
   // da raiz faz isso; aqui basta acioná-lo.
   if (campanha === undefined) notFound();
+
+  const [METRICAS, APROVADOS] = await Promise.all([metricasPorPeriodo(), criativosAprovados()]);
 
   return (
     <div className="flex flex-col gap-8">
@@ -71,7 +78,7 @@ export default async function DetalheDaCampanha({ params }: { params: Promise<{ 
         </div>
       ) : null}
 
-      <Detalhe campanha={campanha} />
+      <Detalhe campanha={campanha} metricasPorPeriodo={METRICAS} aprovados={APROVADOS} />
     </div>
   );
 }

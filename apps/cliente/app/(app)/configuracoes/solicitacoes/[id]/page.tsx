@@ -13,7 +13,8 @@ import {
   type EventoDaLinha,
 } from '@marketize/ui';
 import { Voltar } from '@marketize/ui/icones';
-import { CONTA_DEMO, SOLICITACOES } from '@marketize/fixtures';
+import { conta } from '../../../../_dados/negocio';
+import { solicitacoes } from '../../../../_dados/solicitacoes';
 import { type Solicitacao } from '@marketize/core/dominio';
 
 /**
@@ -32,7 +33,7 @@ import { type Solicitacao } from '@marketize/core/dominio';
  */
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const solicitacao = acharSolicitacao(id);
+  const solicitacao = await acharSolicitacao(id);
 
   return {
     title:
@@ -50,8 +51,9 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
  * com dado real nasça de um `find` por id solto, que é como vazamento entre
  * contas acontece.
  */
-function acharSolicitacao(id: string): Solicitacao | undefined {
-  return SOLICITACOES.filter((s) => s.contaId === CONTA_DEMO.id).find((s) => s.id === id);
+async function acharSolicitacao(id: string): Promise<Solicitacao | undefined> {
+  const [daConta, todas] = await Promise.all([conta(), solicitacoes()]);
+  return todas.filter((s) => s.contaId === daConta.id).find((s) => s.id === id);
 }
 
 export default async function DetalheDaSolicitacao({
@@ -60,7 +62,7 @@ export default async function DetalheDaSolicitacao({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const solicitacao = acharSolicitacao(id);
+  const solicitacao = await acharSolicitacao(id);
 
   if (solicitacao === undefined) notFound();
 

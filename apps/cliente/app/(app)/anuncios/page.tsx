@@ -10,14 +10,15 @@ import {
   elo,
 } from '@marketize/ui';
 import {
-  CAMPANHAS,
-  CICLO_DEMO,
-  CRIATIVOS,
-  OBJETIVOS,
-  OFERTAS,
-  POSTS_DO_INSTAGRAM,
-  VERBA_SEM_TAXA_DEMO,
-} from '@marketize/fixtures';
+  campanhas,
+  cicloAtual,
+  metricasPorPeriodo,
+  objetivos,
+  verbaSemTaxa,
+} from '../../_dados/campanhas';
+import { criativosAprovados, postsDoInstagram } from '../../_dados/criativos';
+import { ofertas } from '../../_dados/negocio';
+import type { Campanha } from '@marketize/core/dominio';
 import { lerEstado, type PropsDePagina } from '../../_dev/estado';
 import { EloDeAjuda } from '../_componentes/PedirAjuda';
 import { CriarCampanha } from './CriarCampanha';
@@ -42,24 +43,32 @@ import { ListaDeCampanhas } from './ListaDeCampanhas';
  */
 const VERBA_MENSAL = 5000;
 
-/*
-  Ativa **e** pausada, a mesma base do `CICLO_DEMO`.
-
-  Contava só as ativas, e por isso o medidor dizia "R$ 1.200 comprometidos"
-  enquanto o incentivo de faixa, logo abaixo, dizia "você já declarou
-  R$ 1.700 este mês" — dois números para a mesma coisa na mesma tela. Verba de
-  campanha pausada continua comprometida: ela foi declarada, foi paga e volta a
-  gastar no instante em que alguém religa o interruptor.
-
-  Em revisão fica de fora: não foi declarada nem paga.
-*/
-const COMPROMETIDO = CAMPANHAS.filter((c) => c.estado === 'ativa' || c.estado === 'pausada').reduce(
-  (soma, c) => {
-    const valor = Number.parseFloat(c.verba.replace(/[^\d,]/g, '').replace(',', '.'));
-    return soma + (Number.isFinite(valor) ? valor : 0);
-  },
-  0,
-);
+/**
+ * Quanto da verba do mês já está comprometido.
+ *
+ * Ativa **e** pausada, a mesma base do ciclo.
+ *
+ * Contava só as ativas, e por isso o medidor dizia "R$ 1.200 comprometidos"
+ * enquanto o incentivo de faixa, logo abaixo, dizia "você já declarou
+ * R$ 1.700 este mês" — dois números para a mesma coisa na mesma tela. Verba de
+ * campanha pausada continua comprometida: ela foi declarada, foi paga e volta a
+ * gastar no instante em que alguém religa o interruptor.
+ *
+ * Em revisão fica de fora: não foi declarada nem paga.
+ *
+ * Deixou de ser constante de módulo quando as campanhas passaram a vir de
+ * `_dados/`: uma soma calculada na importação fixa o valor do primeiro
+ * carregamento do processo, e com dado de banco isso é um número velho servido
+ * para sempre.
+ */
+function comprometidoDe(lista: Campanha[]): number {
+  return lista
+    .filter((c) => c.estado === 'ativa' || c.estado === 'pausada')
+    .reduce((soma, c) => {
+      const valor = Number.parseFloat(c.verba.replace(/[^\d,]/g, '').replace(',', '.'));
+      return soma + (Number.isFinite(valor) ? valor : 0);
+    }, 0);
+}
 
 export const metadata = { title: 'Gerenciador de anúncios · Marketize' };
 
@@ -70,6 +79,17 @@ export default async function Campanhas({ searchParams }: PropsDePagina) {
   if (estado === 'erro') return <CampanhasComErro />;
   if (estado === 'vazio') return <CampanhasVazio />;
 
+  const [LISTA, CICLO, SALDO, OBJETIVOS, OFERTAS, CRIATIVOS, POSTS, METRICAS] = await Promise.all([
+    campanhas(),
+    cicloAtual(),
+    verbaSemTaxa(),
+    objetivos(),
+    ofertas(),
+    criativosAprovados(),
+    postsDoInstagram(),
+    metricasPorPeriodo(),
+  ]);
+
   return (
     <div className="flex flex-col gap-10">
       <CabecalhoDePagina
@@ -79,15 +99,15 @@ export default async function Campanhas({ searchParams }: PropsDePagina) {
           <CriarCampanha
             objetivos={OBJETIVOS}
             ofertas={OFERTAS}
-            // Só os aprovados: oferecer um criativo não aprovado é oferecer
-            // algo que a plataforma pode recusar depois, e a recusa chegaria
-            // como erro sem causa aparente.
-            criativos={CRIATIVOS.filter((c) => c.aprovado)}
-            posts={POSTS_DO_INSTAGRAM}
+            // Só os aprovados, e o filtro mora em `_dados/criativos`: oferecer
+            // um criativo não aprovado é oferecer algo que a plataforma pode
+            // recusar depois, e a recusa chegaria como erro sem causa aparente.
+            criativos={CRIATIVOS}
+            posts={POSTS}
             verbaMensal={VERBA_MENSAL}
-            comprometido={COMPROMETIDO}
-            ciclo={CICLO_DEMO}
-            saldo={VERBA_SEM_TAXA_DEMO}
+            comprometido={comprometidoDe(LISTA)}
+            ciclo={CICLO}
+            {...(SALDO !== undefined ? { saldo: SALDO } : {})}
           />
         }
       />
@@ -99,7 +119,7 @@ export default async function Campanhas({ searchParams }: PropsDePagina) {
         dentro há um seletor de período, e um bloco de ciclo mensal naquela
         seção pareceria governado por ele.
       */}
-      <FaixaDoMes ciclo={CICLO_DEMO} saldo={VERBA_SEM_TAXA_DEMO} />
+      <FaixaDoMes ciclo={CICLO} {...(SALDO !== undefined ? { saldo: SALDO } : {})} />
 
       {/*
         Resumo, filtros e lista saem de um componente cliente: o período e o
@@ -107,7 +127,7 @@ export default async function Campanhas({ searchParams }: PropsDePagina) {
         servidor ficariam parados. A página continua servidor e só resolve o
         estado da tela.
       */}
-      <ListaDeCampanhas campanhas={CAMPANHAS} />
+      <ListaDeCampanhas campanhas={LISTA} metricasPorPeriodo={METRICAS} />
     </div>
   );
 }

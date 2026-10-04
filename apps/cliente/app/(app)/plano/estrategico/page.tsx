@@ -8,7 +8,8 @@ import {
   SecaoDePagina,
 } from '@marketize/ui';
 import { Avancar } from '@marketize/ui/icones';
-import { CONTA_DEMO, PLANO_ESTRATEGICO } from '@marketize/fixtures';
+import { conta } from '../../../_dados/negocio';
+import { planoEstrategico } from '../../../_dados/planos';
 import { lerGeracao, type PropsDePagina } from '../../../_dev/estado';
 import { GeracaoDoPlano } from '../GeracaoDoPlano';
 import { ESTRATEGICO } from '../textos-de-geracao';
@@ -31,6 +32,7 @@ export const metadata = { title: 'Plano estratégico · Marketize' };
  */
 export default async function PlanoEstrategico({ searchParams }: PropsDePagina) {
   const geracao = lerGeracao(await searchParams);
+  const [CONTA_DEMO, PLANO_ESTRATEGICO] = await Promise.all([conta(), planoEstrategico()]);
 
   // Enquanto o agente escreve — ou enquanto a escrita falhou — não há plano a
   // aprovar. Mostrar a barra de aprovação sobre um texto pela metade

@@ -14,20 +14,22 @@ import {
   elo,
 } from '@marketize/ui';
 import { Adicionar } from '@marketize/ui/icones';
-import { CONTA_DEMO, SOLICITACOES } from '@marketize/fixtures';
+import { conta } from '../../../_dados/negocio';
+import { solicitacoes } from '../../../_dados/solicitacoes';
 import { type Solicitacao } from '@marketize/core/dominio';
 import { lerEstado, type PropsDePagina } from '../../../_dev/estado';
 import { BotaoDeAjuda } from '../../_componentes/PedirAjuda';
 
 export const metadata = { title: 'Solicitações · Marketize' };
 
-const MINHAS = SOLICITACOES.filter((s) => s.contaId === CONTA_DEMO.id);
-
 export default async function Solicitacoes({ searchParams }: PropsDePagina) {
   const estado = lerEstado(await searchParams);
 
   if (estado === 'carregando') return <SolicitacoesCarregando />;
   if (estado === 'erro') return <SolicitacoesComErro />;
+
+  const [daConta, todas] = await Promise.all([conta(), solicitacoes()]);
+  const MINHAS = todas.filter((s) => s.contaId === daConta.id);
   if (estado === 'vazio') return <SolicitacoesVazio />;
 
   const abertas = MINHAS.filter((s) => s.estado === 'pendente');

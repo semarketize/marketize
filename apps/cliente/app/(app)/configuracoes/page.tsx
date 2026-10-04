@@ -8,7 +8,7 @@ import {
   Selo,
   TituloDeCard,
 } from '@marketize/ui';
-import { CONTA_DEMO, PERFIL_DEMO } from '@marketize/fixtures';
+import { conta, perfil } from '../../_dados/negocio';
 import { lerEstado, type PropsDePagina } from '../../_dev/estado';
 import { EloDeAjuda } from '../_componentes/PedirAjuda';
 import { Preferencias } from './Preferencias';
@@ -29,6 +29,7 @@ export const metadata = { title: 'Perfil e conta · Marketize' };
  */
 export default async function PerfilEConta({ searchParams }: PropsDePagina) {
   const estado = lerEstado(await searchParams);
+  const [CONTA_DEMO, PERFIL_DEMO] = await Promise.all([conta(), perfil()]);
 
   if (estado === 'carregando') return <PerfilCarregando />;
   if (estado === 'erro') return <PerfilComErro />;

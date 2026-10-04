@@ -11,7 +11,7 @@ import {
   SecaoDePagina,
   elo,
 } from '@marketize/ui';
-import { cursosPublicados, cursosRecentes } from '@marketize/fixtures/cursos';
+import { cursos, cursosRecentes } from '../../_dados/cursos';
 import { lerEstado, type PropsDePagina } from '../../_dev/estado';
 import { CartaoDoCurso, HeroiDeAprender, MedidorDaTrilha, Prateleira } from './Prateleira';
 
@@ -42,10 +42,10 @@ export default async function Aprender({ searchParams }: PropsDePagina) {
   if (estado === 'carregando') return <AprenderCarregando />;
   if (estado === 'erro') return <AprenderComErro />;
 
-  const publicados = cursosPublicados();
+  const publicados = await cursos();
   if (estado === 'vazio' || publicados.length === 0) return <AprenderVazio />;
 
-  const recentes = cursosRecentes(4);
+  const recentes = await cursosRecentes(4);
 
   return (
     <div className="flex flex-col gap-12">

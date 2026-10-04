@@ -12,7 +12,8 @@ import {
   elo,
 } from '@marketize/ui';
 import { Conexao, Fee, Solicitacoes } from '@marketize/ui/icones';
-import { CRIATIVOS, FEE } from '@marketize/fixtures';
+import { criativosAprovados } from '../../_dados/criativos';
+import { memoriaDaTaxa } from '../../_dados/cobrancas';
 import { BotaoDeAjuda } from '../_componentes/PedirAjuda';
 
 export const metadata = { title: 'Colocar no ar · Marketize' };
@@ -34,9 +35,8 @@ export const metadata = { title: 'Colocar no ar · Marketize' };
  * na verba **declarada**, que não depende de conexão nenhuma: a pessoa diz
  * quanto quer investir e paga, e a conexão segue o próprio caminho.
  */
-const CRIATIVOS_APROVADOS = CRIATIVOS.filter((c) => c.aprovado);
-
-export default function Ativar() {
+export default async function Ativar() {
+  const [CRIATIVOS_APROVADOS, FEE] = await Promise.all([criativosAprovados(), memoriaDaTaxa()]);
   const cumpridos = 1;
 
   return (

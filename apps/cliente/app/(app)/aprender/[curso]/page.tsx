@@ -8,14 +8,14 @@ import {
   formatarDuracao,
 } from '@marketize/ui';
 import { Voltar } from '@marketize/ui/icones';
-import { cursoPublicado } from '@marketize/fixtures/cursos';
+import { curso as acharCurso } from '../../../_dados/cursos';
 import { aulasDoCurso, duracaoDoCurso } from '@marketize/core/dominio';
 import { ListaDeAulas } from '../ListaDeAulas';
 import { MedidorDoCurso } from '../MedidorDoCurso';
 
 export async function generateMetadata({ params }: { params: Promise<{ curso: string }> }) {
   const { curso } = await params;
-  const encontrado = cursoPublicado(curso);
+  const encontrado = await acharCurso(curso);
 
   return {
     title: encontrado === undefined ? 'Curso · Marketize' : `${encontrado.titulo} · Marketize`,
@@ -25,14 +25,14 @@ export async function generateMetadata({ params }: { params: Promise<{ curso: st
 /**
  * A página de um curso — o sumário e o caminho de entrada.
  *
- * `cursoPublicado` devolve `undefined` tanto para slug inexistente quanto para
+ * `curso()` devolve `undefined` tanto para slug inexistente quanto para
  * rascunho, e os dois caem no mesmo `notFound()`. Diferenciar — "existe, mas
  * não está no ar" — entregaria o catálogo interno a quem estivesse chutando
  * endereços.
  */
 export default async function PaginaDoCurso({ params }: { params: Promise<{ curso: string }> }) {
   const { curso: slug } = await params;
-  const curso = cursoPublicado(slug);
+  const curso = await acharCurso(slug);
 
   if (curso === undefined) notFound();
 

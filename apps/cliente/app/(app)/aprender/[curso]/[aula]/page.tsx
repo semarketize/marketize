@@ -10,7 +10,7 @@ import {
   formatarDuracao,
 } from '@marketize/ui';
 import { Confirmar, Retomar, Voltar } from '@marketize/ui/icones';
-import { cursoPublicado } from '@marketize/fixtures/cursos';
+import { curso as acharCurso } from '../../../../_dados/cursos';
 import { acharAula, vizinhas } from '@marketize/core/dominio';
 import { ListaDeAulas } from '../../ListaDeAulas';
 import { MedidorDoCurso } from '../../MedidorDoCurso';
@@ -22,7 +22,7 @@ export async function generateMetadata({
   params: Promise<{ curso: string; aula: string }>;
 }) {
   const { curso, aula } = await params;
-  const encontrado = cursoPublicado(curso);
+  const encontrado = await acharCurso(curso);
   const item = encontrado === undefined ? undefined : acharAula(encontrado, aula);
 
   return { title: item === undefined ? 'Aula · Marketize' : `${item.aula.titulo} · Marketize` };
@@ -49,7 +49,7 @@ export default async function Aula({
 }) {
   const { curso: slugDoCurso, aula: slugDaAula } = await params;
 
-  const curso = cursoPublicado(slugDoCurso);
+  const curso = await acharCurso(slugDoCurso);
   if (curso === undefined) notFound();
 
   const item = acharAula(curso, slugDaAula);

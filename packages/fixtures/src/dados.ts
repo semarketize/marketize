@@ -815,14 +815,6 @@ export const METRICAS_POR_PERIODO: Record<PeriodoDeRelatorio, Record<string, Met
   },
 };
 
-/** O rótulo de cada janela, para a tela não remontar a frase à mão. */
-export const ROTULO_DO_PERIODO: Record<PeriodoDeRelatorio, string> = {
-  hoje: 'hoje',
-  '7dias': 'últimos 7 dias',
-  '30dias': 'últimos 30 dias',
-  mes: 'este mês',
-};
-
 /* ────────────────────── Ciclo de investimento ──────────────────────────── */
 
 /**

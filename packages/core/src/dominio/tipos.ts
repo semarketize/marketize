@@ -401,6 +401,20 @@ export type MetricasDoPeriodo = {
 };
 
 /**
+ * Todas as métricas: por recorte de tempo, e dentro dele por campanha.
+ *
+ * Nessa ordem porque é a ordem da pergunta que a tela faz. Quem olha o
+ * gerenciador escolhe um período e quer os números de todas as campanhas
+ * naquela janela — o índice invertido obrigaria a varrer campanha por campanha
+ * para montar a mesma resposta.
+ *
+ * Vive no domínio porque atravessa a fronteira: `_dados/` devolve, a página
+ * passa por prop, e o componente de cliente consome. Declarado nos dois lados
+ * seria o mesmo tipo em dois arquivos, livre para divergir sem ninguém notar.
+ */
+export type MetricasPorPeriodo = Record<PeriodoDeRelatorio, Record<string, MetricasDoPeriodo>>;
+
+/**
  * As três leituras que se obtêm dividindo as métricas uma pela outra.
  *
  * Existem como função e não como campos no fixture por uma razão de

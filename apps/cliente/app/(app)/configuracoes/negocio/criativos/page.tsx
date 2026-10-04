@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { CabecalhoDePagina, Icone, aparenciaDeBotao } from '@marketize/ui';
 import { Gerenciagram, Voltar } from '@marketize/ui/icones';
+import { criativos } from '../../../../_dados/criativos';
 import { Galeria } from './Galeria';
 
 export const metadata = { title: 'Criativos · Marketize' };
@@ -14,7 +15,9 @@ export const metadata = { title: 'Criativos · Marketize' };
  * pessoa procurar onde parou. Endereço próprio é o que permite mandar alguém
  * direto para o lugar certo.
  */
-export default function Criativos() {
+export default async function Criativos() {
+  const PECAS = await criativos();
+
   return (
     <div className="flex flex-col gap-8">
       <Link
@@ -43,7 +46,7 @@ export default function Criativos() {
         }
       />
 
-      <Galeria />
+      <Galeria criativos={PECAS} />
     </div>
   );
 }

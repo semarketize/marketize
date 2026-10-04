@@ -101,7 +101,7 @@ export default tseslint.config(
     // módulo de `_dados/`, que **quebra o build** no mesmo caso: ela não
     // depende de ninguém rodar o lint.
     files: ['apps/cliente/**/*.{ts,tsx}'],
-    ignores: ['apps/cliente/app/_dados/**/*.ts'],
+    ignores: ['apps/cliente/app/_dados/**/*.ts', 'apps/cliente/app/estilo/**/*.tsx'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -116,6 +116,49 @@ export default tseslint.config(
               group: ['@marketize/db', '@marketize/db/*'],
               message:
                 'O banco entra no app por `app/_dados/`, e só por lá. Aqueles módulos importam `server-only`, que quebra o build se forem alcançados pelo navegador.',
+            },
+            // Os fixtures entram pela mesma porta, e pelo motivo oposto ao do
+            // banco: eles não vazam nada hoje, mas são a implementação que
+            // `_dados/` vai trocar por consultas. Tela que importa fixture
+            // direto é tela que a integração precisa reescrever — e eram 56.
+            //
+            // Tipos não entram na regra: eles moram em `@marketize/core/dominio`
+            // e `import type` é apagado na compilação.
+            {
+              group: ['@marketize/fixtures', '@marketize/fixtures/*'],
+              message:
+                'Os dados entram no app por `app/_dados/`, e só por lá. Componente de cliente recebe por prop; os tipos ficam em @marketize/core/dominio.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+
+  {
+    // `/estilo` é a exceção, e é uma exceção de propósito.
+    //
+    // A vitrine existe para avaliar componente contra dado **representativo e
+    // estável** — é o portão onde o padrão visual se aprova antes de virar
+    // tela. Ligá-la a `_dados/` faria o que ela mostra mudar junto com o banco,
+    // e um cartão que renderiza diferente a cada carregamento não serve para
+    // comparar. Ela também não é tela do produto: `page.tsx` faz `notFound()`
+    // em produção, então nada disso chega a bundle de cliente de verdade.
+    files: ['apps/cliente/app/estilo/**/*.tsx'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@supabase/*'],
+              message:
+                'Nenhum app importa o SDK do Supabase diretamente. Use o port em @marketize/auth (ADR-0001).',
+            },
+            {
+              group: ['@marketize/db', '@marketize/db/*'],
+              message:
+                'A vitrine mostra dado de amostra. Banco nela não tem sentido — e `server-only` quebraria o build, porque ela é componente de cliente.',
             },
           ],
         },
