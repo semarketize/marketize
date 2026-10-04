@@ -151,6 +151,9 @@ As jornadas abaixo descrevem a **sequência de negócio**. A tradução delas em
 - **RF-58** — Cadastro por link mandado pelo agente, pré-preenchido com nome e telefone que o webhook do WhatsApp já entrega. Campos: nome, e-mail, telefone, empresa, CPF (obrigatório) e CNPJ (opcional) — o que o Asaas exige para criar cliente.
 - **RF-59** — A conversa é livre antes do cadastro. Ação que mexe na conta — briefing, plano, campanha — exige cadastro completo.
 - **RF-60** — Sessão do portal por link mágico: código de uso único, 15 minutos, amarrado à finalidade, guardado como resumo criptográfico, trocado por sessão e queimado. A sessão renova a cada uso; ação sensível exige link novo.
+  - **Ampliada em 04/10/2026 pelo [ADR-0015](adr/0015-entrada-por-codigo-e-sessao-que-renova.md):** além do link, a finalidade `entrar` ganha **código de seis dígitos pelo WhatsApp**, na mesma linha e com o mesmo prazo — usar um queima o outro. Existe para quem está no computador com o WhatsApp no celular, caso que o link não resolve.
+  - **A renovação era texto e passa a ser comportamento:** o `valeRenovar` existia sem chamador. Vai para middleware, e a assinatura do selo passa para Web Crypto.
+  - **A sessão não tem teto absoluto** (decisão do Marco, 04/10/2026). Isso torna "ação sensível exige link novo" a única contenção, e por isso ela passa a ser bloqueante das telas que a exigem — ver T0.26.
 - **RF-61** — Um usuário pode ter vários negócios. O agente **nomeia o negócio** em toda ação que envolve dinheiro.
 - **RF-02** — Autenticação separada por superfície: credencial de cliente não acessa `gestor.semarketize.com`. O gestor mantém e-mail e senha.
 - **RF-03** — Cada conta acessa exclusivamente os próprios dados, com isolamento imposto pelo banco (RLS), não apenas pela aplicação.
@@ -229,6 +232,7 @@ As jornadas abaixo descrevem a **sequência de negócio**. A tradução delas em
 - **RF-62** — PIX entregue na conversa em **três mensagens separadas**: o que está sendo cobrado, o código copia-e-cola **sozinho**, e o QR como imagem. Tocar e segurar copia a mensagem inteira — código misturado com texto faz a pessoa colar a frase toda no banco.
 - **RF-63** — Briefing pela conversa, com o portal mostrando o que o agente entendeu, para revisão. As duas entradas escrevem no mesmo contexto versionado (RF-06 e RF-08).
 - **RF-64** — Todo link que o agente manda aponta para o passo exato, nunca para a raiz do portal. Fluxo que só existe dentro de modal não é alcançável pelo agente.
+- **RF-65** — O portal do cliente é **uma página sem moldura de navegação** ([ADR-0016](adr/0016-o-portal-do-cliente-numa-pagina.md)): a raiz é painel único — saudação, métricas com filtro de período, acessos rápidos e novidades — e as rotas internas continuam existindo, alcançadas por acesso rápido ou por link do agente (RF-64), ancoradas por uma volta nomeada. Quem ainda não ativou continua vendo a jornada, não métrica zerada. O painel do gestor mantém a navegação lateral.
 
 ### Área de membros
 

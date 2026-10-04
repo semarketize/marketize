@@ -2,6 +2,7 @@
 
 **Status:** Aceito · **Data:** 09/09/2026
 **Especificação derivada:** `docs/fluxo-e-navegacao.md`
+**Emendado em 04/10/2026** — §1: o modo dashboard ganha conteúdo definido pelo [ADR-0016](0016-o-portal-do-cliente-numa-pagina.md), e o portal do cliente perde o menu lateral. Os dois modos continuam dois.
 
 ## Contexto
 
@@ -35,6 +36,8 @@ Isso aplica Zeigarnik e gradiente de meta (`design-system.md:160-161`): tarefa i
 **Custo aceito:** `/` tem duas responsabilidades e mais lógica de estado que uma rota simples. É o preço de nunca mostrar tela vazia a quem ainda não ativou — que é o público inteiro dos primeiros 60% do funil.
 
 **Limite:** dois modos mais o slot condicional. Um terceiro modo é gatilho para revisitar esta decisão, não para adicionar mais um `if`.
+
+> **Emenda de 04/10/2026 — o modo dashboard ganhou conteúdo, e o limite continua respeitado.** Esta decisão dizia que existe um dashboard ("o slot desaparece quando não há nada pendente — e aí `/` é o dashboard") e não dizia o que tem dentro. O [ADR-0016](0016-o-portal-do-cliente-numa-pagina.md) define: saudação, métricas com filtro de período, acessos rápidos e novidades, **sem barra lateral em volta**. Continuam dois modos — antes da ativação a `/` segue sendo a jornada, porque métrica zerada é estado vazio sem ação.
 
 ---
 

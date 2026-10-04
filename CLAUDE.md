@@ -71,7 +71,7 @@ Modelo `claude-opus-5`. **Não são loop agêntico:** o Estrategista é chamada 
 **Identidade e cadastro** (ADR-0014)
 **Quem falou é `contatos`; quem se cadastrou é `users`.** A separação é o que permite `users` nunca existir pela metade: nome, e-mail e documento são obrigatórios lá, e **um `users` existir já é o cadastro completo** — não há estado intermediário para esquecer num `where`. `concluirCadastro` liga os dois numa transação só.
 
-**No WhatsApp o número é a identidade**, verificada pela Meta — nome e telefone chegam de graça no webhook. **A conversa é livre; o cadastro é exigido para agir** (briefing, plano, campanha). O cadastro vem por link pré-preenchido e coleta o que o Asaas exige: nome, e-mail, telefone, empresa, **CPF obrigatório e CNPJ opcional**. O portal entra por **link mágico** — uso único, 15 minutos, amarrado à finalidade, só o resumo criptográfico no banco, trocado por sessão e queimado; a sessão renova a cada uso, e ação sensível pede link novo. Sem senha no app do cliente; o gestor mantém e-mail e senha.
+**No WhatsApp o número é a identidade**, verificada pela Meta — nome e telefone chegam de graça no webhook. **A conversa é livre; o cadastro é exigido para agir** (briefing, plano, campanha). O cadastro vem por link pré-preenchido e coleta o que o Asaas exige: nome, e-mail, telefone, empresa, **CPF obrigatório e CNPJ opcional**. O portal entra por **link mágico ou código de seis dígitos** (ADR-0015) — os dois na **mesma linha** de `links_magicos`, com um prazo de 15 minutos, e usar um queima o outro. O código existe para quem está no computador com o WhatsApp no celular, caso que o link não resolve. A sessão vale 30 dias, **renova em middleware** ao passar da metade, e **não tem teto absoluto** — por isso ação sensível pedir link novo deixou de ser conforto e virou a única contenção. Sem senha no app do cliente; o gestor mantém e-mail e senha.
 
 > **Um usuário pode ter vários negócios**, e isso cria um passo de escolha de conta — que é exatamente onde campanha sobe na conta errada. O agente **nomeia o negócio** em toda ação com dinheiro: nunca "confirma?", sempre "confirma subir R$ 500 na Padaria Souza?".
 
@@ -82,6 +82,11 @@ Modelo `claude-opus-5`. **Não são loop agêntico:** o Estrategista é chamada 
 **Pré-paga sobre a verba declarada**, cobrada integralmente antes de a campanha subir — cartão ou PIX avulso, sem recorrência. O declarado vira **teto gravado na plataforma e lido de volta**, e é isso que o torna verificado por API. Faixa pelo **acumulado do ciclo** (mês calendário), nunca pela campanha; cruzar degrau vale retroativamente e o excesso vira **verba sem taxa**, válida 90 dias. Cálculo em `packages/core/src/taxa/`, em centavos inteiros.
 
 > **A faixa nunca piora dentro do ciclo, e a verba sem taxa entra antes de qualquer cobrança.** As duas sustentam a promessa de o cliente nunca se sentir penalizado — quebrar qualquer uma quebra o modelo, não um detalhe.
+
+**O portal do cliente é uma página** (ADR-0016)
+**Sem barra lateral, sem barra de topo.** A `/` é um painel único — saudação, métricas com filtro, acessos rápidos, novidades — e as rotas internas continuam existindo, ancoradas só pela própria migalha. É o ADR-0013 aplicado à forma: quem chega por link do agente não veio navegar. **O gestor mantém a sidebar**; lá o uso é diário.
+
+> Com a moldura fora, o nome do negócio **migra para o ponto da decisão** — `/plano/midia`, `/ativar/pagamento` e o passo final de criar campanha. Nome em moldura fixa é o que o olho ignora; nome dentro do botão de confirmação, não.
 
 **Design** (ADR-0005)
 Azul `#2727FA` · Geist como família única, sem monoespaçada · tema claro apenas na v1.
@@ -120,6 +125,8 @@ Violar qualquer um destes quebra o produto, o CI ou a conformidade.
 - O papel de conexão é `noinherit` sem grant próprio: esquecer o contexto dá *permission denied*, nunca a tabela inteira
 - O webhook roda como `sistema` **só para resolver de quem é o número**, e troca para `cliente` antes de qualquer outra coisa. É a única janela de papel amplo, e ela grava em `audit_log`
 - Link mágico é credencial: uso único, 15 minutos, só o resumo no banco, queimado na troca por sessão. Ele aponta para o **contato**, não para o usuário — o primeiro link que existe é o de cadastro
+- **O código de seis dígitos tem 20 bits, e seis guardas no lugar da entropia** (ADR-0015 §3): cerco ao pedido por cookie, cinco tentativas contadas **no banco** com `update … returning`, comparação em tempo constante, queima compartilhada com o link, reenvio que invalida o código anterior, e cookie também para número sem conta. Tirar o cerco é 1 em 200 de entrar na conta de alguém qualquer; contar tentativas em memória é não contar; e reenvio que não invalida transforma cinco tentativas em quantas a pessoa quiser
+- **Número sem conta recebe cookie de pedido igual**, apontando para uma linha que não existe. Sem isso, o cookie vira o conferidor de quem é cliente da Marketize e todo o cuidado da resposta uniforme cai no primeiro `document.cookie`
 - **O app do cliente fala com o banco por `app/_dados/` e só por lá.** Cada módulo de lá importa `server-only`, que **quebra o build** se for alcançado por componente de cliente; a regra de lint é a segunda camada
 - **A tela de entrada devolve sempre a mesma resposta**, exista a conta ou não — inclusive quando o envio falha. Status diferente para quem tem conta é enumeração, e foi assim que o vazamento apareceu na verificação
 
@@ -139,6 +146,7 @@ Violar qualquer um destes quebra o produto, o CI ou a conformidade.
 - Nenhum rótulo em caixa-alta
 - Cor nunca transmite estado sozinha — sempre acompanhada de forma ou texto
 - **Ícone nunca carrega significado sozinho** — item de menu é ícone *mais* rótulo; botão só-ícone exige `aria-label`
+- **Nenhuma tela do app cliente tem moldura de navegação** (ADR-0016). Acrescentar barra lateral ou de topo ali é reabrir uma decisão, não resolver uma falta de navegação
 - Contraste é calculado por código, nunca estimado, e **contra toda superfície onde o elemento pousa** — validar contra branco só foi o que causou as duas falhas já registradas
 - Miniatura reserva o espaço antes de a imagem chegar; a superfície de espera nunca recebe texto
 - Componente sem estado de carregamento, vazio e erro não está pronto

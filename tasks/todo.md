@@ -161,6 +161,42 @@ em desenvolvimento; estas três são o que ela deixou apontando para o vazio.
   - **Removida em 03/10/2026.** Sem senha no app do cliente não há o que recuperar — a RF-57 já estava marcada como substituída no PRD pelo ADR-0014, e `/esqueci-senha` foi apagada junto com `/criar-conta`.
   - O que faz o papel dela: pedir outro link ao agente, ou digitar o próprio número em `/entrar`.
 
+- [ ] **T0.24 — Entrada por código de verificação** *([ADR-0015](../docs/adr/0015-entrada-por-codigo-e-sessao-que-renova.md))*
+  - Aceite: quem digita o telefone em `/entrar` recebe no WhatsApp **um código de 6 dígitos e o link**, e qualquer um dos dois cria a sessão. Usar um queima o outro
+  - Verificar, e cada um destes é uma provocação, não uma leitura de código:
+    - Digitar código errado 5 vezes **mata o registro** — a 6ª tentativa falha mesmo com o código certo
+    - Usar o link **depois** de usar o código devolve "já usado"
+    - Sem o cookie do pedido, a tela do código manda de volta para `/entrar`
+    - Número **sem conta** recebe cookie, vê a mesma tela e falha igual — nada no comportamento, no status ou no cookie distingue de quem tem conta
+    - Duas requisições paralelas com o mesmo código: só uma cria sessão
+    - **Reenviar mata o código anterior** — o primeiro deixa de funcionar na hora. Sem isto, vinte reenvios dão cem tentativas e o limite de cinco vira decoração
+  - A tela do código é a **própria `/entrar`**, em segundo estado decidido pelo cookie no servidor — não uma rota nova. `/entrar/codigo` seria um segmento estático ao lado de `/entrar/[codigo]`, e ler o estado do cookie faz o recarregamento não jogar a pessoa de volta ao campo do telefone
+  - **Só a finalidade `entrar`** ganha código. As outras três nascem de iniciativa do agente e não têm tela onde digitar
+  - Arquivos: migration nova (`resumo_do_codigo`, `tentativas`), `packages/db/src/links.ts`, `apps/cliente/app/_dados/entrar.ts`, `apps/cliente/app/(auth)/entrar/`
+  - O contador de tentativas vai no **banco**, com `update … returning`. Em memória ele não vale nada com várias instâncias — e é o único obstáculo entre 20 bits e a conta de alguém
+
+- [ ] **T0.25 — A sessão renova de verdade** *([ADR-0015](../docs/adr/0015-entrada-por-codigo-e-sessao-que-renova.md) §4)*
+  - Aceite: quem usa o portal depois de 15 dias sai com a validade reposta em 30; quem não usa por 31 dias precisa entrar de novo
+  - Verificar: injetar o relógio e provar os dois lados da metade da vida — antes não renova, depois renova
+  - Arquivos: `middleware.ts` (novo), `packages/auth/src/selo.ts`, `apps/cliente/app/_dados/sessao.ts`
+  - **O selo passa para Web Crypto** (`crypto.subtle`): o middleware roda no runtime de borda, onde `createHmac` do `node:crypto` não existe. Isso também é o que faz o selo funcionar no Cloudflare Workers, então a troca ia ser necessária no deploy de qualquer forma
+  - `valeRenovar` já existe no port e nunca teve chamador. Esta tarefa é o chamador
+
+- [ ] **T0.26 — Reautenticação para ação sensível** — *bloqueia as telas da Fase 8/9, não a Fase 0*
+  - Aceite: desconectar a conta de anúncios e alterar dado de cobrança **exigem link novo**, não a sessão corrente
+  - **Por que isto é bloqueante e não desejável:** o Marco decidiu em 04/10/2026 que a sessão **não tem teto absoluto** — enquanto houver uso, ela não morre de velhice. Hoje isso é seguro só porque nenhuma dessas telas existe, e uma sessão imortal consegue apenas *ver*. No dia em que uma delas for construída, esta tarefa é a única contenção para celular vendido, perdido ou emprestado
+  - As finalidades `conectar_conta` e `revisar_briefing` já existem em `FinalidadeDoLink` e **nenhuma tela as usa**. É este o andaime a ligar
+  - Arquivos: `apps/cliente/app/(app)/configuracoes/conta-de-anuncios/`, a tela de cobrança quando existir
+
+- [ ] **T0.27 — O portal numa página** *([ADR-0016](../docs/adr/0016-o-portal-do-cliente-numa-pagina.md))*
+  - Aceite: a `/` do cliente é saudação, métricas com filtro, acessos rápidos e novidades, **sem barra lateral**; as 29 rotas continuam respondendo e perdem a moldura
+  - Verificar: navegar as 29 rotas sem moldura; o filtro de período muda os números na hora; a `/` antes da ativação continua sendo a jornada
+  - Arquivos: `apps/cliente/app/(app)/page.tsx`, `(app)/layout.tsx`, remoção de `(app)/_componentes/Menu.tsx`
+  - **O nome do negócio migra para o ponto da decisão** nas três telas com dinheiro — `/plano/midia`, `/ativar/pagamento` e o passo final de criar campanha. Sem isso, tirar a moldura enfraquece o invariante de nomear o negócio em toda ação com dinheiro
+  - **Seis telas ganham a migalha "← Início"**: `/anuncios`, `/aprender`, `/configuracoes`, `/plano/midia`, `/plano/estrategico`, `/ativar`. Verificado em 04/10/2026 — as de segundo nível já têm, **as de primeiro não têm nenhuma**, porque o menu era a volta. Sem isto, quem cai em `/anuncios` por link fica sem caminho de volta na interface
+  - O sino sai da moldura: novidade passa a existir só na `/`, e isso é consequência aceita (ADR-0016 §6)
+  - Revisar em `/estilo` antes de virar tela, como manda a casa
+
 ---
 
 ## Fechamento da fase

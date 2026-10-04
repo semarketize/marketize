@@ -11,7 +11,7 @@ Este documento é o **capability map** da iniciativa mais os contratos transvers
 | Module id | Responsabilidade | Depende de |
 |---|---|---|
 | `platform-foundation` | Monorepo, CI, config, deploy, observabilidade base | — |
-| `identity` | Contas, **telefone como identidade**, ligação usuário ↔ contas, sessão por link mágico, papéis, bloqueio, base de RLS, audit log | `platform-foundation` |
+| `identity` | Contas, **telefone como identidade**, ligação usuário ↔ contas, sessão por **link mágico ou código de seis dígitos** (ADR-0015), renovação em middleware, papéis, bloqueio, base de RLS, audit log | `platform-foundation` |
 | `business-context` | Onboarding, questionário, versionamento do contexto do negócio | `identity` |
 | `autonomy-policy` | Motor de política: avalia toda ação de agente antes de executar | `identity` |
 | `campaigns` | Entidade campanha e sua máquina de estado | `identity` |

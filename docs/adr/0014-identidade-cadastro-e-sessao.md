@@ -2,6 +2,7 @@
 
 **Status:** Aceito · **Data:** 02/10/2026
 **Emendado em 03/10/2026** — §8: quem ainda não se cadastrou **não é um usuário**, é um contato. Separação de tabela, e ela é o que permite `users` nunca existir pela metade.
+**Emendado em 04/10/2026** — §4: o link deixa de ser a única porta. O [ADR-0015](0015-entrada-por-codigo-e-sessao-que-renova.md) acrescenta o código de seis dígitos pelo WhatsApp, faz a renovação de sessão deixar de ser promessa, e recusa o teto absoluto por decisão.
 **Emenda:** `PRD.md` premissa 1 (derrubada), RF-01 e RF-57 (substituídos) · `ADR-0002` (o isolamento ganha a camada de identidade que faltava)
 
 ## Contexto
@@ -64,7 +65,13 @@ Quatro regras que não são opcionais:
 
 A sessão **renova a cada uso**. Quem abre o portal uma vez por mês nunca mais vê tela de entrada — que é o ponto, porque reidentificação constante é o que faz esse público desistir.
 
+> **Emenda de 04/10/2026 — isto era promessa, e não estava implementado.** O `valeRenovar` existia em `packages/auth/src/selo.ts` sem nenhum chamador: o Next só deixa gravar cookie em Server Action ou Route Handler, e a leitura acontece no layout, que é componente de servidor. O [ADR-0015](0015-entrada-por-codigo-e-sessao-que-renova.md) §4 move a renovação para o middleware e passa a assinatura do selo para Web Crypto, que é o que permite rodar ali.
+>
+> **E a sessão não tem teto absoluto** — decisão do Marco em 04/10/2026, tomada depois de o risco ser apresentado. Enquanto houver uso, ela não morre de velhice. Isso torna o parágrafo seguinte a **única** contenção, e não um conforto a mais.
+
 **Ação sensível pede link novo**: desconectar a conta de anúncios, mudar dado de cobrança. É o que impede que um celular emprestado vire estrago.
+
+> **Emenda de 04/10/2026 — isto passou a ser bloqueante.** As finalidades `conectar_conta` e `revisar_briefing` existem em `FinalidadeDoLink` e **nenhuma tela as usa**, porque nenhuma tela de ação sensível foi construída. Enquanto for assim, uma sessão imortal só consegue *ver*. No dia em que desconectar a conta de anúncios ou alterar dado de cobrança ganhar tela, aquela tela exige link novo antes de executar — não a sessão corrente. Sem teto de sessão, é aqui que o risco é contido. Registrado em `tasks/todo.md`.
 
 **O painel do gestor não entra nisso.** Operador enxerga todas as contas; ali continuam e-mail e senha, com segundo fator. O PRD já separa as duas superfícies (RF-02).
 
@@ -163,7 +170,7 @@ maior do funil e não tinha onde ser registrado.
 | Alternativa | Por que não |
 |---|---|
 | E-mail e senha (RF-01, como estava) | Cada link que o agente mandasse esbarraria numa senha que a pessoa não lembra. E a recuperação por e-mail acaba sendo link mágico de qualquer forma, por um canal que esse público usa menos |
-| Código de seis dígitos por SMS | Um passo a mais que o link, custo por mensagem, e o SMS é o canal mais visado por fraude de interceptação. O WhatsApp já está ali e é criptografado ponta a ponta |
+| Código de seis dígitos por SMS | Um passo a mais que o link, custo por mensagem, e o SMS é o canal mais visado por fraude de interceptação. O WhatsApp já está ali e é criptografado ponta a ponta. **Revisto em 04/10/2026:** as três objeções eram do *canal*, não do código. Pelo WhatsApp nenhuma se sustenta, e existe um caso que o link não cobre — pessoa no computador com o WhatsApp no celular. Código pelo WhatsApp entra no [ADR-0015](0015-entrada-por-codigo-e-sessao-que-renova.md); código por SMS continua recusado |
 | Link mágico com senha opcional depois | Dois caminhos de autenticação para manter e testar desde o primeiro dia, e a senha fraca volta pela porta dos fundos |
 | Cadastro só na primeira cobrança | Menor fricção, mas deixa o Asaas sem cliente registrado e adia o cadastro formal que produtos pagos futuros vão precisar |
 | Um número, um negócio | Mais simples e sem o passo de escolha — mas não atende o dono de duas lojas, que é caso real no público-alvo |

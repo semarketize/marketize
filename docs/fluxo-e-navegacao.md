@@ -1,6 +1,12 @@
 # Fluxo e navegação — Marketize
 
-*Versão 1.0 · 09/09/2026 · Deriva de `PRD.md`, `design-system.md` e ADR-0007*
+*Versão 1.1 · 04/10/2026 · Deriva de `PRD.md`, `design-system.md` e ADR-0007*
+
+> **O que mudou na 1.1** — o [ADR-0016](adr/0016-o-portal-do-cliente-numa-pagina.md)
+> tirou o menu lateral do portal do cliente. **§5.1** foi substituída (o texto
+> antigo fica recolhido como histórico), **§8** ganhou o arquétipo *painel
+> único*, e **§12** passou a valer só para o gestor na parte de colapso de menu.
+> O gestor não mudou.
 
 ## 0. Escopo e fronteira
 
@@ -165,7 +171,83 @@ O **`KillSwitch`** com o estado atual sempre legível, fixo no rodapé da sideba
 
 ## 5. Navegação
 
-### 5.1 Menu do cliente — 3 itens principais, mais categorias
+### 5.1 Navegação do cliente — não há menu
+
+> ### Substituída em 04/10/2026 pelo [ADR-0016](adr/0016-o-portal-do-cliente-numa-pagina.md)
+>
+> **O portal do cliente não tem barra lateral.** A `/` é um painel único e os
+> acessos rápidos levam às rotas, que continuam existindo.
+>
+> O motivo está no ADR-0013: o produto é o agente, e o portal é apoio alcançado
+> por link. Tudo que esta seção argumentou — três itens e não cinco, 13px contra
+> os 15px do corpo, os 248px com 17px de folga medidos em navegador, o popover
+> em vez de página para o sino — **supõe uso diário**, alguém que decorou onde
+> as coisas ficam. Esse não é o uso previsto.
+>
+> O texto original fica abaixo, marcado como histórico. Ele não é apagado porque
+> a tentação de recolocar uma barra lateral volta toda vez que alguém sentir
+> falta de navegação, e o que importa então é saber que ela foi removida **por
+> decisão**, não por esquecimento.
+
+**A especificação que vale:**
+
+A `/` tem quatro faixas, nesta ordem:
+
+| Faixa | O que tem | Por quê |
+|---|---|---|
+| **Saudação** | "Olá, {nome}" e, abaixo, negócio · cidade | Quem chegou por link precisa saber em qual negócio está |
+| **Métricas** | Seletor de período (`hoje · 7 dias · 30 dias · mês`, mais faixa à mão) e os cartões | É a pergunta que traz a pessoa ao portal: "está funcionando?" |
+| **Acessos rápidos** | Cartões para as rotas que existem | Substitui o menu, e aparece uma vez em vez de em toda tela |
+| **O que tem de novo** | As notificações, com o modal de leitura | Quem chega por link quer saber o que mudou |
+
+O seletor reaproveita `PeriodoDeRelatorio`, `ROTULO_DO_PERIODO` e o controle de
+faixa de datas que já está em `ListaDeCampanhas`. Ele muda a tela na hora, então
+é componente de cliente: a página busca em `app/_dados/` e passa por prop.
+
+**Antes da ativação nada disso aparece.** A `/` continua sendo a jornada de cinco
+passos com o slot de próximo passo (ADR-0007 §1) — métrica zerada não é
+informação, e três cartões marcando `R$ 0,00` para quem não respondeu o briefing
+seriam estado vazio sem ação, proibido pelo `design-system.md:195`.
+
+**Nas telas internas não há moldura nenhuma** — nem barra lateral, nem barra de
+topo. O que ancora é a volta nomeada no alto do conteúdo ("← Início", "← Meu
+negócio", "← Gerenciador de anúncios").
+
+As telas de **segundo** nível já têm essa migalha. As de **primeiro** não — elas
+eram alcançadas pelo menu, e o menu era a volta. Então as seis ganham "← Início"
+como parte desta mudança: `/anuncios`, `/aprender`, `/configuracoes`,
+`/plano/midia`, `/plano/estrategico` e `/ativar`. A `/` não ganha, porque é o
+início.
+
+**O nome do negócio migra para o ponto da decisão.** Sem moldura ele não está
+mais visível em toda tela, e o invariante do CLAUDE.md exige nomear o negócio em
+toda ação com dinheiro. A troca é favorável: nome em moldura fixa é o que o olho
+aprende a ignorar; nome dentro do botão de confirmação, não.
+
+| Tela | Onde o negócio é nomeado |
+|---|---|
+| `/plano/midia` | Na `BarraDeAprovacao`, junto do valor e da taxa |
+| `/ativar/pagamento` | Na confirmação, antes de gerar a cobrança |
+| `/anuncios` | No passo final de criar campanha, junto da verba |
+
+**Não há sino fora da `/`.** Novidade só se vê no painel. Para um portal de apoio
+é coerente; se o uso virar diário, é esta linha que se revisita.
+
+**As "Marketize Tools" não precisaram de realocação:** esta seção descrevia cinco
+ferramentas e uma rota `/ferramentas/{slug}` que **nunca foram construídas** — o
+menu montava três itens e aquela rota não existe. O documento estava à frente do
+código.
+
+**O gestor não muda.** A §5.2 continua valendo: lá o uso é diário, o operador
+salta entre contas o dia inteiro, e a `Moldura` em `packages/ui` mantém a
+variante `'gestor'`.
+
+---
+
+<details>
+<summary><strong>Histórico — o menu lateral do cliente, substituído em 04/10/2026</strong></summary>
+
+**Menu do cliente — 3 itens principais, mais categorias** *(texto de 22/09/2026, não vale mais)*
 
 > **Revisão de 15, 17 e 22/09/2026.** Eram cinco itens num grupo só; a mudança
 > veio de uma direção de produto dada diretamente, ainda **não** propagada para
@@ -362,6 +444,8 @@ Três itens dispensam cabeçalho de grupo, como quatro e cinco dispensavam (Hick
 - **`AccountSwitcher` não existe no cliente.** O MVP é 1 usuário : 1 conta. Registrado aqui para ninguém adicionar por simetria com o gestor.
 - **Nenhum item leva contador agora.** Solicitações era o único que levava, e saiu do menu. Se Projetos precisar de um sinal de "coisa esperando", decide-se quando o histórico for redesenhado.
 
+</details>
+
 ### 5.2 Menu do gestor — 6 itens em 2 grupos
 
 **Operação**
@@ -438,17 +522,20 @@ Cinco ataques, todos de fluxo:
 
 ## 8. Esqueleto de layout por arquétipo
 
-Cinco arquétipos cobrem as 34 telas. Cada tela do inventário declara a qual pertence.
+Seis arquétipos cobrem as telas. Cada tela do inventário declara a qual pertence.
+
+> **Acrescentado em 04/10/2026 ([ADR-0016](adr/0016-o-portal-do-cliente-numa-pagina.md)):** o **painel único**. Ele é o único arquétipo sem ação primária, e isso é deliberado — a regra "uma ação primária por tela" existe para não competir por atenção quando há algo a fazer, e um painel de orientação não tem o que cobrar. Quem tem pendência não cai nele: cai no painel de estado.
 
 | Arquétipo | Topo | Ação primária | Segunda dobra | Escondido |
 |---|---|---|---|---|
-| **Painel de estado** (`/`, `/contas/{id}`) | Slot de próximo passo ou resumo do estado | A única pendência do momento | Métricas, checklist da jornada | Histórico, configuração |
+| **Painel único** (`/` do cliente, modo ativado) | Saudação com negócio e cidade | Nenhuma — o painel orienta, não cobra | Métricas com filtro, acessos rápidos, novidades | Nada: é a única tela sem moldura a esconder |
+| **Painel de estado** (`/` do cliente antes de ativar, `/contas/{id}` no gestor) | Slot de próximo passo ou resumo do estado | A única pendência do momento | Métricas, checklist da jornada | Histórico, configuração |
 | **Documento com decisão** (`/plano/*`) | Título e atribuição de quem gerou | Barra fixa no rodapé da coluna de leitura | — (documento contínuo) | Versões anteriores |
 | **Lista ou fila** (`/`gestor, `/anuncios`, `/solicitacoes`) | Três números de cabeçalho e barra de filtros | A do primeiro item, não da página | Paginação | Filtros avançados |
 | **Formulário em passos** (`/comecar`) | Medidor de progresso | Avançar | — (um passo por vez) | Passos futuros |
 | **Detalhe com métrica** (`/anuncios/{id}`) | Identificação e estado | A ação mais provável naquele estado | Métricas, log do agente | Ações destrutivas, atrás de confirmação |
 
-Regras que valem para os cinco:
+Regras que valem para os seis:
 
 - **Uma ação primária por tela** (`design-system.md:120`). Onde há três requisitos, só o bloqueante do momento é primário.
 - **Ação destrutiva nunca adjacente à primária** (`design-system.md:170`), sempre separada por espaçador.
@@ -519,7 +606,9 @@ Toda entrada que não vem do menu. Para cada uma: onde aterrissa, e o que aconte
 
 O breakpoint e o piso de suporte estão no `design-system.md` §1.6. O que este documento define é o **comportamento** abaixo dele — e as duas superfícies colapsam de formas diferentes, de propósito.
 
-**Cliente** — a sidebar de 5 itens vira fileira horizontal no topo. Com cinco itens curtos, cabe.
+> **Emenda de 04/10/2026 ([ADR-0016](adr/0016-o-portal-do-cliente-numa-pagina.md)) — o cliente não colapsa nada.** Sem barra lateral não há fileira nem gaveta: a `/` é uma coluna de faixas que empilha sozinha, e as telas internas não têm moldura. Tudo que esta seção diz sobre o cliente — a fileira de 5 itens, a revisão de 17/09 sobre número de grupos, o rodapé entrando na gaveta — **vale só para o gestor** a partir daqui. Os cartões de acesso rápido usam a grade por `minmax` do ADR-0008, que reflui sem segundo breakpoint.
+
+**Cliente** — a sidebar de 5 itens vira fileira horizontal no topo. Com cinco itens curtos, cabe. *(histórico: não há mais sidebar no cliente)*
 
 **Gestor** — a sidebar de 6 itens em 2 grupos vira gaveta. Fileira horizontal não segura dois grupos sem virar rolagem lateral, que é onde se erra o alvo.
 
