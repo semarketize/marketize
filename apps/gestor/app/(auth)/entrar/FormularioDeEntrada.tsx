@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { Alerta, Botao, Campo } from '@marketize/ui';
+import { Alerta, Botao, Campo, CampoDeSenha } from '@marketize/ui';
 
 export function FormularioDeEntrada() {
   const [enviando, setEnviando] = useState(false);
@@ -26,7 +26,12 @@ export function FormularioDeEntrada() {
         required
         placeholder="voce@semarketize.com"
       />
-      <Campo rotulo="Senha" name="senha" type="password" autoComplete="current-password" required />
+      {/*
+        `CampoDeSenha` e não `Campo` com `type="password"`: o olho de revelar
+        existe no sistema justamente para quem digita senha, e o operador é
+        quem ainda digita (RF-02).
+      */}
+      <CampoDeSenha rotulo="Senha" name="senha" autoComplete="current-password" required />
 
       {erro !== undefined ? <Alerta tom="erro">{erro}</Alerta> : null}
 

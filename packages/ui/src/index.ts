@@ -77,7 +77,6 @@ export type { LinhaDoCalculo } from './componentes/MemoriaDeCalculo';
 export { LinhaDoTempo } from './componentes/LinhaDoTempo';
 export type { EventoDaLinha, TomDoEvento } from './componentes/LinhaDoTempo';
 export { BarraDeAprovacao } from './componentes/BarraDeAprovacao';
-export { CartaoDeAcao } from './componentes/CartaoDeAcao';
 export { Requisito } from './componentes/Requisito';
 export type { EstadoDoRequisito } from './componentes/Requisito';
 

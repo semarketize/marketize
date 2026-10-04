@@ -1,7 +1,7 @@
 import { Suspense, type ReactNode } from 'react';
 import { redirect } from 'next/navigation';
 import { ProvedorDeAvisos } from '@marketize/ui';
-import { abrirSessao } from '../_dados/sessao';
+import { lerSessao } from '../_dados/sessao';
 import { Menu } from './_componentes/Menu';
 import { ProvedorDeAjuda } from './_componentes/PedirAjuda';
 import { AvisoDeOffline } from './_componentes/AvisoDeOffline';
@@ -39,8 +39,14 @@ import { BarraDeDesenvolvimento } from '../_dev/AlternadorDeEstado';
  * a quem só precisa entrar é transformar um passo em parede.
  */
 export default async function LayoutDoApp({ children }: { children: ReactNode }) {
-  const sessao = await abrirSessao();
-  if (sessao === undefined) redirect('/entrar');
+  const leitura = await lerSessao();
+
+  // Quem tinha sessão e caiu vai para a tela que explica o que aconteceu (§10);
+  // quem nunca entrou vai direto para a entrada. Dizer "sua sessão expirou" a
+  // quem nunca teve uma é confundir, e mandar quem caiu para um formulário sem
+  // explicação é fazer a pessoa achar que perdeu o que estava fazendo.
+  if (leitura.estado === 'expirada') redirect('/sessao-expirada');
+  if (leitura.estado === 'ausente') redirect('/entrar');
 
   return (
     <ProvedorDeAvisos>

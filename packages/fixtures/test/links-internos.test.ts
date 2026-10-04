@@ -28,12 +28,19 @@ const APPS = [
   { nome: 'gestor', raiz: resolve(RAIZ, 'apps/gestor/app') },
 ];
 
-/** Os caminhos que o App Router serve: toda pasta com `page.tsx`. */
+/**
+ * Os caminhos que o App Router serve.
+ *
+ * `page.tsx` **e** `route.ts`: um route handler é rota igual, e esquecê-lo faz
+ * o teste acusar como quebrado um link que funciona. Aconteceu quando
+ * `/entrar/[codigo]` deixou de ser página e virou handler — consumir um link
+ * mágico é escrever a sessão e redirecionar, sem HTML no caminho.
+ */
 function rotasDe(raizDoApp: string): string[] {
   return [...arquivosDe(raizDoApp)]
-    .filter((arquivo) => arquivo.endsWith('/page.tsx'))
+    .filter((arquivo) => arquivo.endsWith('/page.tsx') || arquivo.endsWith('/route.ts'))
     .map((arquivo) => {
-      const pasta = relative(raizDoApp, arquivo).replace(/\/page\.tsx$/, '');
+      const pasta = relative(raizDoApp, arquivo).replace(/\/(page\.tsx|route\.ts)$/, '');
       const segmentos = pasta
         .split('/')
         // Grupo de rota — `(app)`, `(auth)` — não aparece na URL.

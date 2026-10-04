@@ -1,8 +1,9 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { Botao, Campo, CampoDeSenha, Confirmacao, Icone, Modal, useAvisos } from '@marketize/ui';
-import { Sair, Senha } from '@marketize/ui/icones';
+import { Botao, Campo, Confirmacao, Icone, Modal, useAvisos } from '@marketize/ui';
+import { sair as acaoDeSair } from './acoes';
+import { Sair } from '@marketize/ui/icones';
 import type { Perfil } from '@marketize/fixtures';
 
 /**
@@ -95,88 +96,6 @@ export function EditarDados({ perfil }: { perfil: Perfil }) {
   );
 }
 
-export function TrocarASenha() {
-  const [aberto, setAberto] = useState(false);
-  const [atual, setAtual] = useState('');
-  const [nova, setNova] = useState('');
-  const [salvando, setSalvando] = useState(false);
-  const avisar = useAvisos();
-
-  const curta = nova.length > 0 && nova.length < 8;
-
-  const salvar = () => {
-    setSalvando(true);
-    window.setTimeout(() => {
-      setSalvando(false);
-      setAberto(false);
-      setAtual('');
-      setNova('');
-      avisar({
-        tom: 'sucesso',
-        mensagem: 'Senha trocada',
-        detalhe:
-          'As outras sessões continuam abertas. Se você não reconhece alguma, fale com a equipe.',
-      });
-    }, 600);
-  };
-
-  return (
-    <>
-      <Botao variante="secundaria" onClick={() => setAberto(true)} aria-haspopup="dialog">
-        <Icone de={Senha} tamanho="acao" />
-        Trocar a senha
-      </Botao>
-
-      {aberto ? (
-        <Modal
-          aberto
-          titulo="Trocar a senha"
-          descricao="A senha atual é pedida para garantir que é você — não para conferir se você lembra."
-          aoFechar={() => setAberto(false)}
-          fecharNoBackdrop={false}
-          tamanho="sm"
-          acoes={
-            <>
-              <Botao
-                variante="primaria"
-                carregando={salvando}
-                onClick={salvar}
-                disabled={atual === '' || nova.length < 8}
-              >
-                Trocar a senha
-              </Botao>
-              <Botao variante="fantasma" onClick={() => setAberto(false)}>
-                Cancelar
-              </Botao>
-            </>
-          }
-        >
-          <div className="flex flex-col gap-6">
-            <CampoDeSenha
-              rotulo="Senha atual"
-              autoComplete="current-password"
-              required
-              value={atual}
-              onChange={(e) => setAtual(e.target.value)}
-            />
-            <CampoDeSenha
-              rotulo="Senha nova"
-              apoio="Pelo menos 8 caracteres. Uma frase que só você saberia funciona melhor que uma palavra com símbolos."
-              autoComplete="new-password"
-              required
-              value={nova}
-              onChange={(e) => setNova(e.target.value)}
-              // O erro só aparece depois de a pessoa começar a digitar: acusar
-              // "curta demais" num campo vazio é repreender antes da tentativa.
-              {...(curta ? { erro: 'Faltam alguns caracteres para chegar a 8.' } : {})}
-            />
-          </div>
-        </Modal>
-      ) : null}
-    </>
-  );
-}
-
 /**
  * Sair pede confirmação, e o motivo não é o risco — é o vizinho.
  *
@@ -188,19 +107,13 @@ export function TrocarASenha() {
 export function SairDaConta({ negocio }: { negocio: string }) {
   const [perguntando, setPerguntando] = useState(false);
   const [saindo, setSaindo] = useState(false);
-  const avisar = useAvisos();
 
   const sair = () => {
     setSaindo(true);
-    window.setTimeout(() => {
-      setSaindo(false);
-      setPerguntando(false);
-      avisar({
-        tom: 'informacao',
-        mensagem: 'A saída ainda não está ligada',
-        detalhe: 'Falta o port de auth (T0.11). A tela de confirmação já é a definitiva.',
-      });
-    }, 500);
+    // Não desliga o `saindo` nem fecha a confirmação: a ação redireciona, e
+    // devolver o botão ao normal antes disso faria piscar "pronto" numa tela
+    // que está saindo.
+    void acaoDeSair();
   };
 
   return (

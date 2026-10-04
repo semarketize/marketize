@@ -13,7 +13,7 @@ import { lerEstado, type PropsDePagina } from '../../_dev/estado';
 import { EloDeAjuda } from '../_componentes/PedirAjuda';
 import { Preferencias } from './Preferencias';
 import { BotaoDeRecarregar } from '../../_pagina/BotaoDeRecarregar';
-import { EditarDados, SairDaConta, TrocarASenha } from './ControlesDaConta';
+import { EditarDados, SairDaConta } from './ControlesDaConta';
 
 export const metadata = { title: 'Perfil e conta · Marketize' };
 
@@ -70,7 +70,6 @@ export default async function PerfilEConta({ searchParams }: PropsDePagina) {
         <Dado rotulo="Telefone" valor={PERFIL_DEMO.telefone} />
 
         <div className="flex flex-wrap items-center gap-4 border-t border-line pt-5">
-          <TrocarASenha />
           <p className="text-apoio text-muted">Trocada pela última vez em 12/03/2026.</p>
         </div>
       </Card>

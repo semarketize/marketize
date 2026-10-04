@@ -33,14 +33,13 @@ export function FormularioDeEntrada() {
         </Alerta>
 
         {/*
-          Dito antes de a pessoa clicar, não depois. A entrada pelo portal
-          depende do port de auth (T0.11); prometer "você volta para onde
-          parou" e entregar uma tela de aviso seria o tipo de surpresa que faz
-          alguém desconfiar do resto do produto.
+          O link entra de verdade desde a T0.11. O que esta linha faz agora é
+          outra coisa: avisar que o endereço do WhatsApp é o que vale, para
+          quem não encontrar a mensagem não ficar recarregando esta tela.
         */}
         <p className="max-w-[46ch] text-apoio text-muted">
-          A entrada pelo portal ainda está sendo ligada. Hoje o caminho que funciona é a conversa —
-          é por lá que o agente resolve tudo.
+          Não achou a mensagem? Procure pela conversa com a Marketize no WhatsApp — é por lá que o
+          link chega, e é por lá que o agente resolve o resto.
         </p>
       </div>
     );

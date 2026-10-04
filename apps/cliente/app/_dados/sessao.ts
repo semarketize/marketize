@@ -30,12 +30,32 @@ function port() {
   return criarPortDeSessao({ segredo });
 }
 
-export async function abrirSessao(): Promise<Sessao | undefined> {
+export type LeituraDaSessao =
+  /** Entrou e a sessão vale. */
+  | { estado: 'valida'; sessao: Sessao }
+  /** Tinha sessão e ela não vale mais — vencida, ou selo que não confere. */
+  | { estado: 'expirada' }
+  /** Nunca entrou neste navegador. */
+  | { estado: 'ausente' };
+
+/**
+ * Os três estados, e a distinção não é preciosismo.
+ *
+ * Quem nunca entrou precisa saber **como** entrar; quem estava usando e caiu
+ * precisa saber **o que aconteceu** e voltar para onde estava. Mandar os dois
+ * para a mesma tela faz o segundo achar que perdeu o que estava fazendo.
+ */
+export async function lerSessao(): Promise<LeituraDaSessao> {
   const selo = (await cookies()).get(NOME_DO_COOKIE)?.value;
-  if (selo === undefined) return undefined;
+  if (selo === undefined) return { estado: 'ausente' };
 
   const lida = port().abrir(selo);
-  return lida?.sessao;
+  return lida === undefined ? { estado: 'expirada' } : { estado: 'valida', sessao: lida.sessao };
+}
+
+export async function abrirSessao(): Promise<Sessao | undefined> {
+  const lida = await lerSessao();
+  return lida.estado === 'valida' ? lida.sessao : undefined;
 }
 
 export async function gravarSessao(sessao: Sessao): Promise<void> {
