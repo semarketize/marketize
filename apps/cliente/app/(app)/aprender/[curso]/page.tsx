@@ -9,7 +9,7 @@ import {
 } from '@marketize/ui';
 import { Voltar } from '@marketize/ui/icones';
 import { cursoPublicado } from '@marketize/fixtures/cursos';
-import { aulasDoCurso, duracaoDoCurso } from '@marketize/fixtures/cursos-puros';
+import { aulasDoCurso, duracaoDoCurso } from '@marketize/core/dominio';
 import { ListaDeAulas } from '../ListaDeAulas';
 import { MedidorDoCurso } from '../MedidorDoCurso';
 

@@ -11,7 +11,7 @@ import {
   Modal,
   aparenciaDeBotao,
 } from '@marketize/ui';
-import type { Notificacao } from '@marketize/fixtures';
+import type { Notificacao } from '@marketize/core/dominio';
 
 /**
  * A leitura de uma notificação — modal padrão, sobre o painel.

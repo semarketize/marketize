@@ -10,7 +10,7 @@ import {
   Selo,
   useAvisos,
 } from '@marketize/ui';
-import type { Criativo, EstadoDaCampanha } from '@marketize/fixtures';
+import type { Criativo, EstadoDaCampanha } from '@marketize/core/dominio';
 
 /**
  * Pausar e retomar — o **mesmo** gesto da lista, de propósito.

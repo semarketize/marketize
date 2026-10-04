@@ -13,7 +13,8 @@ import {
   type EventoDaLinha,
 } from '@marketize/ui';
 import { Voltar } from '@marketize/ui/icones';
-import { CONTA_DEMO, SOLICITACOES, type Solicitacao } from '@marketize/fixtures';
+import { CONTA_DEMO, SOLICITACOES } from '@marketize/fixtures';
+import { type Solicitacao } from '@marketize/core/dominio';
 
 /**
  * §11 — o deep link de devolutiva.

@@ -1,5 +1,5 @@
 import { Selo } from '@marketize/ui';
-import type { EstadoDaConta } from '@marketize/fixtures';
+import type { EstadoDaConta } from '@marketize/core/dominio';
 
 /**
  * O estado de uma conta em palavra e em selo.

@@ -3,7 +3,7 @@
 import { useId, useRef, useState } from 'react';
 import { Icone, Popover, cn } from '@marketize/ui';
 import { Confirmar, Notificacoes as IconeDeSino } from '@marketize/ui/icones';
-import type { Notificacao } from '@marketize/fixtures';
+import type { Notificacao } from '@marketize/core/dominio';
 
 /**
  * O sino do rodapé — fluxo-e-navegacao.md §11 e RF-43.

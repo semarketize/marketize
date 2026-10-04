@@ -17,7 +17,7 @@ import type {
   PostDoInstagram,
   Solicitacao,
   VerbaSemTaxa,
-} from './tipos';
+} from '@marketize/core/dominio';
 
 /**
  * Negócios fictícios do público real do PRD §4 — restaurante, clínica, loja,

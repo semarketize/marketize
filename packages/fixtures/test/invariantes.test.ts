@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { CURSOS, PROGRESSO_DEMO } from '../src/catalogo';
 import { cursosPublicados } from '../src/cursos';
-import { aulasDoCurso } from '../src/cursos-puros';
+import { aulasDoCurso } from '@marketize/core/dominio';
 import { CAMPANHAS, CICLO_DEMO, METRICAS_POR_PERIODO } from '../src/dados';
 import { COBRANCAS, PLANO_DE_MIDIA } from '../src/planos';
 import { faixaDe } from '@marketize/core/taxa';
-import { valorEmReais } from '../src/metricas';
+import { valorEmReais } from '@marketize/core/dominio';
 
 /**
  * As invariantes que as telas assumem sem verificar.

@@ -14,7 +14,8 @@ import {
   elo,
 } from '@marketize/ui';
 import { Adicionar } from '@marketize/ui/icones';
-import { CONTA_DEMO, SOLICITACOES, type Solicitacao } from '@marketize/fixtures';
+import { CONTA_DEMO, SOLICITACOES } from '@marketize/fixtures';
+import { type Solicitacao } from '@marketize/core/dominio';
 import { lerEstado, type PropsDePagina } from '../../../_dev/estado';
 import { BotaoDeAjuda } from '../../_componentes/PedirAjuda';
 

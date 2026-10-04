@@ -1,5 +1,5 @@
 import { imagemFicticia } from './imagem-ficticia';
-import type { Curso, ProgressoDoAluno } from './tipos';
+import type { Curso, ProgressoDoAluno } from '@marketize/core/dominio';
 
 /**
  * O catálogo de cursos — e ele mora num módulo próprio por **segurança**, não

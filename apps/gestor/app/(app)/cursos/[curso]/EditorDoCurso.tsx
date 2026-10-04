@@ -24,8 +24,8 @@ import {
   type ArquivoEscolhido,
 } from '@marketize/ui';
 import { Adicionar, Editar, LinkExterno, Ver } from '@marketize/ui/icones';
-import { aulasDoCurso, duracaoDoCurso } from '@marketize/fixtures/cursos-puros';
-import type { Curso, Modulo } from '@marketize/fixtures';
+import { aulasDoCurso, duracaoDoCurso } from '@marketize/core/dominio';
+import type { Curso, Modulo } from '@marketize/core/dominio';
 import { useCursos } from '../ProvedorDeCursos';
 
 /**

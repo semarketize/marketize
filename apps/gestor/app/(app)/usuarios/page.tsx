@@ -14,7 +14,8 @@ import {
   type ColunaDeTabela,
 } from '@marketize/ui';
 import { Adicionar } from '@marketize/ui/icones';
-import { OPERADORES, type Operador } from '@marketize/fixtures';
+import { OPERADORES } from '@marketize/fixtures';
+import { type Operador } from '@marketize/core/dominio';
 import { lerEstado, type PropsDePagina } from '../../_dev/estado';
 
 export const metadata = { title: 'Usuários · Gestor' };

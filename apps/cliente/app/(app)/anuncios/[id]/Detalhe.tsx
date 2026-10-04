@@ -18,17 +18,15 @@ import {
   type FaixaDeDatas,
 } from '@marketize/ui';
 import { Automatico, Rejeitado } from '@marketize/ui/icones';
+import { CRIATIVOS, METRICAS_POR_PERIODO, ROTULO_DO_PERIODO } from '@marketize/fixtures';
 import {
-  CRIATIVOS,
-  METRICAS_POR_PERIODO,
-  ROTULO_DO_PERIODO,
   diagnosticar,
   leiturasDe,
   valorEmReais,
   type Campanha,
   type MetricasDoPeriodo,
   type PeriodoDeRelatorio,
-} from '@marketize/fixtures';
+} from '@marketize/core/dominio';
 import { TrocarCriativo } from './ControlesDaCampanha';
 
 const HISTORICO: EventoDaLinha[] = [

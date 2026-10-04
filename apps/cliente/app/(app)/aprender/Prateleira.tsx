@@ -17,8 +17,8 @@ import {
   duracaoDoCurso,
   progressoDoCurso,
   retomarEm,
-} from '@marketize/fixtures/cursos-puros';
-import type { Curso } from '@marketize/fixtures';
+} from '@marketize/core/dominio';
+import type { Curso } from '@marketize/core/dominio';
 import { useProgresso } from './ProgressoDoAluno';
 
 /**

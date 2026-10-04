@@ -1,6 +1,6 @@
 import { CURSOS } from './catalogo';
-import { cursosEmAndamentoEm, cursosRecentesEm, retomarEm } from './cursos-puros';
-import type { Curso, ProgressoDoAluno } from './tipos';
+import { cursosEmAndamentoEm, cursosRecentesEm, retomarEm } from '@marketize/core/dominio';
+import type { Curso, ProgressoDoAluno } from '@marketize/core/dominio';
 
 /**
  * As portas de entrada do catálogo — o que vira query no dia do banco.

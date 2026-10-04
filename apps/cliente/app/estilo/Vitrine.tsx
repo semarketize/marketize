@@ -53,7 +53,8 @@ import {
   type PassoDoAssistente,
 } from '@marketize/ui';
 import * as Glifos from '@marketize/ui/icones';
-import { CAMPANHAS, CRIATIVOS, type Campanha } from '@marketize/fixtures';
+import { CAMPANHAS, CRIATIVOS } from '@marketize/fixtures';
+import { type Campanha } from '@marketize/core/dominio';
 
 /**
  * Vitrine viva do design system.

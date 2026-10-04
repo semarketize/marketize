@@ -1,7 +1,7 @@
 import { Card, Icone, Medidor, Selo } from '@marketize/ui';
 import { Fee } from '@marketize/ui/icones';
 import { faixaDe, incentivoDeFaixa } from '@marketize/core/taxa';
-import type { CicloDeInvestimento, VerbaSemTaxa } from '@marketize/fixtures';
+import type { CicloDeInvestimento, VerbaSemTaxa } from '@marketize/core/dominio';
 
 /**
  * Onde a conta está na tabela de faixas — ADR-0009.

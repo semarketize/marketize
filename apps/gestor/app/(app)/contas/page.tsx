@@ -11,7 +11,8 @@ import {
   elo,
   type ColunaDeTabela,
 } from '@marketize/ui';
-import { CONTAS, type Conta } from '@marketize/fixtures';
+import { CONTAS } from '@marketize/fixtures';
+import { type Conta } from '@marketize/core/dominio';
 import { SeloDaConta } from './estado-da-conta';
 import { lerEstado, type PropsDePagina } from '../../_dev/estado';
 

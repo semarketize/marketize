@@ -9,7 +9,8 @@ import {
   elo,
   type ColunaDeTabela,
 } from '@marketize/ui';
-import { AUDITORIA, type EntradaDeAuditoria } from '@marketize/fixtures';
+import { AUDITORIA } from '@marketize/fixtures';
+import { type EntradaDeAuditoria } from '@marketize/core/dominio';
 import { lerEstado, type PropsDePagina } from '../../_dev/estado';
 
 export const metadata = { title: 'Auditoria · Gestor' };

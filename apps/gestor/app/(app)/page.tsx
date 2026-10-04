@@ -15,7 +15,8 @@ import {
   elo,
 } from '@marketize/ui';
 import { Prazo, Ver } from '@marketize/ui/icones';
-import { ATIVIDADE, CONTAS, SOLICITACOES, type Solicitacao } from '@marketize/fixtures';
+import { ATIVIDADE, CONTAS, SOLICITACOES } from '@marketize/fixtures';
+import { type Solicitacao } from '@marketize/core/dominio';
 import { LinhaDeAtividade } from './atividade/LinhaDeAtividade';
 import { lerEstado, type PropsDePagina } from '../_dev/estado';
 

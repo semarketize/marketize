@@ -16,7 +16,7 @@ import {
   useAvisos,
 } from '@marketize/ui';
 import { Adicionar, Fechar } from '@marketize/ui/icones';
-import type { Aula, Curso } from '@marketize/fixtures';
+import type { Aula, Curso } from '@marketize/core/dominio';
 import { useCursos } from '../../ProvedorDeCursos';
 
 /**

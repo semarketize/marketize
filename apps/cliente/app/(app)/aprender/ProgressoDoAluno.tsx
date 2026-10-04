@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
-import type { ProgressoDoAluno } from '@marketize/fixtures';
+import type { ProgressoDoAluno } from '@marketize/core/dominio';
 
 /**
  * O progresso do aluno, vivo entre as telas de `/aprender`.

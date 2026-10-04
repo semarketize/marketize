@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { CabecalhoDePagina, Icone } from '@marketize/ui';
 import { Voltar } from '@marketize/ui/icones';
 import { CURSOS } from '@marketize/fixtures/cursos';
-import { acharAula } from '@marketize/fixtures/cursos-puros';
+import { acharAula } from '@marketize/core/dominio';
 import { EditorDaAula } from './EditorDaAula';
 
 export async function generateMetadata({

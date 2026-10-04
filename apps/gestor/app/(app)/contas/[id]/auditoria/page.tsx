@@ -8,7 +8,7 @@ import {
   elo,
   type ColunaDeTabela,
 } from '@marketize/ui';
-import type { EntradaDeAuditoria } from '@marketize/fixtures';
+import type { EntradaDeAuditoria } from '@marketize/core/dominio';
 import { carregarConta } from '../dados';
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {

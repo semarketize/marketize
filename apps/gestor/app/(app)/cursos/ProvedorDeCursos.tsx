@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
-import type { Aula, Curso, Modulo } from '@marketize/fixtures';
+import type { Aula, Curso, Modulo } from '@marketize/core/dominio';
 
 /** As chaves que o tipo declarou como opcionais. */
 type ChavesOpcionais<T> = {

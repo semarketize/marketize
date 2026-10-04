@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { Botao, CartaoDeMidia, GradeDeCartoes, Modal, Selo, aparenciaDeBotao } from '@marketize/ui';
-import type { Criativo } from '@marketize/fixtures';
+import type { Criativo } from '@marketize/core/dominio';
 
 /**
  * Grade de criativos que abre um visor — o padrão de **imagem**, oposto ao de

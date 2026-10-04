@@ -10,7 +10,8 @@ import {
   TituloDeCard,
   type ColunaDeTabela,
 } from '@marketize/ui';
-import { METRICAS_POR_PERIODO, type Campanha } from '@marketize/fixtures';
+import { METRICAS_POR_PERIODO } from '@marketize/fixtures';
+import { type Campanha } from '@marketize/core/dominio';
 import { carregarConta } from '../dados';
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {

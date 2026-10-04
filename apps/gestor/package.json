@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@marketize/core": "workspace:*",
     "@marketize/fixtures": "workspace:*",
     "@marketize/ui": "workspace:*",
     "next": "^15.5.3",

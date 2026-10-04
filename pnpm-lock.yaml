@@ -90,6 +90,9 @@ importers:
 
   apps/gestor:
     dependencies:
+      '@marketize/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@marketize/fixtures':
         specifier: workspace:*
         version: link:../../packages/fixtures
@@ -200,10 +203,11 @@ importers:
         version: 3.2.7(@types/node@22.20.2)(happy-dom@20.14.0)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.13)
 
   packages/fixtures:
-    devDependencies:
+    dependencies:
       '@marketize/core':
         specifier: workspace:*
         version: link:../core
+    devDependencies:
       '@types/node':
         specifier: ^24.5.2
         version: 24.13.4

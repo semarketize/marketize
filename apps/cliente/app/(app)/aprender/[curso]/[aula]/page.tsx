@@ -11,7 +11,7 @@ import {
 } from '@marketize/ui';
 import { Confirmar, Retomar, Voltar } from '@marketize/ui/icones';
 import { cursoPublicado } from '@marketize/fixtures/cursos';
-import { acharAula, vizinhas } from '@marketize/fixtures/cursos-puros';
+import { acharAula, vizinhas } from '@marketize/core/dominio';
 import { ListaDeAulas } from '../../ListaDeAulas';
 import { MedidorDoCurso } from '../../MedidorDoCurso';
 import { RodapeDaAula } from './RodapeDaAula';

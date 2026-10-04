@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CURSOS } from '../src/catalogo';
-import { aulasDoCurso } from '../src/cursos-puros';
+import { aulasDoCurso } from '@marketize/core/dominio';
 
 /**
  * Todo link `/aprender/{curso}/{aula}` escrito à mão nas telas precisa apontar

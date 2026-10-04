@@ -12,7 +12,8 @@ import {
   elo,
 } from '@marketize/ui';
 import { Avancar, Fee } from '@marketize/ui/icones';
-import { PLANO_DE_MIDIA, valorEmReais } from '@marketize/fixtures';
+import { PLANO_DE_MIDIA } from '@marketize/fixtures';
+import { valorEmReais } from '@marketize/core/dominio';
 import { calcularCobranca } from '@marketize/core/taxa';
 import { lerGeracao, type PropsDePagina } from '../../../_dev/estado';
 import { GeracaoDoPlano } from '../GeracaoDoPlano';

@@ -15,7 +15,7 @@ import {
   AreaDeTexto,
 } from '@marketize/ui';
 import { Adicionar } from '@marketize/ui/icones';
-import type { Oferta, TipoDeOferta } from '@marketize/fixtures';
+import type { Oferta, TipoDeOferta } from '@marketize/core/dominio';
 
 /**
  * O que o negócio vende — o conteúdo central de `/configuracoes/negocio`.

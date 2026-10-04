@@ -1,8 +1,8 @@
 'use client';
 
 import { Medidor } from '@marketize/ui';
-import { progressoDoCurso } from '@marketize/fixtures/cursos-puros';
-import type { Curso } from '@marketize/fixtures';
+import { progressoDoCurso } from '@marketize/core/dominio';
+import type { Curso } from '@marketize/core/dominio';
 import { useProgresso } from './ProgressoDoAluno';
 
 /**

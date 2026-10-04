@@ -30,7 +30,7 @@ import type {
   Oferta,
   PostDoInstagram,
   VerbaSemTaxa,
-} from '@marketize/fixtures';
+} from '@marketize/core/dominio';
 
 /**
  * Criar campanha — do objetivo ao pagamento.

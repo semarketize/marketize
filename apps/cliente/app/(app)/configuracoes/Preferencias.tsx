@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Card, Interruptor, TituloDeCard } from '@marketize/ui';
-import type { Perfil } from '@marketize/fixtures';
+import type { Perfil } from '@marketize/core/dominio';
 
 /**
  * Os avisos que a pessoa recebe.

@@ -22,24 +22,6 @@ function ler(caminho: string): string {
 }
 
 describe('fronteira entre o catálogo e o cliente', () => {
-  /**
-   * A regra estrutural: o módulo dos seletores puros não pode importar dado.
-   * Se alguém mover uma função de volta para lá "porque fica mais organizado",
-   * é aqui que aparece.
-   */
-  it('cursos-puros.ts não importa dado nenhum — só tipos', () => {
-    const fonte = ler('packages/fixtures/src/cursos-puros.ts');
-
-    const imports = [...fonte.matchAll(/^import\s+(type\s+)?.*?from\s+'([^']+)'/gm)];
-    const comValor = imports.filter(([, ehTipo]) => ehTipo === undefined);
-
-    expect(
-      comValor.map(([linha]) => linha),
-      'cursos-puros.ts precisa importar só tipos',
-    ).toEqual([]);
-    expect(fonte).not.toContain("from './dados'");
-  });
-
   it('cursos.ts é o único que toca o catálogo cru', () => {
     expect(ler('packages/fixtures/src/cursos.ts')).toContain("import { CURSOS } from './catalogo'");
   });

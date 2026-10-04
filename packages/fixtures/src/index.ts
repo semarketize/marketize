@@ -6,55 +6,23 @@
  * precisam de conteúdo para serem comparados entre si, e a densidade de uma
  * grade só aparece quando há o que colocar nela.
  *
+ * **Só dado mora aqui.** Os tipos e os seletores puros foram para
+ * `@marketize/core/dominio` em 04/10/2026, e a mudança de endereço é o ponto:
+ * eles são o contrato entre as telas e de onde quer que o dado venha, e não
+ * podem morrer junto com o dado falso.
+ *
  * Regras de uso, para que ele saia limpo quando os dados reais chegarem:
  *
- * 1. Nenhum código de produção importa daqui. Só telas, enquanto a fase de
- *    interface durar.
- * 2. Os tipos em `tipos.ts` **não são o schema**. O schema é do `packages/db`
- *    e responde à RLS e ao Drizzle. O contrato de dinheiro não mora aqui:
- *    o cálculo da taxa é `packages/core/src/taxa/` (ADR-0009), porque tem de
- *    sobreviver ao dia em que este pacote for apagado.
- * 3. Quando a origem real existir, o pacote inteiro é apagado. Se algum
- *    componente quebrar nesse dia, o acoplamento estava no componente.
+ * 1. **Nenhuma tela importa daqui.** O caminho é `app/_dados/`, que é onde a
+ *    troca por banco acontece. Importar fixture numa tela é o acoplamento que
+ *    tornaria a integração uma edição de cinquenta arquivos.
+ * 2. Os tipos **não são o schema**. O schema é do `packages/db` e responde à
+ *    RLS e ao Drizzle. O contrato de dinheiro é `packages/core/src/taxa/`,
+ *    porque tem de sobreviver ao dia em que este pacote for apagado.
+ * 3. Quando a origem real existir, o pacote inteiro é apagado. Se algo quebrar
+ *    nesse dia, o acoplamento estava em quem importava.
  */
 export { imagemFicticia } from './imagem-ficticia';
-
-/**
- * Seletores puros sobre métricas — sem import de valor, então saem pelo
- * índice sem abrir caminho para dado nenhum.
- */
-export { diagnosticar, leiturasDe, valorEmReais } from './metricas';
-export type { Diagnostico } from './metricas';
-
-export type {
-  Campanha,
-  CicloDeInvestimento,
-  Conta,
-  Criativo,
-  Curso,
-  EntradaDeAtividade,
-  EntradaDeAuditoria,
-  EstadoDaCampanha,
-  EstadoDaConta,
-  EstadoDePublicacao,
-  LeiturasDaCampanha,
-  Marca,
-  MetricasDoPeriodo,
-  Modulo,
-  Notificacao,
-  ObjetivoDeCampanha,
-  Oferta,
-  Operador,
-  Perfil,
-  PeriodoDeRelatorio,
-  PostDoInstagram,
-  ProgressoDoAluno,
-  Solicitacao,
-  TipoDeOferta,
-  VerbaSemTaxa,
-} from './tipos';
-
-export type { Aula } from './tipos';
 
 export { PLANO_ESTRATEGICO, PLANO_DE_MIDIA, FEE, COBRANCAS } from './planos';
 
@@ -105,4 +73,3 @@ export {
  * Os **tipos** continuam saindo daqui: `import type` é apagado na compilação e
  * não chega a existir em tempo de execução.
  */
-export type { AulaNoCurso } from './cursos-puros';

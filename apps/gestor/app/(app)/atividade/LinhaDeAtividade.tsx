@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { Avatar, Card, Icone, Selo, elo } from '@marketize/ui';
 import { Automatico, Pendente, Rejeitado } from '@marketize/ui/icones';
-import { CONTAS, type EntradaDeAtividade } from '@marketize/fixtures';
+import { CONTAS } from '@marketize/fixtures';
+import { type EntradaDeAtividade } from '@marketize/core/dominio';
 
 /**
  * Uma intenção de agente, como ela aparece nas duas telas que a mostram — a

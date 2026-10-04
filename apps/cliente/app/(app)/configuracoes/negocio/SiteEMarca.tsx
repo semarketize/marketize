@@ -13,7 +13,7 @@ import {
   useAvisos,
 } from '@marketize/ui';
 import { Enviar, Gerenciagram, Informacao, LinkExterno } from '@marketize/ui/icones';
-import type { Marca } from '@marketize/fixtures';
+import type { Marca } from '@marketize/core/dominio';
 
 /**
  * Site, redes e logo — a identidade que o Estrategista lê antes de escrever.

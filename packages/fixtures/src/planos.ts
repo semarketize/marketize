@@ -1,4 +1,4 @@
-import type { LinhaDoCalculo } from './tipos';
+import type { LinhaDoCalculo } from '@marketize/core/dominio';
 
 /**
  * O plano estratégico, como o Estrategista entregaria.

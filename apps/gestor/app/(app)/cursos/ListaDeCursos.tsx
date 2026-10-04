@@ -17,8 +17,8 @@ import {
   type ColunaDeTabela,
 } from '@marketize/ui';
 import { Adicionar } from '@marketize/ui/icones';
-import { aulasDoCurso, duracaoDoCurso } from '@marketize/fixtures/cursos-puros';
-import type { Curso } from '@marketize/fixtures';
+import { aulasDoCurso, duracaoDoCurso } from '@marketize/core/dominio';
+import type { Curso } from '@marketize/core/dominio';
 import { useCursos } from './ProvedorDeCursos';
 import { paraSlug } from './slug';
 

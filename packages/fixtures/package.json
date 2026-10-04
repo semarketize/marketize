@@ -5,8 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./cursos": "./src/cursos.ts",
-    "./cursos-puros": "./src/cursos-puros.ts"
+    "./cursos": "./src/cursos.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -17,5 +16,8 @@
     "@types/node": "^24.5.2",
     "typescript": "^5.9.2",
     "vitest": "^3.2.7"
+  },
+  "dependencies": {
+    "@marketize/core": "workspace:*"
   }
 }

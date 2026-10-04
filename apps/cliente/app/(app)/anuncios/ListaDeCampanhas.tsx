@@ -17,14 +17,13 @@ import {
   type ColunaDeTabela,
   type FaixaDeDatas,
 } from '@marketize/ui';
+import { METRICAS_POR_PERIODO, ROTULO_DO_PERIODO } from '@marketize/fixtures';
 import {
-  METRICAS_POR_PERIODO,
-  ROTULO_DO_PERIODO,
   valorEmReais,
   type Campanha,
   type EstadoDaCampanha,
   type PeriodoDeRelatorio,
-} from '@marketize/fixtures';
+} from '@marketize/core/dominio';
 
 /**
  * As campanhas em linhas, com abas de estado e período — o formato que quem

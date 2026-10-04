@@ -8,7 +8,7 @@ import {
   TituloDeCard,
   elo,
 } from '@marketize/ui';
-import type { Solicitacao } from '@marketize/fixtures';
+import type { Solicitacao } from '@marketize/core/dominio';
 import { carregarConta } from '../dados';
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {

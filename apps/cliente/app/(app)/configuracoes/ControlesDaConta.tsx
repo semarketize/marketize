@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { Botao, Campo, Confirmacao, Icone, Modal, useAvisos } from '@marketize/ui';
 import { sair as acaoDeSair } from './acoes';
 import { Sair } from '@marketize/ui/icones';
-import type { Perfil } from '@marketize/fixtures';
+import type { Perfil } from '@marketize/core/dominio';
 
 /**
  * Os três controles da conta que eram botões sem `onClick`.
