@@ -1,25 +1,27 @@
 /**
- * Sobe o ambiente inteiro de uma vez: Postgres efêmero, migrations, um cliente
- * semeado, e o app do cliente apontado para tudo isso.
+ * Sobe o ambiente inteiro de uma vez: Postgres, migrations, dados semeados e
+ * os dois apps.
  *
- * Existe porque o portal passou a exigir sessão (T0.11), e sessão exige banco.
- * Sem este script, abrir o produto em desenvolvimento era três comandos em três
- * terminais, com uma variável de ambiente copiada à mão entre eles — e o
- * primeiro erro de cópia vira "a sessão não funciona" sem nenhuma pista.
+ *   pnpm dev:completo              sobe tudo, guardando o que já existe
+ *   pnpm dev:completo --limpar     recomeça do zero (apaga o banco local)
  *
- * No fim ele imprime um **link de entrada pronto**. É o mesmo link que o agente
- * mandaria pelo WhatsApp; aqui ele aparece no terminal porque não há WhatsApp
- * ligado em desenvolvimento.
+ * **Você entra uma vez e fica entrado.** O banco mora em `.dev/banco` e
+ * sobrevive ao Ctrl-C; o segredo da sessão é fixo em desenvolvimento, então o
+ * cookie de 30 dias que você ganhou ontem continua valendo hoje. Da segunda
+ * execução em diante é só abrir `localhost:3000` — não há link para copiar.
  *
- *   pnpm dev:completo
+ * Era o contrário até 05/10/2026: banco em pasta temporária e segredo
+ * sorteado a cada execução. Cada reinício derrubava a sessão e exigia copiar
+ * um link de uso único do terminal, o que transformava "quero olhar o portal"
+ * num pedido a outra pessoa.
  *
- * Ctrl-C derruba os dois. O banco é descartável: cada execução começa limpa,
- * que é o que impede um teste de ontem explicar o comportamento de hoje.
+ * O link continua sendo impresso **na primeira vez e quando a sessão se
+ * perder**, porque ele é o caminho de verdade: é o mesmo que o agente manda
+ * pelo WhatsApp, e aqui aparece no terminal só porque não há WhatsApp ligado.
  */
 import { spawn } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import EmbeddedPostgres from 'embedded-postgres';
@@ -27,117 +29,159 @@ import postgres from 'postgres';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
 const MIGRATIONS = join(RAIZ, 'packages', 'db', 'migrations');
+const BANCO = join(RAIZ, '.dev', 'banco');
 const PORTA_DO_BANCO = 54_330;
-const PORTA_DO_APP = 3000;
+const PORTA_DO_CLIENTE = 3000;
+const PORTA_DO_GESTOR = 3001;
 
-const diretorio = mkdtempSync(join(tmpdir(), 'marketize-dev-'));
+/**
+ * Fixo, e só aqui.
+ *
+ * É o que faz a sessão sobreviver ao reinício: o selo é um HMAC, e com um
+ * segredo novo a cada execução o cookie de ontem vira assinatura inválida —
+ * que a tela mostra, corretamente, como "sua sessão expirou".
+ *
+ * Em produção isto vem de variável de ambiente e **nunca** daqui. O valor
+ * abaixo está em texto no repositório de propósito: ele não protege nada,
+ * porque só abre um banco local com dados fictícios.
+ */
+const SEGREDO_DE_DESENVOLVIMENTO = 'marketize-dev-nao-use-isto-em-producao-0000000000=';
+
+const limpar = process.argv.includes('--limpar');
+
+if (limpar && existsSync(BANCO)) {
+  console.log('Apagando o banco local…');
+  rmSync(BANCO, { recursive: true, force: true });
+}
+
+const primeiraVez = !existsSync(BANCO);
+if (primeiraVez) mkdirSync(BANCO, { recursive: true });
+
 const pg = new EmbeddedPostgres({
-  databaseDir: diretorio,
+  databaseDir: BANCO,
   user: 'postgres',
   password: 'postgres',
   port: PORTA_DO_BANCO,
   persistent: true,
 });
 
-let app;
+const apps = [];
 
 function encerrar() {
-  app?.kill();
+  for (const app of apps) app.kill();
+  // O banco **não** é apagado: é o que permite continuar de onde parou.
+  // Para zerar, `pnpm dev:completo --limpar`.
   pg.stop()
     .catch(() => {})
-    .finally(() => {
-      rmSync(diretorio, { recursive: true, force: true });
-      process.exit(0);
-    });
+    .finally(() => process.exit(0));
 }
 
 process.on('SIGINT', encerrar);
 process.on('SIGTERM', encerrar);
 
-console.log('Subindo o Postgres…');
-await pg.initialise();
+console.log(primeiraVez ? 'Criando o banco…' : 'Subindo o banco que já existe…');
+if (primeiraVez) await pg.initialise();
 await pg.start();
-await pg.createDatabase('marketize');
+if (primeiraVez) await pg.createDatabase('marketize');
 
 const url = `postgresql://postgres:postgres@localhost:${PORTA_DO_BANCO}/marketize`;
 const sql = postgres(url);
 
-console.log('Aplicando as migrations…');
-for (const nome of readdirSync(MIGRATIONS)
-  .filter((n) => n.endsWith('.sql'))
-  .sort()) {
-  await sql.unsafe(readFileSync(join(MIGRATIONS, nome), 'utf8'));
+if (primeiraVez) {
+  console.log('Aplicando as migrations…');
+  for (const nome of readdirSync(MIGRATIONS)
+    .filter((n) => n.endsWith('.sql'))
+    .sort()) {
+    await sql.unsafe(readFileSync(join(MIGRATIONS, nome), 'utf8'));
+  }
+
+  console.log('Semeando um cliente…');
+  const [usuario] = await sql`
+    insert into users (papel, nome, email, cpf_cnpj)
+    values ('cliente', 'Marcos Souza', 'marcos@padariasouza.com.br', '12345678901')
+    returning id
+  `;
+  const [conta] = await sql`insert into accounts (nome) values ('Padaria Souza') returning id`;
+  await sql`insert into usuarios_contas (user_id, account_id) values (${usuario.id}, ${conta.id})`;
+
+  await sql`
+    insert into contatos (telefone, nome_do_perfil, user_id)
+    values ('+5531999998888', 'Marcos Souza', ${usuario.id})
+  `;
+  await sql`
+    insert into contatos (telefone, nome_do_perfil)
+    values ('+5511988887777', 'Ana Ribeiro')
+  `;
 }
 
-console.log('Semeando um cliente…');
-
-const [usuario] = await sql`
-  insert into users (papel, nome, email, cpf_cnpj)
-  values ('cliente', 'Marcos Souza', 'marcos@padariasouza.com.br', '12345678901')
-  returning id
-`;
-const [conta] = await sql`insert into accounts (nome) values ('Padaria Souza') returning id`;
-await sql`insert into usuarios_contas (user_id, account_id) values (${usuario.id}, ${conta.id})`;
-
-const [cadastrado] = await sql`
-  insert into contatos (telefone, nome_do_perfil, user_id)
-  values ('+5531999998888', 'Marcos Souza', ${usuario.id})
-  returning id
-`;
-const [novo] = await sql`
-  insert into contatos (telefone, nome_do_perfil)
-  values ('+5511988887777', 'Ana Ribeiro')
-  returning id
-`;
-
 /** Um link de verdade: só o resumo vai para o banco, como em produção. */
-async function link(contatoId, finalidade) {
+async function link(telefone, finalidade) {
+  const [contato] = await sql`select id from contatos where telefone = ${telefone}`;
   const codigo = randomBytes(32).toString('base64url');
   await sql`
     insert into links_magicos (resumo, contato_id, finalidade, expira_em)
-    values (${createHash('sha256').update(codigo).digest('hex')}, ${contatoId},
+    values (${createHash('sha256').update(codigo).digest('hex')}, ${contato.id},
             ${finalidade}, now() + interval '8 hours')
   `;
   return codigo;
 }
 
-const entrada = await link(cadastrado.id, 'entrar');
-const cadastro = await link(novo.id, 'cadastro');
+const entrada = await link('+5531999998888', 'entrar');
+const cadastro = await link('+5511988887777', 'cadastro');
 await sql.end();
 
-const base = `http://localhost:${PORTA_DO_APP}`;
+const cliente = `http://localhost:${PORTA_DO_CLIENTE}`;
+const gestor = `http://localhost:${PORTA_DO_GESTOR}`;
 
 console.log(`
 ──────────────────────────────────────────────────────────────────────
 
-  ENTRAR NO PORTAL  (já cadastrado — cria a sessão e cai no Início)
+  PORTAL DO CLIENTE     ${cliente}
+  PAINEL DO GESTOR      ${gestor}
 
-  ${base}/entrar/${entrada}
+  ${
+    primeiraVez
+      ? `Primeira vez: abra o link abaixo UMA vez para criar a sessão.
+  Depois disso é só abrir ${cliente} direto — a sessão
+  vale 30 dias e sobrevive ao Ctrl-C.`
+      : `Se já entrou alguma vez, abra ${cliente} direto:
+  a sessão continua valendo. O link abaixo é a rede, para o caso
+  de ter limpado os cookies.`
+  }
 
-  FAZER O CADASTRO  (número novo — o quiz de 4 passos)
+  ENTRAR          ${cliente}/entrar/${entrada}
+  FAZER CADASTRO  ${cliente}/cadastro/${cadastro}   (quiz de 4 passos)
 
-  ${base}/cadastro/${cadastro}
+  Os dois são de uso único, como em produção. Rode o script de novo
+  para ganhar outros.
 
-  Os dois são de uso único, como em produção: depois de abrir, peça
-  outro rodando este script de novo. Valem 8 horas em vez de 15
-  minutos, só aqui, para a sessão de trabalho não vencer no meio.
+  Em toda tela há uma barra no topo com os quatro estados —
+  com dados, vazio, carregando e erro. É por ela que se vê o que
+  um cliente novo enxerga, sem precisar de outro banco.
+
+  Ctrl-C derruba os apps e o banco, e **guarda** os dados.
+  Para zerar tudo:  pnpm dev:completo --limpar
 
 ──────────────────────────────────────────────────────────────────────
 `);
 
-app = spawn('pnpm', ['--filter', '@marketize/cliente', 'dev'], {
-  cwd: RAIZ,
-  stdio: 'inherit',
-  env: {
-    ...process.env,
-    DATABASE_URL: url,
-    URL_DO_PORTAL: base,
-    SEGREDO_DA_SESSAO: randomBytes(48).toString('base64'),
-    // Sem WhatsApp ligado: o envio falha e o erro fica no log, que é o
-    // comportamento certo — nenhuma tela depende de a mensagem sair.
-    WHATSAPP_PHONE_NUMBER_ID: 'desenvolvimento',
-    WHATSAPP_TOKEN: 'desenvolvimento',
-  },
-});
+const ambiente = {
+  ...process.env,
+  DATABASE_URL: url,
+  URL_DO_PORTAL: cliente,
+  SEGREDO_DA_SESSAO: SEGREDO_DE_DESENVOLVIMENTO,
+  // Sem WhatsApp ligado: o envio falha e o erro fica no log, que é o
+  // comportamento certo — nenhuma tela depende de a mensagem sair.
+  WHATSAPP_PHONE_NUMBER_ID: 'desenvolvimento',
+  WHATSAPP_TOKEN: 'desenvolvimento',
+};
 
-app.on('exit', encerrar);
+for (const pacote of ['@marketize/cliente', '@marketize/gestor']) {
+  const app = spawn('pnpm', ['--filter', pacote, 'dev'], {
+    cwd: RAIZ,
+    stdio: 'inherit',
+    env: ambiente,
+  });
+  app.on('exit', encerrar);
+  apps.push(app);
+}

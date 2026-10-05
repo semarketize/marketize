@@ -50,11 +50,45 @@ Dentro de `apps/cliente/app/`, pastas com `_` não viram rota: `_componentes/` g
 
 ---
 
-## Comandos
+## Abrir o produto
 
 ```
 pnpm install
-pnpm dev                 # os dois apps
+pnpm dev:completo
+```
+
+Sobe o Postgres, aplica as migrations, semeia um cliente e levanta os dois apps:
+
+| | Endereço |
+|---|---|
+| **Portal do cliente** | `http://localhost:3000` |
+| **Painel do gestor** | `http://localhost:3001` |
+| Vitrine do design system | `http://localhost:3000/estilo` |
+
+**Na primeira vez**, o terminal imprime um link de entrada — abra **uma vez** e
+a sessão nasce. Dali em diante é só abrir `localhost:3000` direto: a sessão vale
+30 dias e sobrevive ao Ctrl-C, porque o banco mora em `.dev/` e o segredo da
+sessão é fixo em desenvolvimento.
+
+O terminal também imprime um link de **cadastro**, que abre o quiz de quatro
+passos como quem chega pelo WhatsApp sem conta.
+
+Em toda tela há uma barra no topo com os quatro estados — com dados, vazio,
+carregando e erro. É por ela que se vê o que um cliente recém-chegado enxerga,
+sem precisar de outro banco.
+
+```
+pnpm dev:completo --limpar    # zera o banco e recomeça
+```
+
+O painel do gestor ainda não tem autenticação (T0.13), então abre direto.
+
+---
+
+## Comandos
+
+```
+pnpm dev                 # os dois apps, sem banco
 pnpm --filter cliente dev
 pnpm build
 pnpm test                # unidade e integração

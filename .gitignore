@@ -36,3 +36,7 @@ next-env.d.ts
 !packages/**/*.png
 !apps/**/*.png
 !docs/**/*.png
+
+# Banco local do `pnpm dev:completo`. Persistente de propósito: é o que
+# faz a sessão sobreviver ao reinício. Descartável com --limpar.
+.dev/
