@@ -98,6 +98,7 @@ export function Vitrine() {
         <Controles />
         <Escolha />
         <Conducao />
+        <Propostas />
         <Vazios />
         <Carregando />
       </div>
@@ -886,6 +887,239 @@ const MODULOS_DE_EXEMPLO = ['Primeiros passos', 'Verba e taxa', 'Lendo os númer
  * todas movem o foco por código. O herói não, mas ele abre a sequência e é
  * onde a prova de contraste sobre foto mora.
  */
+/**
+ * O que ainda não é o produto: propostas de UI esperando decisão.
+ *
+ * Fica na vitrine e não numa tela porque é aqui que o padrão visual se aprova
+ * antes de virar interface. Cada bloco mostra **o que existe hoje** ao lado do
+ * **que se propõe**, com o argumento escrito — proposta sem o lado de hoje é
+ * um desenho bonito que ninguém consegue comparar.
+ *
+ * Quando uma for aprovada, ela sai daqui e vira componente; quando for
+ * recusada, sai daqui e vira nada. Esta seção não acumula.
+ */
+function Propostas() {
+  return (
+    <Bloco
+      titulo="Propostas em avaliação"
+      nota="Ainda não estão no produto. Cada uma mostra o de hoje ao lado do proposto."
+    >
+      <div className="flex flex-col gap-12">
+        <PropostaDosNumeros />
+        <PropostaDosAcessos />
+      </div>
+    </Bloco>
+  );
+}
+
+/** Rotula os dois lados da comparação sem competir com o conteúdo deles. */
+function Lado({ rotulo, children }: { rotulo: string; children: ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-1 flex-col gap-3">
+      <p className="text-micro font-medium text-muted">{rotulo}</p>
+      {children}
+    </div>
+  );
+}
+
+function Argumento({ children }: { children: ReactNode }) {
+  return (
+    <p className="max-w-[72ch] border-l-2 border-signal-600 pl-4 text-apoio text-ink">{children}</p>
+  );
+}
+
+/**
+ * **Proposta 1 — os números contam a história, em vez de três colunas.**
+ *
+ * Hoje a faixa tem três métricas de peso igual, soltas sobre o fundo. Dois
+ * problemas, e o segundo é o que importa:
+ *
+ * Elas competem com seis cartões brancos de borda logo abaixo, e perdem — o
+ * que menos importa na tela tem mais presença visual que a resposta à pergunta
+ * que trouxe a pessoa ao portal.
+ *
+ * E três números lado a lado não dizem a relação entre eles. "R$ 373,10",
+ * "86", "R$ 4,34" são a mesma frase cortada em três, e quem lê precisa
+ * remontá-la. Para um público que o PRD descreve com baixa maturidade digital,
+ * remontar é onde se desiste.
+ */
+function PropostaDosNumeros() {
+  return (
+    <div className="flex flex-col gap-5">
+      <h3 className="text-secao font-semibold text-ink">1 · Os números da home</h3>
+
+      <Argumento>
+        Três números de peso igual, soltos sobre o fundo, competindo com seis cartões brancos logo
+        abaixo — e perdendo. A proposta é dar a eles a superfície que a pergunta merece, e dizer a
+        relação entre os três numa frase em vez de deixar quem lê remontá-la.
+      </Argumento>
+
+      <div className="flex flex-col gap-6 amplo:flex-row">
+        <Lado rotulo="Hoje">
+          <div className="rounded-container bg-mist p-5">
+            <div className="grade-de-cartoes">
+              <Metrica rotulo="Investido" valor="R$ 373,10" apoio="últimos 7 dias" />
+              <Metrica rotulo="Resultados" valor="86" apoio="últimos 7 dias" />
+              <Metrica rotulo="Custo por resultado" valor="R$ 4,34" apoio="últimos 7 dias" />
+            </div>
+          </div>
+        </Lado>
+
+        <Lado rotulo="Proposta">
+          <div className="rounded-container bg-mist p-5">
+            <Card className="flex flex-col gap-5">
+              {/*
+                **Um número é o herói; o resto é contexto dele.**
+
+                A primeira tentativa pôs os três números grandes dentro de uma
+                frase corrida. Renderizado, o defeito apareceu na hora:
+                tamanhos diferentes na mesma linha dão baseline irregular, e a
+                quebra deixou "cada." sozinho numa linha. Três heróis não é
+                hierarquia, é confusão com fonte grande.
+
+                O investido abre porque é o que a pessoa sente no bolso. O que
+                ele comprou vem logo abaixo, no corpo — ali a frase funciona,
+                porque todos os números têm o mesmo tamanho.
+              */}
+              <div>
+                <p className="text-titulo-de-pagina font-semibold text-ink tabular-nums">
+                  R$ 373,10
+                </p>
+                <p className="mt-1 text-apoio text-muted">investidos nos últimos 7 dias</p>
+              </div>
+
+              <p className="text-corpo text-ink">
+                Viraram <strong className="font-medium tabular-nums">86 resultados</strong>, a{' '}
+                <strong className="font-medium tabular-nums">R$ 4,34</strong> cada.
+              </p>
+
+              {/*
+                O medidor dá o que faltava: onde isso está dentro do mês. Sem
+                ele, "R$ 373,10" é um número sem régua — muito? pouco? falta
+                quanto?
+              */}
+              <Medidor
+                rotulo="Do previsto para o mês"
+                de={373}
+                ate={1700}
+                descricao="R$ 373,10 de R$ 1.700,00 previstos"
+              />
+            </Card>
+          </div>
+        </Lado>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * **Proposta 2 — os acessos rápidos deixam de ter todos o mesmo peso.**
+ *
+ * Seis cartões idênticos não dizem o que fazer primeiro: "Gerenciador de
+ * anúncios", que é o caminho do dinheiro, tem exatamente a presença de
+ * "Aprender". Seis superfícies de mesmo raio, mesma borda e mesmo tamanho é a
+ * forma mais rápida de uma tela não ter hierarquia nenhuma.
+ *
+ * A proposta separa o que se **acompanha** do que se **administra**. Não é
+ * estética: é a mesma distinção que fez `/configuracoes` existir, e que o §5.1
+ * antigo usava para manter o menu em três itens.
+ */
+function PropostaDosAcessos() {
+  return (
+    <div className="flex flex-col gap-5">
+      <h3 className="text-secao font-semibold text-ink">2 · Os acessos rápidos</h3>
+
+      <Argumento>
+        Seis cartões iguais não dizem o que fazer primeiro — o caminho do dinheiro tem a mesma
+        presença da área de aulas. A proposta separa o que se acompanha do que se administra, que é
+        a distinção que já organiza o produto em outros lugares.
+      </Argumento>
+
+      <div className="flex flex-col gap-6 amplo:flex-row">
+        <Lado rotulo="Hoje">
+          <div className="rounded-container bg-mist p-5">
+            <div className="grid gap-4 amplo:grid-cols-2">
+              {ACESSOS.map((a) => (
+                <CartaoDeAcesso key={a.rotulo} {...a} Link={Link} />
+              ))}
+            </div>
+          </div>
+        </Lado>
+
+        <Lado rotulo="Proposta">
+          <div className="flex flex-col gap-5 rounded-container bg-mist p-5">
+            <div className="grid gap-4 amplo:grid-cols-2">
+              {ACESSOS.slice(0, 2).map((a) => (
+                <CartaoDeAcesso key={a.rotulo} {...a} Link={Link} />
+              ))}
+            </div>
+
+            {/*
+              Os quatro de administração viram linhas, não cartões. A diferença
+              de forma é a hierarquia: cartão para o que se acompanha, linha
+              para o que se visita quando precisa.
+            */}
+            <ul className="flex flex-col rounded-container border border-line bg-paper">
+              {ACESSOS.slice(2).map((a) => (
+                <li key={a.rotulo} className="border-b border-line last:border-b-0">
+                  <Link
+                    href={a.href}
+                    className="flex items-center gap-3 px-5 py-3.5 text-corpo text-ink transition-colors duration-(--movimento-rapido) ease-out hover:bg-mist foco-visivel"
+                  >
+                    <Icone de={a.icone} tamanho="acao" className="shrink-0 text-muted" />
+                    {a.rotulo}
+                    <Icone de={Glifos.Avancar} tamanho="acao" className="ml-auto text-muted" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Lado>
+      </div>
+    </div>
+  );
+}
+
+/** Os seis da home, na ordem em que ela os mostra. */
+const ACESSOS = [
+  {
+    rotulo: 'Gerenciador de anúncios',
+    apoio: 'O que está no ar e quanto trouxe de retorno',
+    icone: Glifos.GerenciadorDeAnuncios,
+    href: '/anuncios',
+  },
+  {
+    rotulo: 'Plano de mídia',
+    apoio: 'Onde cada real da sua verba vai',
+    icone: Glifos.Metricas,
+    href: '/plano/midia',
+  },
+  {
+    rotulo: 'Criativos',
+    apoio: 'Suas fotos e vídeos, e os posts do Instagram',
+    icone: Glifos.Imagem,
+    href: '/configuracoes/negocio/criativos',
+  },
+  {
+    rotulo: 'Cobranças',
+    apoio: 'O que você já pagou, com a conta de cada mês',
+    icone: Glifos.Fee,
+    href: '/configuracoes/cobrancas',
+  },
+  {
+    rotulo: 'Solicitações',
+    apoio: 'Peça uma mudança com suas palavras',
+    icone: Glifos.Solicitacoes,
+    href: '/configuracoes/solicitacoes',
+  },
+  {
+    rotulo: 'Aprender',
+    apoio: 'Aulas curtas sobre o que faz um anúncio funcionar',
+    icone: Glifos.Aprender,
+    href: '/aprender',
+  },
+];
+
 function Conducao() {
   const [passo, setPasso] = useState(0);
   const [aberto, setAberto] = useState(false);
