@@ -8,6 +8,7 @@ import {
   MemoriaDeCalculo,
   Miniatura,
   Requisito,
+  SecaoDePagina,
   VoltarPara,
   aparenciaDeBotao,
   elo,
@@ -60,19 +61,26 @@ export default async function Ativar() {
         />
       </div>
 
-      <ol className="flex flex-col">
-        <Requisito
-          numero={1}
-          titulo="Criativos aprovados"
-          descricao="Pelo menos uma foto ou vídeo seu, aprovado por você, para os anúncios usarem."
-          estado="cumprido"
-          acao={
-            <Link href="/configuracoes/negocio/criativos" className={elo}>
-              Ver os criativos
-            </Link>
-          }
-          detalhe={
-            /*
+      {/*
+        A `SecaoDePagina` entra pelo h2 que faltava: `Requisito` desenha `h3`,
+        e três h3 direto sob o h1 dizem a quem navega por cabeçalhos que existe
+        um nível intermediário que nunca existiu. De brinde, o grupo ganha nome
+        — antes a lista começava sem dizer do que era.
+      */}
+      <SecaoDePagina titulo="O que falta">
+        <ol className="flex flex-col">
+          <Requisito
+            numero={1}
+            titulo="Criativos aprovados"
+            descricao="Pelo menos uma foto ou vídeo seu, aprovado por você, para os anúncios usarem."
+            estado="cumprido"
+            acao={
+              <Link href="/configuracoes/negocio/criativos" className={elo}>
+                Ver os criativos
+              </Link>
+            }
+            detalhe={
+              /*
               Fita compacta, não `GradeDeCartoes`.
 
               A grade dimensiona por `minmax(260px, …)`, que é o tamanho certo
@@ -81,56 +89,57 @@ export default async function Ativar() {
               a página inteira e escondem os outros dois requisitos, que é o
               oposto do que um painel de itens paralelos precisa fazer.
             */
-            <div className="flex flex-wrap items-center gap-3">
-              {CRIATIVOS_APROVADOS.slice(0, 4).map((criativo) => (
-                <div key={criativo.id} className="w-16">
-                  <Miniatura src={criativo.imagem} alt={criativo.nome} proporcao="quadrado" />
-                </div>
-              ))}
-              <span className="text-apoio text-muted">
-                {CRIATIVOS_APROVADOS.length} criativos aprovados
-              </span>
-            </div>
-          }
-        />
+              <div className="flex flex-wrap items-center gap-3">
+                {CRIATIVOS_APROVADOS.slice(0, 4).map((criativo) => (
+                  <div key={criativo.id} className="w-16">
+                    <Miniatura src={criativo.imagem} alt={criativo.nome} proporcao="quadrado" />
+                  </div>
+                ))}
+                <span className="text-apoio text-muted">
+                  {CRIATIVOS_APROVADOS.length} criativos aprovados
+                </span>
+              </div>
+            }
+          />
 
-        <Requisito
-          numero={2}
-          titulo="Conta de anúncios conectada"
-          descricao="A conexão com a Meta. A conta fica sempre no seu nome — mesmo criada aqui dentro, você é o dono e pode nos tirar do acesso quando quiser."
-          estado="pendente"
-          acao={
-            <Link href="/ativar/conectar" className={aparenciaDeBotao({ variante: 'primaria' })}>
-              <Icone de={Conexao} tamanho="acao" />
-              Conectar
-            </Link>
-          }
-          detalhe={
-            <Alerta tom="informacao">
-              É o passo onde mais gente trava. Se der errado duas vezes, a gente assume e resolve
-              junto com você — não precisa insistir sozinho.
-            </Alerta>
-          }
-        />
+          <Requisito
+            numero={2}
+            titulo="Conta de anúncios conectada"
+            descricao="A conexão com a Meta. A conta fica sempre no seu nome — mesmo criada aqui dentro, você é o dono e pode nos tirar do acesso quando quiser."
+            estado="pendente"
+            acao={
+              <Link href="/ativar/conectar" className={aparenciaDeBotao({ variante: 'primaria' })}>
+                <Icone de={Conexao} tamanho="acao" />
+                Conectar
+              </Link>
+            }
+            detalhe={
+              <Alerta tom="informacao">
+                É o passo onde mais gente trava. Se der errado duas vezes, a gente assume e resolve
+                junto com você — não precisa insistir sozinho.
+              </Alerta>
+            }
+          />
 
-        <Requisito
-          numero={3}
-          titulo="Taxa de gestão paga"
-          descricao="R$ 360,00, calculados sobre a verba de R$ 1.200,00 que você aprovou. Cobrado uma vez, antes de as campanhas subirem."
-          estado="pendente"
-          acao={
-            <Link href="/ativar/pagamento" className={aparenciaDeBotao()}>
-              <Icone de={Fee} tamanho="acao" />
-              Pagar a taxa de gestão
-            </Link>
-          }
-          detalhe={
-            <Card className="bg-mist">
-              <MemoriaDeCalculo linhas={FEE.linhas} total={FEE.total} />
-            </Card>
-          }
-        />
-      </ol>
+          <Requisito
+            numero={3}
+            titulo="Taxa de gestão paga"
+            descricao="R$ 360,00, calculados sobre a verba de R$ 1.200,00 que você aprovou. Cobrado uma vez, antes de as campanhas subirem."
+            estado="pendente"
+            acao={
+              <Link href="/ativar/pagamento" className={aparenciaDeBotao()}>
+                <Icone de={Fee} tamanho="acao" />
+                Pagar a taxa de gestão
+              </Link>
+            }
+            detalhe={
+              <Card className="bg-mist">
+                <MemoriaDeCalculo linhas={FEE.linhas} total={FEE.total} />
+              </Card>
+            }
+          />
+        </ol>
+      </SecaoDePagina>
 
       {/*
         O escape humano do §7, quarto ataque. Ele fica visível desde o começo e

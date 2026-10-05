@@ -97,6 +97,53 @@ describe('caminho de volta, agora que não há moldura', () => {
   });
 
   /**
+   * A migalha pertence a um **desfecho de tela**, não a um componente de
+   * conteúdo.
+   *
+   * **Isto já aconteceu, e o teste anterior não pegou.** As dezesseis migalhas
+   * foram inseridas por script, e ele acertou três funções erradas: `Dado()`,
+   * que desenha cada linha do cartão "Acesso", e `LinhaDeSolicitacao()`, que
+   * desenha cada cartão da lista de pedidos. O resultado era um "← Início"
+   * repetido dentro de cada linha e de cada cartão.
+   *
+   * O teste de contagem ficou satisfeito — havia `VoltarPara` de sobra. Ele
+   * media **quantas**, e o defeito era **onde**. Só apareceu numa captura de
+   * tela.
+   */
+  it('a migalha está num desfecho de tela, não dentro de um cartão', () => {
+    const forasDeLugar: string[] = [];
+
+    for (const arquivo of telasDoApp()) {
+      const fonte = readFileSync(arquivo, 'utf8');
+      if (!fonte.includes('<VoltarPara')) continue;
+
+      for (const [inteiro, nome] of fonte.matchAll(
+        /(?:export default )?(?:async )?function (\w+)\([^)]*\)[^{]*\{/g,
+      )) {
+        const inicio = (fonte.indexOf(inteiro) as number) + inteiro.length;
+        const proxima = /(?:export default )?(?:async )?function \w+\(/g;
+        proxima.lastIndex = inicio;
+        const seguinte = proxima.exec(fonte);
+        const corpo = fonte.slice(inicio, seguinte?.index ?? fonte.length);
+
+        if (!corpo.includes('<VoltarPara')) continue;
+
+        // Um desfecho é o componente padrão da rota, um estado nomeado, ou um
+        // invólucro cujo nome diz que ele **é** a volta.
+        const ehDesfecho =
+          inteiro.includes('export default') ||
+          /(ComErro|Vazi[ao]|Carregando|Confirmacao|^VoltarPara)/.test(nome);
+
+        if (!ehDesfecho) {
+          forasDeLugar.push(`${relative(RAIZ, arquivo)}: function ${nome}()`);
+        }
+      }
+    }
+
+    expect(forasDeLugar, 'migalha dentro de componente de conteúdo').toEqual([]);
+  });
+
+  /**
    * A moldura não pode voltar por acidente.
    *
    * `Moldura` continua existindo em `packages/ui` e continua servindo o app

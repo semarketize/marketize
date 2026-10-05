@@ -30,7 +30,7 @@ const SECOES: ItemDeConfiguracao[] = [
     rotulo: 'Perfil e conta',
     href: '/configuracoes',
     icone: Pessoa,
-    apoio: 'Seus dados, senha e avisos',
+    apoio: 'Seus dados de acesso e os avisos',
   },
   {
     // "Meu negócio" e não "Negócio": é o nome que a tela usa no próprio

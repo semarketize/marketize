@@ -89,10 +89,6 @@ function LinhaDeSolicitacao({ solicitacao }: { solicitacao: Solicitacao }) {
   return (
     <Card className="relative flex flex-col gap-3 transition-colors duration-(--movimento-rapido) ease-out hover:border-line-strong focus-within:border-signal-600">
       <div className="flex flex-wrap items-center gap-3">
-        <VoltarPara href="/configuracoes" Link={Link}>
-          Configurações
-        </VoltarPara>
-
         {/*
           O título vira o link para o pedido, e o `::before` estica o alvo até
           as bordas do card — mesmo padrão do `CartaoDeMidia`. Sem isto o

@@ -24,7 +24,7 @@ export const metadata = { title: 'Perfil e conta · Marketize' };
  *
  * A separação entre as duas é o que essa tela nasce para corrigir: o card do
  * rodapé mostra o nome de quem está logado e levava a uma tela sobre o
- * estabelecimento. Aqui ficam os dados de quem entra, a senha, os avisos e a
+ * estabelecimento. Aqui ficam os dados de quem entra, os avisos e a
  * saída. O que o negócio vende fica em `/configuracoes/negocio`, uma seção
  * vizinha desta — desde 22/09/2026 tudo que a pessoa administra mora sob o
  * mesmo teto, e não há mais um item de menu concorrendo com um de rodapé.
@@ -67,7 +67,10 @@ export default async function PerfilEConta({ searchParams }: PropsDePagina) {
       </Card>
 
       <Card className="flex flex-col gap-5">
-        <TituloDeCard>Acesso</TituloDeCard>
+        {/* `h2` porque este card não vive dentro de uma `SecaoDePagina`: sem
+            isto a página vai de h1 para h3, e quem navega por cabeçalhos ouve
+            que falta um nível que nunca existiu. */}
+        <TituloDeCard como="h2">Acesso</TituloDeCard>
 
         <Dado
           rotulo="E-mail"
@@ -77,7 +80,16 @@ export default async function PerfilEConta({ searchParams }: PropsDePagina) {
         <Dado rotulo="Telefone" valor={PERFIL_DEMO.telefone} />
 
         <div className="flex flex-wrap items-center gap-4 border-t border-line pt-5">
-          <p className="text-apoio text-muted">Trocada pela última vez em 12/03/2026.</p>
+          {/*
+            Era "Trocada pela última vez em 12/03/2026", resquício de quando
+            havia senha. Sem senha (ADR-0014) a frase ficava sem sujeito na
+            tela — e o que a pessoa precisa saber aqui é outra coisa: como se
+            entra, já que não há o que trocar.
+          */}
+          <p className="text-apoio text-muted">
+            Você entra pelo link ou pelo código que o agente manda no WhatsApp. Não há senha para
+            lembrar.
+          </p>
         </div>
       </Card>
 
@@ -109,10 +121,6 @@ export default async function PerfilEConta({ searchParams }: PropsDePagina) {
 function Dado({ rotulo, valor, selo }: { rotulo: string; valor: string; selo?: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-1 amplo:flex-row amplo:flex-wrap amplo:items-center amplo:gap-3">
-      <VoltarPara href="/" Link={Link}>
-        Início
-      </VoltarPara>
-
       <span className="shrink-0 text-apoio text-muted amplo:w-28">{rotulo}</span>
       <span className="min-w-0 flex-1 text-corpo break-all text-ink">{valor}</span>
       {selo}

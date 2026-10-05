@@ -21,7 +21,9 @@ export function Preferencias({ perfil }: { perfil: Perfil }) {
 
   return (
     <Card className="flex flex-col gap-6">
-      <TituloDeCard>Avisos</TituloDeCard>
+      {/* `h2` pelo mesmo motivo do card de Acesso: este card é seção de
+          primeiro nível da página, não um bloco dentro de outra. */}
+      <TituloDeCard como="h2">Avisos</TituloDeCard>
 
       <Interruptor
         rotulo="Avisar por e-mail"

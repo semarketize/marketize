@@ -7,7 +7,7 @@ import { SubNavegacao } from './SubNavegacao';
  * **Por que esta tela existe.** O card de usuário do rodapé levava a
  * `/configuracoes/negocio`, e isso estava errado por um motivo simples: clicar no próprio
  * nome e cair numa tela sobre o *estabelecimento* é encontrar outra coisa. As
- * duas foram separadas — aqui mora a pessoa (dados, senha, avisos) e o que ela
+ * duas foram separadas — aqui mora a pessoa (dados, avisos) e o que ela
  * administra da relação com a Marketize (pedidos, conexões, dinheiro); em
  * `/configuracoes/negocio` mora o negócio (produtos, serviços, site, logo).
  *
