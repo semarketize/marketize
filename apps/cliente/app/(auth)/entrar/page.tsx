@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { Alerta, Logotipo, cn, elo } from '@marketize/ui';
 import { PainelDeMidia } from './PainelDeMidia';
 import { FormularioDeEntrada } from './FormularioDeEntrada';
+import { EntradaDeDesenvolvimento } from './EntradaDeDesenvolvimento';
+import { entradaDeDesenvolvimentoLiberada } from '../../_dados/entrar-em-desenvolvimento';
 
 export const metadata = { title: 'Entrar · Marketize' };
 
@@ -99,6 +101,14 @@ export default async function Entrar({
               Ainda não falou com a gente? Chame o agente no WhatsApp — ele abre sua conta durante a
               conversa, sem formulário.
             </p>
+
+            {/*
+              O atalho de desenvolvimento, depois de tudo: ele não pode
+              competir com o caminho de verdade, que é o campo do telefone.
+              Quem está desenvolvendo encontra; quem está olhando a tela lê
+              primeiro o que o cliente leria.
+            */}
+            {entradaDeDesenvolvimentoLiberada() ? <EntradaDeDesenvolvimento /> : null}
           </div>
         </main>
 

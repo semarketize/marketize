@@ -65,10 +65,16 @@ Sobe o Postgres, aplica as migrations, semeia um cliente e levanta os dois apps:
 | **Painel do gestor** | `http://localhost:3001` |
 | Vitrine do design system | `http://localhost:3000/estilo` |
 
-**Na primeira vez**, o terminal imprime um link de entrada — abra **uma vez** e
-a sessão nasce. Dali em diante é só abrir `localhost:3000` direto: a sessão vale
-30 dias e sobrevive ao Ctrl-C, porque o banco mora em `.dev/` e o segredo da
-sessão é fixo em desenvolvimento.
+Sem sessão, qualquer rota manda para `/entrar` — e lá, **só em
+desenvolvimento**, há um botão **"Entrar como Marcos Souza"** que cria a sessão
+na hora. É o caminho mais curto para ver as telas.
+
+A sessão vale 30 dias e sobrevive ao Ctrl-C, porque o banco mora em `.dev/` e o
+segredo da sessão é fixo em desenvolvimento: da segunda vez em diante é só abrir
+`localhost:3000`.
+
+O terminal também imprime um **link de entrada**, que é o caminho de verdade —
+o mesmo que o agente manda pelo WhatsApp. Ele é de uso único e vale 8 horas.
 
 O terminal também imprime um link de **cadastro**, que abre o quiz de quatro
 passos como quem chega pelo WhatsApp sem conta.

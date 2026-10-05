@@ -1,6 +1,8 @@
 'use server';
 
+import { redirect } from 'next/navigation';
 import { pedirLinkDeEntrada } from '../../_dados/entrar';
+import { entrarEmDesenvolvimento } from '../../_dados/entrar-em-desenvolvimento';
 
 export type EstadoDoPedido = { estado: 'parado' } | { estado: 'enviado' };
 
@@ -25,4 +27,17 @@ export async function pedirLink(
     console.error('pedido de link falhou', erro);
   }
   return { estado: 'enviado' };
+}
+
+/**
+ * Entra sem link — **só em desenvolvimento**.
+ *
+ * A verificação mora em `_dados/entrar-em-desenvolvimento`, e é repetida lá
+ * dentro de propósito: esconder o botão na tela não fecha nada, porque uma
+ * server action é um endpoint com nome próprio. Quem chamar isto num build de
+ * produção recebe a exceção e nenhuma sessão.
+ */
+export async function entrarSemLink(): Promise<void> {
+  await entrarEmDesenvolvimento();
+  redirect('/');
 }
