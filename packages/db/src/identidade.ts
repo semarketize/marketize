@@ -253,3 +253,29 @@ export async function quemEDoContato(
     return { userId: contato.userId, accountId: vinculo.accountId };
   });
 }
+
+/**
+ * A conta deste usuário está bloqueada?
+ *
+ * Existe separada de `quemE` porque a pergunta é outra: aquela resolve **um
+ * número** na entrada do webhook; esta resolve **uma sessão já aberta**, a
+ * cada navegação no portal. Quem entrou ontem e foi bloqueado hoje continua
+ * com o selo válido no cookie — o selo prova quem a pessoa é, não que ela
+ * ainda pode entrar.
+ *
+ * Papel `sistema` e não `cliente`: a resposta decide se o contexto de cliente
+ * chega a ser aberto, então ela precisa vir antes dele.
+ */
+export async function usuarioBloqueado(banco: Banco, userId: string): Promise<boolean> {
+  return comContexto(banco, { papel: 'sistema', motivo: 'conferir bloqueio' }, async (tx) => {
+    const [usuario] = await tx
+      .select({ bloqueadoEm: users.bloqueadoEm })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1);
+
+    // Usuário que sumiu do banco não navega: falha fechado. É o caso de uma
+    // conta apagada com o cookie ainda vivo no navegador de alguém.
+    return usuario === undefined || usuario.bloqueadoEm !== null;
+  });
+}

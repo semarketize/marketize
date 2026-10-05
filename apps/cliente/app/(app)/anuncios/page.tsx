@@ -10,66 +10,28 @@ import {
   VoltarPara,
   elo,
 } from '@marketize/ui';
-import {
-  campanhas,
-  cicloAtual,
-  metricasPorPeriodo,
-  objetivos,
-  verbaSemTaxa,
-} from '../../_dados/campanhas';
-import { criativosAprovados, postsDoInstagram } from '../../_dados/criativos';
-import { conta, ofertas } from '../../_dados/negocio';
-import type { Campanha } from '@marketize/core/dominio';
+import { campanhas, cicloAtual, metricasPorPeriodo, verbaSemTaxa } from '../../_dados/campanhas';
+import { planoDeMidia } from '../../_dados/planos';
+import { numeroDoAgente } from '../../_dados/agente';
+import { conta } from '../../_dados/negocio';
 import { lerEstado, type PropsDePagina } from '../../_dev/estado';
 import { EloDeAjuda } from '../_componentes/PedirAjuda';
-import { CriarCampanha } from './CriarCampanha';
+import { SubirCampanha } from './SubirCampanha';
 import { FaixaDoMes } from './FaixaDoMes';
 import { ListaDeCampanhas } from './ListaDeCampanhas';
 
-/**
- * O teto de gasto do mês e o quanto dele já está comprometido.
- *
- * Em número, não na string formatada que o fixture entrega: o passo da verba
- * no assistente precisa **somar** e **comparar** para mostrar quanto sobra.
- * Somar `"R$ 2.000,00"` é impossível.
- *
- * Não confundir com a faixa da taxa: o teto é o limite que o cliente definiu
- * para o gasto (RF-34), e a faixa sai do acumulado do ciclo (ADR-0009). São
- * dois números sobre o mesmo mês que respondem coisas diferentes, e por isso o
- * teto é maior que o declarado — sobra espaço para investir mais.
- *
- * Era R$ 2.000 e coincidia com o piso da faixa de 20%, o que deixava o
- * assistente sem folga nenhuma: qualquer valor cabível produzia taxa zero, e a
- * tela de pagamento ficava inalcançável para revisão.
- */
-const VERBA_MENSAL = 5000;
+/*
+  **O teto de gasto e o comprometido saíram com o assistente.**
 
-/**
- * Quanto da verba do mês já está comprometido.
- *
- * Ativa **e** pausada, a mesma base do ciclo.
- *
- * Contava só as ativas, e por isso o medidor dizia "R$ 1.200 comprometidos"
- * enquanto o incentivo de faixa, logo abaixo, dizia "você já declarou
- * R$ 1.700 este mês" — dois números para a mesma coisa na mesma tela. Verba de
- * campanha pausada continua comprometida: ela foi declarada, foi paga e volta a
- * gastar no instante em que alguém religa o interruptor.
- *
- * Em revisão fica de fora: não foi declarada nem paga.
- *
- * Deixou de ser constante de módulo quando as campanhas passaram a vir de
- * `_dados/`: uma soma calculada na importação fixa o valor do primeiro
- * carregamento do processo, e com dado de banco isso é um número velho servido
- * para sempre.
- */
-function comprometidoDe(lista: Campanha[]): number {
-  return lista
-    .filter((c) => c.estado === 'ativa' || c.estado === 'pausada')
-    .reduce((soma, c) => {
-      const valor = Number.parseFloat(c.verba.replace(/[^\d,]/g, '').replace(',', '.'));
-      return soma + (Number.isFinite(valor) ? valor : 0);
-    }, 0);
-}
+  Eram `VERBA_MENSAL = 5000` e `comprometidoDe()`, e existiam para o passo da
+  verba calcular quanto ainda cabia no mês. Com a campanha subindo pela
+  conversa, essa conta deixa de ser da tela: o invariante manda verificar o
+  teto **antes da chamada de escrita**, no servidor, com o valor gravado na
+  plataforma e lido de volta — não sobre um número digitado num formulário.
+
+  Quem precisar mostrar isso de novo numa tela, mostre a partir do ciclo
+  (`cicloAtual()`), que é a fonte que o ADR-0009 define.
+*/
 
 export const metadata = { title: 'Gerenciador de anúncios · Marketize' };
 
@@ -80,18 +42,15 @@ export default async function Campanhas({ searchParams }: PropsDePagina) {
   if (estado === 'erro') return <CampanhasComErro />;
   if (estado === 'vazio') return <CampanhasVazio />;
 
-  const [LISTA, CICLO, SALDO, OBJETIVOS, OFERTAS, CRIATIVOS, POSTS, METRICAS, CONTA] =
-    await Promise.all([
-      campanhas(),
-      cicloAtual(),
-      verbaSemTaxa(),
-      objetivos(),
-      ofertas(),
-      criativosAprovados(),
-      postsDoInstagram(),
-      metricasPorPeriodo(),
-      conta(),
-    ]);
+  const [LISTA, CICLO, SALDO, METRICAS, CONTA, PLANO, NUMERO] = await Promise.all([
+    campanhas(),
+    cicloAtual(),
+    verbaSemTaxa(),
+    metricasPorPeriodo(),
+    conta(),
+    planoDeMidia(),
+    numeroDoAgente(),
+  ]);
 
   return (
     <div className="flex flex-col gap-10">
@@ -102,22 +61,7 @@ export default async function Campanhas({ searchParams }: PropsDePagina) {
       <CabecalhoDePagina
         titulo="Gerenciador de anúncios"
         descricao="O que está no ar, quanto custou e o que trouxe de retorno."
-        acao={
-          <CriarCampanha
-            objetivos={OBJETIVOS}
-            ofertas={OFERTAS}
-            // Só os aprovados, e o filtro mora em `_dados/criativos`: oferecer
-            // um criativo não aprovado é oferecer algo que a plataforma pode
-            // recusar depois, e a recusa chegaria como erro sem causa aparente.
-            criativos={CRIATIVOS}
-            posts={POSTS}
-            verbaMensal={VERBA_MENSAL}
-            comprometido={comprometidoDe(LISTA)}
-            ciclo={CICLO}
-            {...(SALDO !== undefined ? { saldo: SALDO } : {})}
-            negocio={CONTA.nome}
-          />
-        }
+        acao={<SubirCampanha previstas={PLANO.campanhas} negocio={CONTA.nome} numero={NUMERO} />}
       />
 
       {/*

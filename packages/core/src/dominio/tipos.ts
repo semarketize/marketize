@@ -371,6 +371,46 @@ export type PostDoInstagram = {
   comentarios: number;
 };
 
+/* ────────────────────────────── Planos ─────────────────────────────────── */
+
+/**
+ * Uma campanha **prevista** no plano de mídia, que ainda não existe na
+ * plataforma.
+ *
+ * Não é `Campanha`: aquela tem id, estado, gasto e criativo, porque está no
+ * ar. Esta é uma proposta — nome, quanto da verba leva, e **por quê**. A
+ * justificativa é o que o Gestor de Mídia escreveu para o cliente decidir, e
+ * sem ela o plano vira uma lista de números sem argumento.
+ */
+export type CampanhaPrevista = {
+  nome: string;
+  /** Já formatada: "R$ 800,00". */
+  verba: string;
+  /** Fatia da verba total do plano, de 0 a 100. */
+  porcentagem: number;
+  objetivo: string;
+  justificativa: string;
+};
+
+/**
+ * Quem assina um texto gerado.
+ *
+ * Os mesmos dois literais existem em `packages/ui`, no `BlocoDoAgente`, e a
+ * duplicação é deliberada: o design system **não depende do domínio**, e
+ * acoplá-lo para economizar uma linha seria pagar caro por pouco. O que impede
+ * os dois de divergirem é um teste, não um import.
+ */
+export type Agente = 'Estrategista' | 'Gestor de Mídia';
+
+/** O que o Gestor de Mídia propôs a partir do plano estratégico aprovado. */
+export type PlanoDeMidia = {
+  agente: Agente;
+  /** Relativo, já formatado — "há 2 dias". */
+  quando: string;
+  resumo: string;
+  campanhas: CampanhaPrevista[];
+};
+
 /* ─────────────────────── Relatório por período ─────────────────────────── */
 
 export type PeriodoDeRelatorio = 'hoje' | '7dias' | '30dias' | 'mes';

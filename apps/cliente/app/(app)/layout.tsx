@@ -1,7 +1,7 @@
 import { Suspense, type ReactNode } from 'react';
 import { redirect } from 'next/navigation';
 import { ProvedorDeAvisos, PularParaConteudo } from '@marketize/ui';
-import { lerSessao } from '../_dados/sessao';
+import { lerSessao, sessaoBloqueada } from '../_dados/sessao';
 import { ProvedorDeAjuda } from './_componentes/PedirAjuda';
 import { AvisoDeOffline } from './_componentes/AvisoDeOffline';
 import { BarraDeDesenvolvimento } from '../_dev/AlternadorDeEstado';
@@ -51,6 +51,12 @@ export default async function LayoutDoApp({ children }: { children: ReactNode })
   // explicação é fazer a pessoa achar que perdeu o que estava fazendo.
   if (leitura.estado === 'expirada') redirect('/sessao-expirada');
   if (leitura.estado === 'ausente') redirect('/entrar');
+
+  // **Ter sessão não é poder entrar.** O selo foi emitido antes do bloqueio e
+  // continua válido: assinatura confere, validade não venceu. Quem decide é o
+  // banco, e a tela de destino já existe desde a Fase 0 — o que faltava era
+  // alguém chamá-la (RF-04).
+  if (await sessaoBloqueada(leitura.sessao.userId)) redirect('/bloqueado');
 
   return (
     <ProvedorDeAvisos>

@@ -1,6 +1,8 @@
 import 'server-only';
 
 import { cookies } from 'next/headers';
+import { usuarioBloqueado } from '@marketize/db';
+import { banco } from './banco';
 import {
   NOME_DO_COOKIE,
   VALIDADE_PADRAO_EM_DIAS,
@@ -73,4 +75,19 @@ export async function gravarSessao(sessao: Sessao): Promise<void> {
 
 export async function encerrarSessao(): Promise<void> {
   (await cookies()).delete(NOME_DO_COOKIE);
+}
+
+/**
+ * O selo prova **quem** é a pessoa, não que ela ainda pode entrar.
+ *
+ * Quem entrou ontem e foi bloqueado hoje continua com um cookie perfeitamente
+ * válido: a assinatura confere, a validade não venceu, e o `account_id` é o
+ * certo. Nada no selo sabe do bloqueio — ele foi emitido antes.
+ *
+ * Por isso o portão do layout pergunta ao banco, e não ao cookie. É uma
+ * consulta por sessão de navegação, não por tela: o layout do grupo `(app)`
+ * não remonta ao trocar de rota.
+ */
+export async function sessaoBloqueada(userId: string): Promise<boolean> {
+  return usuarioBloqueado(banco(), userId);
 }

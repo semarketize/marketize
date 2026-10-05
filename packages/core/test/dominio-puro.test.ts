@@ -43,3 +43,33 @@ describe('o domínio é puro', () => {
     }
   });
 });
+
+/**
+ * `Agente` existe em dois lugares, e é de propósito: `packages/ui` não depende
+ * do domínio, porque design system que conhece domínio deixa de ser design
+ * system. O preço é que os dois podem divergir em silêncio — um agente novo
+ * acrescentado num lado e esquecido no outro —, e quem paga é a tela, que para
+ * de compilar numa linha que não explica a causa.
+ *
+ * Este teste é o import que não existe.
+ */
+describe('Agente, declarado duas vezes de propósito', () => {
+  it('os literais do domínio e do design system são os mesmos', () => {
+    const doDominio = extrairLiterais(
+      resolve(DOMINIO, 'tipos.ts'),
+      /export type Agente = ([^;]+);/,
+    );
+    const doDesignSystem = extrairLiterais(
+      resolve(DOMINIO, '../../../ui/src/componentes/BlocoDoAgente.tsx'),
+      /export type Agente = ([^;]+);/,
+    );
+
+    expect(doDominio.length, 'não achei os literais no domínio').toBeGreaterThan(0);
+    expect(doDesignSystem).toEqual(doDominio);
+  });
+});
+
+function extrairLiterais(arquivo: string, padrao: RegExp): string[] {
+  const corpo = padrao.exec(readFileSync(arquivo, 'utf8'))?.[1] ?? '';
+  return [...corpo.matchAll(/'([^']+)'/g)].map((m) => m[1] ?? '').sort();
+}
