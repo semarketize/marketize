@@ -45,7 +45,7 @@ export type {
   VerbaSemTaxa,
 } from './tipos';
 
-export { ROTULO_DO_PERIODO, diagnosticar, leiturasDe, valorEmReais } from './metricas';
+export { ROTULO_DO_PERIODO, diagnosticar, leiturasDe, valorEmReais, emJanela } from './metricas';
 export type { Diagnostico } from './metricas';
 
 export {

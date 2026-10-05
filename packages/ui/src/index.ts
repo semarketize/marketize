@@ -32,6 +32,8 @@ export type { TomDeSelo } from './componentes/Selo';
 export { SecaoDePagina, GradeDeCartoes } from './componentes/SecaoDePagina';
 export { CartaoDeAcesso } from './componentes/CartaoDeAcesso';
 export { CartaoDeMidia } from './componentes/CartaoDeMidia';
+export { LinhaDeAcesso, ListaDeAcessos } from './componentes/LinhaDeAcesso';
+export { PainelDeNumeros } from './componentes/PainelDeNumeros';
 export { Destaque } from './componentes/Destaque';
 export { Carrossel } from './componentes/Carrossel';
 export { Metrica } from './componentes/Metrica';

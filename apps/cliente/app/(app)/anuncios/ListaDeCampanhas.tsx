@@ -1,24 +1,28 @@
 'use client';
 
 import Link from 'next/link';
+import { Descendo, Subindo } from '@marketize/ui/icones';
 import { useEffect, useMemo, useState } from 'react';
 import {
   BarraDeFiltros,
+  Icone,
   Interruptor,
-  Metrica,
   Miniatura,
   NadaPendente,
   PERIODO_PERSONALIZADO,
+  PainelDeNumeros,
   SeletorDeColunas,
   SeletorDePeriodo,
   Selo,
   Tabela,
+  cn,
   useAvisos,
   type ColunaDeTabela,
   type FaixaDeDatas,
 } from '@marketize/ui';
 import {
   ROTULO_DO_PERIODO,
+  emJanela,
   valorEmReais,
   type MetricasPorPeriodo,
   type Campanha,
@@ -126,6 +130,32 @@ const reais = (v: number) =>
  * texto ao lado, e duas representações do mesmo estado na mesma linha é
  * redundância que ocupa coluna e faz a pessoa procurar qual das duas vale.
  */
+/**
+ * A variação na frase, com seta e sinal — nunca só a cor (§4, WCAG 1.4.1).
+ *
+ * Sobe nem sempre é bom: custo por resultado em alta é má notícia. Quem passa
+ * a variação diz o que ela significa, como em `Metrica`; aqui o componente só
+ * não repete o rótulo, porque a frase já o deu.
+ */
+function SinalDeVariacao({
+  variacao,
+}: {
+  variacao: { valor: string; sentido: 'subiu' | 'desceu'; leitura: 'boa' | 'ruim' };
+}) {
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center gap-1 font-medium tabular-nums',
+        variacao.leitura === 'boa' ? 'text-aprovado' : 'text-rejeitado',
+      )}
+    >
+      <Icone de={variacao.sentido === 'subiu' ? Subindo : Descendo} tamanho="inline" />
+      {variacao.sentido === 'subiu' ? '+' : '−'}
+      {variacao.valor}
+    </span>
+  );
+}
+
 function seloDe(campanha: Campanha) {
   if (campanha.criadaPorAgente) return <Selo tom="pendente">Criada pelo agente</Selo>;
   return <Selo tom="pendente">Em revisão</Selo>;
@@ -475,24 +505,57 @@ function Resumo({
   const variacao = dominante === undefined ? undefined : metricas[dominante.id]?.variacao;
 
   return (
-    <section aria-label={`Resumo das campanhas — ${janela}`} className="grade-de-cartoes">
-      <Metrica
-        rotulo="Alcance"
-        valor={alcance > 0 ? alcance.toLocaleString('pt-BR') : '—'}
-        apoio={`pessoas · ${janela}`}
-      />
-      <Metrica rotulo="Gasto" valor={reais(gasto)} apoio={`de ${reais(previsto)} previstos`} />
-      <Metrica
-        rotulo="Resultados"
-        valor={resultados > 0 ? String(resultados) : '—'}
-        apoio={janela}
-      />
-      <Metrica
-        rotulo="Custo por resultado"
-        valor={resultados > 0 ? reais(custo) : '—'}
-        apoio={janela}
-        {...(variacao !== undefined
-          ? { variacao: variacao.valor, sentido: variacao.sentido, leitura: variacao.leitura }
+    <section aria-label={`Resumo das campanhas — ${janela}`}>
+      {/*
+        Mesma forma da home: um número herói e o resto como contexto dele.
+        Quatro métricas de peso igual não diziam qual olhar primeiro, e aqui o
+        gasto é o que a pessoa sente — os outros três explicam o que ele
+        comprou.
+
+        O alcance sai do painel e vira linha da tabela, abaixo: ele é o número
+        mais fraco dos quatro para decidir, e ocupava um quarto da faixa.
+      */}
+      <PainelDeNumeros
+        destaque={{ valor: reais(gasto), rotulo: `gastos ${emJanela(janela)}` }}
+        apoio={
+          resultados > 0 ? (
+            <>
+              Viraram <strong className="font-medium tabular-nums">{resultados} resultados</strong>,
+              a <strong className="font-medium tabular-nums">{reais(custo)}</strong> cada
+              {variacao === undefined ? null : (
+                <>
+                  {' '}
+                  — <SinalDeVariacao variacao={variacao} />
+                </>
+              )}
+              .
+            </>
+          ) : (
+            <>Ainda sem resultados nesta janela.</>
+          )
+        }
+        {...(previsto > 0
+          ? {
+              medidor: {
+                de: Math.round(gasto),
+                ate: Math.round(previsto),
+                rotulo: 'Do previsto',
+                descricao: `${reais(gasto)} de ${reais(previsto)} previstos`,
+              },
+            }
+          : {})}
+        {...(alcance > 0
+          ? {
+              rodape: (
+                <p className="border-t border-line pt-4 text-apoio text-muted">
+                  Alcançou{' '}
+                  <strong className="font-medium text-ink tabular-nums">
+                    {alcance.toLocaleString('pt-BR')} pessoas
+                  </strong>{' '}
+                  — somando as campanhas, então quem viu duas conta duas vezes.
+                </p>
+              ),
+            }
           : {})}
       />
     </section>

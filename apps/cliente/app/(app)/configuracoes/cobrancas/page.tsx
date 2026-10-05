@@ -7,8 +7,8 @@ import {
   Esqueleto,
   Icone,
   MemoriaDeCalculo,
-  Metrica,
   NadaPendente,
+  PainelDeNumeros,
   SecaoDePagina,
   Selo,
   Tabela,
@@ -79,27 +79,44 @@ export default async function Cobrancas({ searchParams }: PropsDePagina) {
       />
 
       {!vazio ? (
-        <section aria-label="Resumo das cobranças" className="grade-de-cartoes">
-          <Metrica rotulo="Taxa deste mês" valor="R$ 510,00" apoio="30% sobre R$ 1.700,00" />
-          <Metrica rotulo="Total pago" valor="R$ 1.410,00" apoio="em 3 meses" />
+        <section aria-label="Resumo das cobranças">
           {/*
-            Sem variação de faixa: os três meses fecharam em 30%, e uma seta
-            de queda ali afirmaria uma melhora que não houve. Métrica de
-            dinheiro é onde a variação decorativa custa mais caro.
+            Mesma forma da home e do gerenciador: um número herói e o resto
+            como contexto. A taxa do mês é o que a pessoa veio ver; o total
+            pago e a verba guardada explicam o entorno dele.
+
+            Sem variação de faixa, aqui como antes: os três meses fecharam em
+            30%, e uma seta de queda afirmaria uma melhora que não houve.
+            Número de dinheiro é onde a variação decorativa custa mais caro.
           */}
-          {/*
-            Conta sem sobra não ganha um cartão dizendo "R$ 0,00": a métrica
-            existe para responder "quanto eu tenho guardado", e zero não é a
-            resposta — é a ausência da pergunta. Quando `verbaSemTaxa()` vier
-            do banco, a maioria das contas cai aqui.
-          */}
-          {SOBRA !== undefined ? (
-            <Metrica
-              rotulo="Verba sem taxa"
-              valor={emReais(SOBRA.valor)}
-              apoio={`vale até ${SOBRA.validoAte}`}
-            />
-          ) : null}
+          <PainelDeNumeros
+            destaque={{ valor: 'R$ 510,00', rotulo: 'de taxa neste mês' }}
+            apoio={
+              <>
+                São <strong className="font-medium tabular-nums">30%</strong> sobre os{' '}
+                <strong className="font-medium tabular-nums">R$ 1.700,00</strong> que você investiu.
+                No total, <strong className="font-medium tabular-nums">R$ 1.410,00</strong> em 3
+                meses.
+              </>
+            }
+            {...(SOBRA === undefined
+              ? {}
+              : {
+                  // Conta sem sobra não ganha uma linha dizendo "R$ 0,00": ela
+                  // responde "quanto eu tenho guardado", e zero não é a
+                  // resposta — é a ausência da pergunta. Quando
+                  // `verbaSemTaxa()` vier do banco, a maioria cai aqui.
+                  rodape: (
+                    <p className="border-t border-line pt-4 text-apoio text-muted">
+                      Você tem{' '}
+                      <strong className="font-medium text-ink tabular-nums">
+                        {emReais(SOBRA.valor)}
+                      </strong>{' '}
+                      de verba com a gestão já paga, válida até {SOBRA.validoAte}.
+                    </p>
+                  ),
+                })}
+          />
         </section>
       ) : null}
 

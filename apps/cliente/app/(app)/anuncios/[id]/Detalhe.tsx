@@ -5,21 +5,25 @@ import {
   Abas,
   BlocoDoAgente,
   Card,
+  Icone,
   LinhaDoTempo,
   Metrica,
   Miniatura,
   NadaPendente,
   PERIODO_PERSONALIZADO,
+  PainelDeNumeros,
   SecaoDePagina,
   SeletorDePeriodo,
   TituloDeCard,
+  cn,
   type Aba,
   type EventoDaLinha,
   type FaixaDeDatas,
 } from '@marketize/ui';
-import { Automatico, Rejeitado } from '@marketize/ui/icones';
+import { Automatico, Descendo, Rejeitado, Subindo } from '@marketize/ui/icones';
 import {
   ROTULO_DO_PERIODO,
+  emJanela,
   diagnosticar,
   type Criativo,
   type MetricasPorPeriodo,
@@ -201,27 +205,73 @@ function Desempenho({
           />
         </div>
 
-        <section aria-label={`Resultado da campanha — ${janela}`} className="grade-de-cartoes">
-          <Metrica
-            rotulo="Alcance"
-            valor={metricas.alcance > 0 ? metricas.alcance.toLocaleString('pt-BR') : '—'}
-            apoio={`pessoas · ${janela}`}
-          />
-          <Metrica rotulo="Gasto" valor={metricas.gasto} apoio={`de ${campanha.verba} previstos`} />
-          <Metrica
-            rotulo="Resultados"
-            valor={metricas.resultados > 0 ? String(metricas.resultados) : '—'}
-            apoio={janela}
-          />
-          <Metrica
-            rotulo="Custo por resultado"
-            valor={metricas.custoPorResultado}
-            apoio={janela}
-            {...(metricas.variacao !== undefined
+        {/*
+          O primeiro andar ganha a forma com herói, como a home e o
+          gerenciador: o gasto é o que decide, e os outros três explicam o que
+          ele comprou.
+
+          O **segundo** andar — "Como está entregando", abaixo — continua com
+          quatro números de peso igual, e isso é decisão, não esquecimento:
+          impressões, cliques e frequência existem para serem lidos **juntos**
+          quando algo piora. Eleger um herói ali inventaria uma hierarquia que
+          o dado não tem. Congruência é fazer a mesma pergunta em cada tela,
+          não impor a mesma forma.
+        */}
+        <section aria-label={`Resultado da campanha — ${janela}`}>
+          <PainelDeNumeros
+            destaque={{ valor: metricas.gasto, rotulo: `gastos ${emJanela(janela)}` }}
+            apoio={
+              metricas.resultados > 0 ? (
+                <>
+                  Viraram{' '}
+                  <strong className="font-medium tabular-nums">
+                    {metricas.resultados} resultados
+                  </strong>
+                  , a{' '}
+                  <strong className="font-medium tabular-nums">{metricas.custoPorResultado}</strong>{' '}
+                  cada
+                  {metricas.variacao === undefined ? null : (
+                    <>
+                      {' '}
+                      —{' '}
+                      <span
+                        className={cn(
+                          'inline-flex items-center gap-1 font-medium tabular-nums',
+                          metricas.variacao.leitura === 'boa' ? 'text-aprovado' : 'text-rejeitado',
+                        )}
+                      >
+                        <Icone
+                          de={metricas.variacao.sentido === 'subiu' ? Subindo : Descendo}
+                          tamanho="inline"
+                        />
+                        {metricas.variacao.sentido === 'subiu' ? '+' : '−'}
+                        {metricas.variacao.valor}
+                      </span>
+                    </>
+                  )}
+                  .
+                </>
+              ) : (
+                <>Ainda sem resultados nesta janela.</>
+              )
+            }
+            medidor={{
+              de: Math.round(valorEmReais(metricas.gasto)),
+              ate: Math.round(valorEmReais(campanha.verba)),
+              rotulo: 'Do previsto',
+              descricao: `${metricas.gasto} de ${campanha.verba} previstos`,
+            }}
+            {...(metricas.alcance > 0
               ? {
-                  variacao: metricas.variacao.valor,
-                  sentido: metricas.variacao.sentido,
-                  leitura: metricas.variacao.leitura,
+                  rodape: (
+                    <p className="border-t border-line pt-4 text-apoio text-muted">
+                      Apareceu para{' '}
+                      <strong className="font-medium text-ink tabular-nums">
+                        {metricas.alcance.toLocaleString('pt-BR')} pessoas
+                      </strong>
+                      .
+                    </p>
+                  ),
                 }
               : {})}
           />

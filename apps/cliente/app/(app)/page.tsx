@@ -4,6 +4,8 @@ import {
   AreaCarregando,
   CabecalhoDePagina,
   CartaoDeAcesso,
+  LinhaDeAcesso,
+  ListaDeAcessos,
   CartaoDeMidia,
   Carrossel,
   Esqueleto,
@@ -225,7 +227,12 @@ async function DepoisDaAtivacao() {
 
       {/* Faixa 3 — o que mais dá para fazer. Era o menu lateral. */}
       <SecaoDePagina titulo="Acessos rápidos">
-        <div className="grade-de-cartoes">
+        {/*
+          Duas colunas e não a `grade-de-cartoes`: a grade por `minmax` abre
+          três colunas na largura do app e deixaria um terço vazio ao lado de
+          dois cartões. Com dois, metade cada é o arranjo que não tem buraco.
+        */}
+        <div className="grid gap-(--grade-gutter) amplo:grid-cols-2">
           <CartaoDeAcesso
             rotulo="Gerenciador de anúncios"
             apoio="O que está no ar e quanto trouxe de retorno"
@@ -240,46 +247,59 @@ async function DepoisDaAtivacao() {
             href="/plano/midia"
             Link={Link}
           />
-          <CartaoDeAcesso
-            rotulo="Criativos"
-            apoio="Suas fotos e vídeos, e os posts do Instagram"
-            icone={Imagem}
-            href="/configuracoes/negocio/criativos"
-            Link={Link}
-          />
-          <CartaoDeAcesso
-            rotulo="Cobranças"
-            apoio="O que você já pagou, com a conta de cada mês"
-            icone={Fee}
-            href="/configuracoes/cobrancas"
-            Link={Link}
-          />
-          <CartaoDeAcesso
-            rotulo="Solicitações"
-            apoio="Peça uma mudança com suas palavras"
-            icone={Solicitacoes}
-            href="/configuracoes/solicitacoes"
-            Link={Link}
-            // O contador só aparece havendo o que contar: selo fixo em item
-            // sem trabalho acumulado treina o olho a ignorar todos.
-            {...(esperando > 0
-              ? {
-                  selo: (
-                    <Selo tom="pendente">
-                      {esperando} esperando {esperando === 1 ? 'resposta' : 'respostas'}
-                    </Selo>
-                  ),
-                }
-              : {})}
-          />
-          <CartaoDeAcesso
-            rotulo="Aprender"
-            apoio="Aulas curtas sobre o que faz um anúncio funcionar"
-            icone={Aprender}
-            href="/aprender"
-            Link={Link}
-          />
         </div>
+
+        {/*
+          Os quatro de administração em linha, não em cartão.
+
+          A forma codifica a importância: cartão para o que se **acompanha**,
+          linha para o que se **visita quando precisa**. Seis cartões idênticos
+          davam ao caminho do dinheiro a mesma presença da área de aulas — e
+          uma tela em que tudo pesa igual é uma tela sem hierarquia.
+
+          É a mesma distinção que fez `/configuracoes` existir como seção à
+          parte: o que se usa e o que se administra são coisas diferentes.
+        */}
+        <ListaDeAcessos rotulo="Sua conta" className="mt-4">
+          <li>
+            <LinhaDeAcesso
+              rotulo="Criativos"
+              icone={Imagem}
+              href="/configuracoes/negocio/criativos"
+              Link={Link}
+            />
+          </li>
+          <li>
+            <LinhaDeAcesso
+              rotulo="Cobranças"
+              icone={Fee}
+              href="/configuracoes/cobrancas"
+              Link={Link}
+            />
+          </li>
+          <li>
+            <LinhaDeAcesso
+              rotulo="Solicitações"
+              icone={Solicitacoes}
+              href="/configuracoes/solicitacoes"
+              Link={Link}
+              // O contador só aparece havendo o que contar: selo fixo em item
+              // sem trabalho acumulado treina o olho a ignorar todos.
+              {...(esperando > 0
+                ? {
+                    selo: (
+                      <Selo tom="pendente">
+                        {esperando} esperando {esperando === 1 ? 'resposta' : 'respostas'}
+                      </Selo>
+                    ),
+                  }
+                : {})}
+            />
+          </li>
+          <li>
+            <LinhaDeAcesso rotulo="Aprender" icone={Aprender} href="/aprender" Link={Link} />
+          </li>
+        </ListaDeAcessos>
       </SecaoDePagina>
 
       {/* Faixa 4 — o que mudou. Era o sino do rodapé da barra lateral. */}

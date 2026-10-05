@@ -104,3 +104,19 @@ export const ROTULO_DO_PERIODO: Record<PeriodoDeRelatorio, string> = {
   '30dias': 'últimos 30 dias',
   mes: 'este mês',
 };
+
+/**
+ * A janela como complemento de uma frase, não como rótulo solto.
+ *
+ * `ROTULO_DO_PERIODO` devolve sintagma nominal — "últimos 7 dias", "este mês"
+ * —, e emendá-lo direto num particípio come a preposição: "investidos últimos
+ * 7 dias". Vive aqui, ao lado do rótulo que ela complementa, porque a segunda
+ * tela a escrever isso escreveu errado de novo: a primeira correção ficou
+ * presa num arquivo e a regra não viajou junto.
+ *
+ * A faixa escolhida à mão já vem com "de … até …" e dispensa o "nos"; o estado
+ * "escolha as datas" não é janela nenhuma.
+ */
+export function emJanela(janela: string): string {
+  return /^(de |escolha)/.test(janela) ? janela : `nos ${janela}`;
+}

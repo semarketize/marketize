@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import {
-  Metrica,
+  PainelDeNumeros,
   SecaoDePagina,
   SeletorDePeriodo,
   PERIODO_PERSONALIZADO,
@@ -10,6 +10,7 @@ import {
 } from '@marketize/ui';
 import {
   ROTULO_DO_PERIODO,
+  emJanela,
   valorEmReais,
   type Campanha,
   type MetricasPorPeriodo,
@@ -82,6 +83,16 @@ export function NumerosDoPainel({
    */
   const custoPorResultado = resultados > 0 ? gasto / resultados : undefined;
 
+  /**
+   * O previsto do mês, somado das campanhas no ar.
+   *
+   * É o que dá régua ao investido: sozinho, "R$ 373,10" não responde se é
+   * muito, pouco, ou quanto falta. Vem das próprias campanhas e não de uma
+   * constante — foi assim que a home antiga e o plano de mídia chegaram a
+   * mostrar números diferentes para a mesma verba.
+   */
+  const previsto = noAr.reduce((soma, c) => soma + valorEmReais(c.verba), 0);
+
   return (
     <SecaoDePagina
       titulo="Seus números"
@@ -95,17 +106,33 @@ export function NumerosDoPainel({
         />
       }
     >
-      <div className="grade-de-cartoes">
-        <Metrica rotulo="Investido" valor={emReais(gasto)} apoio={janela} />
-        <Metrica rotulo="Resultados" valor={String(resultados)} apoio={janela} />
-        <Metrica
-          rotulo="Custo por resultado"
+      <PainelDeNumeros
+        destaque={{ valor: emReais(gasto), rotulo: `investidos ${emJanela(janela)}` }}
+        apoio={
           // Sem resultado não há custo por resultado — e "R$ 0,00" ali diria
-          // que sai de graça, que é o contrário do que aconteceu.
-          valor={custoPorResultado === undefined ? '—' : emReais(custoPorResultado)}
-          apoio={custoPorResultado === undefined ? 'ainda sem resultados' : janela}
-        />
-      </div>
+          // que sai de graça, que é o contrário do que aconteceu. A frase
+          // muda de forma, não ganha um travessão no meio.
+          resultados === 0 || custoPorResultado === undefined ? (
+            <>Ainda sem resultados nesta janela.</>
+          ) : (
+            <>
+              Viraram <strong className="font-medium tabular-nums">{resultados} resultados</strong>,
+              a <strong className="font-medium tabular-nums">{emReais(custoPorResultado)}</strong>{' '}
+              cada.
+            </>
+          )
+        }
+        {...(previsto > 0
+          ? {
+              medidor: {
+                de: Math.round(gasto),
+                ate: Math.round(previsto),
+                rotulo: 'Do previsto para o mês',
+                descricao: `${emReais(gasto)} de ${emReais(previsto)} previstos`,
+              },
+            }
+          : {})}
+      />
     </SecaoDePagina>
   );
 }
