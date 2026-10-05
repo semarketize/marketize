@@ -68,3 +68,48 @@ describe('Tabela', () => {
     expect(screen.getByRole('columnheader', { name: 'Conta' })).toBeInTheDocument();
   });
 });
+
+/**
+ * As três classes do invólucro, e nenhuma é decoração.
+ *
+ * Elas foram ganhas uma de cada vez, sempre pela mesma medição: a página do
+ * gerenciador de anúncios rolando na horizontal a 390px. É um sintoma que
+ * engana, porque **nada visível fica fora da tela** — o que estoura tem 1px e
+ * é invisível por construção.
+ *
+ * | Classe | Sem ela |
+ * |---|---|
+ * | `min-w-0` | Filho de flex não encolhe abaixo do conteúdo, e a tabela empurra o contêiner |
+ * | `overflow-x-auto` | A tabela larga estica a página em vez de rolar dentro de si |
+ * | `relative` | Os `sr-only` absolutos de dentro das células escapam e esticam o documento |
+ *
+ * A terceira é a menos óbvia: `overflow` cria contexto de rolagem, mas não
+ * containing block. Um descendente `position: absolute` resolve a posição
+ * contra o ancestral **posicionado** mais próximo — e sem `relative` aqui,
+ * esse ancestral é a página.
+ *
+ * O teste é de classe e não de comportamento porque jsdom não calcula layout:
+ * `getBoundingClientRect` devolve zeros, e um teste de rolagem passaria sempre.
+ * Quem prova o comportamento é a medição em navegador; isto impede a remoção
+ * distraída de uma das três.
+ */
+describe('o invólucro que contém a rolagem', () => {
+  it('traz min-w-0, overflow-x-auto e relative', () => {
+    const { container } = render(
+      <Tabela
+        rotulo="Campanhas"
+        colunas={[{ chave: 'nome', rotulo: 'Nome', celula: (c: { nome: string }) => c.nome }]}
+        itens={[{ nome: 'Pão na chapa' }]}
+        chaveDe={(c) => c.nome}
+      />,
+    );
+
+    const involucro = container.firstElementChild;
+    expect(involucro).toHaveClass('min-w-0');
+    expect(involucro).toHaveClass('overflow-x-auto');
+    expect(
+      involucro,
+      'sem `relative`, os sr-only absolutos escapam e esticam a página',
+    ).toHaveClass('relative');
+  });
+});

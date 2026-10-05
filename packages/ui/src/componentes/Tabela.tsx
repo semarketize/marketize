@@ -68,8 +68,18 @@ export function Tabela<T>({
   // contêiner**, e a rolagem que deveria ficar dentro dela vaza para a página
   // inteira. Medido a 390px: a página do gerenciador de anúncios rolava na
   // horizontal enquanto a tabela, sozinha, já rolava certo.
+  //
+  // **`relative` é o terceiro do par, e ele veio depois — pela mesma medição,
+  // de novo rolando a 390px.** `overflow` cria contexto de rolagem, mas não
+  // containing block: um descendente `position: absolute` resolve sua posição
+  // contra o ancestral **posicionado** mais próximo, não contra este `div`. Os
+  // rótulos `sr-only` de dentro das células são absolutos, nascem lá pelos
+  // 530px da tabela larga, escapam desta caixa e esticam o documento.
+  //
+  // O sintoma engana: a página rola 143px na horizontal e nada visível está
+  // fora da tela, porque o que estourou tem 1px e é invisível por construção.
   return (
-    <div className={cn('w-full min-w-0 overflow-x-auto', className)}>
+    <div className={cn('relative w-full min-w-0 overflow-x-auto', className)}>
       <table className="w-full border-collapse text-corpo">
         <caption className="sr-only">{rotulo}</caption>
 
