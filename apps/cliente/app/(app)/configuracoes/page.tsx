@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import {
   Alerta,
   AreaCarregando,
@@ -7,6 +8,7 @@ import {
   Esqueleto,
   Selo,
   TituloDeCard,
+  VoltarPara,
 } from '@marketize/ui';
 import { conta, perfil } from '../../_dados/negocio';
 import { lerEstado, type PropsDePagina } from '../../_dev/estado';
@@ -36,6 +38,10 @@ export default async function PerfilEConta({ searchParams }: PropsDePagina) {
 
   return (
     <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-8">
+      <VoltarPara href="/" Link={Link}>
+        Início
+      </VoltarPara>
+
       <CabecalhoDePagina
         titulo="Perfil e conta"
         descricao="Seus dados de acesso e o que você recebe da Marketize."
@@ -103,6 +109,10 @@ export default async function PerfilEConta({ searchParams }: PropsDePagina) {
 function Dado({ rotulo, valor, selo }: { rotulo: string; valor: string; selo?: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-1 amplo:flex-row amplo:flex-wrap amplo:items-center amplo:gap-3">
+      <VoltarPara href="/" Link={Link}>
+        Início
+      </VoltarPara>
+
       <span className="shrink-0 text-apoio text-muted amplo:w-28">{rotulo}</span>
       <span className="min-w-0 flex-1 text-corpo break-all text-ink">{valor}</span>
       {selo}
@@ -129,6 +139,11 @@ function PerfilCarregando() {
 function PerfilComErro() {
   return (
     <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-6">
+      {/* Também aqui: sem moldura, tela de erro sem volta é beco. */}
+      <VoltarPara href="/" Link={Link}>
+        Início
+      </VoltarPara>
+
       <CabecalhoDePagina titulo="Perfil e conta" />
 
       <Alerta tom="erro">

@@ -9,10 +9,12 @@ import {
   MemoriaDeCalculo,
   SecaoDePagina,
   TituloDeCard,
+  VoltarPara,
   elo,
 } from '@marketize/ui';
 import { Avancar, Fee } from '@marketize/ui/icones';
 import { planoDeMidia } from '../../../_dados/planos';
+import { conta } from '../../../_dados/negocio';
 import { valorEmReais } from '@marketize/core/dominio';
 import { calcularCobranca } from '@marketize/core/taxa';
 import { lerGeracao, type PropsDePagina } from '../../../_dev/estado';
@@ -60,7 +62,7 @@ const emReais = (centavos: number) =>
   });
 export default async function PlanoDeMidia({ searchParams }: PropsDePagina) {
   const geracao = lerGeracao(await searchParams);
-  const PLANO_DE_MIDIA = await planoDeMidia();
+  const [PLANO_DE_MIDIA, CONTA] = await Promise.all([planoDeMidia(), conta()]);
 
   const VERBA_DO_PLANO = PLANO_DE_MIDIA.campanhas.reduce(
     (soma, campanha) => soma + Math.round(valorEmReais(campanha.verba) * 100),
@@ -91,6 +93,10 @@ export default async function PlanoDeMidia({ searchParams }: PropsDePagina) {
 
   return (
     <div className="flex flex-col gap-10">
+      <VoltarPara href="/" Link={Link}>
+        Início
+      </VoltarPara>
+
       <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-10">
         <CabecalhoDePagina
           titulo="Seu plano de mídia"
@@ -210,7 +216,16 @@ export default async function PlanoDeMidia({ searchParams }: PropsDePagina) {
                 ? `${emReais(COBRANCA_DO_PLANO.aCobrar)} de taxa`
                 : 'taxa a combinar'}
             </span>
-            <span className="block">Aprovar leva à ativação. Nada sobe antes do pagamento.</span>
+            {/*
+              **O negócio nomeado no ponto da decisão** (ADR-0016 §5), e não na
+              moldura, que não existe mais. Um usuário pode ter vários negócios
+              — é aqui que campanha sobe na conta errada, e a barra de aprovação
+              é o último lugar onde dá para perceber antes de o dinheiro andar.
+            */}
+            <span className="block">
+              Aprovar leva à ativação de <strong className="font-medium">{CONTA.nome}</strong>. Nada
+              sobe antes do pagamento.
+            </span>
           </>
         }
         primaria={

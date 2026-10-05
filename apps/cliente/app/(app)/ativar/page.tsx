@@ -3,11 +3,12 @@ import {
   Alerta,
   CabecalhoDePagina,
   Card,
-  Miniatura,
   Icone,
   Medidor,
   MemoriaDeCalculo,
+  Miniatura,
   Requisito,
+  VoltarPara,
   aparenciaDeBotao,
   elo,
 } from '@marketize/ui';
@@ -41,6 +42,10 @@ export default async function Ativar() {
 
   return (
     <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-10">
+      <VoltarPara href="/" Link={Link}>
+        Início
+      </VoltarPara>
+
       <CabecalhoDePagina
         titulo="Colocar no ar"
         descricao="Três coisas independentes. Faça na ordem que for mais fácil para você — nenhuma espera a outra."

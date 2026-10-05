@@ -1,6 +1,6 @@
 import Link from 'next/link';
-import { CabecalhoDePagina, Icone, aparenciaDeBotao } from '@marketize/ui';
-import { Gerenciagram, Voltar } from '@marketize/ui/icones';
+import { CabecalhoDePagina, Icone, VoltarPara, aparenciaDeBotao } from '@marketize/ui';
+import { Gerenciagram } from '@marketize/ui/icones';
 import { criativos } from '../../../../_dados/criativos';
 import { Galeria } from './Galeria';
 
@@ -20,13 +20,9 @@ export default async function Criativos() {
 
   return (
     <div className="flex flex-col gap-8">
-      <Link
-        href="/configuracoes/negocio"
-        className="inline-flex w-fit items-center gap-2 text-apoio text-muted transition-colors duration-(--movimento-rapido) ease-out hover:text-ink foco-visivel"
-      >
-        <Icone de={Voltar} tamanho="acao" />
+      <VoltarPara href="/configuracoes/negocio" Link={Link}>
         Meu negócio
-      </Link>
+      </VoltarPara>
 
       <CabecalhoDePagina
         titulo="Criativos"

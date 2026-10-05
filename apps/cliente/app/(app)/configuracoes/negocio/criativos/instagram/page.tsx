@@ -8,9 +8,10 @@ import {
   EstadoVazio,
   GradeDeCartoes,
   Icone,
+  VoltarPara,
   aparenciaDeBotao,
 } from '@marketize/ui';
-import { Gerenciagram, Voltar } from '@marketize/ui/icones';
+import { Gerenciagram } from '@marketize/ui/icones';
 import { postsDoInstagram } from '../../../../../_dados/criativos';
 import { lerEstado, type PropsDePagina } from '../../../../../_dev/estado';
 
@@ -126,13 +127,9 @@ export default async function PostsDoInstagram({ searchParams }: PropsDePagina) 
 
 function VoltarParaCriativos() {
   return (
-    <Link
-      href="/configuracoes/negocio/criativos"
-      className="inline-flex w-fit items-center gap-2 text-apoio text-muted transition-colors duration-(--movimento-rapido) ease-out hover:text-ink foco-visivel"
-    >
-      <Icone de={Voltar} tamanho="acao" />
+    <VoltarPara href="/configuracoes/negocio/criativos" Link={Link}>
       Criativos
-    </Link>
+    </VoltarPara>
   );
 }
 

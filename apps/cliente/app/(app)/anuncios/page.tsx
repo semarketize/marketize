@@ -7,6 +7,7 @@ import {
   Esqueleto,
   EstadoVazio,
   GradeDeCartoes,
+  VoltarPara,
   elo,
 } from '@marketize/ui';
 import {
@@ -17,7 +18,7 @@ import {
   verbaSemTaxa,
 } from '../../_dados/campanhas';
 import { criativosAprovados, postsDoInstagram } from '../../_dados/criativos';
-import { ofertas } from '../../_dados/negocio';
+import { conta, ofertas } from '../../_dados/negocio';
 import type { Campanha } from '@marketize/core/dominio';
 import { lerEstado, type PropsDePagina } from '../../_dev/estado';
 import { EloDeAjuda } from '../_componentes/PedirAjuda';
@@ -79,19 +80,25 @@ export default async function Campanhas({ searchParams }: PropsDePagina) {
   if (estado === 'erro') return <CampanhasComErro />;
   if (estado === 'vazio') return <CampanhasVazio />;
 
-  const [LISTA, CICLO, SALDO, OBJETIVOS, OFERTAS, CRIATIVOS, POSTS, METRICAS] = await Promise.all([
-    campanhas(),
-    cicloAtual(),
-    verbaSemTaxa(),
-    objetivos(),
-    ofertas(),
-    criativosAprovados(),
-    postsDoInstagram(),
-    metricasPorPeriodo(),
-  ]);
+  const [LISTA, CICLO, SALDO, OBJETIVOS, OFERTAS, CRIATIVOS, POSTS, METRICAS, CONTA] =
+    await Promise.all([
+      campanhas(),
+      cicloAtual(),
+      verbaSemTaxa(),
+      objetivos(),
+      ofertas(),
+      criativosAprovados(),
+      postsDoInstagram(),
+      metricasPorPeriodo(),
+      conta(),
+    ]);
 
   return (
     <div className="flex flex-col gap-10">
+      <VoltarPara href="/" Link={Link}>
+        Início
+      </VoltarPara>
+
       <CabecalhoDePagina
         titulo="Gerenciador de anúncios"
         descricao="O que está no ar, quanto custou e o que trouxe de retorno."
@@ -108,6 +115,7 @@ export default async function Campanhas({ searchParams }: PropsDePagina) {
             comprometido={comprometidoDe(LISTA)}
             ciclo={CICLO}
             {...(SALDO !== undefined ? { saldo: SALDO } : {})}
+            negocio={CONTA.nome}
           />
         }
       />
@@ -135,6 +143,10 @@ export default async function Campanhas({ searchParams }: PropsDePagina) {
 function CampanhasVazio() {
   return (
     <div className="flex flex-col gap-8">
+      <VoltarPara href="/" Link={Link}>
+        Início
+      </VoltarPara>
+
       {/*
         Sem "Criar campanha" aqui, de propósito. O vazio desta tela significa
         que a conta ainda não foi ativada — não há conta de anúncios conectada
@@ -202,6 +214,15 @@ function CampanhasCarregando() {
 function CampanhasComErro() {
   return (
     <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-6">
+      {/*
+        A volta também aqui, e não só no estado com dados: sem moldura de
+        navegação, uma tela de erro sem migalha é um beco — a pessoa falhou em
+        ver o que queria e não tem como sair sem o botão do navegador.
+      */}
+      <VoltarPara href="/" Link={Link}>
+        Início
+      </VoltarPara>
+
       <CabecalhoDePagina titulo="Gerenciador de anúncios" />
 
       <Alerta tom="erro">

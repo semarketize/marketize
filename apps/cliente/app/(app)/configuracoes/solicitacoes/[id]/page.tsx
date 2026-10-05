@@ -3,16 +3,16 @@ import { notFound } from 'next/navigation';
 import {
   BlocoDaEquipe,
   BlocoDoAgente,
-  Card,
   CabecalhoDePagina,
+  Card,
   EstadoVazio,
-  Icone,
   LinhaDoTempo,
   Selo,
+  VoltarPara,
   elo,
   type EventoDaLinha,
 } from '@marketize/ui';
-import { Voltar } from '@marketize/ui/icones';
+
 import { conta } from '../../../../_dados/negocio';
 import { solicitacoes } from '../../../../_dados/solicitacoes';
 import { type Solicitacao } from '@marketize/core/dominio';
@@ -70,13 +70,9 @@ export default async function DetalheDaSolicitacao({
 
   return (
     <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-8">
-      <Link
-        href="/configuracoes/solicitacoes"
-        className="inline-flex w-fit items-center gap-2 text-apoio text-muted transition-colors duration-(--movimento-rapido) ease-out hover:text-ink foco-visivel"
-      >
-        <Icone de={Voltar} tamanho="acao" />
+      <VoltarPara href="/configuracoes/solicitacoes" Link={Link}>
         Todas as solicitações
-      </Link>
+      </VoltarPara>
 
       <CabecalhoDePagina
         titulo={solicitacao.tipo}

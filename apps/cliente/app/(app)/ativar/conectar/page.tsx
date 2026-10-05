@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { CabecalhoDePagina, Card, Icone, elo } from '@marketize/ui';
+import { CabecalhoDePagina, Card, Icone, VoltarPara, elo } from '@marketize/ui';
 import { Confirmar } from '@marketize/ui/icones';
 import { Conexao } from './Conexao';
 
@@ -38,6 +38,10 @@ const GARANTIAS = [
 export default function Conectar() {
   return (
     <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-10">
+      <VoltarPara href="/ativar" Link={Link}>
+        O que falta para colocar no ar
+      </VoltarPara>
+
       <CabecalhoDePagina
         titulo="Conectar a conta de anúncios"
         descricao="A Meta vai abrir uma janela pedindo permissões. Antes disso, o que elas significam."

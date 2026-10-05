@@ -1,10 +1,7 @@
 import { Suspense, type ReactNode } from 'react';
 import { redirect } from 'next/navigation';
-import { ProvedorDeAvisos } from '@marketize/ui';
+import { ProvedorDeAvisos, PularParaConteudo } from '@marketize/ui';
 import { lerSessao } from '../_dados/sessao';
-import { conta, perfil } from '../_dados/negocio';
-import { notificacoes } from '../_dados/notificacoes';
-import { Menu } from './_componentes/Menu';
 import { ProvedorDeAjuda } from './_componentes/PedirAjuda';
 import { AvisoDeOffline } from './_componentes/AvisoDeOffline';
 import { BarraDeDesenvolvimento } from '../_dev/AlternadorDeEstado';
@@ -22,10 +19,15 @@ import { BarraDeDesenvolvimento } from '../_dev/AlternadorDeEstado';
  * modal; o que podem é renderizar `EloDeAjuda`, que é cliente e precisa
  * alcançar o contexto. Ele também monta o botão flutuante do canto.
  *
- * **Os dois envolvem a `Moldura`, não o contrário** — e isso mudou quando
- * "Falar com suporte" foi para o rodapé da sidebar. O rodapé é renderizado
- * pelo `Menu`, então enquanto os provedores eram filhos dele o rodapé não
- * alcançava o contexto: um botão de ajuda ali não teria como abrir o modal.
+ * **Não há moldura de navegação** (ADR-0016). A `Moldura` dava três coisas que
+ * agora moram aqui: o `<main id="conteudo">` com respiro, o alvo do skip link,
+ * e a largura máxima do conteúdo. Com a barra lateral de 248px fora, sem o
+ * `max-w` o conteúdo esticaria até a janela inteira — e numa tela larga uma
+ * grade de três cartões vira uma fileira rasa com o olho atravessando a tela
+ * entre o rótulo e o número.
+ *
+ * O que **não** volta é navegação: acrescentar barra lateral ou de topo aqui é
+ * reabrir uma decisão, não resolver uma falta.
  *
  * A propriedade que a ordem antiga protegia continua valendo, e ela nunca
  * dependeu do aninhamento: este é o layout do grupo `(app)`, e tela pública
@@ -50,16 +52,18 @@ export default async function LayoutDoApp({ children }: { children: ReactNode })
   if (leitura.estado === 'expirada') redirect('/sessao-expirada');
   if (leitura.estado === 'ausente') redirect('/entrar');
 
-  // O menu é cliente — ele guarda o estado das notificações lidas e lê o
-  // caminho atual — então quem busca é o layout. Buscar aqui tem um segundo
-  // efeito: é uma vez por sessão de navegação, porque o layout do grupo não
-  // remonta ao trocar de rota.
-  const [PESSOA, NEGOCIO, AVISOS] = await Promise.all([perfil(), conta(), notificacoes()]);
-
   return (
     <ProvedorDeAvisos>
       <ProvedorDeAjuda>
-        <Menu perfil={PESSOA} negocio={NEGOCIO.nome} notificacoesIniciais={AVISOS}>
+        {/* `tabIndex={-1}` no `<main>`: um elemento sem foco programável
+            recebe o skip link, mas não recebe o foco. */}
+        <PularParaConteudo />
+
+        <main
+          id="conteudo"
+          tabIndex={-1}
+          className="mx-auto min-h-dvh w-full max-w-(--medida-largura-do-app) px-6 py-8 amplo:px-8"
+        >
           {/*
             Antes de tudo, inclusive da barra de desenvolvimento: quando a
             faixa de offline aparece, ela precisa ser a primeira coisa no topo
@@ -79,7 +83,7 @@ export default async function LayoutDoApp({ children }: { children: ReactNode })
           </Suspense>
 
           {children}
-        </Menu>
+        </main>
       </ProvedorDeAjuda>
     </ProvedorDeAvisos>
   );

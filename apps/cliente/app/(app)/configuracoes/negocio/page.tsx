@@ -12,6 +12,7 @@ import {
   Medidor,
   SecaoDePagina,
   Selo,
+  VoltarPara,
   elo,
 } from '@marketize/ui';
 import { conta, marca, ofertas } from '../../../_dados/negocio';
@@ -65,6 +66,10 @@ export default async function MeuNegocio({ searchParams }: PropsDePagina) {
 
   return (
     <div className="flex flex-col gap-12">
+      <VoltarPara href="/configuracoes" Link={Link}>
+        Configurações
+      </VoltarPara>
+
       <CabecalhoDePagina
         titulo="Meu negócio"
         descricao="O que os agentes leem antes de escrever qualquer anúncio. Corrija o que estiver errado — eles releem antes de cada plano."
@@ -161,6 +166,10 @@ export default async function MeuNegocio({ searchParams }: PropsDePagina) {
 function NegocioVazio() {
   return (
     <div className="flex flex-col gap-8">
+      <VoltarPara href="/configuracoes" Link={Link}>
+        Configurações
+      </VoltarPara>
+
       <CabecalhoDePagina
         titulo="Meu negócio"
         descricao="O que os agentes leem antes de escrever qualquer anúncio."
@@ -221,6 +230,10 @@ function NegocioCarregando() {
 function NegocioComErro() {
   return (
     <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-6">
+      <VoltarPara href="/configuracoes" Link={Link}>
+        Configurações
+      </VoltarPara>
+
       <CabecalhoDePagina titulo="Meu negócio" />
 
       <Alerta tom="erro">

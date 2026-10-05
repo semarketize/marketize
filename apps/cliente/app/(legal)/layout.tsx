@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Icone, Logotipo, elo } from '@marketize/ui';
-import { Voltar } from '@marketize/ui/icones';
+import { Logotipo, VoltarPara, elo } from '@marketize/ui';
 
 /**
  * A moldura dos documentos legais — termos e privacidade.
@@ -25,13 +24,9 @@ export default function LayoutLegal({ children }: { children: ReactNode }) {
             <Logotipo altura={28} />
           </Link>
 
-          <Link
-            href="/entrar"
-            className="inline-flex items-center gap-2 text-apoio text-muted transition-colors duration-(--movimento-rapido) ease-out hover:text-ink foco-visivel"
-          >
-            <Icone de={Voltar} tamanho="acao" />
+          <VoltarPara href="/entrar" Link={Link}>
             Voltar para a entrada
-          </Link>
+          </VoltarPara>
         </div>
       </header>
 

@@ -3,11 +3,11 @@ import { notFound } from 'next/navigation';
 import {
   CabecalhoDePagina,
   Destaque,
-  Icone,
+  VoltarPara,
   aparenciaDeBotao,
   formatarDuracao,
 } from '@marketize/ui';
-import { Voltar } from '@marketize/ui/icones';
+
 import { curso as acharCurso } from '../../../_dados/cursos';
 import { aulasDoCurso, duracaoDoCurso } from '@marketize/core/dominio';
 import { ListaDeAulas } from '../ListaDeAulas';
@@ -41,13 +41,9 @@ export default async function PaginaDoCurso({ params }: { params: Promise<{ curs
 
   return (
     <div className="flex flex-col gap-10">
-      <Link
-        href="/aprender"
-        className="inline-flex w-fit items-center gap-2 text-apoio text-muted transition-colors duration-(--movimento-rapido) ease-out hover:text-ink foco-visivel"
-      >
-        <Icone de={Voltar} tamanho="acao" />
+      <VoltarPara href="/aprender" Link={Link}>
         Todos os cursos
-      </Link>
+      </VoltarPara>
 
       {/* O `<h1>` da página fica no cabeçalho, não no herói: `Destaque`
           renderiza `<h2>`, e dois títulos de primeiro nível na mesma tela

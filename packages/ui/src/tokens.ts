@@ -102,6 +102,18 @@ export const layout = {
    * largura em que 65 caracteres ainda cabem no corpo de 15px.
    */
   larguraDeCartao: '480px',
+  /**
+   * A coluna do app do cliente, que não tem moldura (ADR-0016).
+   *
+   * Com a barra lateral de 248px fora, o conteúdo esticaria até a janela
+   * inteira. Numa tela de 1920px uma grade de três cartões vira uma fileira de
+   * retângulos largos e rasos, e o olho atravessa a tela entre o rótulo e o
+   * número — o oposto do que a medida de leitura protege no texto.
+   *
+   * 1100px não é sorteado: é o que a vitrine já usava, pela mesma razão, desde
+   * antes de existir portal sem moldura.
+   */
+  larguraDoApp: '1100px',
   /** §1.6 — breakpoint único: o ponto onde a moldura muda. */
   breakpoint: '860px',
   pisoDeSuporte: '360px',

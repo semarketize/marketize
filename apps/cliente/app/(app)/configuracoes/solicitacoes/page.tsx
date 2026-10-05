@@ -11,6 +11,7 @@ import {
   Icone,
   SecaoDePagina,
   Selo,
+  VoltarPara,
   elo,
 } from '@marketize/ui';
 import { Adicionar } from '@marketize/ui/icones';
@@ -37,6 +38,10 @@ export default async function Solicitacoes({ searchParams }: PropsDePagina) {
 
   return (
     <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-12">
+      <VoltarPara href="/configuracoes" Link={Link}>
+        Configurações
+      </VoltarPara>
+
       <CabecalhoDePagina
         titulo="Solicitações"
         descricao="Peça uma mudança com suas palavras. Não precisa saber o nome técnico."
@@ -84,6 +89,10 @@ function LinhaDeSolicitacao({ solicitacao }: { solicitacao: Solicitacao }) {
   return (
     <Card className="relative flex flex-col gap-3 transition-colors duration-(--movimento-rapido) ease-out hover:border-line-strong focus-within:border-signal-600">
       <div className="flex flex-wrap items-center gap-3">
+        <VoltarPara href="/configuracoes" Link={Link}>
+          Configurações
+        </VoltarPara>
+
         {/*
           O título vira o link para o pedido, e o `::before` estica o alvo até
           as bordas do card — mesmo padrão do `CartaoDeMidia`. Sem isto o
@@ -136,6 +145,10 @@ function LinhaDeSolicitacao({ solicitacao }: { solicitacao: Solicitacao }) {
 function SolicitacoesVazio() {
   return (
     <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-8">
+      <VoltarPara href="/configuracoes" Link={Link}>
+        Configurações
+      </VoltarPara>
+
       <CabecalhoDePagina
         titulo="Solicitações"
         descricao="Peça uma mudança com suas palavras. Não precisa saber o nome técnico."
@@ -174,6 +187,10 @@ function SolicitacoesCarregando() {
 function SolicitacoesComErro() {
   return (
     <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-6">
+      <VoltarPara href="/configuracoes" Link={Link}>
+        Configurações
+      </VoltarPara>
+
       <CabecalhoDePagina titulo="Solicitações" />
 
       <Alerta tom="erro">

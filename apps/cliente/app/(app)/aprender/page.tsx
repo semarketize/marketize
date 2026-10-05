@@ -9,6 +9,7 @@ import {
   EstadoVazio,
   GradeDeCartoes,
   SecaoDePagina,
+  VoltarPara,
   elo,
 } from '@marketize/ui';
 import { cursos, cursosRecentes } from '../../_dados/cursos';
@@ -49,6 +50,10 @@ export default async function Aprender({ searchParams }: PropsDePagina) {
 
   return (
     <div className="flex flex-col gap-12">
+      <VoltarPara href="/" Link={Link}>
+        Início
+      </VoltarPara>
+
       <CabecalhoDePagina
         titulo="Aprender"
         descricao="Entender o terreno enquanto os agentes trabalham."
@@ -87,6 +92,10 @@ export default async function Aprender({ searchParams }: PropsDePagina) {
 function AprenderVazio() {
   return (
     <div className="flex flex-col gap-8">
+      <VoltarPara href="/" Link={Link}>
+        Início
+      </VoltarPara>
+
       <CabecalhoDePagina titulo="Aprender" descricao="Entender o terreno enquanto você decide." />
 
       <EstadoVazio
@@ -135,6 +144,10 @@ function AprenderCarregando() {
 function AprenderComErro() {
   return (
     <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-6">
+      <VoltarPara href="/" Link={Link}>
+        Início
+      </VoltarPara>
+
       <CabecalhoDePagina titulo="Aprender" />
 
       <Alerta tom="erro">

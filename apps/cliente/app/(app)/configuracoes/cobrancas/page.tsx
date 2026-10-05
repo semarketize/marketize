@@ -13,10 +13,11 @@ import {
   Selo,
   Tabela,
   TituloDeCard,
+  VoltarPara,
   elo,
   type ColunaDeTabela,
 } from '@marketize/ui';
-import { Fee, Voltar } from '@marketize/ui/icones';
+import { Fee } from '@marketize/ui/icones';
 import { cobrancas, memoriaDaTaxa } from '../../../_dados/cobrancas';
 import { verbaSemTaxa } from '../../../_dados/campanhas';
 import { lerEstado, type PropsDePagina } from '../../../_dev/estado';
@@ -68,13 +69,9 @@ export default async function Cobrancas({ searchParams }: PropsDePagina) {
 
   return (
     <div className="flex flex-col gap-10">
-      <Link
-        href="/configuracoes/negocio"
-        className="inline-flex w-fit items-center gap-2 text-apoio text-muted transition-colors duration-(--movimento-rapido) ease-out hover:text-ink foco-visivel"
-      >
-        <Icone de={Voltar} tamanho="acao" />
+      <VoltarPara href="/configuracoes/negocio" Link={Link}>
         Meu negócio
-      </Link>
+      </VoltarPara>
 
       <CabecalhoDePagina
         titulo="Cobranças"
@@ -200,6 +197,10 @@ function CobrancasCarregando() {
 function CobrancasComErro() {
   return (
     <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-6">
+      <VoltarPara href="/configuracoes" Link={Link}>
+        Configurações
+      </VoltarPara>
+
       <CabecalhoDePagina titulo="Cobranças" />
       {/* Numa tela de dinheiro, o erro precisa dizer antes de tudo se cobrou. */}
       <Alerta tom="erro">

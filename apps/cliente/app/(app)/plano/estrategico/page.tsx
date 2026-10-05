@@ -6,6 +6,7 @@ import {
   Card,
   Icone,
   SecaoDePagina,
+  VoltarPara,
 } from '@marketize/ui';
 import { Avancar } from '@marketize/ui/icones';
 import { conta } from '../../../_dados/negocio';
@@ -56,6 +57,10 @@ export default async function PlanoEstrategico({ searchParams }: PropsDePagina) 
 
   return (
     <div className="flex flex-col gap-10">
+      <VoltarPara href="/" Link={Link}>
+        Início
+      </VoltarPara>
+
       <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-10">
         <CabecalhoDePagina
           titulo="Seu plano estratégico"

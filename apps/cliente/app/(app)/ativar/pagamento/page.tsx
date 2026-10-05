@@ -8,10 +8,12 @@ import {
   MemoriaDeCalculo,
   SecaoDePagina,
   TituloDeCard,
+  VoltarPara,
   elo,
 } from '@marketize/ui';
 import { Fee, Seguranca } from '@marketize/ui/icones';
 import { memoriaDaTaxa } from '../../../_dados/cobrancas';
+import { conta } from '../../../_dados/negocio';
 import { lerEstado, type PropsDePagina } from '../../../_dev/estado';
 import { EloDeAjuda } from '../../_componentes/PedirAjuda';
 import { BotaoDeRecarregar } from '../../../_pagina/BotaoDeRecarregar';
@@ -41,17 +43,37 @@ export const metadata = { title: 'Pagar a taxa de gestão · Marketize' };
  */
 export default async function Pagamento({ searchParams }: PropsDePagina) {
   const estado = lerEstado(await searchParams);
-  const FEE = await memoriaDaTaxa();
+  const [FEE, CONTA] = await Promise.all([memoriaDaTaxa(), conta()]);
 
   if (estado === 'carregando') return <AguardandoConfirmacao />;
   if (estado === 'erro') return <PagamentoComErro />;
 
   return (
     <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-10">
+      <VoltarPara href="/ativar" Link={Link}>
+        O que falta para colocar no ar
+      </VoltarPara>
+
       <CabecalhoDePagina
         titulo="Pagar a taxa de gestão"
         descricao="Uma cobrança só, antes de as campanhas subirem. Depois disso, nada é cobrado automaticamente."
       />
+
+      {/*
+        **O negócio nomeado no ponto da decisão** (ADR-0016 §5).
+
+        Um usuário pode ter vários negócios, e esta é uma das três telas em que
+        se move dinheiro. Com a moldura fora, o nome não está mais visível o
+        tempo todo — e isso é ganho, não perda: nome em barra fixa é o que o
+        olho aprende a ignorar, e aqui ele fica entre o título e a conta, onde
+        quem vai pagar não tem como não ler.
+      */}
+      <Alerta tom="informacao">
+        <span>
+          Esta cobrança é da conta <strong className="font-medium">{CONTA.nome}</strong>. As
+          campanhas que vão subir são as dela.
+        </span>
+      </Alerta>
 
       <SecaoDePagina titulo="O que está sendo cobrado">
         <Card className="flex flex-col gap-5">
@@ -117,6 +139,10 @@ export default async function Pagamento({ searchParams }: PropsDePagina) {
 function AguardandoConfirmacao() {
   return (
     <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-8">
+      <VoltarPara href="/ativar" Link={Link}>
+        O que falta para colocar no ar
+      </VoltarPara>
+
       <CabecalhoDePagina
         titulo="Esperando a confirmação do pagamento"
         descricao="Assim que o provedor confirmar, as campanhas entram na fila de subida. Isso não depende mais de você."
@@ -148,6 +174,10 @@ function AguardandoConfirmacao() {
 function PagamentoComErro() {
   return (
     <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-6">
+      <VoltarPara href="/ativar" Link={Link}>
+        O que falta para colocar no ar
+      </VoltarPara>
+
       <CabecalhoDePagina titulo="Pagar a taxa de gestão" />
 
       {/*

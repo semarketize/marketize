@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { Icone } from '@marketize/ui';
-import { SairDaConta, Voltar } from '@marketize/ui/icones';
+import { Icone, VoltarPara } from '@marketize/ui';
+import { SairDaConta } from '@marketize/ui/icones';
 import { conta as acharConta } from '../../../_dados/contas';
 import { SeloDaConta } from '../estado-da-conta';
 
@@ -48,13 +48,9 @@ export default async function LayoutDaConta({
         quem é isto". Juntar as duas numa linha só faria a segunda pergunta
         parecer navegação, e ela é aviso.
       */}
-      <Link
-        href="/contas"
-        className="inline-flex w-fit items-center gap-2 text-apoio text-muted transition-colors duration-(--movimento-rapido) ease-out hover:text-ink foco-visivel"
-      >
-        <Icone de={Voltar} tamanho="acao" />
+      <VoltarPara href="/contas" Link={Link}>
         Contas
-      </Link>
+      </VoltarPara>
 
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-container border border-line bg-mist px-5 py-4">
         <p className="text-corpo text-ink">

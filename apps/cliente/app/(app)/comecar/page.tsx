@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Alerta, CabecalhoDePagina, elo } from '@marketize/ui';
+import { Alerta, CabecalhoDePagina, VoltarPara, elo } from '@marketize/ui';
 import { Questionario } from './Questionario';
 
 export const metadata = { title: 'Suas respostas · Marketize' };
@@ -23,6 +23,10 @@ export const metadata = { title: 'Suas respostas · Marketize' };
 export default function Comecar() {
   return (
     <div className="flex flex-col gap-10">
+      <VoltarPara href="/" Link={Link}>
+        Início
+      </VoltarPara>
+
       <CabecalhoDePagina
         titulo="Suas respostas"
         descricao="O que os agentes leem antes de montar qualquer coisa. Mudou algo no negócio? Corrija aqui e peça um plano novo."

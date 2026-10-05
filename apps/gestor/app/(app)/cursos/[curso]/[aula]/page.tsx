@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { CabecalhoDePagina, Icone } from '@marketize/ui';
-import { Voltar } from '@marketize/ui/icones';
+import { CabecalhoDePagina, VoltarPara } from '@marketize/ui';
+
 import { curso as acharCurso } from '../../../../_dados/cursos';
 import { acharAula } from '@marketize/core/dominio';
 import { EditorDaAula } from './EditorDaAula';
@@ -33,13 +33,9 @@ export default async function PaginaDaAula({
 
   return (
     <div className="flex flex-col gap-10">
-      <Link
-        href={`/cursos/${curso.slug}`}
-        className="inline-flex w-fit items-center gap-2 text-apoio text-muted transition-colors duration-(--movimento-rapido) ease-out hover:text-ink foco-visivel"
-      >
-        <Icone de={Voltar} tamanho="acao" />
+      <VoltarPara href={`/cursos/${curso.slug}`} Link={Link}>
         {curso.titulo}
-      </Link>
+      </VoltarPara>
 
       <CabecalhoDePagina titulo={item.aula.titulo} descricao={`Módulo: ${item.modulo.titulo}`} />
 

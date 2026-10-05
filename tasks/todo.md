@@ -188,7 +188,7 @@ em desenvolvimento; estas três são o que ela deixou apontando para o vazio.
   - As finalidades `conectar_conta` e `revisar_briefing` já existem em `FinalidadeDoLink` e **nenhuma tela as usa**. É este o andaime a ligar
   - Arquivos: `apps/cliente/app/(app)/configuracoes/conta-de-anuncios/`, a tela de cobrança quando existir
 
-- [ ] **T0.27 — O portal numa página** *([ADR-0016](../docs/adr/0016-o-portal-do-cliente-numa-pagina.md))*
+- [x] **T0.27 — O portal numa página** *([ADR-0016](../docs/adr/0016-o-portal-do-cliente-numa-pagina.md))*
   - Aceite: a `/` do cliente é saudação, métricas com filtro, acessos rápidos e novidades, **sem barra lateral**; as 29 rotas continuam respondendo e perdem a moldura
   - Verificar: navegar as 29 rotas sem moldura; o filtro de período muda os números na hora; a `/` antes da ativação continua sendo a jornada
   - Arquivos: `apps/cliente/app/(app)/page.tsx`, `(app)/layout.tsx`, remoção de `(app)/_componentes/Menu.tsx`
@@ -196,6 +196,11 @@ em desenvolvimento; estas três são o que ela deixou apontando para o vazio.
   - **Seis telas ganham a migalha "← Início"**: `/anuncios`, `/aprender`, `/configuracoes`, `/plano/midia`, `/plano/estrategico`, `/ativar`. Verificado em 04/10/2026 — as de segundo nível já têm, **as de primeiro não têm nenhuma**, porque o menu era a volta. Sem isto, quem cai em `/anuncios` por link fica sem caminho de volta na interface
   - O sino sai da moldura: novidade passa a existir só na `/`, e isso é consequência aceita (ADR-0016 §6)
   - Revisar em `/estilo` antes de virar tela, como manda a casa
+  - **Feito (05/10/2026).** `CartaoDeAcesso` novo em `packages/ui` com 5 testes, provocados; a faixa inteira entrou na vitrine antes de virar tela. A `/` tem as quatro faixas, o filtro de período muda os números de verdade (86 resultados em 7 dias, 171 em 30, verificado em navegador), e `Menu.tsx` e `PainelDeNotificacoes.tsx` saíram.
+  - **Achado 1 — a migalha não existia em lugar nenhum de primeiro nível.** O ADR dizia "cada tela já tem a sua volta"; medido, nenhuma das sete tinha. Com a barra fora, quem caía em `/anuncios` por link do agente não tinha saída na interface. Dezesseis migalhas acrescentadas, **incluindo nos estados de erro e vazio** — que é onde a pessoa mais precisa sair, porque não conseguiu o que veio buscar.
+  - **Achado 2 — a volta estava copiada em treze telas.** Virou `VoltarPara` em `packages/ui`: treze cópias de um enfeite é dívida, treze cópias do **único** caminho de navegação é um lugar onde uma delas diverge sem ninguém ver.
+  - **A erosão fica barrada por teste, não por convenção:** `packages/fixtures/test/caminho-de-volta.test.ts` varre o app e exige a volta em toda tela e em todo desfecho, e recusa a `Moldura` de volta no cliente. Os três provocados — tirar uma migalha de um estado de erro e reimportar a `Moldura` fazem os dois falharem.
+  - **Verificado:** 29 rotas em navegador, com os estados `vazio` e `erro` de cada uma — HTTP 200, sem moldura, todas com migalha. Cinco gates verdes, 733 testes.
 
 ---
 

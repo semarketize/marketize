@@ -7,10 +7,11 @@ import {
   SecaoDePagina,
   Selo,
   TituloDeCard,
+  VoltarPara,
   aparenciaDeBotao,
   elo,
 } from '@marketize/ui';
-import { Conexao, Fee, Voltar } from '@marketize/ui/icones';
+import { Conexao, Fee } from '@marketize/ui/icones';
 import { MudarOTeto, RevogarAcesso } from './Conexoes';
 
 export const metadata = { title: 'Conta de anúncios · Marketize' };
@@ -31,13 +32,9 @@ export const metadata = { title: 'Conta de anúncios · Marketize' };
 export default function ContaDeAnuncios() {
   return (
     <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-10">
-      <Link
-        href="/configuracoes/negocio"
-        className="inline-flex w-fit items-center gap-2 text-apoio text-muted transition-colors duration-(--movimento-rapido) ease-out hover:text-ink foco-visivel"
-      >
-        <Icone de={Voltar} tamanho="acao" />
+      <VoltarPara href="/configuracoes/negocio" Link={Link}>
         Meu negócio
-      </Link>
+      </VoltarPara>
 
       <CabecalhoDePagina
         titulo="Conta de anúncios"

@@ -3,26 +3,37 @@ import {
   Alerta,
   AreaCarregando,
   CabecalhoDePagina,
+  CartaoDeAcesso,
   CartaoDeMidia,
   Carrossel,
   Esqueleto,
   GradeDeCartoes,
   Jornada,
   Medidor,
-  Metrica,
   SecaoDePagina,
   Selo,
   aparenciaDeBotao,
   elo,
   type PassoDaJornada,
 } from '@marketize/ui';
-import { campanhas } from '../_dados/campanhas';
-import { conta } from '../_dados/negocio';
-import { atividade } from '../_dados/atividade';
+import {
+  Aprender,
+  Fee,
+  GerenciadorDeAnuncios,
+  Imagem,
+  Metricas,
+  Solicitacoes,
+} from '@marketize/ui/icones';
+import { campanhas, metricasPorPeriodo } from '../_dados/campanhas';
+import { conta, perfil } from '../_dados/negocio';
+import { notificacoes } from '../_dados/notificacoes';
+import { solicitacoes } from '../_dados/solicitacoes';
 import { cursosRecentes } from '../_dados/cursos';
 import { lerEstado, type PropsDePagina } from '../_dev/estado';
 import { EloDeAjuda } from './_componentes/PedirAjuda';
 import { BotaoDeRecarregar } from '../_pagina/BotaoDeRecarregar';
+import { NumerosDoPainel } from './_pagina/NumerosDoPainel';
+import { NovidadesDoPainel } from './_pagina/NovidadesDoPainel';
 
 export const metadata = { title: 'Início · Marketize' };
 
@@ -153,125 +164,149 @@ async function AntesDaAtivacao() {
 
 /* ─────────────────────────── Depois da ativação ────────────────────────── */
 
+/**
+ * O painel único do ADR-0016, em quatro faixas.
+ *
+ * A ordem responde às perguntas de quem chegou por um link do agente, na
+ * ordem em que elas aparecem: **em qual negócio estou** (saudação), **está
+ * funcionando** (números), **o que mais dá para fazer** (acessos), **o que
+ * mudou** (novidades).
+ *
+ * **Duas seções da home antiga saíram, e o motivo de cada uma é diferente.**
+ *
+ * "Ativas agora" mostrava os cartões das campanhas no ar. Ela responde a
+ * mesma pergunta que a faixa de números — "está rodando?" — com mais área e
+ * menos resposta, e `/anuncios` existe inteira para isso, a um acesso rápido
+ * de distância. Se a falta dela aparecer em uso, é a quinta faixa a
+ * considerar.
+ *
+ * "O que os agentes fizeram" era `ATIVIDADE` em lista. A faixa de novidades é
+ * a mesma informação com mensagem inteira, atribuição de quem agiu e modal de
+ * leitura — uma notificação de `origem: 'agente'` **é** a ação do agente.
+ */
 async function DepoisDaAtivacao() {
-  const [LISTA, CONTA, ATIVIDADE] = await Promise.all([campanhas(), conta(), atividade()]);
+  const [PESSOA, CONTA, LISTA, METRICAS, AVISOS, PEDIDOS] = await Promise.all([
+    perfil(),
+    conta(),
+    campanhas(),
+    metricasPorPeriodo(),
+    notificacoes(),
+    solicitacoes(),
+  ]);
 
-  // Só o que está no ar: este é o painel de "como vai agora", e campanha
-  // pausada ou em revisão não tem desempenho de hoje para mostrar.
-  const NO_AR = LISTA.filter((c) => c.estado === 'ativa');
+  const esperando = PEDIDOS.filter(
+    (pedido) => pedido.contaId === CONTA.id && pedido.estado === 'pendente',
+  ).length;
 
   return (
     <div className="flex flex-col gap-12">
-      <CabecalhoDePagina
-        titulo="Início"
-        descricao={`${CONTA.nome} · ${CONTA.cidade}`}
-        // A ação de maior peso da tela leva ao caminho do dinheiro. Era
-        // "Criar novo", que abria um projeto; com `/projetos` fora do MVP
-        // (ADR-0013) a unidade de trabalho do produto passou a ser a campanha.
-        //
-        // Link para o assistente, e não o assistente aqui: ele precisa de
-        // objetivos, ofertas, criativos, posts, ciclo e saldo para calcular a
-        // taxa, e carregar tudo isso na home para um botão seria pagar a
-        // conta de uma tela que a pessoa talvez nem abra.
-        acao={
-          <Link href="/anuncios" className={aparenciaDeBotao({ variante: 'primaria' })}>
-            Criar campanha
-          </Link>
-        }
-      />
+      {/*
+        Faixa 1 — saudação.
+
+        A home no modo pendente abre com a tarefa, não com "olá": lá existe uma
+        única coisa a fazer, e ela merece a linha de maior peso. Aqui não há
+        pendência única, e a linha passa a servir para orientar quem chegou por
+        um link — quem sou, em qual negócio estou (ADR-0016 §2).
+
+        Sem `CabecalhoDePagina`: ele existe para título + descrição + ação, e
+        esta faixa não tem ação. A ação do painel está nos acessos rápidos.
+      */}
+      <div>
+        <h1 className="text-titulo-de-pagina font-semibold text-ink">
+          Olá, {primeiroNome(PESSOA.nome)}
+        </h1>
+        <p className="mt-1 text-apoio text-muted">
+          {CONTA.nome} · {CONTA.cidade}
+        </p>
+      </div>
+
+      {/* Faixa 2 — está funcionando? */}
+      <NumerosDoPainel campanhas={LISTA} metricasPorPeriodo={METRICAS} />
+
+      {/* Faixa 3 — o que mais dá para fazer. Era o menu lateral. */}
+      <SecaoDePagina titulo="Acessos rápidos">
+        <div className="grade-de-cartoes">
+          <CartaoDeAcesso
+            rotulo="Gerenciador de anúncios"
+            apoio="O que está no ar e quanto trouxe de retorno"
+            icone={GerenciadorDeAnuncios}
+            href="/anuncios"
+            Link={Link}
+          />
+          <CartaoDeAcesso
+            rotulo="Plano de mídia"
+            apoio="Onde cada real da sua verba vai"
+            icone={Metricas}
+            href="/plano/midia"
+            Link={Link}
+          />
+          <CartaoDeAcesso
+            rotulo="Criativos"
+            apoio="Suas fotos e vídeos, e os posts do Instagram"
+            icone={Imagem}
+            href="/configuracoes/negocio/criativos"
+            Link={Link}
+          />
+          <CartaoDeAcesso
+            rotulo="Cobranças"
+            apoio="O que você já pagou, com a conta de cada mês"
+            icone={Fee}
+            href="/configuracoes/cobrancas"
+            Link={Link}
+          />
+          <CartaoDeAcesso
+            rotulo="Solicitações"
+            apoio="Peça uma mudança com suas palavras"
+            icone={Solicitacoes}
+            href="/configuracoes/solicitacoes"
+            Link={Link}
+            // O contador só aparece havendo o que contar: selo fixo em item
+            // sem trabalho acumulado treina o olho a ignorar todos.
+            {...(esperando > 0
+              ? {
+                  selo: (
+                    <Selo tom="pendente">
+                      {esperando} esperando {esperando === 1 ? 'resposta' : 'respostas'}
+                    </Selo>
+                  ),
+                }
+              : {})}
+          />
+          <CartaoDeAcesso
+            rotulo="Aprender"
+            apoio="Aulas curtas sobre o que faz um anúncio funcionar"
+            icone={Aprender}
+            href="/aprender"
+            Link={Link}
+          />
+        </div>
+      </SecaoDePagina>
+
+      {/* Faixa 4 — o que mudou. Era o sino do rodapé da barra lateral. */}
+      <NovidadesDoPainel iniciais={AVISOS} />
 
       {/*
-        Quatro métricas, não seis. O §3 (Hick e Miller) limita o que se compara
-        de relance, e verba, custo, resultados e fee são os quatro números que o
-        dono do negócio de fato usa para decidir.
+        O pedido de ajuda fica no fim, e continua existindo sem a moldura: o
+        botão flutuante do `ProvedorDeAjuda` é de toda tela, e esta linha é o
+        caminho nomeado para quem não o encontrar.
       */}
-      <section aria-label="Resumo do mês" className="grade-de-cartoes">
-        <Metrica rotulo="Verba do mês" valor={CONTA.verbaMensal} apoio="setembro" />
-        <Metrica
-          rotulo="Custo por resultado"
-          valor="R$ 4,14"
-          variacao="12%"
-          sentido="desceu"
-          leitura="boa"
-          apoio="últimos 7 dias"
-        />
-        <Metrica rotulo="Resultados" valor="171" apoio="desde 01/09" />
-        <Metrica rotulo="Taxa de gestão" valor={CONTA.feeAplicado} apoio={CONTA.faixaDeFee} />
-      </section>
-
-      <SecaoDePagina
-        titulo="Ativas agora"
-        descricao="O que está rodando e o que cada campanha trouxe."
-        acao={
-          <Link href="/anuncios" className={elo}>
-            Ver todas
-          </Link>
-        }
-      >
-        <GradeDeCartoes>
-          {NO_AR.map((campanha) => (
-            <CartaoDeMidia
-              key={campanha.id}
-              titulo={campanha.nome}
-              // "Meta · R$ 612,40" lia como *meta*, o objetivo — ambiguidade
-              // cara logo ao lado de um número de dinheiro. O gasto abre a
-              // linha; a plataforma vai para o rodapé, onde é contexto.
-              descricao={`${campanha.gasto} gastos de ${campanha.verba}`}
-              imagem={campanha.criativo}
-              alt={`Criativo da campanha ${campanha.nome}`}
-              href={`/anuncios/${campanha.id}`}
-              Link={Link}
-              selo={
-                campanha.criadaPorAgente ? (
-                  <Selo tom="automatico">Criada pelo agente</Selo>
-                ) : (
-                  <Selo tom="aprovado">Ativo</Selo>
-                )
-              }
-              rodape={
-                <p className="text-apoio text-muted tabular-nums">
-                  {campanha.resultados} resultados · {campanha.custoPorResultado} cada · anúncios{' '}
-                  {campanha.plataforma}
-                </p>
-              }
-            />
-          ))}
-        </GradeDeCartoes>
-      </SecaoDePagina>
-
-      <SecaoDePagina
-        titulo="O que os agentes fizeram"
-        descricao="Toda ação fica registrada, inclusive a que eles decidiram não tomar."
-        acao={
-          <Link href="/anuncios" className={elo}>
-            Ver o histórico
-          </Link>
-        }
-      >
-        <ul className="flex flex-col">
-          {ATIVIDADE.slice(0, 3).map((entrada) => (
-            <li
-              key={entrada.id}
-              className="flex flex-col gap-1 border-b border-line py-4 last:border-b-0"
-            >
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="text-corpo font-medium text-ink">{entrada.acao}</span>
-                {entrada.desfecho === 'executada' ? (
-                  <Selo tom="automatico">Executada automaticamente</Selo>
-                ) : entrada.desfecho === 'aguardando' ? (
-                  <Selo tom="pendente">Aguardando você</Selo>
-                ) : (
-                  <Selo tom="rejeitado">Bloqueada pela política</Selo>
-                )}
-                <span className="ml-auto text-micro text-muted">{entrada.quando}</span>
-              </div>
-              <p className="max-w-[68ch] text-apoio text-muted">{entrada.detalhe}</p>
-            </li>
-          ))}
-        </ul>
-      </SecaoDePagina>
+      <p className="max-w-(--medida-largura-de-leitura) border-t border-line pt-6 text-apoio text-muted">
+        Precisa de algo que não está aqui? <EloDeAjuda sobre="Início">Fale com a equipe</EloDeAjuda>
+        .
+      </p>
     </div>
   );
+}
+
+/**
+ * "Olá, Marcos" e não "Olá, Marcos Antônio Souza".
+ *
+ * A saudação é a linha de maior peso de uma tela de apoio; um nome completo
+ * de quatro palavras a transforma num cabeçalho de cadastro. O nome inteiro
+ * continua em Configurações, onde a pergunta é "meus dados estão certos?".
+ */
+function primeiroNome(nome: string): string {
+  return nome.trim().split(/\s+/)[0] ?? nome;
 }
 
 /* ────────────────────────── Carregando e erro ──────────────────────────── */

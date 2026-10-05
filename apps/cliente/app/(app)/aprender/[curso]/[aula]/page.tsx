@@ -6,10 +6,11 @@ import {
   Icone,
   Miniatura,
   SecaoDePagina,
+  VoltarPara,
   elo,
   formatarDuracao,
 } from '@marketize/ui';
-import { Confirmar, Retomar, Voltar } from '@marketize/ui/icones';
+import { Confirmar, Retomar } from '@marketize/ui/icones';
 import { curso as acharCurso } from '../../../../_dados/cursos';
 import { acharAula, vizinhas } from '@marketize/core/dominio';
 import { ListaDeAulas } from '../../ListaDeAulas';
@@ -59,13 +60,9 @@ export default async function Aula({
 
   return (
     <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-8">
-      <Link
-        href={`/aprender/${curso.slug}`}
-        className="inline-flex w-fit items-center gap-2 text-apoio text-muted transition-colors duration-(--movimento-rapido) ease-out hover:text-ink foco-visivel"
-      >
-        <Icone de={Voltar} tamanho="acao" />
+      <VoltarPara href={`/aprender/${curso.slug}`} Link={Link}>
         {curso.titulo}
-      </Link>
+      </VoltarPara>
 
       <CabecalhoDePagina
         titulo={item.aula.titulo}

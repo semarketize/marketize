@@ -42,6 +42,7 @@ import {
   SecaoDePagina,
   Selo,
   SeletorDeColunas,
+  CartaoDeAcesso,
   SeletorDePeriodo,
   Tabela,
   tipografia,
@@ -93,6 +94,7 @@ export function Vitrine() {
         <Estados />
         <Midia />
         <Dados />
+        <PainelUnico />
         <Controles />
         <Escolha />
         <Conducao />
@@ -473,6 +475,136 @@ function Dados() {
             { rotulo: 'Colocar no ar', estado: 'futuro' },
           ]}
         />
+      </div>
+    </Bloco>
+  );
+}
+
+/**
+ * O painel único do ADR-0016, nas quatro faixas, para aprovar antes de virar
+ * a `/`.
+ *
+ * Está aqui inteiro e não em peças soltas porque o que se avalia é a
+ * **sequência**: saudação, números, atalhos, novidade. Cada peça já foi
+ * aprovada isolada nos blocos acima — o que ninguém viu ainda é se a ordem
+ * responde às perguntas na ordem em que elas aparecem para quem abriu um link
+ * do agente: "em qual negócio estou", "está funcionando", "o que mais dá para
+ * fazer", "o que mudou".
+ */
+function PainelUnico() {
+  const [periodo, setPeriodo] = useState<string>('7dias');
+
+  return (
+    <Bloco
+      titulo="Painel único"
+      nota="A / do cliente, sem moldura de navegação (ADR-0016). Quatro faixas, nesta ordem."
+    >
+      <div className="flex flex-col gap-10 rounded-container border border-line bg-mist p-6">
+        {/* Faixa 1 — quem sou, e em qual negócio */}
+        <div>
+          <h2 className="text-titulo-de-pagina font-semibold text-ink">Olá, Marcos</h2>
+          <p className="mt-1 text-apoio text-muted">Padaria Souza · Belo Horizonte</p>
+        </div>
+
+        {/* Faixa 2 — está funcionando? */}
+        <SecaoDePagina
+          titulo="Seus números"
+          acao={
+            <SeletorDePeriodo
+              opcoes={PERIODOS_DE_EXEMPLO}
+              ativo={periodo}
+              aoEscolher={setPeriodo}
+            />
+          }
+        >
+          <div className="grade-de-cartoes">
+            <Metrica rotulo="Investido" valor="R$ 1.248,00" apoio="últimos 7 dias" />
+            <Metrica
+              rotulo="Resultados"
+              valor="86"
+              variacao="12%"
+              sentido="subiu"
+              leitura="boa"
+              apoio="vs. 7 dias antes"
+            />
+            <Metrica
+              rotulo="Custo por resultado"
+              valor="R$ 14,51"
+              variacao="8%"
+              sentido="subiu"
+              leitura="ruim"
+              apoio="vs. 7 dias antes"
+            />
+          </div>
+        </SecaoDePagina>
+
+        {/* Faixa 3 — o que mais dá para fazer. Era o menu lateral. */}
+        <SecaoDePagina titulo="Acessos rápidos">
+          <div className="grade-de-cartoes">
+            <CartaoDeAcesso
+              rotulo="Gerenciador de anúncios"
+              apoio="O que está no ar e quanto trouxe de retorno"
+              icone={Glifos.GerenciadorDeAnuncios}
+              href="/anuncios"
+              Link={Link}
+            />
+            <CartaoDeAcesso
+              rotulo="Plano de mídia"
+              apoio="Onde cada real da sua verba vai"
+              icone={Glifos.Metricas}
+              href="/plano/midia"
+              Link={Link}
+            />
+            <CartaoDeAcesso
+              rotulo="Criativos"
+              apoio="Suas fotos e vídeos, e os posts do Instagram"
+              icone={Glifos.Imagem}
+              href="/configuracoes/negocio/criativos"
+              Link={Link}
+            />
+            <CartaoDeAcesso
+              rotulo="Cobranças"
+              apoio="O que você já pagou, com a conta de cada mês"
+              icone={Glifos.Fee}
+              href="/configuracoes/cobrancas"
+              Link={Link}
+            />
+            <CartaoDeAcesso
+              rotulo="Solicitações"
+              apoio="Peça uma mudança com suas palavras"
+              icone={Glifos.Solicitacoes}
+              href="/configuracoes/solicitacoes"
+              Link={Link}
+              selo={<Selo tom="pendente">2 esperando</Selo>}
+            />
+            <CartaoDeAcesso
+              rotulo="Aprender"
+              apoio="Aulas curtas sobre o que faz um anúncio funcionar"
+              icone={Glifos.Aprender}
+              href="/aprender"
+              Link={Link}
+            />
+          </div>
+        </SecaoDePagina>
+
+        {/* Faixa 4 — o que mudou. Era o sino do rodapé da sidebar. */}
+        <SecaoDePagina
+          titulo="O que tem de novo"
+          descricao="Era um popover no rodapé da barra lateral; sem barra, é uma faixa."
+        >
+          <div className="flex flex-col gap-3">
+            <Card className="flex flex-wrap items-center gap-3">
+              <Selo tom="automatico">Agente</Selo>
+              <span className="text-corpo text-ink">Campanha “Pão na chapa” subiu</span>
+              <span className="ml-auto text-micro text-muted">2h</span>
+            </Card>
+            <Card className="flex flex-wrap items-center gap-3">
+              <Selo tom="aprovado">Equipe</Selo>
+              <span className="text-corpo text-ink">Respondemos seu pedido de ajuste</span>
+              <span className="ml-auto text-micro text-muted">1d</span>
+            </Card>
+          </div>
+        </SecaoDePagina>
       </div>
     </Bloco>
   );

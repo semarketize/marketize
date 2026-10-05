@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { CabecalhoDePagina, Icone, Selo } from '@marketize/ui';
-import { Voltar } from '@marketize/ui/icones';
+import { CabecalhoDePagina, Selo, VoltarPara } from '@marketize/ui';
+
 import { curso as acharCurso } from '../../../_dados/cursos';
 import { EditorDoCurso } from './EditorDoCurso';
 
@@ -31,13 +31,9 @@ export default async function PaginaDoCurso({ params }: { params: Promise<{ curs
 
   return (
     <div className="flex flex-col gap-10">
-      <Link
-        href="/cursos"
-        className="inline-flex w-fit items-center gap-2 text-apoio text-muted transition-colors duration-(--movimento-rapido) ease-out hover:text-ink foco-visivel"
-      >
-        <Icone de={Voltar} tamanho="acao" />
+      <VoltarPara href="/cursos" Link={Link}>
         Todos os cursos
-      </Link>
+      </VoltarPara>
 
       <CabecalhoDePagina
         titulo={curso.titulo}

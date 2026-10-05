@@ -74,6 +74,7 @@ export function CriarCampanha({
   comprometido,
   ciclo,
   saldo,
+  negocio,
 }: {
   objetivos: ObjetivoDeCampanha[];
   ofertas: Oferta[];
@@ -87,6 +88,16 @@ export function CriarCampanha({
   ciclo: CicloDeInvestimento;
   /** Verba com a gestão já paga, se houver. É consumida antes de qualquer cobrança. */
   saldo?: VerbaSemTaxa;
+  /**
+   * O nome do negócio, para o botão que publica.
+   *
+   * Um usuário pode ter vários negócios, e o invariante é nomear o negócio em
+   * **toda** ação com dinheiro — nunca "confirma?", sempre "confirma na
+   * Padaria Souza?". Antes isso vinha de graça da barra lateral, que mostrava
+   * o nome o tempo todo; o ADR-0016 tirou a barra, e o nome passou a ter de
+   * estar onde a decisão acontece.
+   */
+  negocio: string;
 }) {
   const [aberto, setAberto] = useState(false);
 
@@ -107,6 +118,7 @@ export function CriarCampanha({
           comprometido={comprometido}
           ciclo={ciclo}
           {...(saldo !== undefined ? { saldo } : {})}
+          negocio={negocio}
           aoFechar={() => setAberto(false)}
         />
       ) : null}
@@ -163,6 +175,7 @@ function Fluxo({
   comprometido,
   ciclo,
   saldo,
+  negocio,
   aoFechar,
 }: {
   objetivos: ObjetivoDeCampanha[];
@@ -173,6 +186,7 @@ function Fluxo({
   comprometido: number;
   ciclo: CicloDeInvestimento;
   saldo?: VerbaSemTaxa;
+  negocio: string;
   aoFechar: () => void;
 }) {
   const [passo, setPasso] = useState(0);
@@ -624,7 +638,7 @@ function Fluxo({
           atual={passo}
           aoIr={setPasso}
           aoConcluir={publicar}
-          rotuloDeConcluir="Publicar campanha"
+          rotuloDeConcluir={`Publicar em ${negocio}`}
           concluindo={publicando}
           aoCancelar={aoFechar}
         />
