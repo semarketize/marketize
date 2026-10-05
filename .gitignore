@@ -30,3 +30,9 @@ next-env.d.ts
 
 # Saída do Playwright MCP — capturas de verificação, não artefato do projeto
 .playwright-mcp/
+
+# Capturas de verificação em navegador, feitas durante o desenvolvimento.
+*.png
+!packages/**/*.png
+!apps/**/*.png
+!docs/**/*.png
