@@ -13,8 +13,9 @@ import {
   cn,
 } from '@marketize/ui';
 import { Adicionar, LinkExterno, Ocultar } from '@marketize/ui/icones';
-import type { CampanhaPrevista } from '@marketize/core/dominio';
+import type { CampanhaPrevista, CicloDeInvestimento, VerbaSemTaxa } from '@marketize/core/dominio';
 import { conversaCom } from '@marketize/core/conversa';
+import { calcularCobranca } from '@marketize/core/taxa';
 
 /**
  * Subir campanha é conversa, não formulário — ADR-0013.
@@ -41,6 +42,8 @@ export function SubirCampanha({
   previstas,
   negocio,
   numero,
+  ciclo,
+  saldo,
 }: {
   /** As campanhas do plano de mídia aprovado. Vazio quando não há plano. */
   previstas: CampanhaPrevista[];
@@ -53,6 +56,10 @@ export function SubirCampanha({
    * conversa, no pior momento.
    */
   negocio: string;
+  /** O ciclo do mês. A faixa sai dele, nunca da campanha isolada (ADR-0009). */
+  ciclo?: CicloDeInvestimento;
+  /** Verba com a gestão já paga. Entra antes de qualquer cobrança nova. */
+  saldo?: VerbaSemTaxa;
   /**
    * O número do agente, ou `undefined` quando o ambiente não o define.
    *
@@ -76,6 +83,8 @@ export function SubirCampanha({
           previstas={previstas}
           negocio={negocio}
           numero={numero}
+          {...(ciclo !== undefined ? { ciclo } : {})}
+          {...(saldo !== undefined ? { saldo } : {})}
           aoFechar={() => setAberto(false)}
         />
       ) : null}
@@ -90,11 +99,15 @@ function Escolha({
   previstas,
   negocio,
   numero,
+  ciclo,
+  saldo,
   aoFechar,
 }: {
   previstas: CampanhaPrevista[];
   negocio: string;
   numero: string | undefined;
+  ciclo?: CicloDeInvestimento;
+  saldo?: VerbaSemTaxa;
   aoFechar: () => void;
 }) {
   // Já vem escolhida a primeira: o plano é uma recomendação, e abrir com tudo
@@ -127,10 +140,14 @@ function Escolha({
     ...previstas.map((c) => ({
       valor: c.nome,
       rotulo: c.nome,
-      // Verba, fatia e objetivo na mesma linha: é o que faz a escolha ser
-      // informada em vez de um nome solto. O "porquê" completo fica no plano
-      // de mídia, a um clique — aqui cabe o que decide entre duas.
-      descricao: `${c.verba} · ${String(c.porcentagem)}% da verba · ${c.objetivo}`,
+      // O objetivo é o que decide entre duas campanhas; a verba aparece
+      // separada, à direita, porque número e frase competem quando estão na
+      // mesma linha corrida — a mesma razão que tirou os três números da
+      // frase na home.
+      descricao: c.objetivo,
+      visual: (
+        <span className="shrink-0 text-corpo font-medium text-ink tabular-nums">{c.verba}</span>
+      ),
     })),
     {
       valor: OUTRA,
@@ -165,6 +182,17 @@ function Escolha({
   ];
 
   const mensagem = linhas.join('\n');
+
+  /**
+   * A estimativa da taxa sobre a verba em jogo.
+   *
+   * Usa o ciclo, não a campanha isolada: o ADR-0009 fixa a faixa pelo
+   * acumulado do mês, e calcular sobre a campanha sozinha daria um número que
+   * a cobrança real não confirma — pior que não mostrar.
+   */
+  const emCentavos = verbaEmCentavos(verba, daLista?.verba);
+  const cobranca =
+    emCentavos === undefined || ciclo === undefined ? undefined : estimar(emCentavos, ciclo, saldo);
 
   const href = numero === undefined ? undefined : conversaCom(numero, mensagem);
 
@@ -279,6 +307,28 @@ function Escolha({
         </div>
 
         {/*
+          **O custo antes do pedido** — fluxo-e-navegacao §7, primeira das cinco
+          investidas contra o gargalo dos 40%: descobrir a taxa depois de já ter
+          entregado acesso à conta de anúncios é vivido como armadilha.
+
+          É estimativa e a tela diz isso. O invariante manda a taxa nunca sair
+          de valor informado pelo cliente — ela se confirma quando o teto está
+          gravado na plataforma e lido de volta, o que acontece na conversa.
+          Mostrar aqui não cobra nada; esconder é que seria a surpresa.
+        */}
+        {cobranca !== undefined ? (
+          <div className="rounded-campo border border-line bg-paper p-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <p className="text-apoio text-muted">Taxa estimada</p>
+              <p className="text-titulo-de-card font-semibold text-ink tabular-nums">
+                {cobranca.rotulo}
+              </p>
+            </div>
+            <p className="mt-1 text-micro text-muted">{cobranca.explicacao}</p>
+          </div>
+        ) : null}
+
+        {/*
           O que vai ser enviado, à vista antes de enviar.
 
           Não é enfeite: a pessoa está prestes a sair do portal para outro app,
@@ -300,3 +350,93 @@ function Escolha({
     </Modal>
   );
 }
+
+/**
+ * A verba em centavos, do campo ou do plano.
+ *
+ * Aceita o que a pessoa digita de verdade: "500", "R$ 500", "500,00",
+ * "1.200,00". O §3 (Postel) manda ser liberal na entrada — recusar "R$ 500"
+ * porque tem cifrão seria a tela corrigindo quem escreveu certo.
+ */
+function verbaEmCentavos(digitado: string, doPlano: string | undefined): number | undefined {
+  const bruto = digitado.trim() === '' ? (doPlano ?? '') : digitado;
+  if (bruto.trim() === '') return undefined;
+
+  const limpo = bruto
+    .replace(/[^\d,.]/g, '')
+    .replace(/\.(?=\d{3}\b)/g, '')
+    .replace(',', '.');
+  const valor = Number.parseFloat(limpo);
+  return Number.isFinite(valor) && valor > 0 ? Math.round(valor * 100) : undefined;
+}
+
+/** A estimativa pronta para a tela, já em texto. */
+function estimar(
+  declarado: number,
+  ciclo: CicloDeInvestimento,
+  saldo: VerbaSemTaxa | undefined,
+): { rotulo: string; explicacao: string } {
+  const r = calcularCobranca({
+    declarado,
+    acumuladoTaxavel: ciclo.acumuladoTaxavel,
+    saldoConsumido: ciclo.saldoConsumido,
+    jaPago: ciclo.jaPago,
+    saldoDisponivel: saldo?.valor ?? 0,
+  });
+
+  if (r.tipo !== 'calculada') {
+    return {
+      rotulo: 'a combinar',
+      explicacao: 'Acima de R$ 1.000.000 no mês a taxa é negociada caso a caso.',
+    };
+  }
+
+  if (r.aCobrar === 0) {
+    // **Por que deu zero importa mais que o zero.**
+    //
+    // A primeira versão dizia "coberta pela sua verba já paga" sempre que
+    // houvesse saldo — e mentia no caso mais comum: aqui o saldo era R$ 240
+    // contra uma campanha de R$ 800, e o que zerou a conta foi outra coisa.
+    //
+    // Cruzar o degrau fez a faixa cair de 30% para 20%, e o ADR-0009 manda
+    // isso valer **retroativamente**: o ciclo inteiro passou a dever menos do
+    // que já tinha sido pago. Essa é a mecânica que sustenta a promessa de o
+    // cliente nunca se sentir penalizado por investir mais — e esconder isso
+    // atrás de "está coberto" é jogar fora a melhor notícia da tela.
+    if (r.saldoUsado >= declarado) {
+      return {
+        rotulo: 'R$ 0,00',
+        explicacao: 'Coberta pela sua verba com a gestão já paga. Nada novo a cobrar.',
+      };
+    }
+
+    if (r.verbaGerada > 0) {
+      return {
+        rotulo: 'R$ 0,00',
+        explicacao:
+          `Com esta verba você cruza para a faixa de ${String(r.pontosBase / 100)}%, e ela vale ` +
+          `para o mês inteiro. O que você já pagou cobre tudo — e ainda sobram ` +
+          `${emReais(r.verbaGerada)} que voltam como verba sem taxa.`,
+      };
+    }
+
+    return {
+      rotulo: 'R$ 0,00',
+      explicacao: 'O que você já pagou neste mês cobre esta verba. Nada novo a cobrar.',
+    };
+  }
+
+  return {
+    rotulo: emReais(r.aCobrar),
+    explicacao:
+      `${String(r.pontosBase / 100)}% sobre o investimento somado do mês. ` +
+      'O agente confirma antes de cobrar — nada sobe sem você aprovar.',
+  };
+}
+
+const emReais = (centavos: number) =>
+  (centavos / 100).toLocaleString('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+    minimumFractionDigits: 2,
+  });

@@ -49,7 +49,9 @@ export default async function Pagamento({ searchParams }: PropsDePagina) {
   if (estado === 'erro') return <PagamentoComErro />;
 
   return (
-    <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-10">
+    // `data-sem-assistente`: aqui a pessoa confere quanto vai pagar, e um
+    // convite a conversar é distração no pior momento (ADR-0017 §4).
+    <div data-sem-assistente className="flex max-w-(--medida-largura-de-leitura) flex-col gap-10">
       <VoltarPara href="/ativar" Link={Link}>
         O que falta para colocar no ar
       </VoltarPara>

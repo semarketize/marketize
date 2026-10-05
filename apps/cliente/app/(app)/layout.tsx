@@ -2,6 +2,8 @@ import { Suspense, type ReactNode } from 'react';
 import { redirect } from 'next/navigation';
 import { ProvedorDeAvisos, PularParaConteudo } from '@marketize/ui';
 import { lerSessao, sessaoBloqueada } from '../_dados/sessao';
+import { contextoDoAssistente } from '../_dados/assistente';
+import { Assistente } from './_componentes/Assistente';
 import { ProvedorDeAjuda } from './_componentes/PedirAjuda';
 import { AvisoDeOffline } from './_componentes/AvisoDeOffline';
 import { BarraDeDesenvolvimento } from '../_dev/AlternadorDeEstado';
@@ -58,6 +60,11 @@ export default async function LayoutDoApp({ children }: { children: ReactNode })
   // alguém chamá-la (RF-04).
   if (await sessaoBloqueada(leitura.sessao.userId)) redirect('/bloqueado');
 
+  // O contexto do agente é buscado aqui pela mesma razão que o do menu era:
+  // uma vez por sessão de navegação, porque o layout do grupo não remonta ao
+  // trocar de rota.
+  const CONTEXTO = await contextoDoAssistente();
+
   return (
     <ProvedorDeAvisos>
       <ProvedorDeAjuda>
@@ -90,6 +97,13 @@ export default async function LayoutDoApp({ children }: { children: ReactNode })
 
           {children}
         </main>
+
+        {/*
+          Fora do `<main>`: o assistente é de toda tela, não conteúdo de
+          nenhuma. Dentro dele, o `max-w` da coluna o traria para o meio da
+          página em telas largas, e a quina é o ponto inteiro.
+        */}
+        <Assistente contexto={CONTEXTO} />
       </ProvedorDeAjuda>
     </ProvedorDeAvisos>
   );

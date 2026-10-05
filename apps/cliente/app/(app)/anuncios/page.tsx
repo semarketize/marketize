@@ -61,7 +61,15 @@ export default async function Campanhas({ searchParams }: PropsDePagina) {
       <CabecalhoDePagina
         titulo="Gerenciador de anúncios"
         descricao="O que está no ar, quanto custou e o que trouxe de retorno."
-        acao={<SubirCampanha previstas={PLANO.campanhas} negocio={CONTA.nome} numero={NUMERO} />}
+        acao={
+          <SubirCampanha
+            previstas={PLANO.campanhas}
+            negocio={CONTA.nome}
+            numero={NUMERO}
+            ciclo={CICLO}
+            {...(SALDO !== undefined ? { saldo: SALDO } : {})}
+          />
+        }
       />
 
       {/*

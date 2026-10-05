@@ -202,6 +202,14 @@ em desenvolvimento; estas três são o que ela deixou apontando para o vazio.
   - **A erosão fica barrada por teste, não por convenção:** `packages/fixtures/test/caminho-de-volta.test.ts` varre o app e exige a volta em toda tela e em todo desfecho, e recusa a `Moldura` de volta no cliente. Os três provocados — tirar uma migalha de um estado de erro e reimportar a `Moldura` fazem os dois falharem.
   - **Verificado:** 29 rotas em navegador, com os estados `vazio` e `erro` de cada uma — HTTP 200, sem moldura, todas com migalha. Cinco gates verdes, 733 testes.
 
+- [ ] **T0.28 — Ligar o agente na janela do portal** *([ADR-0017](../docs/adr/0017-o-agente-ganha-uma-janela-no-portal.md))*
+  - Aceite: a pergunta escrita no painel vai ao agente de verdade, com o contexto da conta, e volta resposta sobre os dados dela
+  - Hoje é andaime declarado: `respostas-do-assistente.ts` deriva a resposta dos **dados reais** — qual campanha tem o melhor custo por resultado, quanto da verba já rodou, o que está parado —, mas classifica a pergunta por palavra, como o `parecePedidoDeAcao` do worker. Nada inventa número; o que não existe é entender texto livre
+  - **Somente-leitura, e não é limitação temporária** (ADR-0017 §2): o invariante é que texto livre nunca vira escrita direto, e conselho errado custa uma decisão revisável enquanto execução errada custa dinheiro que já saiu
+  - Depende de `packages/agents`, que não existe (Fases 3 e 4)
+  - Arquivos: `apps/cliente/app/(app)/_componentes/respostas-do-assistente.ts` (sai inteiro), `apps/cliente/app/_dados/assistente.ts`
+  - **A assinatura de `responderSobre` é a mesma de propósito**: quando o agente chegar, o painel troca a chamada e não muda
+
 ---
 
 ## Fechamento da fase

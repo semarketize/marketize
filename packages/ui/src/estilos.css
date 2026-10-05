@@ -402,3 +402,32 @@ main > :has([data-barra-inferior]) {
      valendo — não há salto entre os dois casos. */
   margin-top: auto;
 }
+
+/**
+ * O botão do assistente recolhe onde o canto é da ação principal.
+ *
+ * ADR-0017 §4. Houve um flutuante antes e ele foi removido por cobrir ação a
+ * ponto de deixá-la inclicável; o que o traz de volta é a forma menor **mais**
+ * esta regra, não só a forma.
+ *
+ * `:has()` e não uma prop na tela: a barra de aprovação vive dentro do
+ * `<main>` e o botão é filho do layout, então nenhum dos dois conhece o outro.
+ * Quem sabe que os dois coexistem é o documento.
+ */
+body:has([data-barra-inferior]) .assistente-flutuante {
+  /* Sobe acima da barra em vez de sumir: a pergunta continua disponível, e o
+     que não pode é a sobreposição. A barra tem altura própria, então o
+     deslocamento sai dela, não de um número fixo. */
+  bottom: calc(var(--medida-barra-inferior, 5rem) + 1.5rem);
+}
+
+/**
+ * E some de onde confirmar um valor é a única coisa a fazer.
+ *
+ * Em `/ativar/pagamento` a pessoa está conferindo quanto vai pagar. Um convite
+ * a conversar ali é distração no pior momento — e distração no momento do
+ * dinheiro é o que o §7 do fluxo chama de gargalo.
+ */
+body:has([data-sem-assistente]) .assistente-flutuante {
+  display: none;
+}

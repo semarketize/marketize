@@ -36,6 +36,7 @@ import { EloDeAjuda } from './_componentes/PedirAjuda';
 import { BotaoDeRecarregar } from '../_pagina/BotaoDeRecarregar';
 import { NumerosDoPainel } from './_pagina/NumerosDoPainel';
 import { NovidadesDoPainel } from './_pagina/NovidadesDoPainel';
+import { RodapeDoPortal } from './_pagina/RodapeDoPortal';
 
 export const metadata = { title: 'Início · Marketize' };
 
@@ -306,14 +307,12 @@ async function DepoisDaAtivacao() {
       <NovidadesDoPainel iniciais={AVISOS} />
 
       {/*
-        O pedido de ajuda fica no fim, e continua existindo sem a moldura: o
-        botão flutuante do `ProvedorDeAjuda` é de toda tela, e esta linha é o
-        caminho nomeado para quem não o encontrar.
+        O rodapé substitui a linha solta que havia aqui. A diferença não é de
+        tamanho: aquela linha era o único caminho para a equipe no app inteiro
+        desde que o ADR-0016 removeu a barra lateral, e as duas rotas legais
+        não tinham porta nenhuma — existiam e ninguém chegava.
       */}
-      <p className="max-w-(--medida-largura-de-leitura) border-t border-line pt-6 text-apoio text-muted">
-        Precisa de algo que não está aqui? <EloDeAjuda sobre="Início">Fale com a equipe</EloDeAjuda>
-        .
-      </p>
+      <RodapeDoPortal />
     </div>
   );
 }
