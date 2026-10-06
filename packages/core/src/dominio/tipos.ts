@@ -511,11 +511,21 @@ export type CicloDeInvestimento = {
 };
 
 /**
- * Verba com a gestão já paga, esperando ser usada.
+ * Crédito de verba: gestão já paga, esperando ser usada.
  *
- * Não é saldo em dinheiro e o nome evita dizer que é: o que existe é verba que
- * já foi taxada num ciclo anterior e não chegou a rodar. Por isso tem validade
- * e por isso não é devolvida no encerramento (ADR-0009 §4).
+ * Não é saldo em dinheiro, e as três propriedades que o definem existem para
+ * impedir essa leitura: tem validade, é consumido antes de qualquer cobrança
+ * nova, e não é devolvido no encerramento (ADR-0009 §4).
+ *
+ * **Na tela chama-se "crédito de verba", e o termo foi escolhido contra dois
+ * outros.** "Verba sem taxa" descreve o efeito e exige entender a taxa antes —
+ * jargão nosso, não palavra de quem tem padaria. "Cashback" promete dinheiro
+ * de volta, que é exatamente o que isto não é; e a palavra carrega a
+ * expectativa de resgate, que o produto não cumpre.
+ *
+ * O nome do tipo continua `VerbaSemTaxa` porque é o que o cálculo faz com ele:
+ * verba que não entra na base taxável. Renomear o tipo para acompanhar a tela
+ * só trocaria onde a tradução acontece.
  */
 export type VerbaSemTaxa = {
   /** Em centavos. */

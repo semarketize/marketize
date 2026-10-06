@@ -117,7 +117,8 @@ export default async function Cobrancas({ searchParams }: PropsDePagina) {
                       <strong className="font-medium text-ink tabular-nums">
                         {emReais(SOBRA.valor)}
                       </strong>{' '}
-                      de verba com a gestão já paga, válida até {SOBRA.validoAte}.
+                      de crédito de verba, com a gestão já paga. Vale até {SOBRA.validoAte}, é usado
+                      antes de qualquer cobrança nova, e não vira dinheiro.
                     </p>
                   ),
                 })}
@@ -147,7 +148,7 @@ export default async function Cobrancas({ searchParams }: PropsDePagina) {
 
       {!vazio && SOBRA !== undefined && SOBRA.valor > 0 ? (
         <SecaoDePagina
-          titulo="Sua verba sem taxa"
+          titulo="Seu crédito de verba"
           descricao="Verba que você já pagou para gerenciar e que ainda não rodou."
         >
           <Card className="flex flex-col gap-4">

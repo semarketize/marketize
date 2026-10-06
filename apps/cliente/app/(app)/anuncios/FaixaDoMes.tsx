@@ -81,8 +81,14 @@ export function FaixaDoMes({ ciclo, saldo }: { ciclo: CicloDeInvestimento; saldo
         <div className="flex items-start gap-3 rounded-campo bg-mist px-4 py-3">
           <Icone de={Fee} tamanho="acao" className="mt-0.5 shrink-0 text-signal-600" />
           <p className="text-apoio text-ink">
-            <span className="font-medium tabular-nums">{emReais(saldo.valor)}</span> de verba sem
-            taxa — {saldo.origem.toLowerCase()}, com a gestão já paga.{' '}
+            {/*
+              "crédito de verba" e não "verba sem taxa": o segundo descreve o
+              efeito e exige entender a taxa primeiro. "Crédito" é palavra que
+              este público já usa, e "de verba" é o que impede a leitura de que
+              vira dinheiro — que é exatamente o que ele **não** faz.
+            */}
+            <span className="font-medium tabular-nums">{emReais(saldo.valor)}</span> de crédito de
+            verba — {saldo.origem.toLowerCase()}, com a gestão já paga.{' '}
             {/* A validade em data, não em "expira em 90 dias": prazo relativo
                 obriga a pessoa a fazer a conta, e é a conta que ela não faz. */}
             <span className="text-muted">Vale até {saldo.validoAte}.</span>

@@ -4,18 +4,19 @@ import { useState } from 'react';
 import {
   Alerta,
   AreaDeTexto,
+  Assistente,
   Botao,
   Campo,
   GrupoDeOpcoes,
   Icone,
   Modal,
-  aparenciaDeBotao,
-  centavosDe,
+  NavegacaoDoAssistente,
   NumeroAnimado,
-  cn,
+  centavosDe,
   mascaraDeDinheiro,
+  type PassoDoAssistente,
 } from '@marketize/ui';
-import { Adicionar, LinkExterno, Ocultar } from '@marketize/ui/icones';
+import { Adicionar } from '@marketize/ui/icones';
 import type { CampanhaPrevista, CicloDeInvestimento, VerbaSemTaxa } from '@marketize/core/dominio';
 import { conversaCom } from '@marketize/core/conversa';
 import { calcularCobranca } from '@marketize/core/taxa';
@@ -134,10 +135,7 @@ function Escolha({
   const [verba, setVerba] = useState('');
   const [observacao, setObservacao] = useState('');
 
-  // Abre sozinho quando a escolha é "outra coisa": ali o texto do que anunciar
-  // é a única informação que existe, e escondê-la atrás de um clique faria o
-  // agente receber "quero subir uma campanha nova" e nada mais.
-  const [detalhando, setDetalhando] = useState(false);
+  const [passo, setPasso] = useState(0);
 
   const opcoes = [
     ...previstas.map((c) => ({
@@ -199,84 +197,39 @@ function Escolha({
 
   const href = numero === undefined ? undefined : conversaCom(numero, mensagem);
 
-  return (
-    <Modal
-      aberto
-      titulo="Subir uma campanha"
-      aoFechar={aoFechar}
-      tamanho="md"
-      acoes={
-        <>
-          {href === undefined ? (
-            <Botao variante="primaria" disabled>
-              Abrir o WhatsApp
-            </Botao>
-          ) : (
-            <a
-              href={href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={aparenciaDeBotao({ variante: 'primaria' })}
-            >
-              Abrir o WhatsApp
-              <Icone de={LinkExterno} tamanho="acao" />
-            </a>
-          )}
-          <Botao variante="fantasma" onClick={aoFechar}>
-            Cancelar
-          </Botao>
-        </>
-      }
-    >
-      <div className="flex flex-col gap-6">
-        <p className="max-w-[62ch] text-apoio text-muted">
-          Quem sobe é o agente, na conversa — aqui você monta o pedido, e ele chega pronto.
-        </p>
-
-        {previstas.length === 0 ? (
-          <Alerta tom="informacao">
-            Você ainda não tem plano de mídia aprovado. Pode falar com o agente mesmo assim: é na
-            conversa que o plano nasce.
-          </Alerta>
-        ) : (
-          <GrupoDeOpcoes
-            rotulo="O que você quer subir"
-            opcoes={opcoes}
-            valor={escolhida}
-            aoEscolher={(valor) => {
-              setEscolhida(valor);
-              // "Outra coisa" sem o campo aberto mandaria ao agente "quero
-              // subir uma campanha nova" e nada mais — a escolha que menos
-              // informa é a que mais precisa do detalhe.
-              if (valor === OUTRA) setDetalhando(true);
-            }}
-          />
-        )}
-
-        {/*
-          O briefing fica atrás de um botão, e o botão é a parte importante.
-
-          Medido: com os três campos abertos, o conteúdo passa de 830px numa
-          área visível de 554px — a prévia da mensagem e o botão de enviar
-          ficavam abaixo da dobra, sem nada indicando que havia mais. Rolagem
-          silenciosa num modal é pior que um clique a mais, porque a pessoa
-          decide sem saber do que não viu.
-
-          Fechado é também o caminho comum: quem vai subir o que está no plano
-          já disse tudo ao escolher.
-        */}
-        <button
-          type="button"
-          onClick={() => setDetalhando((atual) => !atual)}
-          className="flex w-fit items-center gap-2 rounded-campo text-apoio font-medium text-signal-600 foco-visivel"
-          aria-expanded={detalhando}
-        >
-          <Icone de={detalhando ? Ocultar : Adicionar} tamanho="acao" />
-          {detalhando ? 'Pronto, já disse' : 'Quero detalhar o pedido'}
-        </button>
-
-        <div className={cn('flex flex-col gap-5', !detalhando && 'hidden')}>
-          {daLista === undefined ? (
+  /**
+   * Três passos, e nenhum deles executa coisa alguma.
+   *
+   * **Não é o assistente que saiu daqui.** Aquele tinha cinco passos e
+   * *fazia*: calculava a taxa sobre o valor digitado e cobrava — o que o
+   * invariante proíbe, porque taxa não sai de número informado pelo cliente.
+   * Este monta uma mensagem. A diferença não é de tamanho, é de o que
+   * acontece no fim.
+   *
+   * Por que etapas, e não tudo numa tela: as três perguntas são de naturezas
+   * diferentes — o que subir é escolha, quanto investir é decisão de dinheiro,
+   * e conferir é revisão. Juntas, a de dinheiro ficava escondida atrás de um
+   * "quero detalhar" que metade das pessoas não abria, e a revisão disputava
+   * atenção com os campos ainda editáveis.
+   *
+   * O terceiro passo existe porque a mensagem vai sair em nome da pessoa, num
+   * app que não é este. Mandar sem mostrar é escrever por alguém.
+   */
+  const passos: PassoDoAssistente[] = [
+    {
+      id: 'o-que',
+      titulo: 'O que você quer subir?',
+      ...(previstas.length > 0
+        ? { descricao: 'Seu plano de mídia já prevê estas. Dá para pedir outra coisa também.' }
+        : {}),
+      pronto: escolhida !== OUTRA || oQue.trim() !== '',
+      conteudo:
+        previstas.length === 0 ? (
+          <div className="flex flex-col gap-5">
+            <Alerta tom="informacao">
+              Você ainda não tem plano de mídia aprovado. Pode falar com o agente mesmo assim: é na
+              conversa que o plano nasce.
+            </Alerta>
             <Campo
               rotulo="O que você quer anunciar?"
               apoio="Um produto, um serviço, uma promoção. Pode escrever do seu jeito."
@@ -284,22 +237,76 @@ function Escolha({
               value={oQue}
               onChange={(e) => setOQue(e.target.value)}
             />
-          ) : null}
+          </div>
+        ) : (
+          <div className="flex flex-col gap-5">
+            <GrupoDeOpcoes
+              rotulo="O que você quer subir"
+              rotuloOculto
+              opcoes={opcoes}
+              valor={escolhida}
+              aoEscolher={setEscolhida}
+            />
 
+            {/*
+              O campo aparece com a escolha, e não atrás de um botão: "outra
+              coisa" sem dizer qual manda ao agente "quero subir uma campanha
+              nova" e nada mais — a escolha que menos informa é a que mais
+              precisa do detalhe, e o passo não avança sem ele.
+            */}
+            {escolhida === OUTRA ? (
+              <Campo
+                rotulo="O que você quer anunciar?"
+                apoio="Um produto, um serviço, uma promoção. Pode escrever do seu jeito."
+                placeholder="Rodízio de pizza às quartas"
+                value={oQue}
+                onChange={(e) => setOQue(e.target.value)}
+                autoFocus
+              />
+            ) : null}
+          </div>
+        ),
+    },
+    {
+      id: 'quanto',
+      titulo: 'Quanto você quer investir?',
+      descricao: 'A taxa aparece aqui embaixo, antes de você pedir qualquer coisa.',
+      // Sempre pronto: em branco vale a verba do plano, e exigir um número
+      // onde já existe recomendação é pedir decisão que o agente já tomou.
+      pronto: true,
+      conteudo: (
+        <div className="flex flex-col gap-5">
           <Campo
-            rotulo="Quanto quer investir?"
+            rotulo="Verba"
             apoio={
               daLista === undefined
-                ? 'Opcional. O agente sugere um valor se você não souber.'
-                : `Em branco, vale o ${daLista.verba} do plano. O agente confirma antes de cobrar.`
+                ? 'Em branco, o agente sugere um valor.'
+                : `Em branco, vale o ${daLista.verba} do plano.`
             }
             placeholder={daLista?.verba ?? 'R$ 500,00'}
-            // `numeric` e não `decimal`: a máscara põe a vírgula sozinha, e um
-            // teclado com separador convida a digitá-la duas vezes.
             inputMode="numeric"
             value={verba}
             onChange={(e) => setVerba(mascaraDeDinheiro(e.target.value))}
           />
+
+          {cobranca !== undefined ? (
+            <div className="rounded-campo border border-line bg-paper p-4">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <div>
+                  <p className="text-corpo font-medium text-ink">Taxa de gestão</p>
+                  <p className="text-micro text-muted">o que a Marketize cobra para operar isso</p>
+                </div>
+                <p className="text-titulo-de-card font-semibold text-ink tabular-nums">
+                  {cobranca.bruto === undefined ? (
+                    cobranca.rotulo
+                  ) : (
+                    <NumeroAnimado valor={cobranca.bruto} formato="dinheiro" />
+                  )}
+                </p>
+              </div>
+              <p className="mt-1 text-apoio text-muted">{cobranca.explicacao}</p>
+            </div>
+          ) : null}
 
           <AreaDeTexto
             rotulo="Mais alguma coisa?"
@@ -310,61 +317,58 @@ function Escolha({
             onChange={(e) => setObservacao(e.target.value)}
           />
         </div>
-
-        {/*
-          **O custo antes do pedido** — fluxo-e-navegacao §7, primeira das cinco
-          investidas contra o gargalo dos 40%: descobrir a taxa depois de já ter
-          entregado acesso à conta de anúncios é vivido como armadilha.
-
-          É estimativa e a tela diz isso. O invariante manda a taxa nunca sair
-          de valor informado pelo cliente — ela se confirma quando o teto está
-          gravado na plataforma e lido de volta, o que acontece na conversa.
-          Mostrar aqui não cobra nada; esconder é que seria a surpresa.
-        */}
-        {cobranca !== undefined ? (
-          <div className="rounded-campo border border-line bg-paper p-4">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <div>
-                <p className="text-corpo font-medium text-ink">Taxa de gestão</p>
-                <p className="text-micro text-muted">o que a Marketize cobra para operar isso</p>
-              </div>
-              <p className="text-titulo-de-card font-semibold text-ink tabular-nums">
-                {/*
-                  Conta quando a verba muda, como os números das outras telas.
-                  Aqui ela diz mais que lá: digitar um valor maior e ver a taxa
-                  **descer** é a mecânica da faixa acontecendo na frente da
-                  pessoa — e é a coisa mais difícil de explicar com texto.
-                */}
-                {cobranca.bruto === undefined ? (
-                  cobranca.rotulo
-                ) : (
-                  <NumeroAnimado valor={cobranca.bruto} formato="dinheiro" />
-                )}
-              </p>
-            </div>
-            <p className="mt-1 text-micro text-muted">{cobranca.explicacao}</p>
+      ),
+    },
+    {
+      id: 'conferir',
+      titulo: 'Confira o que vai ser enviado',
+      descricao: 'Ela chega no WhatsApp como se você tivesse escrito — porque você escreveu.',
+      pronto: href !== undefined,
+      conteudo: (
+        <div className="flex flex-col gap-5">
+          <div className="rounded-campo bg-mist p-4">
+            <p className="whitespace-pre-line text-corpo text-ink">{mensagem}</p>
           </div>
-        ) : null}
 
-        {/*
-          O que vai ser enviado, à vista antes de enviar.
-
-          Não é enfeite: a pessoa está prestes a sair do portal para outro app,
-          e lá a mensagem aparece como se ela tivesse escrito. Mandar sem
-          mostrar é escrever em nome de alguém.
-        */}
-        <div className="rounded-campo bg-mist p-4">
-          <p className="text-micro font-medium text-muted">A mensagem que vai</p>
-          <p className="mt-2 whitespace-pre-line text-apoio text-ink">{mensagem}</p>
+          {href === undefined ? (
+            <Alerta tom="atencao">
+              O número do agente não está configurado neste ambiente. Defina{' '}
+              <code>WHATSAPP_NUMERO_DO_AGENTE</code> para o botão funcionar.
+            </Alerta>
+          ) : (
+            <p className="text-apoio text-muted">
+              Quem sobe a campanha é o agente. Ele confirma a verba e a taxa com você antes de
+              qualquer cobrança — nada sobe sem a sua palavra.
+            </p>
+          )}
         </div>
+      ),
+    },
+  ];
 
-        {href === undefined ? (
-          <Alerta tom="atencao">
-            O número do agente não está configurado neste ambiente. Defina{' '}
-            <code>WHATSAPP_NUMERO_DO_AGENTE</code> para o botão funcionar.
-          </Alerta>
-        ) : null}
-      </div>
+  return (
+    <Modal
+      aberto
+      titulo="Subir uma campanha"
+      aoFechar={aoFechar}
+      tamanho="md"
+      acoes={
+        <NavegacaoDoAssistente
+          passos={passos}
+          atual={passo}
+          aoIr={setPasso}
+          aoConcluir={() => {
+            // O `<a>` não dá para acionar daqui, então a navegação sai pelo
+            // mesmo caminho que um clique nele teria aberto.
+            if (href !== undefined) window.open(href, '_blank', 'noopener,noreferrer');
+            aoFechar();
+          }}
+          rotuloDeConcluir="Abrir o WhatsApp"
+          aoCancelar={aoFechar}
+        />
+      }
+    >
+      <Assistente passos={passos} atual={passo} />
     </Modal>
   );
 }
@@ -421,7 +425,7 @@ function estimar(
       return {
         rotulo: 'R$ 0,00',
         bruto: 0,
-        explicacao: 'Coberta pela sua verba com a gestão já paga. Nada novo a cobrar.',
+        explicacao: 'Coberta pelo seu crédito de verba, com a gestão já paga. Nada novo a cobrar.',
       };
     }
 
@@ -432,7 +436,7 @@ function estimar(
         explicacao:
           `Com esta verba você cruza para a faixa de ${String(r.pontosBase / 100)}%, e ela vale ` +
           `para o mês inteiro. O que você já pagou cobre tudo — e ainda sobram ` +
-          `${emReais(r.verbaGerada)} que voltam como verba sem taxa.`,
+          `${emReais(r.verbaGerada)} que voltam como crédito de verba.`,
       };
     }
 
