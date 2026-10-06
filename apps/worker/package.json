@@ -8,7 +8,9 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@marketize/core": "workspace:*",
     "@marketize/db": "workspace:*",
+    "@marketize/pagamento": "workspace:*",
     "@marketize/whatsapp": "workspace:*"
   },
   "devDependencies": {

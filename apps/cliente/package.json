@@ -14,6 +14,7 @@
     "@marketize/core": "workspace:*",
     "@marketize/db": "workspace:*",
     "@marketize/fixtures": "workspace:*",
+    "@marketize/pagamento": "workspace:*",
     "@marketize/ui": "workspace:*",
     "@marketize/whatsapp": "workspace:*",
     "drizzle-orm": "^0.44.6",

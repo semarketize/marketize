@@ -47,6 +47,9 @@ importers:
       '@marketize/fixtures':
         specifier: workspace:*
         version: link:../../packages/fixtures
+      '@marketize/pagamento':
+        specifier: workspace:*
+        version: link:../../packages/pagamento
       '@marketize/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -133,9 +136,15 @@ importers:
 
   apps/worker:
     dependencies:
+      '@marketize/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@marketize/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@marketize/pagamento':
+        specifier: workspace:*
+        version: link:../../packages/pagamento
       '@marketize/whatsapp':
         specifier: workspace:*
         version: link:../../packages/whatsapp
@@ -219,6 +228,22 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^3.2.7
+        version: 3.2.7(@types/node@24.13.4)(happy-dom@20.14.0)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.13)
+
+  packages/pagamento:
+    dependencies:
+      '@marketize/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      '@types/node':
+        specifier: ^24.5.2
+        version: 24.13.4
+      typescript:
+        specifier: ^5.9.2
+        version: 5.9.3
+      vitest:
+        specifier: ^3.2.4
         version: 3.2.7(@types/node@24.13.4)(happy-dom@20.14.0)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.13)
 
   packages/ui:
