@@ -62,6 +62,12 @@ jobs:
       # Container efêmero por job: sem pooler porque não há concorrência de
       # conexões para gerenciar. A regra do pooler vale para runtime, não aqui.
       DATABASE_URL_TEST: postgresql://postgres:postgres@localhost:5432/marketize_test
+      # Sem isto os scripts leem `DATABASE_URL`, que não existe aqui, e o
+      # primeiro passo falha com "DATABASE_URL não está definida". O modo de
+      # teste é o que faz `resolverUrlDoBanco` ler `DATABASE_URL_TEST` e aceitar
+      # a porta 5432 do container. Ficou escondido de setembro até a primeira
+      # execução do CI, em 06/10/2026.
+      NODE_ENV: test
 
     steps:
       - uses: actions/checkout@v4
@@ -81,5 +87,15 @@ jobs:
       - name: Toda tabela com account_id tem política de RLS
         run: pnpm db:check-rls
 
+      # Os testes **não** usam o container. Cada suíte do banco sobe o próprio
+      # Postgres efêmero, como na máquina de quem desenvolve.
+      #
+      # Com `DATABASE_URL_TEST` apontando para o container, as sete suítes
+      # dividiam um banco só: rodando em paralelo, cada uma semeava as mesmas
+      # contas com os mesmos ids e reaplicava as migrations por cima do schema
+      # que o passo anterior já tinha criado. O container fica para o que ele
+      # prova de verdade — o runner de migrations e o gate de RLS acima.
       - name: Testes
         run: pnpm test
+        env:
+          DATABASE_URL_TEST: ''

@@ -31,4 +31,5 @@ export { date, integer };
  * evitar entra de volta na borda da leitura. Em string, a conversão para
  * centavos inteiros acontece de propósito, num lugar só.
  */
-export const dinheiro = (nome: string) => numeric(nome, { precision: 14, scale: 2, mode: 'string' });
+export const dinheiro = (nome: string) =>
+  numeric(nome, { precision: 14, scale: 2, mode: 'string' });

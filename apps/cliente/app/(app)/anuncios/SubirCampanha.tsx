@@ -191,9 +191,7 @@ function Escolha({
    * conversa recomeçaria do "quanto você quer investir?".
    */
   const referencia =
-    pagamento?.ok === true && pagamento.situacao !== 'negociado'
-      ? pagamento.referencia
-      : undefined;
+    pagamento?.ok === true && pagamento.situacao !== 'negociado' ? pagamento.referencia : undefined;
 
   /**
    * A mensagem, montada em linhas.
@@ -350,19 +348,19 @@ function Escolha({
       conteudo: (
         <div className="flex flex-col gap-5">
           {nadaACobrar ? null : (
-          <GrupoDeOpcoes
-            rotulo="Forma de pagamento"
-            rotuloOculto
-            opcoes={[
-              {
-                valor: 'pix',
-                rotulo: 'PIX',
-                descricao: 'O código aparece aqui mesmo e confirma em segundos.',
-              },
-              {
-                valor: 'cartao',
-                rotulo: 'Cartão de crédito',
-                /*
+            <GrupoDeOpcoes
+              rotulo="Forma de pagamento"
+              rotuloOculto
+              opcoes={[
+                {
+                  valor: 'pix',
+                  rotulo: 'PIX',
+                  descricao: 'O código aparece aqui mesmo e confirma em segundos.',
+                },
+                {
+                  valor: 'cartao',
+                  rotulo: 'Cartão de crédito',
+                  /*
                   **Diz a verdade em vez de prometer uma saída que não existe.**
                   O ADR-0018 mediu que nenhum provedor oferece iframe de captura
                   de cartão, e um formulário nosso traria teste de intrusão
@@ -370,13 +368,13 @@ function Escolha({
                   pessoa "falar com o agente" sobre algo que ele ainda não sabe
                   fazer seria pior que a ausência.
                 */
-                descricao: 'Em breve. Por enquanto o PIX é o caminho, e é mais rápido.',
-                desabilitada: true,
-              },
-            ]}
-            valor="pix"
-            aoEscolher={() => undefined}
-          />
+                  descricao: 'Em breve. Por enquanto o PIX é o caminho, e é mais rápido.',
+                  desabilitada: true,
+                },
+              ]}
+              valor="pix"
+              aoEscolher={() => undefined}
+            />
           )}
 
           {cobranca !== undefined ? (

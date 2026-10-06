@@ -1,13 +1,4 @@
-import {
-  pgTable,
-  uuid,
-  text,
-  timestamptz,
-  dinheiro,
-  date,
-  integer,
-  index,
-} from './colunas';
+import { pgTable, uuid, text, timestamptz, dinheiro, date, integer, index } from './colunas';
 import { accounts } from './accounts';
 import { pedidosDeCampanha } from './pedidos-de-campanha';
 

@@ -86,8 +86,5 @@ export async function conferirPagamento(referencia: string): Promise<EstadoDoPag
   const sessao = await abrirSessao();
   if (sessao === undefined) return { situacao: 'indisponivel' };
 
-  return estadoDoPagamento(
-    { accountId: sessao.accountId, userId: sessao.userId },
-    referencia,
-  );
+  return estadoDoPagamento({ accountId: sessao.accountId, userId: sessao.userId }, referencia);
 }

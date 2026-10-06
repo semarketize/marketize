@@ -115,8 +115,8 @@ export function PainelDePix({
       {andaime ? (
         <Alerta tom="atencao">
           <strong className="font-medium">Nada está sendo cobrado.</strong> O provedor de pagamento
-          ainda não está ligado: este código não é um PIX válido e nenhuma cobrança aparecerá na
-          sua fatura. Esta tela existe para revisar o fluxo.
+          ainda não está ligado: este código não é um PIX válido e nenhuma cobrança aparecerá na sua
+          fatura. Esta tela existe para revisar o fluxo.
         </Alerta>
       ) : null}
 
@@ -150,7 +150,9 @@ export function PainelDePix({
           />
         </div>
 
-        <p className="text-apoio text-muted">Abra o app do banco e aponte a câmera para o código.</p>
+        <p className="text-apoio text-muted">
+          Abra o app do banco e aponte a câmera para o código.
+        </p>
       </div>
 
       <div className="flex flex-col gap-2">

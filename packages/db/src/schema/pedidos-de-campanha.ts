@@ -45,11 +45,7 @@ export const pedidosDeCampanha = pgTable(
 );
 
 export type EstadoDoPedido =
-  | 'aguardando_pagamento'
-  | 'pago'
-  | 'no_ar'
-  | 'cancelado'
-  | 'reembolsado';
+  'aguardando_pagamento' | 'pago' | 'no_ar' | 'cancelado' | 'reembolsado';
 
 export type PedidoDeCampanha = typeof pedidosDeCampanha.$inferSelect;
 export type NovoPedidoDeCampanha = typeof pedidosDeCampanha.$inferInsert;

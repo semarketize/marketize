@@ -130,9 +130,9 @@ describe('o pedido e a cobrança nascem juntos', () => {
   });
 
   it('verba declarada zero é recusada pelo banco, não pela aplicação', async () => {
-    await expect(criarPedidoComCobranca(banco, pedidoPadrao({ verbaDeclarada: 0 }))).rejects.toThrow(
-      /verba_declarada/,
-    );
+    await expect(
+      criarPedidoComCobranca(banco, pedidoPadrao({ verbaDeclarada: 0 })),
+    ).rejects.toThrow(/verba_declarada/);
   });
 });
 
