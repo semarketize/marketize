@@ -88,9 +88,17 @@ export default async function Pagamento({ searchParams }: PropsDePagina) {
         </Card>
       </SecaoDePagina>
 
+      {/*
+        **O cartão saiu de caminho ativo e virou "em breve" (ADR-0018).** A
+        medição mostrou que nem o Asaas nem o Pagar.me oferecem iframe de
+        captura, e um formulário nosso traz teste de intrusão anual. Enquanto
+        esse enquadramento não for decidido, oferecer o botão aqui prometeria
+        um caminho que não existe — e esta é a tela onde a promessa falsa custa
+        mais caro, porque é a que fica entre a pessoa e a campanha no ar.
+      */}
       <SecaoDePagina
         titulo="Como você prefere pagar"
-        descricao="O PIX confirma na hora. O cartão pode levar alguns minutos."
+        descricao="Por enquanto só PIX, e ele confirma na hora."
       >
         <div className="grid gap-(--grade-gutter) amplo:grid-cols-2">
           <Card className="flex flex-col gap-3">
@@ -106,11 +114,9 @@ export default async function Pagamento({ searchParams }: PropsDePagina) {
           <Card className="flex flex-col gap-3">
             <TituloDeCard>Cartão de crédito</TituloDeCard>
             <p className="text-apoio text-muted">
-              Cobrança única, sem recorrência. Você recebe o comprovante por e-mail.
+              Em breve. Por enquanto o PIX é o caminho — e, para a taxa, ele é mais rápido que o
+              cartão de qualquer forma.
             </p>
-            <div className="mt-1">
-              <MetodoDePagamento metodo="cartao" />
-            </div>
           </Card>
         </div>
       </SecaoDePagina>
@@ -118,8 +124,14 @@ export default async function Pagamento({ searchParams }: PropsDePagina) {
       <Card className="flex items-start gap-3 border-signal-200 bg-signal-50">
         <Icone de={Seguranca} tamanho="destaque" className="mt-0.5 shrink-0 text-signal-600" />
         <p className="max-w-[58ch] text-corpo text-ink">
-          Esta é a taxa de gestão da Marketize. A verba de R$ 1.200,00 continua sendo paga por você
-          direto à Meta, com o seu cartão —{' '}
+          {/*
+            O valor vem da mesma memória de cálculo que a tela mostra acima.
+            Estava escrito à mão como "R$ 1.200,00" enquanto a memória dizia
+            R$ 1.700,00 — dois números de dinheiro discordando na mesma página,
+            e justamente na que explica a diferença entre taxa e verba.
+          */}
+          Esta é a taxa de gestão da Marketize. A verba de {FEE.linhas[0]?.valor ?? 'anúncio'}{' '}
+          continua sendo paga por você direto à Meta, com o seu cartão —{' '}
           <Link href="/aprender/o-basico-do-dinheiro/verba-e-taxa" className={elo}>
             a diferença entre os dois está explicada aqui
           </Link>

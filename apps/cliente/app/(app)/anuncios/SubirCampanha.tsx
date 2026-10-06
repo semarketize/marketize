@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   Alerta,
   AreaDeTexto,
@@ -17,6 +17,8 @@ import {
   type PassoDoAssistente,
 } from '@marketize/ui';
 import { Adicionar } from '@marketize/ui/icones';
+import { pedirPagamento, type RespostaDoPagamento } from './acoes';
+import { PagamentoConfirmado, PainelDePix } from './PainelDePix';
 import type { CampanhaPrevista, CicloDeInvestimento, VerbaSemTaxa } from '@marketize/core/dominio';
 import { conversaCom } from '@marketize/core/conversa';
 import { calcularCobranca } from '@marketize/core/taxa';
@@ -125,11 +127,6 @@ function Escolha({
    * O negócio já foi descrito nas 8 perguntas do onboarding, e o agente lê
    * aquilo. O que ele não sabe é o de **agora**: quanto investir nesta, e se
    * há alguma condição — data, promoção, um produto específico.
-   *
-   * **Três campos, e todos opcionais.** O limite é deliberado: o assistente que
-   * saiu daqui tinha cinco passos e executava; este escreve uma mensagem. No
-   * dia em que ele ganhar um quarto campo obrigatório, virou de novo o
-   * formulário que o ADR-0013 tirou.
    */
   const [oQue, setOQue] = useState('');
   const [verba, setVerba] = useState('');
@@ -137,14 +134,26 @@ function Escolha({
 
   const [passo, setPasso] = useState(0);
 
+  /**
+   * As três fases do modal, e por que não são cinco passos do assistente.
+   *
+   * O assistente deixa voltar, e voltar é o certo enquanto a pessoa só
+   * **decide**: trocar a campanha, mudar a verba, reler. Depois de o PIX
+   * existir há uma cobrança aberta do outro lado, e um botão "voltar" ali
+   * prometeria desfazer o que não se desfaz assim.
+   *
+   * Por isso a navegação por passos cobre só a composição, e o pagamento é uma
+   * vista própria dentro do mesmo modal — sem sair dele, que era a restrição.
+   */
+  const [fase, setFase] = useState<'compor' | 'pagando' | 'pago'>('compor');
+  const [pagamento, setPagamento] = useState<RespostaDoPagamento | undefined>();
+  const [enviando, setEnviando] = useState(false);
+  const [negocioPago, setNegocioPago] = useState(negocio);
+
   const opcoes = [
     ...previstas.map((c) => ({
       valor: c.nome,
       rotulo: c.nome,
-      // O objetivo é o que decide entre duas campanhas; a verba aparece
-      // separada, à direita, porque número e frase competem quando estão na
-      // mesma linha corrida — a mesma razão que tirou os três números da
-      // frase na home.
       descricao: c.objetivo,
       visual: (
         <span className="shrink-0 text-corpo font-medium text-ink tabular-nums">{c.verba}</span>
@@ -159,15 +168,39 @@ function Escolha({
 
   const daLista = previstas.find((c) => c.nome === escolhida);
 
+  const emCentavos = verbaEmCentavos(verba, daLista?.verba);
+  const cobranca =
+    emCentavos === undefined || ciclo === undefined ? undefined : estimar(emCentavos, ciclo, saldo);
+
+  /**
+   * Não há taxa a cobrar nesta verba.
+   *
+   * Acontece de verdade, e no caminho mais comum da conta demo: o crédito de
+   * verba cobre, ou a faixa melhorou retroativamente e o ciclo já estava pago.
+   * Quando é o caso, **o passo de pagamento não pede pagamento** — pedir forma
+   * de pagamento para uma cobrança de zero, e prometer um PIX que não vem, é a
+   * tela mentindo sobre o que o botão faz.
+   */
+  const nadaACobrar = cobranca?.bruto === 0;
+
+  /**
+   * A referência da cobrança, quando ela existe.
+   *
+   * É o que faz o agente não cobrar duas vezes: ele recebe esta string na
+   * mensagem, acha a cobrança, vê que está paga e sobe a campanha. Sem ela, a
+   * conversa recomeçaria do "quanto você quer investir?".
+   */
+  const referencia =
+    pagamento?.ok === true && pagamento.situacao !== 'negociado'
+      ? pagamento.referencia
+      : undefined;
+
   /**
    * A mensagem, montada em linhas.
    *
    * Em linhas e não num parágrafo: o agente vai ler isto, e três informações
    * numa frase corrida é onde uma delas se perde. Quem recebe no WhatsApp
    * também lê melhor — a quebra de linha é a formatação que o canal tem.
-   *
-   * Campo vazio não vira linha. "Observação: (vazio)" seria ruído que a pessoa
-   * não escreveu, e o agente teria de decidir se é silêncio ou descuido.
    */
   const linhas = [
     daLista === undefined
@@ -180,41 +213,37 @@ function Escolha({
         ? []
         : [`Verba prevista no plano: ${daLista.verba}`]),
     ...(observacao.trim() !== '' ? [`Observação: ${observacao.trim()}`] : []),
+    ...(referencia === undefined ? [] : ['', `Taxa de gestão já paga. Pedido: ${referencia}`]),
   ];
 
-  const mensagem = linhas.join('\n');
+  const href = numero === undefined ? undefined : conversaCom(numero, linhas.join('\n'));
 
-  /**
-   * A estimativa da taxa sobre a verba em jogo.
-   *
-   * Usa o ciclo, não a campanha isolada: o ADR-0009 fixa a faixa pelo
-   * acumulado do mês, e calcular sobre a campanha sozinha daria um número que
-   * a cobrança real não confirma — pior que não mostrar.
-   */
-  const emCentavos = verbaEmCentavos(verba, daLista?.verba);
-  const cobranca =
-    emCentavos === undefined || ciclo === undefined ? undefined : estimar(emCentavos, ciclo, saldo);
+  const aoPagar = useCallback((nome: string) => {
+    setNegocioPago(nome);
+    setFase('pago');
+  }, []);
 
-  const href = numero === undefined ? undefined : conversaCom(numero, mensagem);
+  /** Cria o pedido e a cobrança. O valor da taxa é calculado no servidor. */
+  const gerarCobranca = async () => {
+    if (emCentavos === undefined) return;
 
-  /**
-   * Três passos, e nenhum deles executa coisa alguma.
-   *
-   * **Não é o assistente que saiu daqui.** Aquele tinha cinco passos e
-   * *fazia*: calculava a taxa sobre o valor digitado e cobrava — o que o
-   * invariante proíbe, porque taxa não sai de número informado pelo cliente.
-   * Este monta uma mensagem. A diferença não é de tamanho, é de o que
-   * acontece no fim.
-   *
-   * Por que etapas, e não tudo numa tela: as três perguntas são de naturezas
-   * diferentes — o que subir é escolha, quanto investir é decisão de dinheiro,
-   * e conferir é revisão. Juntas, a de dinheiro ficava escondida atrás de um
-   * "quero detalhar" que metade das pessoas não abria, e a revisão disputava
-   * atenção com os campos ainda editáveis.
-   *
-   * O terceiro passo existe porque a mensagem vai sair em nome da pessoa, num
-   * app que não é este. Mandar sem mostrar é escrever por alguém.
-   */
+    setEnviando(true);
+    const resposta = await pedirPagamento({
+      ...(daLista === undefined ? {} : { plano: daLista.nome }),
+      verbaEmCentavos: emCentavos,
+      ...(oQue.trim() === '' ? {} : { oQue }),
+      ...(observacao.trim() === '' ? {} : { observacao }),
+    });
+    setEnviando(false);
+
+    setPagamento(resposta);
+
+    // Nada a cobrar é desfecho, não erro: o crédito de verba cobriu, ou a
+    // faixa melhorou retroativamente e o ciclo já estava pago.
+    if (resposta.ok && resposta.situacao === 'nada_a_cobrar') setFase('pago');
+    else if (resposta.ok && resposta.situacao === 'cobrar') setFase('pagando');
+  };
+
   const passos: PassoDoAssistente[] = [
     {
       id: 'o-que',
@@ -248,12 +277,6 @@ function Escolha({
               aoEscolher={setEscolhida}
             />
 
-            {/*
-              O campo aparece com a escolha, e não atrás de um botão: "outra
-              coisa" sem dizer qual manda ao agente "quero subir uma campanha
-              nova" e nada mais — a escolha que menos informa é a que mais
-              precisa do detalhe, e o passo não avança sem ele.
-            */}
             {escolhida === OUTRA ? (
               <Campo
                 rotulo="O que você quer anunciar?"
@@ -270,9 +293,7 @@ function Escolha({
     {
       id: 'quanto',
       titulo: 'Quanto você quer investir?',
-      descricao: 'A taxa aparece aqui embaixo, antes de você pedir qualquer coisa.',
-      // Sempre pronto: em branco vale a verba do plano, e exigir um número
-      // onde já existe recomendação é pedir decisão que o agente já tomou.
+      descricao: 'A taxa aparece aqui embaixo, antes de você pagar qualquer coisa.',
       pronto: true,
       conteudo: (
         <div className="flex flex-col gap-5">
@@ -320,31 +341,133 @@ function Escolha({
       ),
     },
     {
-      id: 'conferir',
-      titulo: 'Confira o que vai ser enviado',
-      descricao: 'Ela chega no WhatsApp como se você tivesse escrito — porque você escreveu.',
-      pronto: href !== undefined,
+      id: 'como-pagar',
+      titulo: nadaACobrar ? 'Não há taxa a pagar desta vez' : 'Como você prefere pagar?',
+      descricao: nadaACobrar
+        ? 'Confirme o pedido e o agente sobe a campanha.'
+        : 'A taxa é paga antes, e a verba você paga direto à Meta depois.',
+      pronto: emCentavos !== undefined,
       conteudo: (
         <div className="flex flex-col gap-5">
-          <div className="rounded-campo bg-mist p-4">
-            <p className="whitespace-pre-line text-corpo text-ink">{mensagem}</p>
-          </div>
-
-          {href === undefined ? (
-            <Alerta tom="atencao">
-              O número do agente não está configurado neste ambiente. Defina{' '}
-              <code>WHATSAPP_NUMERO_DO_AGENTE</code> para o botão funcionar.
-            </Alerta>
-          ) : (
-            <p className="text-apoio text-muted">
-              Quem sobe a campanha é o agente. Ele confirma a verba e a taxa com você antes de
-              qualquer cobrança — nada sobe sem a sua palavra.
-            </p>
+          {nadaACobrar ? null : (
+          <GrupoDeOpcoes
+            rotulo="Forma de pagamento"
+            rotuloOculto
+            opcoes={[
+              {
+                valor: 'pix',
+                rotulo: 'PIX',
+                descricao: 'O código aparece aqui mesmo e confirma em segundos.',
+              },
+              {
+                valor: 'cartao',
+                rotulo: 'Cartão de crédito',
+                /*
+                  **Diz a verdade em vez de prometer uma saída que não existe.**
+                  O ADR-0018 mediu que nenhum provedor oferece iframe de captura
+                  de cartão, e um formulário nosso traria teste de intrusão
+                  anual. Até essa decisão, o cartão não existe — e mandar a
+                  pessoa "falar com o agente" sobre algo que ele ainda não sabe
+                  fazer seria pior que a ausência.
+                */
+                descricao: 'Em breve. Por enquanto o PIX é o caminho, e é mais rápido.',
+                desabilitada: true,
+              },
+            ]}
+            valor="pix"
+            aoEscolher={() => undefined}
+          />
           )}
+
+          {cobranca !== undefined ? (
+            <div className="rounded-campo bg-mist p-4">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <p className="text-corpo text-ink">Taxa de gestão</p>
+                <p className="text-corpo font-semibold text-ink tabular-nums">{cobranca.rotulo}</p>
+              </div>
+              {/*
+                A explicação vem junto, e não só no passo anterior. Um "R$ 0,00"
+                sozinho na tela onde se decide pagar faz a pessoa procurar a
+                pegadinha — e a razão do zero é a melhor notícia que a tela tem.
+              */}
+              <p className="mt-1 text-apoio text-muted">{cobranca.explicacao}</p>
+              <p className="mt-2 text-apoio text-muted">
+                A verba de anúncio não passa por aqui — ela é paga direto à Meta, pela sua conta.
+              </p>
+            </div>
+          ) : null}
+
+          {pagamento?.ok === false ? (
+            <Alerta tom="erro">{MOTIVO[pagamento.motivo]}</Alerta>
+          ) : pagamento?.ok === true && pagamento.situacao === 'negociado' ? (
+            <Alerta tom="informacao">
+              Acima de R$ 1.000.000 no mês a taxa é negociada caso a caso. Fale com o agente e ele
+              encaminha.
+            </Alerta>
+          ) : null}
         </div>
       ),
     },
   ];
+
+  if (fase === 'pagando' && pagamento?.ok === true && pagamento.situacao === 'cobrar') {
+    return (
+      <Modal
+        aberto
+        titulo="Pague a taxa para a campanha subir"
+        aoFechar={aoFechar}
+        tamanho="md"
+        // Há uma cobrança aberta do outro lado. Fechar sem querer, clicando
+        // fora, é perder de vista um PIX que já está correndo contra o relógio.
+        fecharNoBackdrop={false}
+        acoes={
+          <Botao variante="secundaria" onClick={aoFechar}>
+            Fechar
+          </Botao>
+        }
+      >
+        <PainelDePix
+          referencia={pagamento.referencia}
+          valor={pagamento.valor}
+          pix={pagamento.pix}
+          venceEm={pagamento.venceEm}
+          andaime={pagamento.andaime}
+          aoPagar={aoPagar}
+        />
+      </Modal>
+    );
+  }
+
+  if (fase === 'pago') {
+    return (
+      <Modal
+        aberto
+        titulo="Tudo certo"
+        aoFechar={aoFechar}
+        tamanho="md"
+        acoes={
+          <>
+            <Botao variante="secundaria" onClick={aoFechar}>
+              Fechar
+            </Botao>
+            {href === undefined ? null : (
+              <Botao
+                variante="primaria"
+                onClick={() => {
+                  window.open(href, '_blank', 'noopener,noreferrer');
+                  aoFechar();
+                }}
+              >
+                Falar com o agente
+              </Botao>
+            )}
+          </>
+        }
+      >
+        <PagamentoConfirmado negocio={negocioPago} {...(href === undefined ? {} : { href })} />
+      </Modal>
+    );
+  }
 
   return (
     <Modal
@@ -357,13 +480,9 @@ function Escolha({
           passos={passos}
           atual={passo}
           aoIr={setPasso}
-          aoConcluir={() => {
-            // O `<a>` não dá para acionar daqui, então a navegação sai pelo
-            // mesmo caminho que um clique nele teria aberto.
-            if (href !== undefined) window.open(href, '_blank', 'noopener,noreferrer');
-            aoFechar();
-          }}
-          rotuloDeConcluir="Abrir o WhatsApp"
+          aoConcluir={() => void gerarCobranca()}
+          rotuloDeConcluir={nadaACobrar ? 'Confirmar o pedido' : 'Gerar o PIX'}
+          concluindo={enviando}
           aoCancelar={aoFechar}
         />
       }
@@ -372,6 +491,14 @@ function Escolha({
     </Modal>
   );
 }
+
+/** O que a pessoa lê quando a criação da cobrança falha. Erro honesto, sempre. */
+const MOTIVO: Record<'sem_sessao' | 'verba_invalida' | 'falha_no_provedor', string> = {
+  sem_sessao: 'Sua sessão expirou. Peça um link novo ao agente e tente de novo.',
+  verba_invalida: 'Confira o valor da verba — ele precisa ser maior que zero.',
+  falha_no_provedor:
+    'Não consegui falar com o provedor de pagamento. Nada foi cobrado — tente de novo em alguns instantes.',
+};
 
 /**
  * A verba em centavos, do campo ou do plano.
@@ -450,9 +577,16 @@ function estimar(
   return {
     rotulo: emReais(r.aCobrar),
     bruto: r.aCobrar / 100,
+    /*
+      **A segunda frase mudou junto com o que o botão faz.** Ela dizia "o
+      agente confirma antes de cobrar — nada sobe sem você aprovar", escrita
+      quando este modal só montava uma mensagem. Agora ele cobra aqui, e
+      prometer uma confirmação que não vem mais seria a tela mentindo sobre o
+      próprio passo seguinte.
+    */
     explicacao:
       `${String(r.pontosBase / 100)}% sobre o investimento somado do mês. ` +
-      'O agente confirma antes de cobrar — nada sobe sem você aprovar.',
+      'Só a taxa é paga agora; a verba você paga direto à Meta.',
   };
 }
 

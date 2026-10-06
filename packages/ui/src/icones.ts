@@ -98,6 +98,10 @@ export {
   TrendingDown as Descendo,
   Wallet as Fee,
   ChartNoAxesColumn as Metricas,
+  // O botão de copiar o código do PIX. Nomeado pela ação e não pelo desenho:
+  // se um dia o glifo de duas folhas virar outro, troca aqui e chega em todo
+  // lugar que copia alguma coisa.
+  Copy as Copiar,
 
   // Conta e sessão
   User as Pessoa,

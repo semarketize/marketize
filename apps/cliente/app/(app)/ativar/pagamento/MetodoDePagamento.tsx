@@ -62,7 +62,7 @@ export function MetodoDePagamento({ metodo }: { metodo: 'pix' | 'cartao' }) {
                   avisar({
                     tom: 'informacao',
                     mensagem: 'Nada foi cobrado',
-                    detalhe: 'O provedor de pagamento entra na Fase 6.',
+                    detalhe: 'O provedor de pagamento ainda não está ligado nesta tela.',
                   });
                 }}
               >
@@ -86,8 +86,8 @@ export function MetodoDePagamento({ metodo }: { metodo: 'pix' | 'cartao' }) {
                       'A confirmação chega em segundos, direto do banco.',
                     ]
                   : [
-                      'Abre o formulário do provedor, dentro desta mesma tela.',
-                      'É cobrança única, sem recorrência. O comprovante vai por e-mail.',
+                      'Ainda não há cartão: o ADR-0018 deixou o enquadramento em aberto.',
+                      'Quando houver, os dados não serão digitados numa tela nossa.',
                     ]
                 ).map((passo) => (
                   <li key={passo} className="flex gap-2.5">
