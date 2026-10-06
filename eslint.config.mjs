@@ -11,6 +11,8 @@ export default tseslint.config(
     ignores: [
       '**/node_modules/**',
       '**/.next/**',
+      // Saída do build de produção, separada da do dev pelo `distDir`.
+      '**/.next-build/**',
       '**/.open-next/**',
       '**/.turbo/**',
       '**/dist/**',

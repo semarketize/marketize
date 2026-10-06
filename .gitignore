@@ -3,6 +3,9 @@ node_modules/
 
 # Build
 .next/
+# Saída do build de produção, separada da do dev para um não sobrescrever o
+# outro quando os dois rodam juntos.
+.next-build/
 .open-next/
 .turbo/
 dist/
