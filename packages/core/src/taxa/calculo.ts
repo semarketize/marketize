@@ -62,23 +62,44 @@ export function calcularCobranca({
   /** Verba sem taxa disponível, dentro da validade. */
   saldoDisponivel?: Centavos;
   /**
-   * Verba sem taxa **já convertida** neste ciclo por melhora de faixa.
+   * O crédito que **este ciclo** já gerou por melhora de faixa.
    *
-   * Sem isto a conversão se repetia a cada declaração: `excesso` é derivado de
-   * `jaPago − devido`, que não muda enquanto não há o que cobrar, e o mesmo
-   * excesso virava verba de novo toda vez. Vinte e cinco declarações de R$ 100
-   * produziam R$ 4.600 de crédito sobre R$ 2.500 investidos — com o
-   * fatiamento certo, a taxa tendia a zero.
+   * Serve a uma coisa só: descontar de `saldoDisponivel` o que nasceu agora,
+   * porque crédito do ciclo corrente não se usa no ciclo corrente. Sem isso o
+   * mesmo crédito contava duas vezes a favor do cliente — uma ao devolver o
+   * excesso, outra ao reduzir a base taxável.
    *
-   * Não é estado que a função guarda: ela é pura, e quem chama persiste o
-   * acumulado do ciclo como já persiste `jaPago` e `acumuladoTaxavel`.
+   * Quem chama guarda o `verbaGerada` da última chamada **substituindo**, não
+   * somando: o valor devolvido é o total do ciclo, e somar fabricava crédito
+   * do nada.
+   *
+   * Não é estado que a função guarda — ela é pura, e quem chama persiste isto
+   * como já persiste `jaPago` e `acumuladoTaxavel`.
    */
   verbaGeradaNoCiclo?: Centavos;
 }): ResultadoDaCobranca {
-  // O saldo entra primeiro, sempre. É invariante do projeto: sem isso, um
-  // cliente com verba sem taxa disponível seria cobrado por verba que ele já
-  // pagou num ciclo anterior — que é a definição de cobrar duas vezes.
-  const saldoUsado = Math.min(Math.max(0, declarado), Math.max(0, saldoDisponivel));
+  /*
+    **O crédito nascido neste ciclo não vale neste ciclo.**
+
+    O saldo entra primeiro, sempre: um cliente com crédito disponível não pode
+    ser cobrado por verba que ele já pagou antes — isso é cobrar duas vezes, e
+    é invariante do projeto.
+
+    Mas "já pagou antes" é a premissa inteira, e ela não vale para o crédito
+    que acabou de nascer. Quando a faixa melhora no meio do ciclo, o excesso
+    vira crédito; deixá-lo ser consumido no mesmo ciclo o conta **duas vezes a
+    favor do cliente** — uma ao devolver o excesso, outra ao reduzir a base
+    taxável. Medido: R$ 2.500 fatiados em cinco custavam 18% contra os 20% da
+    mesma verba declarada de uma vez, porque a base caía de R$ 2.500 para
+    R$ 2.250.
+
+    Descontar aqui, e não confiar em quem chama: `saldoDisponivel` vem do
+    banco e inclui tudo que está dentro da validade. Exigir que cada chamador
+    subtraia o do ciclo corrente seria espalhar a regra por todo lugar que
+    cobra — e é onde um deles esquece.
+  */
+  const saldoDeCiclosAnteriores = Math.max(0, saldoDisponivel - verbaGeradaNoCiclo);
+  const saldoUsado = Math.min(Math.max(0, declarado), saldoDeCiclosAnteriores);
   const novoTaxavel = Math.max(0, declarado) - saldoUsado;
 
   const taxavel = acumuladoTaxavel + novoTaxavel;
@@ -107,16 +128,22 @@ export function calcularCobranca({
     acertado.
   */
   /*
-    O total que este ciclo deveria ter gerado, menos o que já gerou.
+    **`verbaGerada` é o total do ciclo, não um incremento.** Quem chama
+    substitui o valor guardado; somar é o defeito que isto conserta.
 
-    `verbaGerada` passa a ser o **incremento**, não o acumulado: quem chama
-    soma ao saldo, e somar o acumulado a cada declaração era exatamente o
-    defeito. Nunca negativo — uma faixa não piora dentro do ciclo (regra 2), e
-    se algum caminho produzisse total menor que o já gerado, devolver negativo
-    tiraria verba que a pessoa já podia ter gasto.
+    A primeira correção fez a função devolver o incremento, e aquilo resolvia
+    metade: o crédito parava de se multiplicar, mas nunca **encolhia**. O
+    excesso é transitório — na vigésima declaração de R$ 100 o ciclo devia
+    R$ 400 contra R$ 570 pagos, e R$ 170 de excesso valiam R$ 850 de crédito;
+    cinco declarações depois o devido subiu para R$ 500, o excesso caiu para
+    R$ 70, e o crédito certo passou a ser R$ 350. Com incremento acumulado o
+    saldo ficava nos R$ 850, e os R$ 500 a mais eram gestão de graça.
+
+    O total sempre se lê da mesma identidade: o que foi pago, na faixa
+    vigente, compra tanto de verba gerenciada; o que sobra depois do declarado
+    é o crédito.
   */
-  const totalDeVerba = excesso === 0 ? 0 : Math.round((excesso * 10_000) / pontosBase);
-  const verbaGerada = Math.max(0, totalDeVerba - verbaGeradaNoCiclo);
+  const verbaGerada = excesso === 0 ? 0 : Math.round((excesso * 10_000) / pontosBase);
 
   return { tipo: 'calculada', pontosBase, saldoUsado, devido, aCobrar, excesso, verbaGerada };
 }

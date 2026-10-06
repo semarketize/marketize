@@ -325,15 +325,23 @@ describe('o excesso não se multiplica', () => {
 
       acumuladoTaxavel += reais(100) - r.saldoUsado;
       saldoConsumido += r.saldoUsado;
-      saldo = saldo - r.saldoUsado + r.verbaGerada;
-      verbaGeradaNoCiclo += r.verbaGerada;
+      // Substitui, não soma: `verbaGerada` é o total do ciclo.
+      saldo = saldo - r.saldoUsado - verbaGeradaNoCiclo + r.verbaGerada;
+      verbaGeradaNoCiclo = r.verbaGerada;
       jaPago += r.aCobrar;
     }
 
-    // R$ 2.500 investidos, R$ 570 pagos. A faixa de 20% sobre o que foi
-    // gerenciado (2.500 + verba) tem de bater com o pago — é a mesma
-    // identidade que o teste de propriedade acima verifica para uma chamada.
+    /*
+      R$ 2.500 investidos, R$ 570 pagos — as três primeiras centenas entraram
+      na faixa de 30%, antes de o acumulado cruzar os R$ 2.000.
+
+      A identidade que fecha o modelo: o que foi pago, na faixa vigente,
+      compra tanto de verba gerenciada. R$ 570 a 20% compram R$ 2.850; o
+      cliente usou R$ 2.500, então sobram R$ 350 de crédito — e nem um real a
+      mais.
+    */
     expect(jaPago).toBe(reais(570));
+    expect(saldo).toBe(reais(350));
     expect(reais(2500) + saldo).toBe(Math.round((jaPago * 10_000) / 2000));
   });
 });
