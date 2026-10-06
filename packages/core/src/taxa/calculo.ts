@@ -49,6 +49,7 @@ export function calcularCobranca({
   saldoConsumido = 0,
   jaPago = 0,
   saldoDisponivel = 0,
+  verbaGeradaNoCiclo = 0,
 }: {
   /** A verba que o cliente está declarando agora. */
   declarado: Centavos;
@@ -60,6 +61,19 @@ export function calcularCobranca({
   jaPago?: Centavos;
   /** Verba sem taxa disponível, dentro da validade. */
   saldoDisponivel?: Centavos;
+  /**
+   * Verba sem taxa **já convertida** neste ciclo por melhora de faixa.
+   *
+   * Sem isto a conversão se repetia a cada declaração: `excesso` é derivado de
+   * `jaPago − devido`, que não muda enquanto não há o que cobrar, e o mesmo
+   * excesso virava verba de novo toda vez. Vinte e cinco declarações de R$ 100
+   * produziam R$ 4.600 de crédito sobre R$ 2.500 investidos — com o
+   * fatiamento certo, a taxa tendia a zero.
+   *
+   * Não é estado que a função guarda: ela é pura, e quem chama persiste o
+   * acumulado do ciclo como já persiste `jaPago` e `acumuladoTaxavel`.
+   */
+  verbaGeradaNoCiclo?: Centavos;
 }): ResultadoDaCobranca {
   // O saldo entra primeiro, sempre. É invariante do projeto: sem isso, um
   // cliente com verba sem taxa disponível seria cobrado por verba que ele já
@@ -92,7 +106,17 @@ export function calcularCobranca({
     permite dizer ao cliente que ele não está sendo compensado — está sendo
     acertado.
   */
-  const verbaGerada = excesso === 0 ? 0 : Math.round((excesso * 10_000) / pontosBase);
+  /*
+    O total que este ciclo deveria ter gerado, menos o que já gerou.
+
+    `verbaGerada` passa a ser o **incremento**, não o acumulado: quem chama
+    soma ao saldo, e somar o acumulado a cada declaração era exatamente o
+    defeito. Nunca negativo — uma faixa não piora dentro do ciclo (regra 2), e
+    se algum caminho produzisse total menor que o já gerado, devolver negativo
+    tiraria verba que a pessoa já podia ter gasto.
+  */
+  const totalDeVerba = excesso === 0 ? 0 : Math.round((excesso * 10_000) / pontosBase);
+  const verbaGerada = Math.max(0, totalDeVerba - verbaGeradaNoCiclo);
 
   return { tipo: 'calculada', pontosBase, saldoUsado, devido, aCobrar, excesso, verbaGerada };
 }

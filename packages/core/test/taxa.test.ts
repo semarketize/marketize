@@ -284,3 +284,56 @@ describe('incentivo de faixa', () => {
     expect(r.verbaGerada).toBe(i.verbaGerada);
   });
 });
+
+/**
+ * O excesso vira verba **uma vez**, não a cada declaração seguinte.
+ *
+ * O ADR-0009 diz que cruzar o degrau vale retroativamente e que o excesso pago
+ * vira verba sem taxa. Diz uma conversão, não uma por chamada — mas nada no
+ * contrato impedia a segunda, porque `verbaGerada` era derivada do estado
+ * atual (`jaPago − devido`) sem saber o que já tinha sido convertido.
+ *
+ * **O efeito medido:** declarando R$ 100 vinte e cinco vezes num mês, o
+ * cliente investia R$ 2.500 e saía com **R$ 4.600** de verba sem taxa — quase
+ * o dobro do que investiu. Da 20ª declaração em diante, o mesmo excesso de
+ * R$ 170 gerava R$ 850 de novo, a cada vez, sem nunca se esgotar.
+ *
+ * Cada real desse crédito é trabalho que a Marketize faz sem receber. Com o
+ * fatiamento certo, a taxa de gestão tende a zero.
+ *
+ * Os testes existentes não pegavam porque todos chamam a função **uma vez**.
+ * O defeito não está numa chamada: está na segunda.
+ */
+describe('o excesso não se multiplica', () => {
+  it('declarar de pouco em pouco não fabrica verba sem taxa', () => {
+    let acumuladoTaxavel = 0;
+    let saldoConsumido = 0;
+    let jaPago = 0;
+    let saldo = 0;
+    let verbaGeradaNoCiclo = 0;
+
+    for (let i = 0; i < 25; i++) {
+      const r = calcularCobranca({
+        declarado: reais(100),
+        acumuladoTaxavel,
+        saldoConsumido,
+        jaPago,
+        saldoDisponivel: saldo,
+        verbaGeradaNoCiclo,
+      });
+      if (r.tipo !== 'calculada') throw new Error('faixa negociada não cabe aqui');
+
+      acumuladoTaxavel += reais(100) - r.saldoUsado;
+      saldoConsumido += r.saldoUsado;
+      saldo = saldo - r.saldoUsado + r.verbaGerada;
+      verbaGeradaNoCiclo += r.verbaGerada;
+      jaPago += r.aCobrar;
+    }
+
+    // R$ 2.500 investidos, R$ 570 pagos. A faixa de 20% sobre o que foi
+    // gerenciado (2.500 + verba) tem de bater com o pago — é a mesma
+    // identidade que o teste de propriedade acima verifica para uma chamada.
+    expect(jaPago).toBe(reais(570));
+    expect(reais(2500) + saldo).toBe(Math.round((jaPago * 10_000) / 2000));
+  });
+});

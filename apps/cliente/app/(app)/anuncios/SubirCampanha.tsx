@@ -11,6 +11,7 @@ import {
   Modal,
   aparenciaDeBotao,
   centavosDe,
+  NumeroAnimado,
   cn,
   mascaraDeDinheiro,
 } from '@marketize/ui';
@@ -323,9 +324,22 @@ function Escolha({
         {cobranca !== undefined ? (
           <div className="rounded-campo border border-line bg-paper p-4">
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <p className="text-apoio text-muted">Taxa estimada</p>
+              <div>
+                <p className="text-corpo font-medium text-ink">Taxa de gestão</p>
+                <p className="text-micro text-muted">o que a Marketize cobra para operar isso</p>
+              </div>
               <p className="text-titulo-de-card font-semibold text-ink tabular-nums">
-                {cobranca.rotulo}
+                {/*
+                  Conta quando a verba muda, como os números das outras telas.
+                  Aqui ela diz mais que lá: digitar um valor maior e ver a taxa
+                  **descer** é a mecânica da faixa acontecendo na frente da
+                  pessoa — e é a coisa mais difícil de explicar com texto.
+                */}
+                {cobranca.bruto === undefined ? (
+                  cobranca.rotulo
+                ) : (
+                  <NumeroAnimado valor={cobranca.bruto} formato="dinheiro" />
+                )}
               </p>
             </div>
             <p className="mt-1 text-micro text-muted">{cobranca.explicacao}</p>
@@ -374,7 +388,7 @@ function estimar(
   declarado: number,
   ciclo: CicloDeInvestimento,
   saldo: VerbaSemTaxa | undefined,
-): { rotulo: string; explicacao: string } {
+): { rotulo: string; bruto: number | undefined; explicacao: string } {
   const r = calcularCobranca({
     declarado,
     acumuladoTaxavel: ciclo.acumuladoTaxavel,
@@ -386,6 +400,7 @@ function estimar(
   if (r.tipo !== 'calculada') {
     return {
       rotulo: 'a combinar',
+      bruto: undefined,
       explicacao: 'Acima de R$ 1.000.000 no mês a taxa é negociada caso a caso.',
     };
   }
@@ -405,6 +420,7 @@ function estimar(
     if (r.saldoUsado >= declarado) {
       return {
         rotulo: 'R$ 0,00',
+        bruto: 0,
         explicacao: 'Coberta pela sua verba com a gestão já paga. Nada novo a cobrar.',
       };
     }
@@ -412,6 +428,7 @@ function estimar(
     if (r.verbaGerada > 0) {
       return {
         rotulo: 'R$ 0,00',
+        bruto: 0,
         explicacao:
           `Com esta verba você cruza para a faixa de ${String(r.pontosBase / 100)}%, e ela vale ` +
           `para o mês inteiro. O que você já pagou cobre tudo — e ainda sobram ` +
@@ -421,12 +438,14 @@ function estimar(
 
     return {
       rotulo: 'R$ 0,00',
+      bruto: 0,
       explicacao: 'O que você já pagou neste mês cobre esta verba. Nada novo a cobrar.',
     };
   }
 
   return {
     rotulo: emReais(r.aCobrar),
+    bruto: r.aCobrar / 100,
     explicacao:
       `${String(r.pontosBase / 100)}% sobre o investimento somado do mês. ` +
       'O agente confirma antes de cobrar — nada sobe sem você aprovar.',
