@@ -5,3 +5,6 @@ export * from './audit-log';
 export * from './usuarios-contas';
 export * from './links-magicos';
 export * from './whatsapp-mensagens';
+export * from './pedidos-de-campanha';
+export * from './cobrancas';
+export * from './webhook-eventos';
