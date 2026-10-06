@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { cn } from '../cn';
 import { Card } from './Card';
 import { Medidor } from './Medidor';
+import { NumeroAnimado, type FormatoDeNumero } from './NumeroAnimado';
 
 /**
  * Um resumo com **um número herói** e o resto como contexto dele.
@@ -32,8 +33,18 @@ export function PainelDeNumeros({
   rodape,
   className,
 }: {
-  /** O número que decide. Já formatado: a formatação é do domínio. */
-  destaque: { valor: string; rotulo: string };
+  /**
+   * O número que decide.
+   *
+   * `valor` já formatado, porque a formatação é do domínio. `bruto` e
+   * `formato` ligam a contagem — sem o número cru não há como interpolar, e um
+   * parser de "R$ 1.248,00" aqui seria o componente desfazendo o trabalho de
+   * quem formatou.
+   *
+   * `formato` é string e não função: função não atravessa de servidor para
+   * cliente, e este painel é usado nos dois lados.
+   */
+  destaque: { valor: string; rotulo: string; bruto?: number; formato?: FormatoDeNumero };
   /**
    * O que o destaque comprou, em uma frase.
    *
@@ -51,7 +62,16 @@ export function PainelDeNumeros({
     <Card className={cn('flex flex-col gap-5', className)}>
       <div>
         <p className="text-titulo-de-pagina font-semibold text-ink tabular-nums">
-          {destaque.valor}
+          {/*
+            Conta quando quem chama der o número cru. É o que faz a troca de
+            período mostrar a direção antes de a pessoa ler o valor novo —
+            resposta a ação, que é o que o §1.8 permite.
+          */}
+          {destaque.bruto !== undefined && destaque.formato !== undefined ? (
+            <NumeroAnimado valor={destaque.bruto} formato={destaque.formato} />
+          ) : (
+            destaque.valor
+          )}
         </p>
         <p className="mt-1 text-apoio text-muted">{destaque.rotulo}</p>
       </div>

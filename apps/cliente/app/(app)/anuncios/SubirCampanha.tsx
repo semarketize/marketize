@@ -10,7 +10,9 @@ import {
   Icone,
   Modal,
   aparenciaDeBotao,
+  centavosDe,
   cn,
+  mascaraDeDinheiro,
 } from '@marketize/ui';
 import { Adicionar, LinkExterno, Ocultar } from '@marketize/ui/icones';
 import type { CampanhaPrevista, CicloDeInvestimento, VerbaSemTaxa } from '@marketize/core/dominio';
@@ -291,9 +293,11 @@ function Escolha({
                 : `Em branco, vale o ${daLista.verba} do plano. O agente confirma antes de cobrar.`
             }
             placeholder={daLista?.verba ?? 'R$ 500,00'}
-            inputMode="decimal"
+            // `numeric` e não `decimal`: a máscara põe a vírgula sozinha, e um
+            // teclado com separador convida a digitá-la duas vezes.
+            inputMode="numeric"
             value={verba}
-            onChange={(e) => setVerba(e.target.value)}
+            onChange={(e) => setVerba(mascaraDeDinheiro(e.target.value))}
           />
 
           <AreaDeTexto
@@ -354,20 +358,15 @@ function Escolha({
 /**
  * A verba em centavos, do campo ou do plano.
  *
- * Aceita o que a pessoa digita de verdade: "500", "R$ 500", "500,00",
- * "1.200,00". O §3 (Postel) manda ser liberal na entrada — recusar "R$ 500"
- * porque tem cifrão seria a tela corrigindo quem escreveu certo.
+ * `centavosDe` serve aos dois porque a máscara e o texto do plano têm a mesma
+ * forma: "R$ 800,00" vindo do fixture passa pelo mesmo caminho do que a pessoa
+ * digitou. Havia um segundo parser aqui, com outro regex — duas formas de ler
+ * o mesmo formato é onde uma delas diverge.
  */
 function verbaEmCentavos(digitado: string, doPlano: string | undefined): number | undefined {
   const bruto = digitado.trim() === '' ? (doPlano ?? '') : digitado;
-  if (bruto.trim() === '') return undefined;
-
-  const limpo = bruto
-    .replace(/[^\d,.]/g, '')
-    .replace(/\.(?=\d{3}\b)/g, '')
-    .replace(',', '.');
-  const valor = Number.parseFloat(limpo);
-  return Number.isFinite(valor) && valor > 0 ? Math.round(valor * 100) : undefined;
+  const centavos = centavosDe(bruto);
+  return centavos !== undefined && centavos > 0 ? centavos : undefined;
 }
 
 /** A estimativa pronta para a tela, já em texto. */

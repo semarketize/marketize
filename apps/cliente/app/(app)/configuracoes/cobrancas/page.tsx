@@ -90,7 +90,12 @@ export default async function Cobrancas({ searchParams }: PropsDePagina) {
             Número de dinheiro é onde a variação decorativa custa mais caro.
           */}
           <PainelDeNumeros
-            destaque={{ valor: 'R$ 510,00', rotulo: 'de taxa neste mês' }}
+            destaque={{
+              valor: 'R$ 510,00',
+              rotulo: 'de taxa neste mês',
+              bruto: 510,
+              formato: 'dinheiro',
+            }}
             apoio={
               <>
                 São <strong className="font-medium tabular-nums">30%</strong> sobre os{' '}

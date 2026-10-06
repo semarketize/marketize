@@ -516,7 +516,12 @@ function Resumo({
         mais fraco dos quatro para decidir, e ocupava um quarto da faixa.
       */}
       <PainelDeNumeros
-        destaque={{ valor: reais(gasto), rotulo: `gastos ${emJanela(janela)}` }}
+        destaque={{
+          valor: reais(gasto),
+          rotulo: `gastos ${emJanela(janela)}`,
+          bruto: gasto,
+          formato: 'dinheiro',
+        }}
         apoio={
           resultados > 0 ? (
             <>

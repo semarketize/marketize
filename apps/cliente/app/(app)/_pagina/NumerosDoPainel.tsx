@@ -107,7 +107,12 @@ export function NumerosDoPainel({
       }
     >
       <PainelDeNumeros
-        destaque={{ valor: emReais(gasto), rotulo: `investidos ${emJanela(janela)}` }}
+        destaque={{
+          valor: emReais(gasto),
+          rotulo: `investidos ${emJanela(janela)}`,
+          bruto: gasto,
+          formato: 'dinheiro' as const,
+        }}
         apoio={
           // Sem resultado não há custo por resultado — e "R$ 0,00" ali diria
           // que sai de graça, que é o contrário do que aconteceu. A frase

@@ -219,7 +219,12 @@ function Desempenho({
         */}
         <section aria-label={`Resultado da campanha — ${janela}`}>
           <PainelDeNumeros
-            destaque={{ valor: metricas.gasto, rotulo: `gastos ${emJanela(janela)}` }}
+            destaque={{
+              valor: metricas.gasto,
+              rotulo: `gastos ${emJanela(janela)}`,
+              bruto: valorEmReais(metricas.gasto),
+              formato: 'dinheiro',
+            }}
             apoio={
               metricas.resultados > 0 ? (
                 <>

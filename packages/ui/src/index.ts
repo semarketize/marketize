@@ -33,6 +33,8 @@ export { SecaoDePagina, GradeDeCartoes } from './componentes/SecaoDePagina';
 export { CartaoDeAcesso } from './componentes/CartaoDeAcesso';
 export { CartaoDeMidia } from './componentes/CartaoDeMidia';
 export { LinhaDeAcesso, ListaDeAcessos } from './componentes/LinhaDeAcesso';
+export { NumeroAnimado } from './componentes/NumeroAnimado';
+export type { FormatoDeNumero } from './componentes/NumeroAnimado';
 export { PainelDeNumeros } from './componentes/PainelDeNumeros';
 export { Destaque } from './componentes/Destaque';
 export { Carrossel } from './componentes/Carrossel';
@@ -92,3 +94,4 @@ export type {
   ComponenteDeLink,
 } from './componentes/menu-tipos';
 export { VoltarPara } from './componentes/VoltarPara';
+export { mascaraDeDinheiro, mascaraDeTelefone, mascaraDeDocumento, centavosDe } from './mascaras';

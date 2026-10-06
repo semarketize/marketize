@@ -119,6 +119,14 @@ Transições de 120–200ms, com `ease-out`. Movimento apenas como **resposta a 
 
 Sem fade-up em scroll. Sem animação de entrada por seção. `prefers-reduced-motion: reduce` desliga tudo que não for essencial para compreender a mudança.
 
+> **Emenda de 05/10/2026 — a contagem de números é a exceção, e ela cabe na própria regra.**
+>
+> `NumeroAnimado` conta até o valor em 420ms, acima da faixa de 120–200ms. A regra fixa aquela faixa para **transição de estado**, onde o movimento só precisa mostrar que algo mudou de lugar; contagem precisa de mais para ser legível, e abaixo de 300ms vira um borrão que não se lê.
+>
+> E ela não é animação de entrada no sentido que a regra proíbe. O que a proibição combate é decoração que atrasa a leitura — fade-up por seção, movimento em scroll. Aqui o movimento **é** a informação: ao trocar o período de 7 para 30 dias, a contagem mostra a direção antes de a pessoa ler o valor novo. Isso é resposta a ação, que é exatamente o que a regra permite.
+>
+> O teto de 420ms vem de Doherty (§3): acima de 400ms a pessoa percebe que esperou. Por isso **o valor final está no DOM desde o primeiro quadro** — no `aria-label`, com o texto que anima escondido de leitor de tela. Quem usa leitor, quem pediu menos movimento, e quem só bateu o olho recebem o número, não a espera por ele.
+
 ---
 
 ### 1.9 Ícones
