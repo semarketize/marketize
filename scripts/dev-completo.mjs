@@ -21,14 +21,13 @@
  */
 import { spawn } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import EmbeddedPostgres from 'embedded-postgres';
 import postgres from 'postgres';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
-const MIGRATIONS = join(RAIZ, 'packages', 'db', 'migrations');
 const BANCO = join(RAIZ, '.dev', 'banco');
 const PORTA_DO_BANCO = 54_330;
 const PORTA_DO_CLIENTE = 3000;
@@ -87,14 +86,50 @@ if (primeiraVez) await pg.createDatabase('marketize');
 const url = `postgresql://postgres:postgres@localhost:${PORTA_DO_BANCO}/marketize`;
 const sql = postgres(url);
 
-if (primeiraVez) {
-  console.log('Aplicando as migrations…');
-  for (const nome of readdirSync(MIGRATIONS)
-    .filter((n) => n.endsWith('.sql'))
-    .sort()) {
-    await sql.unsafe(readFileSync(join(MIGRATIONS, nome), 'utf8'));
-  }
+/*
+  As migrations rodam **em toda subida**, e não só na primeira.
 
+  Elas rodavam só quando o banco era criado, e o efeito aparecia muito longe
+  da causa: quem acrescentasse uma migration depois de já ter o `.dev/banco`
+  via o app quebrar com `relation "..." does not exist` dentro de uma server
+  action. Era preciso adivinhar `--limpar`, que apaga a sessão e o dado de
+  teste junto.
+
+  O runner é o mesmo de produção — `packages/db/scripts/migrate.ts` —, com o
+  registro em `_migrations` que já existia lá: cada arquivo aplica uma vez,
+  numa transação, e editar migration aplicada é recusado pelo hash. Dois
+  runners para o mesmo schema era a razão de um deles ficar para trás.
+*/
+console.log('Aplicando as migrations…');
+await new Promise((resolver, rejeitar) => {
+  // A partir de `packages/db`: o `tsx` é devDependency de lá, e o
+  // `node-linker=isolated` do projeto faz questão de que ele não vaze para a
+  // raiz. É o mesmo caminho que `check-rls.test.ts` já usa.
+  const processo = spawn('pnpm', ['exec', 'tsx', join('scripts', 'migrate.ts')], {
+    cwd: join(RAIZ, 'packages', 'db'),
+    stdio: 'inherit',
+    env: { ...process.env, DATABASE_URL: url, NODE_ENV: 'development' },
+  });
+  processo.on('exit', (codigo) => {
+    if (codigo === 0) return resolver();
+    /*
+      A falha mais provável aqui não é uma migration errada: é um `.dev/banco`
+      criado antes de existir o registro `_migrations`. O runner não encontra
+      registro nenhum, conclui que nada foi aplicado e tenta a 0001 de novo
+      sobre um schema que já existe — e o erro que sai ("column ... does not
+      exist") não aponta para lugar nenhum.
+    */
+    rejeitar(
+      new Error(
+        `As migrations falharam (${codigo}).\n\n` +
+          `  Se o banco de desenvolvimento é anterior ao registro de migrations,\n` +
+          `  recrie-o uma vez:  pnpm dev:completo --limpar\n`,
+      ),
+    );
+  });
+});
+
+if (primeiraVez) {
   console.log('Semeando um cliente…');
   const [usuario] = await sql`
     insert into users (papel, nome, email, cpf_cnpj)
