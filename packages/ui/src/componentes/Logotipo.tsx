@@ -1,3 +1,19 @@
+/*
+  A referência traz a declaração de `*.png` junto com este arquivo.
+
+  Sem ela, `imagens.d.ts` só entra quando o próprio pacote `ui` é verificado.
+  Quando um app verifica, quem ensinava o `.png` ao TypeScript era o
+  `next-env.d.ts` — que o Next gera ao rodar e que fica fora do Git. Na sua
+  máquina ele sempre existia; no CI, nunca, e os dois apps quebravam aqui.
+
+  A regra de lint prefere `import`, mas `imagens.d.ts` é declaração global, não
+  módulo — não há o que importar. É o caso que a própria regra deixa para a
+  referência. As alternativas eram piores: incluir o arquivo no `tsconfig` de
+  cada app (o próximo app esquece), ou versionar o `next-env.d.ts`, que o Next
+  regenera e pede para ficar fora do Git.
+*/
+// eslint-disable-next-line @typescript-eslint/triple-slash-reference -- declaração global, sem import possível
+/// <reference path="../imagens.d.ts" />
 import Image, { type StaticImageData } from 'next/image';
 import logotipoAzul from '../marca/logotipo-azul.png';
 import logotipoBranco from '../marca/logotipo-branco.png';
