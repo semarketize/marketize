@@ -93,9 +93,15 @@ importers:
 
   apps/gestor:
     dependencies:
+      '@marketize/auth':
+        specifier: workspace:*
+        version: link:../../packages/auth
       '@marketize/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@marketize/db':
+        specifier: workspace:*
+        version: link:../../packages/db
       '@marketize/fixtures':
         specifier: workspace:*
         version: link:../../packages/fixtures
@@ -198,6 +204,9 @@ importers:
         specifier: ^3.4.7
         version: 3.4.9
     devDependencies:
+      '@marketize/auth':
+        specifier: workspace:*
+        version: link:../auth
       '@types/node':
         specifier: ^22.20.2
         version: 22.20.2
@@ -257,6 +266,9 @@ importers:
       tailwind-merge:
         specifier: ^3.6.0
         version: 3.6.0
+      tailwindcss:
+        specifier: ^4.1.13
+        version: 4.3.3
     devDependencies:
       '@testing-library/jest-dom':
         specifier: ^7.0.1

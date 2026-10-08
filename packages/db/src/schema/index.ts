@@ -1,5 +1,6 @@
 export * from './accounts';
 export * from './users';
+export * from './credenciais-de-operador';
 export * from './contatos';
 export * from './audit-log';
 export * from './usuarios-contas';

@@ -15,3 +15,4 @@ export type { Operador } from './acesso-operador';
 export * from './links';
 export * from './identidade';
 export * from './pagamento';
+export * from './operadores';

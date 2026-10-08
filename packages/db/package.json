@@ -11,7 +11,8 @@
     "migrate": "node --env-file-if-exists=../../.env --import tsx scripts/migrate.ts",
     "check-rls": "node --env-file-if-exists=../../.env --import tsx scripts/check-rls.ts",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "provisionar-operador": "node --env-file-if-exists=../../.env --import tsx scripts/provisionar-operador.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.44.6",
@@ -23,6 +24,7 @@
     "embedded-postgres": "17.10.0-beta.17",
     "tsx": "^4.20.6",
     "typescript": "^5.9.2",
-    "vitest": "^3.2.4"
+    "vitest": "^3.2.4",
+    "@marketize/auth": "workspace:*"
   }
 }

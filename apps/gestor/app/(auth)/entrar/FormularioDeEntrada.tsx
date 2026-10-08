@@ -1,23 +1,36 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useActionState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { Alerta, Botao, Campo, CampoDeSenha } from '@marketize/ui';
+import { entrar, type EstadoDaEntrada } from './acoes';
 
+const INICIAL: EstadoDaEntrada = { estado: 'parado' };
+
+/**
+ * E-mail e senha — a única superfície do produto que ainda os pede.
+ *
+ * O cliente entra por link, porque o número dele está na conversa (ADR-0014).
+ * O operador não tem esse canal e entra de qualquer máquina, então tem senha.
+ *
+ * O redirecionamento acontece **no cliente, depois do estado voltar**, e não
+ * com `redirect()` dentro da action: o `useActionState` precisa receber a
+ * resposta para distinguir "entrou e precisa trocar a senha" de "entrou". Um
+ * `redirect()` na action descartaria essa informação no meio do caminho.
+ */
 export function FormularioDeEntrada() {
-  const [enviando, setEnviando] = useState(false);
-  const [erro, setErro] = useState<string | undefined>(undefined);
+  const [estado, agir, enviando] = useActionState(entrar, INICIAL);
+  const router = useRouter();
 
-  async function enviar(evento: FormEvent<HTMLFormElement>) {
-    evento.preventDefault();
-    setEnviando(true);
-    setErro(undefined);
-    await new Promise((resolve) => setTimeout(resolve, 400));
-    setErro('A autenticação ainda não está ligada. Falta o port de auth (T0.11) e o provedor.');
-    setEnviando(false);
-  }
+  useEffect(() => {
+    if (estado.estado !== 'dentro') return;
+    // `replace` e não `push`: voltar para a tela de entrada já logado não é
+    // um passo que alguém queira refazer.
+    router.replace(estado.precisaTrocarSenha ? '/?trocar-senha=1' : '/');
+  }, [estado, router]);
 
   return (
-    <form onSubmit={enviar} className="flex flex-col gap-4">
+    <form action={agir} className="flex flex-col gap-4">
       <Campo
         rotulo="E-mail"
         name="email"
@@ -33,9 +46,14 @@ export function FormularioDeEntrada() {
       */}
       <CampoDeSenha rotulo="Senha" name="senha" autoComplete="current-password" required />
 
-      {erro !== undefined ? <Alerta tom="erro">{erro}</Alerta> : null}
+      {estado.estado === 'recusado' ? <Alerta tom="erro">{estado.mensagem}</Alerta> : null}
 
-      <Botao type="submit" variante="primaria" tamanho="lg" carregando={enviando}>
+      <Botao
+        type="submit"
+        variante="primaria"
+        tamanho="lg"
+        carregando={enviando || estado.estado === 'dentro'}
+      >
         Entrar no painel
       </Botao>
     </form>

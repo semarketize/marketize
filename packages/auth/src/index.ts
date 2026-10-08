@@ -6,4 +6,12 @@
  */
 export type { PortDeAutenticacao, Sessao, SessaoLida, PapelDeSessao } from './port';
 export { criarPortDeSessao, SegredoAusente, VALIDADE_PADRAO_EM_DIAS } from './selo';
-export { NOME_DO_COOKIE, opcoesDoCookie } from './cookie';
+export { NOME_DO_COOKIE, NOME_DO_COOKIE_DO_GESTOR, opcoesDoCookie } from './cookie';
+export {
+  hashDeSenha,
+  senhaConfere,
+  valeReforcar,
+  MINIMO_DE_CARACTERES,
+  SenhaInvalida,
+  FormatoDeHashDesconhecido,
+} from './senha';

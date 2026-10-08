@@ -4,13 +4,15 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev --port 3001",
-    "build": "next build",
-    "start": "next start --port 3001",
+    "dev": "node --env-file-if-exists=../../.env ./node_modules/next/dist/bin/next dev --port 3001",
+    "build": "node --env-file-if-exists=../../.env ./node_modules/next/dist/bin/next build",
+    "start": "node --env-file-if-exists=../../.env ./node_modules/next/dist/bin/next start --port 3001",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@marketize/auth": "workspace:*",
     "@marketize/core": "workspace:*",
+    "@marketize/db": "workspace:*",
     "@marketize/fixtures": "workspace:*",
     "@marketize/ui": "workspace:*",
     "next": "^15.5.3",

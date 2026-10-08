@@ -26,6 +26,8 @@ export type Acao =
   | 'operador.leu_conta'
   | 'operador.listou_contas'
   | 'operador.leu_usuarios_da_conta'
+  | 'operador.provisionado'
+  | 'operador.senha_trocada'
   | 'usuario.bloqueado'
   | 'usuario.desbloqueado'
   | 'sessao.iniciada'
