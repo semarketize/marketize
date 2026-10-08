@@ -279,3 +279,33 @@ export async function usuarioBloqueado(banco: Banco, userId: string): Promise<bo
     return usuario === undefined || usuario.bloqueadoEm !== null;
   });
 }
+
+/**
+ * O telefone para onde vai o aviso de uma conta: pagamento confirmado,
+ * lembrete do PIX.
+ *
+ * O caminho é conta → usuário vinculado → contato, porque o telefone mora no
+ * contato (ADR-0014) e a cobrança só conhece a conta. Uma conta pode ter mais
+ * de uma pessoa; o aviso vai para uma só, e qualquer uma delas pode agir
+ * sobre ele. Escolher entre elas é decisão de produto que ainda não existe —
+ * quando houver "responsável financeiro", é aqui que ela entra.
+ */
+export async function telefoneDaConta(
+  banco: Banco,
+  accountId: string,
+): Promise<string | undefined> {
+  return comContexto(
+    banco,
+    { papel: 'sistema', motivo: 'achar o telefone para avisar a conta' },
+    async (tx) => {
+      const [linha] = await tx
+        .select({ telefone: contatos.telefone })
+        .from(usuariosContas)
+        .innerJoin(contatos, eq(contatos.userId, usuariosContas.userId))
+        .where(eq(usuariosContas.accountId, accountId))
+        .limit(1);
+
+      return linha?.telefone;
+    },
+  );
+}

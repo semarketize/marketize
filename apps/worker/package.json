@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "build": "esbuild src/principal.ts --bundle --platform=node --target=node22 --format=esm --outfile=dist/principal.mjs --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\"",
+    "start": "node --env-file-if-exists=../../.env dist/principal.mjs"
   },
   "dependencies": {
     "@marketize/core": "workspace:*",
@@ -15,8 +17,9 @@
   },
   "devDependencies": {
     "@types/node": "^24.5.2",
+    "embedded-postgres": "17.10.0-beta.17",
+    "esbuild": "0.28.2",
     "typescript": "^5.9.2",
-    "vitest": "^3.2.4",
-    "embedded-postgres": "17.10.0-beta.17"
+    "vitest": "^3.2.4"
   }
 }
