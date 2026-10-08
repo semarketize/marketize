@@ -11,11 +11,14 @@ import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { criarConexao } from '../src/client';
+import { resolverUrlDeAdmin } from '../src/config';
 
 const PASTA = join(dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
 
 async function main(): Promise<void> {
-  const conexao = criarConexao();
+  // Admin, não a conexão da aplicação: este script faz DDL, e o papel do
+  // runtime não tem privilégio em `public` de propósito. Ver resolverUrlDeAdmin.
+  const conexao = criarConexao(resolverUrlDeAdmin());
 
   await conexao`
     create table if not exists public._migrations (

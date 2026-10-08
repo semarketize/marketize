@@ -8,8 +8,8 @@
     "./schema": "./src/schema/index.ts"
   },
   "scripts": {
-    "migrate": "tsx scripts/migrate.ts",
-    "check-rls": "tsx scripts/check-rls.ts",
+    "migrate": "node --env-file-if-exists=../../.env --import tsx scripts/migrate.ts",
+    "check-rls": "node --env-file-if-exists=../../.env --import tsx scripts/check-rls.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
