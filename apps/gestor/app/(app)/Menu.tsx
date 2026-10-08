@@ -16,6 +16,7 @@ import {
   Solicitacoes,
   Usuarios,
   Visao,
+  Pessoa,
 } from '@marketize/ui/icones';
 
 /**
@@ -68,6 +69,12 @@ function gruposGlobais(abertas: number): GrupoDeMenu[] {
         { rotulo: 'Autonomia', href: '/autonomia', icone: Autonomia },
         { rotulo: 'Auditoria', href: '/auditoria', icone: Auditoria },
       ],
+    },
+    {
+      // De quem está logado, e não da operação: fica fora de Administração para
+      // um operador sem papel de admin também achar onde trocar a própria senha.
+      titulo: 'Sua conta',
+      itens: [{ rotulo: 'Perfil e senha', href: '/perfil', icone: Pessoa }],
     },
   ];
 }

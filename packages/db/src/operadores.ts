@@ -249,3 +249,28 @@ export async function trocarSenhaDeOperador(
     });
   });
 }
+
+/**
+ * O hash da senha atual de um operador, para conferir antes de trocar.
+ *
+ * A troca exige a senha atual: sem isso, quem encontrasse uma sessão aberta
+ * no computador de outra pessoa trocaria a senha e ficaria com a conta. A
+ * sessão prova que alguém entrou; a senha atual prova que é quem entrou.
+ */
+export async function senhaHashDoOperador(
+  banco: Banco,
+  userId: string,
+): Promise<string | undefined> {
+  return comContexto(
+    banco,
+    { papel: 'sistema', motivo: 'conferir a senha atual na troca' },
+    async (tx) => {
+      const [linha] = await tx
+        .select({ senhaHash: credenciaisDeOperador.senhaHash })
+        .from(credenciaisDeOperador)
+        .where(eq(credenciaisDeOperador.userId, userId))
+        .limit(1);
+      return linha?.senhaHash;
+    },
+  );
+}
