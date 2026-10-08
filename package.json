@@ -18,7 +18,10 @@
     "db:migrate": "pnpm --filter @marketize/db migrate",
     "db:check-rls": "pnpm --filter @marketize/db check-rls",
     "check:conexao-direta": "node scripts/check-conexao-direta.mjs",
-    "dev:completo": "node scripts/dev-completo.mjs"
+    "dev:completo": "node scripts/dev-completo.mjs",
+    "implantar:cliente": "pnpm install --frozen-lockfile && pnpm --filter @marketize/cliente build && node scripts/preparar-standalone.mjs cliente",
+    "implantar:gestor": "pnpm install --frozen-lockfile && pnpm --filter @marketize/gestor build && node scripts/preparar-standalone.mjs gestor",
+    "implantar:worker": "pnpm install --frozen-lockfile && pnpm --filter @marketize/worker build"
   },
   "devDependencies": {
     "@eslint/js": "^9.36.0",
