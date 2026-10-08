@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import type { NextConfig } from 'next';
 
 const config: NextConfig = {
@@ -18,6 +19,23 @@ const config: NextConfig = {
    * ao lado de `.next`.
    */
   distDir: process.env.NODE_ENV === 'production' ? '.next-build' : '.next',
+
+  /**
+   * Um servidor que se basta, para hospedar fora da Vercel.
+   *
+   * A Hostinger roda o app como um processo Node comum, e `next start` dentro
+   * de um monorepo pnpm depende do `node_modules` inteiro e dos links entre
+   * pacotes do workspace estarem montados do jeito que o pnpm monta. O modo
+   * `standalone` copia só o que o servidor de fato usa para dentro de
+   * `.next-build/standalone`, com um `server.js` na frente.
+   *
+   * A raiz do rastreamento é a do monorepo, e não a do app: sem isso o Next
+   * não segue os imports para `packages/*` e o servidor sobe sem o banco, a
+   * autenticação e o design system. O que ele **não** copia — `static` e
+   * `public` — vem de `scripts/preparar-standalone.mjs`, depois do build.
+   */
+  output: 'standalone',
+  outputFileTracingRoot: join(__dirname, '../..'),
   // O design system é código-fonte TypeScript no monorepo, não um pacote
   // publicado — o Next precisa compilá-lo junto.
   transpilePackages: ['@marketize/ui', '@marketize/fixtures'],
