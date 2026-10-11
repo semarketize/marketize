@@ -1,0 +1,162 @@
+# ADR-0020 — O beta sai em nove dias, e o agente já gerencia a campanha
+
+**Status:** Aceito · **Data:** 11/10/2026 · **Lançamento do beta:** até 20/10/2026
+**Emenda:** `ROADMAP.md` (Fases 4, 5 e 7 entram no beta, enxutas) · [ADR-0003](0003-integracao-ads.md) §8 (dois apps da Meta; como o cliente conecta) · [ADR-0004](0004-orquestracao-e-modelo-dos-agentes.md) §1 (o Gestor de Mídia sem tool runner) · [ADR-0006](0006-criacao-autonoma-de-campanha.md) e [ADR-0010](0010-autonomia-em-tres-niveis.md) (no beta, só o nível 2) · [ADR-0009](0009-base-de-calculo-da-taxa.md) §2 (como o teto é gravado)
+
+## Emenda de 11/10/2026, depois da conversa com o Marco
+
+O fluxo abaixo, no §1, passava pelo plano estratégico e pelo plano de mídia aprovados no portal. **O beta fica mais curto, e acontece inteiro no WhatsApp:**
+
+```
+a pessoa pede a campanha no WhatsApp, por texto ou por voz
+  → o agente pergunta o que falta e monta a proposta seguindo as diretrizes do Marco:
+    objetivo, verba, duração, onde, e o criativo (post do Instagram ou foto mandada na conversa)
+  → o código manda a proposta nomeando o negócio, e "responda SIM para subir"
+  → SIM → teto gravado e lido de volta → campanha, conjunto e anúncio criados e ligados
+  → o agente avisa no WhatsApp
+```
+
+É o nível 2 do ADR-0010 com o diff confirmado: **o texto livre não sobe nada**; quem sobe é o "SIM" a uma proposta que o código montou e mostrou. O Estrategista e o plano de mídia continuam existindo, fora do caminho crítico.
+
+Decisões que entram com a emenda:
+
+1. **Conta de teste isenta de taxa.** O primeiro usuário do beta é o próprio Marco, sem pagamento. A isenção é uma marca na conta (`accounts.isenta_de_taxa`) que **só o operador ou o sistema gravam**, e cada mudança dela vai para o `audit_log`. A conta isenta não paga, mas **continua com o teto**: o teto protege o dinheiro de quem testa.
+2. **Campanha contínua: o mês é pago antes, e renova.** Exemplo: R$ 10 por dia → R$ 300 no mês → taxa sobre R$ 300, paga antes. No fim do mês, o agente oferece a renovação. Para gastar mais no meio do mês, paga-se só o complemento, com a faixa recalculada pelo total do mês (o cálculo de `packages/core/src/taxa` já faz isso). É o ADR-0009, aplicado ao ciclo.
+3. **O teto passa a ser por campanha** — *recomendação, aguardando o Marco*: cada campanha nasce com orçamento total igual à verba paga e término no fim do ciclo. Na renovação ou no complemento, o sistema aumenta o total e estende a data. Não mexe nos anúncios que o cliente roda sozinho na mesma conta. Uma leitura diária do gasto detecta quem aumentou o orçamento por fora, no Gerenciador de Anúncios.
+4. **Mensagem de voz entra no beta.** A transcrição é feita por um modelo Gemini pelo próprio OpenRouter (`google/gemini-3.5-flash-lite`, menos de R$ 0,01 por minuto de áudio), sem fornecedor novo. O WhatsApp grava em OGG com codec Opus; o primeiro áudio real confirma que o modelo aceita.
+5. **Foto mandada no WhatsApp vira anúncio** (o RF-55 entra no beta), além do post do Instagram.
+6. **As diretrizes de campanha são do Marco**: o que o agente analisa, o que escolhe, o que desliga e o que não pode fazer. Moram num arquivo próprio, `packages/agents/knowledge/diretrizes-de-campanha.ts`, editável sem mexer no resto.
+7. **Parar a campanha quando o custo por resultado passar de um alvo** é o primeiro item depois do beta. A Meta mede conversas e cadastros, não clientes fechados — então o alvo é de custo por conversa.
+
+## Contexto
+
+Marco tem nove dias para um beta usável, e decidiu que **o agente gerencia a campanha desde o primeiro dia** — sem a fase em que a Marketize sobe campanha à mão. Em 11/10/2026 o agente conversava e escrevia o plano, mas nada falava com a API de anúncios da Meta.
+
+Três coisas encurtam o caminho:
+
+1. **O app de login do cliente na Meta já existe e está publicado.** É um app separado do app do WhatsApp — cada um com uma função.
+2. **O app antigo da Marketize** (`Marketize App.zip`, feito no Lovable) já criava campanha, conjunto de anúncios e anúncio na Meta, lia métricas e renovava token. O código serve de referência testada contra a API real.
+3. **O agente, o banco, o PIX e o WhatsApp já existem** neste repositório.
+
+## Decisão
+
+### 1. O que o beta faz, de ponta a ponta
+
+```
+conversa no WhatsApp → cadastro por link → briefing na conversa
+  → Estrategista escreve o plano → cliente aprova no portal
+  → cliente conecta a conta da Meta (login com Facebook, no portal)
+  → Gestor de Mídia escreve o plano de mídia → cliente aprova
+  → cliente paga a taxa por PIX → webhook confirma
+  → o código grava o teto na conta de anúncio e lê de volta
+  → o código cria campanha, conjunto e anúncio, e liga
+  → o agente avisa no WhatsApp, nomeando o negócio
+  → o agente responde "como estão meus anúncios?" com os números da Meta
+```
+
+### 2. Dois apps da Meta, e eles não se misturam
+
+| App | Para quê | Variáveis |
+|---|---|---|
+| **WABA MARKETIZE** (`836703908824082`) | O número do WhatsApp: receber e mandar mensagem | `WHATSAPP_*` |
+| **App de login do cliente** | O cliente entra com o Facebook dele e autoriza a Marketize a gerenciar os anúncios dele | `META_LOGIN_APP_ID`, `META_LOGIN_APP_SECRET`, `META_LOGIN_CONFIG_ID` |
+
+**Por que separados:** cada app passa por análise própria na Meta e tem permissões próprias. Um problema num não derruba o outro — e o WhatsApp é o produto (ADR-0013, Risco 3). O app antigo usava o ID `4382828092045838` para o login; o Marco confirma se é o mesmo.
+
+### 3. Como o cliente conecta
+
+Em `/ativar/conectar`, o botão **"Conectar com o Facebook"** abre a janela de login da Meta. Duas formas, decididas pela configuração:
+
+- **Com `META_LOGIN_CONFIG_ID`** (Facebook Login for Business, o que o ADR-0003 §8 pedia): a janela pede exatamente as permissões configuradas no painel da Meta, e o token devolvido pode ser de usuário de sistema, que não vence.
+- **Sem ele** (login comum, o que o app antigo fazia): a janela pede a lista de permissões no próprio link, e o token vale 60 dias e é renovado antes de vencer.
+
+Permissões pedidas: `ads_management`, `ads_read`, `business_management`, `pages_show_list`, `pages_read_engagement`, `instagram_basic`.
+
+**O token é cifrado antes de ir para o banco** (AES-GCM, com a chave `CHAVE_DOS_TOKENS_META`, que só o servidor tem). Banco vazado não entrega acesso à conta de anúncio de ninguém — o RNF-04 pede exatamente isso.
+
+Depois do login, o portal lista contas de anúncio, Páginas e Instagram do cliente. Com um de cada, escolhe sozinho; com mais, pergunta. **Instagram sem Página é detectado ali** (ADR-0012), antes de qualquer pagamento.
+
+### 4. O Gestor de Mídia não usa tool runner no beta
+
+O ADR-0004 previa o Gestor de Mídia num loop com ferramentas somente-leitura, chamando a API para ler a conta. No beta, **o código lê antes e entrega os dados prontos** — os posts do Instagram, a moeda da conta, a verba — e o modelo escreve o plano numa chamada só, com saída estruturada.
+
+O que importa no ADR-0004 continua: **o modelo não tem nenhuma capacidade de escrita.** Ferramentas somente-leitura viram dados somente-leitura. Fica mais barato, mais rápido e mais fácil de avaliar, e o tool runner volta quando os dados não couberem mais no contexto.
+
+### 5. No beta, só o nível 2: o cliente decide, o código executa
+
+O cliente **aprova o plano de mídia e paga a taxa** — essa é a decisão dele, e é ela que autoriza a criação da campanha. O motor de autonomia do ADR-0010 continua valendo, mas no beta só o nível 2 está ligado.
+
+**Fica desligado no beta:**
+
+- **Campanha criada por iniciativa do agente** (nível 1, o envelope do ADR-0006). O próprio ADR-0006 §9 condiciona a ligar só com avaliação e histórico de dry-runs, e o beta não terá os dois.
+- **Mudar público ou criativo por pedido em texto.** Exige o diff com o estado anterior e a confirmação (ADR-0010) — não cabe em nove dias.
+
+**Fica ligado:** **pausar** uma campanha. É desfazível e não gasta dinheiro.
+
+### 6. O teto, do jeito que o ADR-0009 manda
+
+Antes de criar qualquer coisa:
+
+```
+lê o gasto acumulado da conta (amount_spent) e a moeda
+  → grava spend_cap = verba declarada, zerando o acumulado (spend_cap_action=reset)
+  → lê o spend_cap de volta
+  → se não confere, PARA — nada é criado, e o operador é avisado
+```
+
+E a campanha nasce com **orçamento total igual à verba declarada** e **data de término**, o que dá uma segunda trava, desta vez no nível da campanha.
+
+**O risco que isso cria, e que a tela precisa dizer:** o limite de gasto da conta vale para a conta inteira. Se o cliente rodar anúncios por conta própria na mesma conta, eles param quando o limite for atingido. Para o público do beta — quem nunca anunciou ou só impulsionou post —, isso é aceitável. A tela de conexão avisa.
+
+A documentação da Meta é contraditória sobre a unidade do `spend_cap` (centavos na leitura, reais na escrita). A conferência aceita as duas formas, e o primeiro teste contra uma conta real confirma qual vale (T0.2).
+
+### 7. Criar campanha sem duplicar
+
+Cada criação nasce de um pedido de campanha pago (`pedidos_de_campanha`), e o pedido é a chave: o registro da campanha é gravado **antes** da primeira chamada à Meta, e cada id que a Meta devolve é gravado em seguida. Se o processo cair no meio, a retomada continua de onde parou, em vez de criar uma segunda campanha.
+
+**Interruptor de emergência:** `ESCRITA_EM_ADS=desligada` no ambiente para toda criação e alteração, imediatamente. E cada conta tem o seu, para o operador.
+
+### 8. O que vem do app antigo
+
+| Do app antigo | Destino |
+|---|---|
+| Sequência campanha → conjunto → criativo → anúncio, e o mapa de objetivos | **Reaproveitado**, reescrito em `packages/ads` |
+| Tratamento de erro de token vencido e de limite de uso da Meta | **Reaproveitado** |
+| Troca e renovação do token de longa duração | **Reaproveitado** |
+| Cifra do token (AES-GCM) | **Reaproveitado** |
+| Piso de verba por objetivo (`meta-ads-budget.ts`) | **Reaproveitado** como regra do Gestor de Mídia |
+| Base de conhecimento de tráfego pago (`knowledge-ads.ts`, `knowledge-local-business.ts`) | **Reaproveitada** como base do Gestor de Mídia, revisada |
+| Modelos de mensagem aprovados `meta_ads_resultado_diario`, `meta_ads_orcamento_quase_esgotado`, `pagamento_pendente` | **Reaproveitados** — já aprovados na Meta |
+| `instagram_actor_id` no criativo | **Descartado**: a Meta desativou em 09/09/2025. Vai `instagram_user_id` com `page_id` |
+| Criar campanha sem teto lido de volta e sem chave de idempotência | **Descartado**: fere os invariantes do dinheiro |
+| Funções do Supabase (Deno) e o resto do app (CRM, cursos, formulários) | **Fora**: outra arquitetura e outro escopo |
+
+### 9. O que fica fora do beta
+
+Google Ads · TikTok · campanha criada pelo agente sozinho · mudar público ou criativo por texto · criação de arte · imagem mandada no WhatsApp virando anúncio (RF-55) · áudio · cartão · painel do gestor com dado real (o operador acompanha pelo banco e pelo log) · cadastro pelo site com Google.
+
+## Consequências
+
+### Positivas
+
+- O beta entrega o que o modelo de negócio promete: o agente sobe e cuida da campanha.
+- O caminho mais arriscado — escrever na conta de anúncio do cliente — é exercitado já no beta, com cliente que sabe que é beta.
+
+### Negativas e riscos
+
+**Risco 1 — Nove dias é apertado.** A ordem de construção põe primeiro o que o cliente precisa para chegar ao anúncio no ar; o resto cai para depois do beta, nesta ordem: relatório diário, pausa pelo WhatsApp, cadastro pelo site.
+
+**Risco 2 — As permissões do app de login.** Para gerenciar anúncios de **qualquer** pessoa, o app precisa de "Acesso Avançado" às permissões, concedido pela Meta depois de análise. Sem ele, o app só funciona para quem tem papel no app. **O plano B é legítimo para um beta fechado:** cada cliente do beta é adicionado como testador do app.
+
+**Risco 3 — O teto vale para a conta inteira.** Descrito no §6.
+
+**Risco 4 — Erro na conta do cliente custa dinheiro dele.** Contido pelo teto lido de volta, pelo orçamento total da campanha, pela retomada sem duplicar e pelo interruptor de emergência — e pelo `gsd-secure-phase` antes de ligar com cliente real.
+
+## Alternativas consideradas
+
+| Alternativa | Por que não |
+|---|---|
+| Beta com campanha subida à mão pelo operador | Decisão do Marco: o agente gerencia desde o primeiro dia |
+| Copiar as funções do app antigo como estão | Usam `instagram_actor_id` (morto), não gravam teto, não têm idempotência, e rodam em outra arquitetura (Deno, no Supabase) |
+| Gestor de Mídia com tool runner já no beta | Mais caro e mais lento de avaliar, sem ganho enquanto os dados cabem no contexto |
+| Teto só no orçamento da campanha, sem mexer no limite da conta | Mais gentil com quem já anuncia, mas o ADR-0009 §2 pede o teto na conta. Fica registrado como a revisão provável depois do beta |

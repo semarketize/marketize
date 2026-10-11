@@ -222,3 +222,108 @@ em desenvolvimento; estas três são o que ela deixou apontando para o vazio.
 - [ ] **T0.23 — Gate de segurança da fase**
   - Aceite: `gsd-secure-phase` sem achado aberto de severidade alta
   - Verificar: `SECURITY.md` da fase gerado e revisado
+
+---
+
+# Agente — conversa e Estrategista (Fases 1 a 3)
+
+Aberto em 11/10/2026, depois de a verificação mostrar que não havia nenhuma
+chamada a modelo no código. Contrato em [`docs/AI-SPEC-agente.md`](../docs/AI-SPEC-agente.md).
+
+- [x] **T3.1 — AI-SPEC do agente** — falhas críticas, rubrica do domínio, custo, avaliação, guardrails
+- [x] **T3.2 — `packages/agents`** — porta do modelo, adaptador da Anthropic (único arquivo que importa o SDK), conversa e Estrategista com saída estruturada
+  - **Evidência:** 29 testes com modelo falso; o prompt estável é provado idêntico entre pessoas (é o prefixo do cache) e a tabela da taxa sai de `FAIXAS`, não de texto à mão
+  - **Achado:** a expressão que remove link inventado comia o ponto final da frase. Pego pelo teste
+- [x] **T3.3 — Migration 0005** — `conversa_mensagens`, `contextos_do_negocio` (versionado), `planos_estrategicos`
+  - **Evidência:** 20 testes contra Postgres real; o cliente não lê o histórico, a conta B não lê nem aprova o plano da A, o cliente não reescreve o texto do plano, um plano sendo escrito por negócio. `check-rls` verde migration a migration
+- [x] **T3.4 — O agente no worker** — 200 para a Meta antes do modelo, fila por número, andaime quando falta chave ou o modelo falha
+  - **Evidência:** 20 testes ponta a ponta. **Provocados:** sem o portão do cadastro, 2 falham; deixando a conversa gravar briefing de quem tem dois negócios, 1 falha
+  - **Achado:** as frases fixas convidavam a mandar áudio, que nem o andaime nem o agente entendem. Trocadas por "pode me mandar por escrito?"
+  - **Achado na revisão:** gravar o link no histórico poria o código do link mágico em texto puro no banco. O histórico guarda um marcador; teste prova que o código não aparece em `conversa_mensagens`
+  - Teto de 40 mensagens por número por hora antes do modelo — o webhook é público e cada mensagem é uma chamada paga
+- [x] **T3.5 — Portal** — link do agente com destino em lista fechada (`?para=`), `/plano/estrategico` lendo o plano real, aprovação como cliente
+- [ ] **T3.6 — Rodar a avaliação contra a API** (`pnpm --filter @marketize/agents avaliar`, ~US$ 1,50 a rodada)
+  - Antes: Marco confere as expectativas em `packages/agents/avaliacao/casos.ts` — é rascunho até isso
+  - O juiz do plano só vira portão depois de calibrado contra a leitura do Marco
+- [ ] **T3.7 — Ligar em produção**
+  - Hostinger, **worker**: `DATABASE_URL`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TOKEN`, `URL_DO_PORTAL`, `ANTHROPIC_API_KEY`. Hoje `/whatsapp` responde 503 lá
+  - Hostinger, **app**: `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TOKEN`, `WHATSAPP_NUMERO_DO_AGENTE` — sem elas o `/entrar` não envia nada
+  - `pnpm db:migrate` no Supabase (aplica a 0005)
+  - Meta: o webhook aponta para uma função de um projeto Supabase antigo (`urrtwbqmakctvjjvohbt`), que não responde. Trocar para `https://worker.semarketize.com/whatsapp` **depois** das variáveis do worker — a Meta recusa endereço que não responde ao aperto de mão
+- [ ] **T3.8 — Nome de exibição na Meta** — "Marketize" está `DECLINED` e não foi reenviado; o envio fica limitado até a aprovação. Pôr `semarketize.com` no ar antes de reenviar (hoje entrega o certificado de outro domínio)
+- [ ] **T3.9 — LGPD do agente** — a conversa vai à Anthropic para ser respondida: a política de privacidade precisa nomear o processamento por IA e o operador, e o histórico precisa de prazo de retenção (proposta: 12 meses após a última mensagem)
+- [ ] **T3.10 — Áudio** — a API do modelo não recebe áudio; o RF-63 pede. Escolher fornecedor de transcrição, com custo
+- [ ] **T3.11 — Cliente com dois negócios** — hoje a conversa não grava briefing dele (o modelo não escolhe conta). Falta a escolha por menu numerado, decidida pelo código
+
+**Fora deste bloco, e é o que separa daqui o lançamento:** Gestor de Mídia (Fase 4), leitura e escrita de Ads (Fases 5 e 7). E a T0.24: o `/entrar` manda o link em texto livre, que a Meta recusa para quem não falou com o número nas últimas 24h — precisa do modelo `codigo_de_verificacao`, já aprovado na Meta em 11/10/2026.
+
+---
+
+# Beta em 9 dias — 11/10 a 20/10/2026
+
+Decidido em 11/10/2026 ([ADR-0019](../docs/adr/0019-modelos-por-openrouter-escolhidos-por-tarefa.md) e [ADR-0020](../docs/adr/0020-beta-em-nove-dias-com-gestao-de-campanha.md)): **o agente gerencia a campanha desde o primeiro dia**, e os modelos passam pelo OpenRouter, um por tarefa. O que só o Marco faz está em [`docs/guia-passo-a-passo.md`](../docs/guia-passo-a-passo.md), com a parte indicada em cada dia.
+
+Referência de código: o app antigo (`~/Downloads/Marketize App.zip`, em `supabase/functions/`): `_shared/meta-ads.ts`, `meta-ads-create-{campaign,adset,ad}`, `tool-meta-ads-launch`, `instagram-callback`, `_shared/encryption.ts`, `_shared/meta-ads-budget.ts`, `_shared/knowledge-ads.ts`. **Não copiar `instagram_actor_id`** (morto desde 09/09/2025).
+
+## Dia 1 — sáb 11/10
+
+- [x] ADR-0019 (OpenRouter) e ADR-0020 (escopo do beta), guia passo a passo
+- [x] **B1 — Adaptador OpenRouter** em `packages/agents` (`openrouter.ts`), modelo por tarefa por variável, `require_parameters` e `data_collection: 'deny'` em toda chamada, cache explícito nos modelos da Anthropic, reserva pela lista `models`
+  - **Evidência:** 13 testes com `fetch` dublê — as três condições em toda chamada, cache só em modelo da Anthropic, crédito acabado e erro de rede viram falha, custo informado pelo OpenRouter gravado
+- Marco: guia, Partes 1, 2 e 3
+
+> **Replanejado em 11/10/2026, depois da conversa com o Marco** (ADR-0020, emenda). O beta acontece inteiro no WhatsApp: a pessoa pede, o agente monta a proposta, "SIM" sobe a campanha. **A meta do beta: a conta do Marco (semarketize@gmail.com) manda texto ou áudio e a campanha aparece ligada no Gerenciador de Anúncios.** A conta de teste não paga taxa. O plano estratégico e o plano de mídia no portal saem do caminho crítico.
+
+## Dia 2 — dom 12/10
+
+- [x] **B2 — `packages/ads`** *(feito em 11/10, falta métricas e a renovação ligada)*: cliente da Graph API (versão por variável); erro de token vencido e de limite de uso (do app antigo); troca e renovação de token; cifra AES-GCM; leitura de contas de anúncio, Páginas, Instagram e posts; envio de imagem por bytes (`/adimages`); criação de campanha, conjunto, criativo (`instagram_user_id` com `page_id`, nunca `instagram_actor_id`) e anúncio; ligar e pausar; métricas. Testes com `fetch` dublê
+  - **Feito:** `graph.ts` (cliente, token no cabeçalho, erro legível da Meta, classificação token/limite), `cifra.ts` (AES-256-GCM, detecta adulteração), `oauth.ts` (link com `config_id` ou permissões, troca do código, token de 60 dias, `debug_token`), `descoberta.ts` (contas de anúncio, Páginas com Instagram e endereço, posts, chave de cidade), `campanha.ts` (`subirCampanha` com teto relido, retomada sem duplicar, post ou foto, liga os três níveis; `pausar`). 13 testes
+  - **A validar no primeiro teste real (T0.2):** os nomes de objetivo e de destino em `OBJETIVOS`, o `call_to_action` do criativo de post, e `advantage_audience: 0`
+  - **Falta:** métricas (`insights`) para o B9; chamar `estender` quando faltar menos de 7 dias para o token vencer
+- [ ] **B3 — Migration 0006**: `conexoes_meta` (token cifrado, tipo, vencimento, escopos, conta de anúncio, Página e Instagram escolhidos); `propostas_de_campanha` (o que o agente montou e espera o SIM); `campanhas` (proposta, ids da Meta, estado, verba do ciclo, para retomar sem duplicar); `accounts.isenta_de_taxa` e `accounts.escrita_pausada`, gravadas só por operador ou sistema, com `audit_log`. RLS e testes de isolamento
+- Marco: guia, Parte 4 (WhatsApp ligado) e **mandar as diretrizes de campanha**
+
+## Dia 3 — seg 13/10
+
+- [ ] **B4 — Conectar no portal**: `/conectar/meta` (início, com `state` contra falsificação) e `/conectar/meta/retorno`; `/ativar/conectar` escolhe sozinho quando há um de cada, pergunta quando há mais; **Instagram sem Página detectado aqui** (ADR-0012). O agente manda o link certo quando a pessoa pede campanha sem ter conectado
+- [ ] **T0.2 de verdade**: conectar a conta do Marco e registrar escopos concedidos, tipo de token, moeda da conta
+- [ ] Marcar a conta do Marco como isenta (operador, pelo banco, com `audit_log`)
+- Marco: guia, Parte 5 (site e nome)
+
+## Dia 4 — ter 14/10
+
+- [ ] **B5 — A campanha pela conversa**: diretrizes do Marco em `knowledge/diretrizes-de-campanha.ts`; o agente coleta o que falta e propõe (objetivo da lista fechada, verba diária ou do mês, duração, cidade e raio, idade, criativo); o código valida contra as regras (piso de verba por objetivo, do app antigo), grava a proposta e manda o resumo nomeando o negócio + "responda SIM"; **só o SIM a uma proposta pendente executa**
+- [ ] **B6 — Subir**: interruptor → teto da campanha (orçamento total e término, lido de volta) → campanha → conjunto → criativo → anúncio → ligar → aviso no WhatsApp com o link do Gerenciador. Retomada sem duplicar, testada com falha provocada no meio
+- [ ] **Primeira campanha real**, por texto, na conta do Marco
+
+## Dia 5 — qua 15/10
+
+- [ ] **B7 — Voz**: baixar o áudio do WhatsApp, transcrever com Gemini pelo OpenRouter, seguir como texto. Testar com áudio de verdade (OGG com Opus)
+- [ ] **B8 — Criativo**: lista numerada dos últimos posts do Instagram ("1, 2 ou 3?"); **foto mandada no WhatsApp vira imagem do anúncio** (RF-55)
+- Marco: guia, Parte 1 a 5 concluídas; **teste completo** (guia, Parte 9, sem pagamento)
+
+## Dia 6 — qui 16/10
+
+- [ ] Corrigir o que o teste do Marco mostrar
+- [ ] **B9 — "Como estão meus anúncios?"**: métricas da Meta (gasto, alcance, resultados, custo por resultado), em linguagem de dono
+- [ ] **B10 — Pausar e retomar** pelo WhatsApp, com confirmação
+
+## Dia 7 — sex 17/10
+
+- [ ] **B11 — Cobrança para quem não é isento**: o mês pago antes (verba diária × dias até o fim do mês, ou verba do mês); PIX na conversa em três mensagens (RF-62); só sobe depois do webhook; complemento no meio do mês paga só a diferença; aviso de renovação no fim do ciclo. Cliente no Asaas criado por conta, com o documento pedido no primeiro pagamento
+- Marco: guia, Parte 6 (Asaas) pronta
+
+## Dia 8 — sáb 18/10
+
+- [ ] **`gsd-secure-phase`** — gate obrigatório: escrita na conta de anúncio, token cifrado, teto, interruptor, isenção só por operador, isolamento
+- [ ] Avaliação dos agentes no OpenRouter, com casos de pedido de campanha (T3.6)
+- [ ] Política de privacidade: IA (OpenRouter e fornecedor), acesso à conta de anúncio, áudio, retenção (T3.9)
+
+## Dia 9 — dom 19/10
+
+- [ ] Ensaio com 1 ou 2 clientes amigos (testadores do app de login, se as permissões estiverem em acesso padrão)
+- [ ] Ajustes finais e publicação (guia, Parte 8)
+
+## Seg 20/10 — beta aberto
+
+**Fica para depois do beta, nesta ordem:** parar a campanha quando o custo por conversa passar do alvo · relatório diário automático · Estrategista e plano de mídia no caminho ·  `/entrar` com código pelo modelo `codigo_de_verificacao` (T0.24) · cadastro pelo site com Google · campanha criada pelo agente sozinho (nível 1).
