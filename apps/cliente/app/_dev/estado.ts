@@ -84,3 +84,19 @@ export function lerGeracao(
     ? (valor as EstadoDaGeracaoDoPlano)
     : 'pronto';
 }
+
+/**
+ * O estado de geração pedido na URL, **só quando foi pedido** — e só com o
+ * andaime ligado.
+ *
+ * `lerGeracao` devolve `'pronto'` quando não há parâmetro, que era o certo
+ * enquanto a tela só tinha fixture. Com o plano vindo do banco, a tela
+ * precisa saber a diferença entre "mostre o estado pronto de demonstração" e
+ * "mostre o plano real desta conta" — e é esta função que diz.
+ */
+export function geracaoForcada(
+  params: Record<string, string | string[] | undefined>,
+): EstadoDaGeracaoDoPlano | undefined {
+  if (!ANDAIME_LIGADO || params['geracao'] === undefined) return undefined;
+  return lerGeracao(params);
+}

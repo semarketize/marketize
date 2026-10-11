@@ -6,9 +6,9 @@ Duas superfícies: **`app.semarketize.com`** (cliente — cadastro grátis, visu
 
 **O produto é o agente no WhatsApp** (ADR-0013). As duas interfaces web são apoio, alcançadas por link que o agente manda — nunca porta de entrada.
 
-**Estágio: interface completa sobre fixtures, sem backend. O agente não existe ainda.**
+**Estágio (11/10/2026): fundação no ar, e o agente existe — sem Ads ainda.**
 
-O monorepo existe e roda: 33 rotas no app cliente, 10 no gestor, design system em `packages/ui` e o cálculo da taxa em `packages/core`. Tudo alimentado por `packages/fixtures` — **não há banco, autenticação nem chamada de rede.** A Fase 0 do roadmap está parcialmente feita (ver `tasks/todo.md`); as fases de integração não começaram.
+O monorepo roda na Hostinger: app cliente, gestor e worker, sobre Postgres real com RLS. Já existem a identidade pelo número, o cadastro por link, a sessão, o webhook do WhatsApp e o PIX pelo Asaas — este em andaime, sem mover dinheiro, enquanto não houver credencial. **O agente de conversa e o Estrategista existem em `packages/agents`** (`docs/AI-SPEC-agente.md`) e ligam com `ANTHROPIC_API_KEY`; sem a chave, o WhatsApp responde com frases fixas. **A integração com Ads (Fases 5 e 7) e o Gestor de Mídia (Fase 4) não começaram** — é o que separa o estado atual do lançamento. Boa parte das telas ainda lê `packages/fixtures` (ver `tasks/todo.md`).
 
 A ordem de construção foi deliberadamente invertida em relação ao ROADMAP: a interface inteira primeiro, para ser revisada e aprovada, e só depois a origem dos dados. Quando o backend chegar, o que muda é de onde o dado vem — os componentes já estão certos.
 
@@ -34,6 +34,9 @@ Não leia todos os docs por padrão. Abra o que a tarefa exige.
 | Referência visual renderizada | `docs/design-system-reference.html` |
 | Vitrine viva dos componentes | `/estilo` no app cliente, em desenvolvimento |
 | O cálculo da taxa, com os testes de borda | `packages/core/src/taxa/` |
+| O agente de IA: o que pode errar, custo, avaliação | `docs/AI-SPEC-agente.md` |
+| **O que só o Marco faz** (painéis, chaves), passo a passo | `docs/guia-passo-a-passo.md` |
+| O plano do beta, dia a dia | `tasks/todo.md`, seção "Beta em 9 dias" |
 
 **Antes de propor arquitetura, verifique se já existe ADR sobre o assunto.** Re-derivar uma decisão fechada é o desperdício mais caro aqui.
 
@@ -53,7 +56,7 @@ Apps rodam em **Cloudflare Workers** via OpenNext. Workers de agente rodam em **
 Dois apps Next.js separados no monorepo, com builds independentes. O bundle do cliente nunca contém código, rota ou query administrativa.
 
 **Agentes** (ADR-0004)
-Modelo `claude-opus-5`. **Não são loop agêntico:** o Estrategista é chamada única com saída estruturada; o Gestor de Mídia é tool runner com **ferramentas somente-leitura**. O agente emite *intenção*; quem executa é o nosso código, depois do motor de autonomia.
+Modelos pelo **OpenRouter, um por tarefa** (ADR-0019, 11/10/2026): conversa no `anthropic/claude-haiku-5.5`, Estrategista e Gestor de Mídia no `anthropic/claude-opus-5.5`, cada um trocável por variável depois de passar na avaliação. Toda chamada exige saída estruturada e fornecedor que não guarda dado (`data_collection: 'deny'`). **Não são loop agêntico:** o Estrategista é chamada única com saída estruturada; o Gestor de Mídia é tool runner com **ferramentas somente-leitura**. O agente emite *intenção*; quem executa é o nosso código, depois do motor de autonomia.
 
 **Autonomia** (ADR-0010)
 **Três níveis: quem decide não é quem executa.** (1) o *agente* decide dentro do envelope do ADR-0006; (2) o *cliente* decide e o agente executa na hora, sem operador; (3) o que sobra é **exceção** e vai para a fila. A `/` do gestor é supervisão, não despacho.

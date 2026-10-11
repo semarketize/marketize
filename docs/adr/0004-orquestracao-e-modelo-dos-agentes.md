@@ -1,6 +1,7 @@
 # ADR-0004 — Orquestração e modelo dos agentes
 
 **Status:** Aceito · **Data:** 03/09/2026
+**Emendado em 11/10/2026** — §3: o modelo passa a `claude-opus-5-5`, sucessor direto do Opus 5, a US$ 4/US$ 20 por milhão em vez de US$ 5/US$ 25. Detalhe e justificativa em [`docs/AI-SPEC-agente.md`](../AI-SPEC-agente.md) §2. A arquitetura não muda: é a troca de configuração que o próprio §3 previa.
 **Emendado por:** [ADR-0006](0006-criacao-autonoma-de-campanha.md) (08/09/2026) e [ADR-0010](0010-autonomia-em-tres-niveis.md) (25/09/2026) — `criar_campanha` passa a ser elegível a execução automática. **A decisão central deste ADR permanece intacta:** o modelo continua sem ferramenta de escrita, continua emitindo apenas intenção, e quem chama a API de anúncio é o nosso código depois do motor de autonomia. O que mudou foi a política, não a arquitetura.
 
 ## Contexto
@@ -45,6 +46,8 @@ Consequência deliberada: as ferramentas expostas ao modelo são **somente-leitu
 ### 3. Modelo e parâmetros
 
 **`claude-opus-5`** para ambos os agentes.
+
+> **Emenda de 11/10/2026: `claude-opus-5-5`.** Mesma família, 20% mais barato na entrada e na saída e 60% mais barato na leitura de cache. Duas diferenças de uso: o raciocínio interno não desliga — a profundidade é só pelo `effort`, cujo padrão no 5.5 é `medium`, e por isso cada agente fixa o seu —, e forçar ferramenta (`tool_choice` `any`/`tool`) dá 400, o que não afeta nada aqui. A conversa no WhatsApp, que este ADR não previa, roda com `effort: 'low'`; o Estrategista mantém `high`. Voltar ao Opus 5 é mudar `packages/agents/src/modelo.ts`.
 
 É julgamento estratégico de marketing com dinheiro real do cliente na ponta — é exatamente onde capacidade importa. Rebaixar por custo é decisão a ser tomada com dado de avaliação na mão, não por antecipação.
 

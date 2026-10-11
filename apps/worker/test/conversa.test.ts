@@ -91,7 +91,10 @@ describe('conta suspensa', () => {
 });
 
 describe('tipos de mensagem', () => {
-  it('áudio é tratado como conversa — é como esse público responde', () => {
+  // Este público responde por áudio, e o RF-63 quer áudio. Mas nem o andaime
+  // nem o agente com IA entendem áudio ainda — a transcrição depende de
+  // fornecedor não escolhido. A resposta pede texto em vez de fingir que ouviu.
+  it('áudio recebe resposta, pedindo para escrever', () => {
     const resposta = decidirResposta({
       estado: CONTATO,
       mensagem: {
@@ -104,7 +107,10 @@ describe('tipos de mensagem', () => {
       },
     });
 
-    expect(resposta.tipo).toBe('texto');
+    expect(resposta).toMatchObject({
+      tipo: 'texto',
+      texto: expect.stringContaining('por escrito'),
+    });
   });
 
   it('o que não sabemos ler pede outro formato, em vez de ignorar', () => {
@@ -120,7 +126,8 @@ describe('tipos de mensagem', () => {
       },
     });
 
-    expect(resposta).toMatchObject({ texto: expect.stringContaining('áudio') });
+    expect(resposta).toMatchObject({ texto: expect.stringContaining('por escrito') });
+    expect(resposta).not.toMatchObject({ texto: expect.stringContaining('áudio') });
   });
 });
 

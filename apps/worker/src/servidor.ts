@@ -8,6 +8,7 @@ import {
   registrarEvento,
   telefoneDaConta,
 } from '@marketize/db';
+import { modeloDoAmbiente } from '@marketize/agents';
 import { tokenConfere } from '@marketize/pagamento';
 import { criarWebhookDePagamento } from './asaas';
 import { lerConfiguracao, type ConfiguracaoInvalida } from './configuracao';
@@ -61,6 +62,14 @@ export function criarAtendimento(banco: Banco, env: NodeJS.ProcessEnv = process.
           banco,
           configuracao: whatsapp,
           registrarMensagem: registrarMensagemEm(banco),
+          // Sem chave, o modelo é `undefined` e a conversa segue com as frases
+          // fixas — o aviso sai no log, na subida, nomeando a variável.
+          modelo: modeloDoAmbiente(env),
+          // A Meta recebe 200 antes de o modelo ser chamado. A fila por número
+          // já registra a falha de cada atendimento; aqui só se solta a promessa.
+          agendar: (trabalho) => {
+            void trabalho;
+          },
         });
 
   const telefone = (accountId: string) => telefoneDaConta(banco, accountId);

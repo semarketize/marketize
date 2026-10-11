@@ -16,3 +16,4 @@ export * from './links';
 export * from './identidade';
 export * from './pagamento';
 export * from './operadores';
+export * from './agente';

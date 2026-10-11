@@ -39,3 +39,28 @@ export function conversaCom(numero: string, mensagem: string): string {
 function somenteDigitos(numero: string): string {
   return numero.replace(/\D/g, '');
 }
+
+/**
+ * As telas para onde um link do agente pode levar (RF-64).
+ *
+ * **Lista fechada, e não "qualquer caminho que comece com barra".** O destino
+ * viaja na URL do link (`/entrar/<código>?para=/plano/estrategico`), e quem
+ * tem o link pode trocá-lo. Sem lista, `?para=//outro-site.com` viraria um
+ * redirecionamento para fora logo depois de a pessoa entrar — o formato
+ * clássico de golpe que usa o domínio de confiança como isca.
+ */
+const DESTINOS_DO_AGENTE = [
+  '/plano/estrategico',
+  '/plano/midia',
+  '/comecar',
+  '/ativar',
+  '/anuncios',
+  '/configuracoes/negocio',
+] as const;
+
+/** O destino pedido, se for um dos permitidos; senão a raiz do portal. */
+export function destinoDoLink(pedido: string | null | undefined): string {
+  return (DESTINOS_DO_AGENTE as readonly string[]).includes(pedido ?? '')
+    ? (pedido as string)
+    : '/';
+}

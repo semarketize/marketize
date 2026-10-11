@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./audit": "./src/audit/index.ts",
+    "./briefing": "./src/briefing/index.ts",
     "./cobranca": "./src/cobranca/index.ts",
     "./conversa": "./src/conversa/index.ts",
     "./dominio": "./src/dominio/index.ts",

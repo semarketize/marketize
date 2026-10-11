@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { destinoDoLink } from '@marketize/core/conversa';
 import { entrarComCodigo } from '../../_dados/entrar';
 
 /**
@@ -24,7 +25,13 @@ export async function GET(
   // A origem vem da requisição, não de variável de ambiente: em
   // desenvolvimento o endereço é localhost, e um redirecionamento para o
   // domínio de produção mandaria a pessoa para fora da máquina dela.
-  const destino = resultado.ok ? '/' : `/entrar?erro=${resultado.motivo}`;
+  //
+  // O destino vem do link que o agente mandou (RF-64: o link aponta para o
+  // passo exato), e passa por uma lista fechada — quem tem o link pode trocar o
+  // `?para=`, e sem a lista ele viraria redirecionamento para qualquer lugar.
+  const destino = resultado.ok
+    ? destinoDoLink(_requisicao.nextUrl.searchParams.get('para'))
+    : `/entrar?erro=${resultado.motivo}`;
 
   return NextResponse.redirect(new URL(destino, _requisicao.url));
 }

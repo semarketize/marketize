@@ -75,7 +75,18 @@ const AINDA_SEM_AGENTE =
   'Recebi sua mensagem. Ainda estou aprendendo a responder por aqui — a equipe foi avisada e volta com você.';
 
 const NAO_SEI_LER =
-  'Recebi, mas ainda não consigo abrir esse tipo de mensagem. Pode me mandar por escrito ou por áudio?';
+  'Recebi, mas ainda não consigo abrir esse tipo de mensagem. Pode me mandar por escrito?';
+
+/**
+ * Áudio ainda não é entendido — nem aqui nem pelo agente com IA.
+ *
+ * A API do modelo não recebe áudio, e a transcrição (RF-63) depende de um
+ * fornecedor que ainda não foi escolhido (`docs/AI-SPEC-agente.md`, "Fora deste
+ * AI-SPEC"). Até lá, convidar a pessoa a mandar áudio seria pedir o que a gente
+ * não consegue ouvir.
+ */
+export const NAO_OUVE_AUDIO =
+  'Ainda não consigo ouvir áudio por aqui. Pode me mandar por escrito? Pode ser curtinho.';
 
 /**
  * A decisão de resposta, pura.
@@ -106,6 +117,10 @@ export function decidirResposta({
     return { tipo: 'texto', texto: NAO_SEI_LER };
   }
 
+  if (mensagem.tipo === 'audio') {
+    return { tipo: 'texto', texto: comSaudacao(nomeDe(estado), NAO_OUVE_AUDIO) };
+  }
+
   // O portão do RF-59: conversa é livre, agir exige cadastro.
   if (estado.tipo === 'contato') {
     const pediuAcao = mensagem.tipo === 'texto' && parecePedidoDeAcao(mensagem.texto);
@@ -115,6 +130,10 @@ export function decidirResposta({
   }
 
   return { tipo: 'texto', texto: comSaudacao(estado.nome, AINDA_SEM_AGENTE) };
+}
+
+function nomeDe(estado: EstadoDeQuemFala): string | null {
+  return estado.tipo === 'desconhecido' ? null : estado.nome;
 }
 
 /**

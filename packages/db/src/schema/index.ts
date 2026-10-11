@@ -9,3 +9,4 @@ export * from './whatsapp-mensagens';
 export * from './pedidos-de-campanha';
 export * from './cobrancas';
 export * from './webhook-eventos';
+export * from './agente';

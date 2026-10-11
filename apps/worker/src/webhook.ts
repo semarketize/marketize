@@ -7,14 +7,33 @@ import {
   type MensagemRecebida,
 } from '@marketize/whatsapp';
 import {
+  concluirPlano,
   criarLink,
+  falasDaPessoaDesde,
+  falharPlano,
+  gravarBriefing,
+  historicoDaConversa,
+  iniciarPlano,
   marcarContatoAtivo,
+  negociosDoCliente,
   quemE,
   registrarContato,
+  registrarFala,
   type Banco,
+  type ConsumoDaChamada,
+  type NegocioDoCliente,
   type QuemFalou,
 } from '@marketize/db';
+import {
+  escreverPlano,
+  responderNaConversa,
+  type EstadoDoPlano,
+  type Modelo,
+  type QuemFala,
+} from '@marketize/agents';
+import { BRIEFING_VAZIO, estaCompleto, mesclar, type Briefing } from '@marketize/core/briefing';
 import { decidirResposta, type EstadoDeQuemFala } from './conversa';
+import { filaPorChave } from './fila';
 
 export type Configuracao = {
   appSecret: string;
@@ -36,7 +55,29 @@ export type Dependencias = {
    * duas campanhas.
    */
   registrarMensagem: (mensagemId: string) => Promise<{ nova: boolean }>;
+  /**
+   * O modelo de linguagem. **Ausente, o WhatsApp responde com as frases fixas
+   * de `decidirResposta`** — é o andaime de quando falta a chave, e também o
+   * que vale quando o modelo falha no meio de uma conversa.
+   */
+  modelo?: Modelo | undefined;
+  /**
+   * Para onde vai o trabalho que não cabe na resposta HTTP.
+   *
+   * Em produção, `servidor.ts` passa uma função que só dispara: a Meta recebe
+   * 200 antes de o modelo ser chamado, porque uma chamada leva segundos e a
+   * Meta reentrega o que demora. Ausente — como nos testes —, o webhook
+   * espera tudo terminar antes de responder, e o teste lê o resultado em
+   * seguida.
+   */
+  agendar?: ((trabalho: Promise<void>) => void) | undefined;
 };
+
+/** As últimas falas que o modelo lê. Mais que isso pesa no custo sem mudar a resposta. */
+const FALAS_NO_HISTORICO = 20;
+
+/** Mensagens por número, por hora, que chegam ao modelo. Acima disso, frases fixas. */
+export const MENSAGENS_POR_HORA = 40;
 
 /**
  * O endpoint do WhatsApp.
@@ -47,6 +88,8 @@ export type Dependencias = {
  * (ADR-0011), e adiá-la custa uma função.
  */
 export function criarWebhook(deps: Dependencias) {
+  const enfileirar = filaPorChave();
+
   return async function manipular(requisicao: Request): Promise<Response> {
     const url = new URL(requisicao.url);
 
@@ -89,7 +132,9 @@ export function criarWebhook(deps: Dependencias) {
     }
 
     for (const mensagem of mensagensDe(payload)) {
-      await atender(deps, mensagem);
+      const atendimento = enfileirar(mensagem.telefone, () => atender(deps, mensagem));
+      if (deps.agendar === undefined) await atendimento;
+      else deps.agendar(atendimento);
     }
 
     // Sempre 200 depois da assinatura conferida. Erro nosso no meio do
@@ -114,7 +159,7 @@ async function atender(deps: Dependencias, mensagem: MensagemRecebida): Promise<
       nomeDoPerfil: mensagem.nome,
     });
 
-    await responder(deps, mensagem, { tipo: 'desconhecido' }, contatoId);
+    await responder(deps, mensagem, quem, contatoId);
     return;
   }
 
@@ -122,10 +167,11 @@ async function atender(deps: Dependencias, mensagem: MensagemRecebida): Promise<
   // lê para saber quem sumiu.
   await marcarContatoAtivo(deps.banco, quem.contatoId);
 
-  await responder(deps, mensagem, estadoDe(quem), quem.contatoId);
+  await responder(deps, mensagem, quem, quem.contatoId);
 }
 
-function estadoDe(quem: Exclude<QuemFalou, { situacao: 'desconhecido' }>): EstadoDeQuemFala {
+function estadoDe(quem: QuemFalou): EstadoDeQuemFala {
+  if (quem.situacao === 'desconhecido') return { tipo: 'desconhecido' };
   return quem.situacao === 'contato'
     ? { tipo: 'contato', nome: quem.nomeDoPerfil }
     : { tipo: 'cliente', nome: quem.nome, bloqueado: quem.bloqueado, contas: quem.contas };
@@ -134,29 +180,340 @@ function estadoDe(quem: Exclude<QuemFalou, { situacao: 'desconhecido' }>): Estad
 async function responder(
   deps: Dependencias,
   mensagem: MensagemRecebida,
-  estado: EstadoDeQuemFala,
+  quem: QuemFalou,
   contatoId: string,
 ): Promise<void> {
-  const resposta = decidirResposta({ estado, mensagem });
-  if (resposta.tipo === 'silencio') return;
-
   const enviar = (texto: string) =>
     enviarTexto(deps.configuracao.envio, { para: mensagem.telefone, texto });
 
-  if (resposta.tipo === 'convite_de_cadastro') {
-    const { codigo } = await criarLink(deps.banco, {
-      contatoId,
-      finalidade: 'cadastro',
-    });
+  const bloqueado = quem.situacao === 'cliente' && quem.bloqueado;
 
-    // Duas mensagens, e o link vai sozinho na segunda. É a mesma razão do
-    // RF-62 para o PIX: tocar e segurar no WhatsApp copia a mensagem
-    // inteira, e link no meio de uma frase é link que a pessoa não consegue
-    // isolar quando quer mandar para outra pessoa ou abrir em outro aparelho.
-    await enviar(resposta.texto);
-    await enviar(`${deps.configuracao.urlDoPortal}/cadastro/${codigo}`);
+  // O modelo só entra com texto, e nunca para conta suspensa: essa resposta é
+  // fixa por decisão de produto, não por falta de modelo.
+  if (deps.modelo !== undefined && mensagem.tipo === 'texto' && !bloqueado) {
+    await responderComAgente(deps, deps.modelo, {
+      mensagem,
+      texto: mensagem.texto,
+      quem,
+      contatoId,
+      enviar,
+    });
+    return;
+  }
+
+  await responderComAndaime(deps, { mensagem, quem, contatoId, enviar });
+}
+
+type Envio = (texto: string) => Promise<string>;
+
+/**
+ * As frases fixas de `decidirResposta` — o andaime.
+ *
+ * Vale quando não há chave de modelo, quando a mensagem não é texto, para
+ * conta suspensa, e quando o modelo falha no meio da conversa. **O agente
+ * nunca fica em silêncio**, e esta é a garantia.
+ */
+async function responderComAndaime(
+  deps: Dependencias,
+  {
+    mensagem,
+    quem,
+    contatoId,
+    enviar,
+  }: { mensagem: MensagemRecebida; quem: QuemFalou; contatoId: string; enviar: Envio },
+): Promise<void> {
+  const resposta = decidirResposta({ estado: estadoDe(quem), mensagem });
+  if (resposta.tipo === 'silencio') return;
+
+  // O histórico guarda o andaime também: quando o modelo voltar, ele precisa
+  // saber o que a pessoa já ouviu.
+  if (mensagem.tipo === 'texto') {
+    await registrarFala(deps.banco, { contatoId, papel: 'pessoa', texto: mensagem.texto });
+  }
+  await enviar(resposta.texto);
+  await registrarFala(deps.banco, { contatoId, papel: 'agente', texto: resposta.texto });
+
+  if (resposta.tipo === 'convite_de_cadastro') {
+    await enviarLinkDeCadastro(deps, contatoId, enviar);
+  }
+}
+
+/**
+ * Duas mensagens, e o link vai sozinho na segunda. É a mesma razão do RF-62
+ * para o PIX: tocar e segurar no WhatsApp copia a mensagem inteira, e link no
+ * meio de uma frase é link que a pessoa não consegue isolar quando quer mandar
+ * para outra pessoa ou abrir em outro aparelho.
+ */
+async function enviarLinkDeCadastro(
+  deps: Dependencias,
+  contatoId: string,
+  enviar: Envio,
+): Promise<void> {
+  const { codigo } = await criarLink(deps.banco, { contatoId, finalidade: 'cadastro' });
+  await enviar(`${deps.configuracao.urlDoPortal}/cadastro/${codigo}`);
+  await registrarMarcador(deps, contatoId, 'link de cadastro enviado numa mensagem separada');
+}
+
+/**
+ * O que o código mandou e o modelo precisa saber que foi mandado.
+ *
+ * **O link em si nunca entra no histórico.** Ele é credencial (ADR-0014 §4):
+ * no banco só fica o resumo do código, e gravar a URL aqui poria o código em
+ * texto puro numa tabela que o operador lê. Sem marcador nenhum, porém, o
+ * modelo prometeu um link na fala anterior e não vê que ele chegou — e
+ * promete de novo.
+ */
+async function registrarMarcador(deps: Dependencias, contatoId: string, oQue: string) {
+  await registrarFala(deps.banco, { contatoId, papel: 'agente', texto: `[sistema: ${oQue}]` });
+}
+
+/**
+ * A conversa com o modelo — `docs/AI-SPEC-agente.md` §4.
+ *
+ * **O modelo propõe; este código decide.** O texto vem do modelo, mas mandar
+ * link, gravar briefing e chamar o Estrategista são decisões tomadas aqui, a
+ * partir do que o número já provou ser — nunca do que a conversa afirma.
+ */
+async function responderComAgente(
+  deps: Dependencias,
+  modelo: Modelo,
+  entrada: {
+    mensagem: MensagemRecebida;
+    texto: string;
+    quem: QuemFalou;
+    contatoId: string;
+    enviar: Envio;
+  },
+): Promise<void> {
+  const { texto, quem, contatoId, enviar } = entrada;
+
+  // O webhook é público, e cada mensagem é uma chamada paga. Acima do teto, o
+  // número volta para as frases fixas até a hora virar — uma conversa de
+  // verdade não chega perto disso, e um robô mandando mensagem em laço não
+  // vira conta de modelo.
+  const umaHoraAtras = new Date(Date.now() - 60 * 60 * 1000);
+  if ((await falasDaPessoaDesde(deps.banco, contatoId, umaHoraAtras)) >= MENSAGENS_POR_HORA) {
+    console.warn(
+      `[agente:teto] o contato ${contatoId} passou de ${String(MENSAGENS_POR_HORA)} mensagens na hora.`,
+    );
+    await responderComAndaime(deps, entrada);
+    return;
+  }
+
+  // O histórico é lido antes de gravar a mensagem nova: ela vai para o modelo
+  // separada, como a última fala.
+  const historico = await historicoDaConversa(deps.banco, contatoId, FALAS_NO_HISTORICO);
+  await registrarFala(deps.banco, { contatoId, papel: 'pessoa', texto });
+
+  const negocios =
+    quem.situacao === 'cliente' ? await negociosDoCliente(deps.banco, quem.contas) : [];
+
+  const resposta = await responderNaConversa(modelo, {
+    quem: quemFalaDe(quem, negocios, entrada.mensagem.nome),
+    historico,
+    mensagem: texto,
+  });
+
+  if (resposta.tipo === 'falhou') {
+    console.error(
+      `[agente:conversa] resposta fixa no lugar do modelo (${resposta.motivo})${
+        resposta.detalhe === undefined ? '' : `: ${resposta.detalhe}`
+      }`,
+    );
+    const fixa = decidirResposta({ estado: estadoDe(quem), mensagem: entrada.mensagem });
+    if (fixa.tipo === 'silencio') return;
+    await enviar(fixa.texto);
+    await registrarFala(deps.banco, { contatoId, papel: 'agente', texto: fixa.texto });
+    if (fixa.tipo === 'convite_de_cadastro') await enviarLinkDeCadastro(deps, contatoId, enviar);
     return;
   }
 
   await enviar(resposta.texto);
+  await registrarFala(deps.banco, {
+    contatoId,
+    papel: 'agente',
+    texto: resposta.texto,
+    consumo: consumoDe(resposta.consumo),
+  });
+
+  if (resposta.intencao === 'falar_com_pessoa') {
+    // Sem fila de atendimento humano ainda: a linha de log é o aviso, e tem
+    // uma marca fácil de procurar.
+    console.warn(`[agente:pediu-pessoa] o contato ${contatoId} pediu para falar com a equipe.`);
+  }
+
+  // O portão do RF-59, no código: quem não se cadastrou não age.
+  if (quem.situacao !== 'cliente') {
+    if (resposta.intencao === 'quer_agir' || resposta.intencao === 'pedir_plano') {
+      await enviarLinkDeCadastro(deps, contatoId, enviar);
+    }
+    return;
+  }
+
+  // Com mais de um negócio, a conversa não escolhe conta (ADR-0014 §6).
+  const [negocio, ...outros] = negocios;
+  if (negocio === undefined || outros.length > 0) return;
+
+  const anterior = negocio.briefing?.dados ?? BRIEFING_VAZIO;
+  const mesclado = mesclar(anterior, resposta.briefing);
+  let contextoId = negocio.briefing?.contextoId;
+  let briefing: Briefing = anterior;
+
+  if (mesclado !== undefined) {
+    const gravado = await gravarBriefing(deps.banco, {
+      accountId: negocio.accountId,
+      dados: mesclado,
+      origem: 'conversa',
+    });
+    contextoId = gravado.contextoId;
+    briefing = mesclado;
+  }
+
+  // O Estrategista só escreve com briefing completo (Fase 2: "contexto
+  // incompleto bloqueia geração de plano") e se não houver outro sendo escrito.
+  if (
+    resposta.intencao !== 'pedir_plano' ||
+    contextoId === undefined ||
+    !estaCompleto(briefing) ||
+    negocio.plano === 'escrevendo'
+  ) {
+    return;
+  }
+
+  const plano = escreverEEnviarPlano(deps, modelo, {
+    contatoId,
+    accountId: negocio.accountId,
+    nomeDoNegocio: negocio.nome,
+    contextoId,
+    briefing,
+    enviar,
+  });
+
+  // Fora da fila da conversa: o plano leva um minuto, e a pessoa pode
+  // continuar conversando enquanto ele é escrito.
+  if (deps.agendar === undefined) await plano;
+  else
+    deps.agendar(
+      plano.catch((erro: unknown) => console.error('[agente:estrategista] falhou', erro)),
+    );
+}
+
+/**
+ * O Estrategista, do pedido à mensagem com o link.
+ *
+ * O índice único do banco garante um plano sendo escrito por negócio: se o
+ * `iniciarPlano` não abrir, outro pedido já está escrevendo, e este para.
+ */
+async function escreverEEnviarPlano(
+  deps: Dependencias,
+  modelo: Modelo,
+  pedido: {
+    contatoId: string;
+    accountId: string;
+    nomeDoNegocio: string;
+    contextoId: string;
+    briefing: Briefing;
+    enviar: Envio;
+  },
+): Promise<void> {
+  const aberto = await iniciarPlano(deps.banco, {
+    accountId: pedido.accountId,
+    contextoId: pedido.contextoId,
+  });
+  if (aberto === undefined) return;
+
+  const resultado = await escreverPlano(modelo, {
+    nomeDoNegocio: pedido.nomeDoNegocio,
+    briefing: pedido.briefing,
+  });
+
+  if (resultado.tipo === 'falhou') {
+    await falharPlano(deps.banco, {
+      planoId: aberto.planoId,
+      consumo: resultado.consumo === undefined ? undefined : consumoDe(resultado.consumo),
+    });
+    console.error(`[agente:estrategista] o plano não saiu (${resultado.motivo})`);
+    const aviso =
+      'Tive um problema para escrever o seu plano agora. Me peça de novo daqui a pouco, que eu tento outra vez.';
+    await pedido.enviar(aviso);
+    await registrarFala(deps.banco, { contatoId: pedido.contatoId, papel: 'agente', texto: aviso });
+    return;
+  }
+
+  await concluirPlano(deps.banco, {
+    planoId: aberto.planoId,
+    resumo: resultado.plano.resumo,
+    secoes: resultado.plano.secoes,
+    consumo: consumoDe(resultado.consumo),
+  });
+
+  // O resumo vai na conversa; o plano inteiro, no portal (RF-13). O link
+  // aponta para o passo exato (RF-64) e vai sozinho na mensagem dele.
+  const aviso = `Seu plano para *${pedido.nomeDoNegocio}* está pronto.\n\n${resultado.plano.resumo}\n\nO plano completo está no link abaixo. Leia com calma — nada vai para o ar antes de você aprovar.`;
+  await pedido.enviar(aviso);
+  await registrarFala(deps.banco, { contatoId: pedido.contatoId, papel: 'agente', texto: aviso });
+
+  const { codigo } = await criarLink(deps.banco, {
+    contatoId: pedido.contatoId,
+    finalidade: 'entrar',
+  });
+  await pedido.enviar(`${deps.configuracao.urlDoPortal}/entrar/${codigo}?para=/plano/estrategico`);
+  await registrarMarcador(
+    deps,
+    pedido.contatoId,
+    'link do plano no portal enviado numa mensagem separada',
+  );
+}
+
+/**
+ * O que o banco já sabe, no formato que o agente lê.
+ *
+ * Para o número novo, o nome vem da própria mensagem — é o que o WhatsApp
+ * entrega de graça, e o contato acabou de nascer com ele.
+ */
+function quemFalaDe(
+  quem: QuemFalou,
+  negocios: NegocioDoCliente[],
+  nomeNaMensagem: string | undefined,
+): QuemFala {
+  if (quem.situacao === 'desconhecido') {
+    return { situacao: 'desconhecido', nomeDoPerfil: nomeNaMensagem ?? null };
+  }
+  if (quem.situacao === 'contato') {
+    return { situacao: 'contato', nomeDoPerfil: quem.nomeDoPerfil };
+  }
+  return {
+    situacao: 'cliente',
+    nome: quem.nome,
+    negocios: negocios.map((negocio) => ({
+      nome: negocio.nome,
+      briefing: negocio.briefing?.dados ?? BRIEFING_VAZIO,
+      plano: estadoDoPlanoDe(negocio.plano),
+    })),
+  };
+}
+
+function estadoDoPlanoDe(estado: NegocioDoCliente['plano']): EstadoDoPlano {
+  switch (estado) {
+    case 'escrevendo':
+      return 'escrevendo';
+    case 'pronto':
+      return 'pronto';
+    case 'aprovado':
+      return 'aprovado';
+    default:
+      // Rejeitado ou falhou contam como "não há plano em pé": o próximo
+      // pedido escreve outro.
+      return 'nenhum';
+  }
+}
+
+function consumoDe(consumo: ConsumoDaChamada & { milissegundos?: number }): ConsumoDaChamada {
+  return {
+    modelo: consumo.modelo,
+    tokensDeEntrada: consumo.tokensDeEntrada,
+    tokensDeCacheLidos: consumo.tokensDeCacheLidos,
+    tokensDeCacheEscritos: consumo.tokensDeCacheEscritos,
+    tokensDeSaida: consumo.tokensDeSaida,
+  };
 }
