@@ -2,6 +2,8 @@
 
 *Para o beta de 20/10/2026. Atualizado em 11/10/2026, à noite.*
 
+> **Em 12/10:** as chaves estão nos três sites da Hostinger, o webhook do WhatsApp foi trocado do sistema antigo para `worker.semarketize.com/whatsapp` (pelo MCP da Meta), e o agente respondeu ao primeiro "oi". As Partes 3 e 4 estão **feitas**. Falta **colocar crédito no OpenRouter** (Parte 1, passo 2): a chave existe, mas sem crédito o agente só responde frases prontas.
+>
 > **O que já fiz por você em 11/10:** o ID do app de login (`4382828092045838`, o mesmo do app antigo) e a chave que protege os tokens (Parte 3) já estão no seu `.env`; as tabelas novas já foram criadas no banco de produção (Parte 7). **O que ainda é seu:** o segredo do app de login (Parte 2.1, passo 5), a chave do OpenRouter (Parte 1), e copiar as chaves para a Hostinger (Partes 2.5, 3 e 4).
 
 Este guia é para quem nunca mexeu nesses painéis. Cada parte diz **onde clicar**, **o que copiar**, **onde colar** e **como saber que deu certo**. Os painéis mudam de nome de vez em quando: se um botão não estiver exatamente onde o guia diz, procure por um nome parecido. Se travar, me mande um print da tela.

@@ -284,7 +284,9 @@ Referência de código: o app antigo (`~/Downloads/Marketize App.zip`, em `supab
   - **Falta:** métricas (`insights`) para o B9; chamar `estender` quando faltar menos de 7 dias para o token vencer
 - [x] **B3 — Migration 0007** *(a 0006 ficou com o código de seis números)*: `conexoes_meta` (token cifrado, que o papel do cliente não lê — grant por coluna), `propostas_de_campanha` (uma pendente por negócio), `campanhas` (`unique (proposta_id)`, progresso para retomar), e **`controles_da_conta`** no lugar de colunas em `accounts` — o cliente tem `update` em `accounts`, e a isenção ali seria uma que ele mesmo se daria (ADR-0020, registro de construção)
   - **Evidência (11/10):** `packages/db/test/campanhas.test.ts`, 15 testes — cliente não lê o token nem a conexão de outro negócio, não se isenta, escolha só entre as opções da Meta, dois SIM sobem uma campanha só. `db:check-rls` verde. **Aplicada em produção** junto com a 0005 (que faltava lá) e a 0006
-- Marco: guia, Parte 4 (WhatsApp ligado) e **mandar as diretrizes de campanha**
+- [x] **WhatsApp ligado (12/10):** chaves nos sites da Hostinger, webhook trocado do Supabase antigo para `worker.semarketize.com/whatsapp` pelo MCP da Meta (só o campo `messages`), conta do WhatsApp inscrita no app. O primeiro "oi" real foi respondido
+  - OpenRouter: chave válida, mas **sem crédito** (US$ 0) e **sem limite de gasto** na chave — o agente usa as frases prontas até o crédito entrar
+- Marco: **mandar as diretrizes de campanha**
 
 ## Dia 3 — seg 13/10
 
