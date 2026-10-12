@@ -1,6 +1,8 @@
 # Guia passo a passo — o que só você pode fazer
 
-*Para o beta de 20/10/2026. Atualizado em 11/10/2026.*
+*Para o beta de 20/10/2026. Atualizado em 11/10/2026, à noite.*
+
+> **O que já fiz por você em 11/10:** o ID do app de login (`4382828092045838`, o mesmo do app antigo) e a chave que protege os tokens (Parte 3) já estão no seu `.env`; as tabelas novas já foram criadas no banco de produção (Parte 7). **O que ainda é seu:** o segredo do app de login (Parte 2.1, passo 5), a chave do OpenRouter (Parte 1), e copiar as chaves para a Hostinger (Partes 2.5, 3 e 4).
 
 Este guia é para quem nunca mexeu nesses painéis. Cada parte diz **onde clicar**, **o que copiar**, **onde colar** e **como saber que deu certo**. Os painéis mudam de nome de vez em quando: se um botão não estiver exatamente onde o guia diz, procure por um nome parecido. Se travar, me mande um print da tela.
 
@@ -75,13 +77,9 @@ O OpenRouter é por onde o agente fala com os modelos de IA. Você coloca crédi
 1. Entre em [developers.facebook.com/apps](https://developers.facebook.com/apps).
 2. Clique no app de login. O app antigo usava o ID **4382828092045838**; se for esse, é ele.
 3. No menu da esquerda: **Configurações do app** → **Básico**.
-4. Copie o **ID do app** e cole no `.env`:
+4. Confira se o **ID do app** é `4382828092045838`. **Já está no seu `.env`** — se o ID for outro, me avise.
 
-   ```
-   META_LOGIN_APP_ID=o-numero-do-id
-   ```
-
-5. Na mesma tela, em **Chave secreta do app**, clique em **Mostrar** (vai pedir a sua senha do Facebook) e copie:
+5. Na mesma tela, em **Chave secreta do app**, clique em **Mostrar** (vai pedir a sua senha do Facebook) e copie. *Esta eu não consigo puxar do sistema antigo: ele guardava a chave no Supabase, que só mostra um resumo dela, nunca o valor.* Cole no `.env`:
 
    ```
    META_LOGIN_APP_SECRET=a-chave-secreta
@@ -144,20 +142,10 @@ As três chaves (`META_LOGIN_APP_ID`, `META_LOGIN_APP_SECRET` e, se existir, `ME
 
 O token que a Meta devolve quando o cliente conecta dá acesso à conta de anúncio dele. Ele é guardado embaralhado no banco, e esta chave é o que embaralha.
 
-1. No VS Code, abra o terminal: menu **Terminal** → **Novo Terminal**.
-2. Cole este comando e aperte Enter:
+**Eu já gerei a chave e coloquei no seu `.env`** (linha `CHAVE_DOS_TOKENS_META`). O que falta é seu:
 
-   ```
-   openssl rand -base64 32
-   ```
-
-3. Vai aparecer uma linha de letras e números. Copie e cole no `.env`:
-
-   ```
-   CHAVE_DOS_TOKENS_META=a-linha-que-apareceu
-   ```
-
-4. Coloque **a mesma** linha na Hostinger, nos sites `app.semarketize.com` e `worker.semarketize.com`.
+1. Abra o `.env` no VS Code e copie o valor que está depois de `CHAVE_DOS_TOKENS_META=`.
+2. Coloque **o mesmo** valor na Hostinger, nos sites `app.semarketize.com` e `worker.semarketize.com`, com o nome `CHAVE_DOS_TOKENS_META`.
 
 > **Nunca troque esta chave depois que houver cliente conectado.** Com outra chave, os tokens guardados não abrem mais, e todo cliente teria de conectar de novo.
 
@@ -189,6 +177,7 @@ CHAVE_DOS_TOKENS_META
 No site **`app.semarketize.com`**, acrescente estas, com os valores do `.env`:
 
 ```
+URL_DO_PORTAL
 WHATSAPP_PHONE_NUMBER_ID
 WHATSAPP_TOKEN
 WHATSAPP_NUMERO_DO_AGENTE
@@ -196,6 +185,8 @@ META_LOGIN_APP_ID
 META_LOGIN_APP_SECRET
 CHAVE_DOS_TOKENS_META
 ```
+
+`URL_DO_PORTAL` é o que faz a Meta devolver o cliente para o endereço certo depois do login — tem de ser exatamente `https://app.semarketize.com`.
 
 ### 4.3 Trocar o endereço do webhook
 
@@ -264,6 +255,8 @@ Sem isto, o PIX funciona em modo de teste e **não cobra de verdade**.
 
 ## Parte 7 — Criar as tabelas novas no banco (1 minuto)
 
+*Em 11/10 eu mesmo apliquei as migrations 0005, 0006 e 0007 no banco de produção. Esta parte só volta a valer quando eu disser "tem migration nova".*
+
 Toda vez que eu disser "tem migration nova", rode no terminal do VS Code:
 
 ```
@@ -289,7 +282,10 @@ Na ordem, com a sua conta de anúncio de verdade e **verba mínima** (R$ 10 por 
 
 - [ ] Mandar "oi" para o número. O agente responde.
 - [ ] Dizer "quero anunciar". Chega o link de cadastro. Fazer o cadastro.
-- [ ] O agente manda o link de conexão. Clicar em **Conectar com o Facebook** e autorizar.
+- [ ] **Me avisar o e-mail que você usou**, para eu marcar a sua conta como isenta de taxa (é um comando meu, com registro de quem fez).
+- [ ] No computador, abrir `app.semarketize.com/entrar`, digitar o seu número e **entrar com o código de 6 números** que chega no WhatsApp.
+- [ ] Num navegador anônimo, abrir `app.semarketize.com/criar-conta` e fazer um cadastro de teste com **outro** número (de alguém da família, com permissão). O código chega no WhatsApp desse número.
+- [ ] O agente manda o link de conexão. Clicar em **Conectar com a Meta** e autorizar.
 - [ ] Pedir a campanha por texto ("quero anunciar o bolo de pote, R$ 10 por dia"). O agente pergunta o que faltar e manda a proposta.
 - [ ] Responder **SIM**. Sua conta de teste não paga taxa.
 - [ ] A campanha aparece no seu **Gerenciador de Anúncios** da Meta, ligada, e o aviso chega no WhatsApp.

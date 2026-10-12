@@ -160,3 +160,14 @@ Google Ads · TikTok · campanha criada pelo agente sozinho · mudar público ou
 | Copiar as funções do app antigo como estão | Usam `instagram_actor_id` (morto), não gravam teto, não têm idempotência, e rodam em outra arquitetura (Deno, no Supabase) |
 | Gestor de Mídia com tool runner já no beta | Mais caro e mais lento de avaliar, sem ganho enquanto os dados cabem no contexto |
 | Teto só no orçamento da campanha, sem mexer no limite da conta | Mais gentil com quem já anuncia, mas o ADR-0009 §2 pede o teto na conta. Fica registrado como a revisão provável depois do beta |
+
+## Registro de construção — 11/10/2026
+
+O caminho da emenda está construído e testado com a Meta simulada; falta o primeiro teste contra a conta real (T0.2). O que ficou diferente do texto acima, e por quê:
+
+1. **A isenção não é coluna de `accounts`.** O cliente tem `update` na tabela `accounts` inteira (migration 0001), e uma coluna `isenta_de_taxa` ali seria uma isenção que o próprio cliente consegue se dar. Isenção e interruptor moram em `controles_da_conta` (migration 0007), sem grant para o cliente, e cada mudança vai para o `audit_log` na mesma transação. Para marcar a conta de teste: `pnpm --filter @marketize/db isentar-conta --email <e-mail>`.
+2. **O teto é o da emenda, item 3 — por campanha.** A campanha nasce com orçamento total igual à verba confirmada e data de término, e o orçamento é **lido de volta** antes de qualquer coisa ligar (`subirCampanha`); divergência para tudo. O limite de gasto da conta inteira (§6) **não** é gravado. Isso segue a recomendação do item 3, que ainda espera a confirmação do Marco.
+3. **Sem cobrança, só a conta isenta sobe.** A cobrança do mês (B11) não existe ainda. Um SIM de conta não isenta recebe "falta a cobrança da taxa" e nada é escrito na Meta.
+4. **Teto por campanha no beta: R$ 3.000,00 no total.** Um "3000 por dia" no lugar de "300 por mês" passaria pelo SIM de quem lê rápido. Está em `LIMITES_DA_CAMPANHA`, em `packages/core/src/campanha`, junto com os pisos por objetivo do app antigo (mensagens R$ 15, perfil R$ 10, alcance R$ 8 por dia).
+5. **O SIM é conferido antes do modelo, e sem ele.** "Sim, mas muda a idade" não é SIM: vai para o modelo, que monta a proposta nova. A especificação que sobe é a gravada na proposta; nada é remontado depois do SIM. A proposta vale 12 horas.
+6. **O post vira anúncio pela lista numerada.** O sistema mostra os últimos cinco posts e guarda a ordem em `conexoes_meta.posts_mostrados`; "o 2" é traduzido por essa lista, e não por uma leitura nova.

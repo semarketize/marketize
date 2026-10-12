@@ -6,9 +6,9 @@ Duas superfícies: **`app.semarketize.com`** (cliente — cadastro grátis, visu
 
 **O produto é o agente no WhatsApp** (ADR-0013). As duas interfaces web são apoio, alcançadas por link que o agente manda — nunca porta de entrada.
 
-**Estágio (11/10/2026): fundação no ar, e o agente existe — sem Ads ainda.**
+**Estágio (11/10/2026): fundação no ar, o agente existe, e a campanha na Meta está construída — à espera do teste com conta real.**
 
-O monorepo roda na Hostinger: app cliente, gestor e worker, sobre Postgres real com RLS. Já existem a identidade pelo número, o cadastro por link, a sessão, o webhook do WhatsApp e o PIX pelo Asaas — este em andaime, sem mover dinheiro, enquanto não houver credencial. **O agente de conversa e o Estrategista existem em `packages/agents`** (`docs/AI-SPEC-agente.md`) e ligam com `ANTHROPIC_API_KEY`; sem a chave, o WhatsApp responde com frases fixas. **A integração com Ads (Fases 5 e 7) e o Gestor de Mídia (Fase 4) não começaram** — é o que separa o estado atual do lançamento. Boa parte das telas ainda lê `packages/fixtures` (ver `tasks/todo.md`).
+O monorepo roda na Hostinger: app cliente, gestor e worker, sobre Postgres real com RLS. Já existem a identidade pelo número, o cadastro por link, a sessão, o webhook do WhatsApp e o PIX pelo Asaas — este em andaime, sem mover dinheiro, enquanto não houver credencial. **O agente de conversa e o Estrategista existem em `packages/agents`** (`docs/AI-SPEC-agente.md`) e ligam com `ANTHROPIC_API_KEY`; sem a chave, o WhatsApp responde com frases fixas. **A campanha na Meta pela conversa está construída** (ADR-0020, registro de construção): conectar no portal, proposta conferida pelo código, SIM que sobe — testada com a Meta simulada; falta o teste contra uma conta real e a cobrança da taxa (B11). Entrar e cadastrar pelo site usam código de seis números pelo modelo aprovado (ADR-0021). Boa parte das telas ainda lê `packages/fixtures` (ver `tasks/todo.md`).
 
 A ordem de construção foi deliberadamente invertida em relação ao ROADMAP: a interface inteira primeiro, para ser revisada e aprovada, e só depois a origem dos dados. Quando o backend chegar, o que muda é de onde o dado vem — os componentes já estão certos.
 

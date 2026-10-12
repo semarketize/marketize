@@ -280,20 +280,24 @@ Referência de código: o app antigo (`~/Downloads/Marketize App.zip`, em `supab
   - **Feito:** `graph.ts` (cliente, token no cabeçalho, erro legível da Meta, classificação token/limite), `cifra.ts` (AES-256-GCM, detecta adulteração), `oauth.ts` (link com `config_id` ou permissões, troca do código, token de 60 dias, `debug_token`), `descoberta.ts` (contas de anúncio, Páginas com Instagram e endereço, posts, chave de cidade), `campanha.ts` (`subirCampanha` com teto relido, retomada sem duplicar, post ou foto, liga os três níveis; `pausar`). 13 testes
   - **A validar no primeiro teste real (T0.2):** os nomes de objetivo e de destino em `OBJETIVOS`, o `call_to_action` do criativo de post, e `advantage_audience: 0`
   - **Falta:** métricas (`insights`) para o B9; chamar `estender` quando faltar menos de 7 dias para o token vencer
-- [ ] **B3 — Migration 0006**: `conexoes_meta` (token cifrado, tipo, vencimento, escopos, conta de anúncio, Página e Instagram escolhidos); `propostas_de_campanha` (o que o agente montou e espera o SIM); `campanhas` (proposta, ids da Meta, estado, verba do ciclo, para retomar sem duplicar); `accounts.isenta_de_taxa` e `accounts.escrita_pausada`, gravadas só por operador ou sistema, com `audit_log`. RLS e testes de isolamento
+- [x] **B3 — Migration 0007** *(a 0006 ficou com o código de seis números)*: `conexoes_meta` (token cifrado, que o papel do cliente não lê — grant por coluna), `propostas_de_campanha` (uma pendente por negócio), `campanhas` (`unique (proposta_id)`, progresso para retomar), e **`controles_da_conta`** no lugar de colunas em `accounts` — o cliente tem `update` em `accounts`, e a isenção ali seria uma que ele mesmo se daria (ADR-0020, registro de construção)
+  - **Evidência (11/10):** `packages/db/test/campanhas.test.ts`, 15 testes — cliente não lê o token nem a conexão de outro negócio, não se isenta, escolha só entre as opções da Meta, dois SIM sobem uma campanha só. `db:check-rls` verde. **Aplicada em produção** junto com a 0005 (que faltava lá) e a 0006
 - Marco: guia, Parte 4 (WhatsApp ligado) e **mandar as diretrizes de campanha**
 
 ## Dia 3 — seg 13/10
 
-- [ ] **B4 — Conectar no portal**: `/conectar/meta` (início, com `state` contra falsificação) e `/conectar/meta/retorno`; `/ativar/conectar` escolhe sozinho quando há um de cada, pergunta quando há mais; **Instagram sem Página detectado aqui** (ADR-0012). O agente manda o link certo quando a pessoa pede campanha sem ter conectado
+- [x] **B4 — Conectar no portal** *(código pronto; falta o segredo do app para o teste real)*: `/conectar/meta` (com `state` em cookie, conferido em tempo constante) e `/conectar/meta/retorno`; token cifrado antes do banco; `/ativar/conectar` com os desfechos reais e a escolha de conta e Página quando há mais de uma; **Instagram sem Página detectado aqui** (ADR-0012). O agente manda o link de conectar quando a pessoa pede campanha sem ter conectado
+  - Sem `META_LOGIN_APP_SECRET` no ambiente, a tela diz que a conexão ainda não está ligada — não mostra botão que falharia
 - [ ] **T0.2 de verdade**: conectar a conta do Marco e registrar escopos concedidos, tipo de token, moeda da conta
 - [ ] Marcar a conta do Marco como isenta (operador, pelo banco, com `audit_log`)
 - Marco: guia, Parte 5 (site e nome)
 
 ## Dia 4 — ter 14/10
 
-- [ ] **B5 — A campanha pela conversa**: diretrizes do Marco em `knowledge/diretrizes-de-campanha.ts`; o agente coleta o que falta e propõe (objetivo da lista fechada, verba diária ou do mês, duração, cidade e raio, idade, criativo); o código valida contra as regras (piso de verba por objetivo, do app antigo), grava a proposta e manda o resumo nomeando o negócio + "responda SIM"; **só o SIM a uma proposta pendente executa**
-- [ ] **B6 — Subir**: interruptor → teto da campanha (orçamento total e término, lido de volta) → campanha → conjunto → criativo → anúncio → ligar → aviso no WhatsApp com o link do Gerenciador. Retomada sem duplicar, testada com falha provocada no meio
+- [x] **B5 — A campanha pela conversa**: intenção `propor_campanha` e o pedido na saída do agente; regras em `packages/core/src/campanha` (objetivo da lista fechada, pisos do app antigo, 1–30 dias, idade 18–65, raio 1–50 km, **teto de R$ 3.000 por campanha no beta**); lista numerada dos últimos posts; proposta gravada e resumo nomeando o negócio + "responda SIM"; **o SIM é conferido antes do modelo**, e "sim, mas muda…" não é SIM
+  - As diretrizes ainda são o **rascunho** em `knowledge/diretrizes-de-campanha.ts` — esperam o texto do Marco (guia, Parte 0)
+- [x] **B6 — Subir**: interruptor geral e da conta → isenção (sem B11, só conta isenta sobe) → mesma conta de anúncio da proposta → proposta aceita numa transação com a campanha → `subirCampanha` (orçamento total lido de volta) → aviso no WhatsApp com o link do Gerenciador. Falha no meio fica registrada com o progresso, nada é ligado
+  - **Evidência (11/10):** `apps/worker/test/campanha.test.ts`, 10 testes ponta a ponta com a Graph simulada, e mutação conferida (tirar a trava da isenção derruba o teste certo)
 - [ ] **Primeira campanha real**, por texto, na conta do Marco
 
 ## Dia 5 — qua 15/10
@@ -326,4 +330,13 @@ Referência de código: o app antigo (`~/Downloads/Marketize App.zip`, em `supab
 
 ## Seg 20/10 — beta aberto
 
-**Fica para depois do beta, nesta ordem:** parar a campanha quando o custo por conversa passar do alvo · relatório diário automático · Estrategista e plano de mídia no caminho ·  `/entrar` com código pelo modelo `codigo_de_verificacao` (T0.24) · cadastro pelo site com Google · campanha criada pelo agente sozinho (nível 1).
+**Entrar e cadastrar pelo site — prontos em 11/10/2026** ([ADR-0021](../docs/adr/0021-codigo-pelo-modelo-aprovado-e-cadastro-pelo-site.md)):
+
+- [x] **`/entrar` com código pelo modelo `codigo_de_verificacao`** (era T0.24, depois do beta): o link em texto livre não chegava a quem estava fora da janela de 24 horas. As seis guardas do ADR-0015 §3 em `packages/db/src/codigos.ts`, o limite de pedidos no banco, e o envio depois da resposta (o tempo de resposta entregaria quem é cliente)
+- [x] **Bug do telefone digitado:** "(31) 99999-8888" virava `+31…`, um número da Holanda — o `/entrar` antigo nunca achou ninguém. `telefoneDigitado` assume Brasil; `grafiasDoNumero` procura o celular com e sem o 9
+- [x] **`/criar-conta` de verdade:** código pelo modelo, **CPF ou CNPJ obrigatório** (decisão do Marco, igual ao cadastro pelo link), conta numa transação só, contato com o `wa_id` canônico da Meta. O Google fica escondido até existir
+  - **Evidência (11/10):** `packages/db/test/codigos.test.ts` (24 testes) e `packages/whatsapp/test/telefone.test.ts`; no navegador, com o banco local: código errado recusado, código certo entrou ("Olá, Marcos"); cadastro completo terminou em "Pronto, Joana!" com contato, usuário e negócio gravados juntos
+- [x] `pnpm dev:completo` voltou a subir: o runner de migrations passou a exigir `DATABASE_URL_ADMIN`, e o script agora aponta as duas URLs para o banco local — explicitamente, para nunca herdar a de produção
+- [ ] Sessão que renova no middleware (ADR-0015 §4) — continua não feita; a sessão vale 30 dias cravados
+
+**Fica para depois do beta, nesta ordem:** parar a campanha quando o custo por conversa passar do alvo · relatório diário automático · Estrategista e plano de mídia no caminho · cadastro pelo site com Google · campanha criada pelo agente sozinho (nível 1).
