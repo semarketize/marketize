@@ -1,5 +1,6 @@
-import { NextResponse, type NextRequest } from 'next/server';
+import type { NextRequest, NextResponse } from 'next/server';
 import { concluirConexao } from '../../../_dados/meta';
+import { redirecionarPara } from '../../../_rotas/redirecionar';
 
 /**
  * Onde a Meta devolve a pessoa depois do login (guia, Parte 2.2). O endereço
@@ -14,5 +15,5 @@ export async function GET(requisicao: NextRequest): Promise<NextResponse> {
     requisicao.nextUrl.searchParams,
   );
   const destino = desfecho === 'entrar' ? '/entrar' : `/ativar/conectar?resultado=${desfecho}`;
-  return NextResponse.redirect(new URL(destino, requisicao.url));
+  return redirecionarPara(destino);
 }
