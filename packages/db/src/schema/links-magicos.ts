@@ -1,4 +1,4 @@
-import { pgTable, uuid, text, timestamptz, index } from './colunas';
+import { pgTable, uuid, text, timestamptz, index, integer } from './colunas';
 import { contatos } from './contatos';
 import { accounts } from './accounts';
 
@@ -30,9 +30,17 @@ export const linksMagicos = pgTable(
     expiraEm: timestamptz('expira_em').notNull(),
     usadoEm: timestamptz('usado_em'),
     criadoEm: timestamptz('criado_em').notNull().defaultNow(),
+    /**
+     * sha256(id:código) dos seis números — só na finalidade `entrar` pedida
+     * pelo portal (ADR-0015 §1). Mesma linha do link: usar um queima o outro.
+     */
+    resumoDoCodigo: text('resumo_do_codigo'),
+    /** Tentativas de código. Na quinta, a linha não aceita mais nenhuma. */
+    tentativas: integer('tentativas').notNull().default(0),
   },
   (tabela) => [
     index('links_magicos_contato_id').on(tabela.contatoId),
+    index('links_magicos_contato_criado').on(tabela.contatoId, tabela.criadoEm),
     index('links_magicos_account_id').on(tabela.accountId),
     index('links_magicos_expira_em').on(tabela.expiraEm),
   ],

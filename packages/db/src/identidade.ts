@@ -1,6 +1,6 @@
 import { eq, sql } from 'drizzle-orm';
 import type { Banco } from './client';
-import { comContexto } from './contexto';
+import { comContexto, type BancoComContexto } from './contexto';
 import { accounts, contatos, users, usuariosContas } from './schema/index';
 
 /**
@@ -151,31 +151,45 @@ export async function concluirCadastro(
     if (contato === undefined) throw new ContatoInexistente(dados.contatoId);
     if (contato.userId !== null) throw new CadastroJaFeito(dados.contatoId);
 
-    const [usuario] = await tx
-      .insert(users)
-      .values({
-        papel: 'cliente',
-        nome: dados.nome,
-        email: dados.email,
-        cpfCnpj: dados.cpfCnpj,
-      })
-      .returning({ id: users.id });
-
-    if (usuario === undefined) throw new Error('usuário não foi criado');
-
-    const [conta] = await tx
-      .insert(accounts)
-      .values({ nome: dados.nomeDaEmpresa })
-      .returning({ id: accounts.id });
-
-    if (conta === undefined) throw new Error('conta não foi criada');
-
-    await tx.insert(usuariosContas).values({ userId: usuario.id, accountId: conta.id });
-
-    await tx.update(contatos).set({ userId: usuario.id }).where(eq(contatos.id, dados.contatoId));
-
-    return { userId: usuario.id, accountId: conta.id };
+    return criarUsuarioEConta(tx, dados);
   });
+}
+
+/**
+ * Usuário, conta, vínculo e a ligação com o contato — o miolo do cadastro,
+ * dentro da transação de quem chama.
+ *
+ * Compartilhado pelas duas portas (o link do agente e o site) para que as
+ * duas criem exatamente a mesma coisa: um `users` completo ou nenhum.
+ */
+export async function criarUsuarioEConta(
+  tx: BancoComContexto,
+  dados: DadosDoCadastro,
+): Promise<CadastroConcluido> {
+  const [usuario] = await tx
+    .insert(users)
+    .values({
+      papel: 'cliente',
+      nome: dados.nome,
+      email: dados.email,
+      cpfCnpj: dados.cpfCnpj,
+    })
+    .returning({ id: users.id });
+
+  if (usuario === undefined) throw new Error('usuário não foi criado');
+
+  const [conta] = await tx
+    .insert(accounts)
+    .values({ nome: dados.nomeDaEmpresa })
+    .returning({ id: accounts.id });
+
+  if (conta === undefined) throw new Error('conta não foi criada');
+
+  await tx.insert(usuariosContas).values({ userId: usuario.id, accountId: conta.id });
+
+  await tx.update(contatos).set({ userId: usuario.id }).where(eq(contatos.id, dados.contatoId));
+
+  return { userId: usuario.id, accountId: conta.id };
 }
 
 export class ContatoInexistente extends Error {

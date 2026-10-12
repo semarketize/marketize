@@ -17,3 +17,4 @@ export * from './identidade';
 export * from './pagamento';
 export * from './operadores';
 export * from './agente';
+export * from './codigos';

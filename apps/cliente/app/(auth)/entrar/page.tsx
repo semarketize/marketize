@@ -19,9 +19,9 @@ const LEGAL = [
  * Duas colunas acima de 860px, uma abaixo — e a moldura é local, não a
  * `MolduraDeAutenticacao` compartilhada.
  *
- * **Não existe mais tela de criar conta.** A conta nasce na conversa com o
- * agente (ADR-0014), e esta tela é só para quem já é cliente e abriu o site
- * direto — o caminho comum é o agente mandar o link.
+ * Esta tela é para quem já é cliente e abriu o site direto — o caminho comum
+ * é o agente mandar o link na conversa. Quem ainda não tem conta é levado ao
+ * `/criar-conta`, ou ao agente.
  *
  * **Sem `Card`.** A coluna direita já é `paper`, então um cartão branco sobre
  * branco não desenha fronteira nenhuma — seria borda por hábito. O §1.11 é
@@ -79,7 +79,7 @@ export default async function Entrar({
             <div className="mb-8">
               <h1 className="text-titulo-de-pagina font-semibold text-ink">Entrar</h1>
               <p className="mt-3 text-corpo text-muted">
-                Sem senha. Eu mando o link no seu WhatsApp.
+                Sem senha. Eu mando um código no seu WhatsApp.
               </p>
             </div>
 
@@ -92,14 +92,16 @@ export default async function Entrar({
             <FormularioDeEntrada />
 
             {/*
-              Não há "criar conta aqui". A conta nasce na conversa (ADR-0014):
-              quem ainda não tem fala com o agente, e é ele quem manda o
-              cadastro. Mandar alguém para um formulário antes de o agente ter
-              provado alguma coisa é onde se perde quem ainda não decidiu.
+              Duas portas para quem ainda não tem conta: o cadastro pelo site,
+              com o número provado por código, e o agente, que abre a conta
+              durante a conversa. O link fica em azul porque é acionável.
             */}
             <p className="mt-8 max-w-[46ch] text-apoio text-muted">
-              Ainda não falou com a gente? Chame o agente no WhatsApp — ele abre sua conta durante a
-              conversa, sem formulário.
+              Ainda não tem conta?{' '}
+              <Link href="/criar-conta" className={elo}>
+                Crie em um minuto
+              </Link>
+              , ou chame o agente no WhatsApp — ele abre sua conta durante a conversa.
             </p>
 
             {/*
