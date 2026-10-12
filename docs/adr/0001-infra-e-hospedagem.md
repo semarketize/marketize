@@ -2,6 +2,7 @@
 
 **Status:** Aceito · **Data:** 03/09/2026
 **Emendado por:** [ADR-0011](0011-google-ads-fora-do-mvp.md) (01/10/2026) — com o Google fora do MVP, o gRPC deixa de justificar a Hostinger. A seção "Por que Hostinger Business para os workers" fica com ressalva, e a consolidação na Cloudflare é avaliada na Fase 4, com medição.
+**Emendado em 12/10/2026** — os dois apps Next.js rodam na Hostinger Business desde 08/10, ao lado do worker, e não na Cloudflare. Ver a seção "Emenda de 12/10/2026".
 
 ## Contexto
 
@@ -18,11 +19,11 @@ Projeção de usuários (MND seção 9): 100 no Ano 1, 500 no Ano 3, 5.000 no An
 | Camada | Onde | Custo |
 |---|---|---|
 | Banco, Auth, RLS, Storage | Supabase — **1 projeto** | US$25/mês |
-| Os 2 apps Next.js, Queues, Cron | Cloudflare Workers (OpenNext 1.0 GA) | US$5/mês |
-| Workers de agente, ~~cliente Google Ads~~ | Hostinger Business (já pago) — **em revisão, ADR-0011** | R$0 marginal |
+| Os 2 apps Next.js, ~~Queues, Cron~~ | ~~Cloudflare Workers (OpenNext 1.0 GA)~~ Hostinger Business — **emenda de 12/10/2026** | ~~US$5/mês~~ R$0 marginal |
+| Workers de agente, ~~cliente Google Ads~~ | Hostinger Business (já pago) — **ver emenda de 12/10/2026** | R$0 marginal |
 | Site institucional | Hostinger Business | R$0 marginal |
 
-Total ≈ US$30/mês (~R$170).
+Total ≈ US$30/mês (~R$170). **Depois da emenda de 12/10/2026:** ≈ US$25/mês (~R$140), só o Supabase.
 
 ## Justificativa
 
@@ -44,11 +45,28 @@ Empresa grande não auto-gerencia banco para economizar; auto-gerencia quando a 
 
 O adapter OpenNext chegou a 1.0 GA em fevereiro de 2026 e é hoje a forma preferencial de rodar Next.js na Cloudflare. Além do custo menor (US$5 contra US$20/assento), traz **WAF, proteção contra DDoS e bot protection** na frente de `gestor.semarketize.com` — o ativo mais sensível do produto, já que o painel administrativo acessa todas as contas. Traz também Queues e Cron Triggers, que são a infraestrutura da ingestão de métricas e da régua de reativação.
 
+> **Ressalva de 12/10/2026 (emenda).** Os apps não chegaram à Cloudflare. O DNS de `semarketize.com` segue nos servidores dela, mas `app`, `gestor` e `worker` apontam direto para a CDN da Hostinger, sem passar pelo proxy da Cloudflare — então o WAF e as proteções contra DDoS e robôs, que eram o argumento principal desta seção, **não estão na frente do gestor**. Queues e Cron Triggers também ficaram de fora. A comparação com a Vercel continua valendo: ela segue descartada.
+
 ### Por que Hostinger Business para os workers
 
 O runtime dos Workers não é Node completo. O cliente Node do Google Ads usa gRPC, e a orquestração dos agentes pede processos longos. O Hostinger Business cobre exatamente essa lacuna com Node inteiro, a custo marginal zero.
 
 > **Ressalva de 01/10/2026 (ADR-0011).** As duas metades desse argumento caíram. O gRPC saiu junto com o Google Ads, e "processos longos" não descreve estes agentes — o ADR-0004 estabelece que eles não são loop agêntico, e o que demora numa chamada é esperar a API da Anthropic, que é espera de rede e **não conta como tempo de CPU** no Worker (limite de 30s por padrão no plano pago, elevável a 5 minutos). A consolidação na Cloudflare é avaliada na Fase 4, com medição real. A conta total não muda: a Hostinger já está paga.
+
+## Emenda de 12/10/2026 — os apps rodam na Hostinger
+
+**O que mudou.** Desde 08/10/2026, os dois apps Next.js rodam na Hostinger Business, ao lado do worker. Cada um é um site próprio com build próprio — o painel da Hostinger chama `pnpm run implantar:cliente`, `implantar:gestor` ou `implantar:worker` —, o que mantém os builds independentes do ADR-0002. Como a Hostinger roda processo Node comum e não monta o workspace do pnpm, cada app gera um servidor que se basta (`output: 'standalone'`). O deploy na Cloudflare (T0.16) não chegou a ser feito, e o OpenNext nunca entrou no código.
+
+**Por quê.** A Hostinger já estava paga e roda Node inteiro. O servidor autossuficiente foi provado lá em 08/10, contra o banco real, enquanto o caminho da Cloudflare ainda pedia o adaptador OpenNext e o deploy inteiro.
+
+**Conta.** A linha de US$5 da Cloudflare sai. O total fica ≈ US$25/mês (~R$140), só o Supabase. Os três apps ocupam três das cinco vagas de app Node.js do plano Business.
+
+**O que isso muda no resto deste ADR:**
+- A consolidação que o ADR-0011 mandava avaliar na Fase 4 aconteceu na direção contrária: tudo na Hostinger. Voltar para a Cloudflare deixa de ser avaliação e passa a ser migração.
+- **O Risco 1 cresce.** A disputa de CPU e RAM da hospedagem compartilhada, que valia só para os workers, agora vale também para o portal e para o painel do gestor. O gatilho de saída não muda: VPS Hostinger (~R$55/mês).
+- **O Risco 3 perde a mitigação.** A ingestão de métricas contava com Cloudflare Queues, com limite de taxa e nova tentativa. A fila e o agendamento precisam de outro lugar antes de a ingestão entrar (B9). A proibição de varredura completa continua.
+- **O Risco 4 deixa de existir.** Não há teto de tamanho de Worker na Hostinger.
+- **Em aberto: o WAF na frente do gestor.** Hoje a única camada é a CDN da Hostinger, que não foi avaliada aqui. Como o DNS já está na Cloudflare, ligar o proxy dela na frente dos três endereços é a primeira opção a testar (T0.29).
 
 ## Consequências
 

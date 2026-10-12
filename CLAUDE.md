@@ -48,7 +48,7 @@ Não contrarie nenhuma em silêncio. Se achar que uma está errada, diga — mas
 
 **Infra e stack** (ADR-0001)
 TypeScript strict · Next.js 15 App Router · monorepo pnpm + Turborepo · PostgreSQL no Supabase · Drizzle ORM · Tailwind + shadcn/ui.
-Apps rodam em **Cloudflare Workers** via OpenNext. Workers de agente rodam em **Hostinger Business** — **em revisão (ADR-0011)**: o motivo era o gRPC do Google Ads, que saiu do MVP; a consolidação na Cloudflare é avaliada na Fase 4, com medição. Vercel foi descartado.
+Os três apps — cliente, gestor e worker — rodam na **Hostinger Business**, como apps Node.js. O ADR-0001 previa os dois apps web na Cloudflare Workers via OpenNext; isso não chegou a ser feito, e a emenda de 12/10/2026 no mesmo ADR registra a troca — inclusive que o WAF da Cloudflare **não está** na frente do gestor. Vercel foi descartado.
 
 **Postgres, não MongoDB** (ADR-0001) — a RLS impõe isolamento no motor do banco. Mongo não tem equivalente.
 

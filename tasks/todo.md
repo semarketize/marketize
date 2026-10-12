@@ -122,10 +122,17 @@ Ordenadas por dependência. Nenhuma task depende de algo posterior a ela.
   - **Falta:** as 17 telas existentes elevadas ao padrão novo (aguarda revisão da vitrine em `/estilo`).
   - **Falta:** `CampoDeSenha` aplicado em `/criar-conta` e no login do gestor. Uma linha em cada, e no cadastro vale mais que em `/entrar` — quem está **inventando** uma senha erra mais que quem digita a de sempre.
 
-- [ ] **T0.16 — Deploy na Cloudflare**
-  - Aceite: os dois apps no ar via OpenNext, em `app.semarketize.com` e `gestor.semarketize.com`, com TLS e **builds separados**
-  - Verificar: os dois domínios respondendo em produção
-  - Arquivos: `apps/*/wrangler.toml`, `apps/*/open-next.config.ts`, DNS
+- [x] ~~**T0.16 — Deploy na Cloudflare**~~ *(substituída pela Hostinger)*
+  - **Fechada em 12/10/2026.** Os apps não foram para a Cloudflare: rodam na Hostinger Business desde 08/10, ao lado do worker, cada um com site e build próprios (`pnpm run implantar:cliente`, `implantar:gestor`, `implantar:worker`). O que o aceite pedia de fundo — os dois domínios no ar, com TLS e builds separados — está cumprido lá; conferido em 12/10 com `app` e `gestor` respondendo em HTTPS pela CDN da Hostinger. Registro na emenda de 12/10/2026 do ADR-0001
+  - O que a troca deixou para trás virou a T0.29
+
+- [ ] **T0.29 — WAF na frente do gestor**
+  - Por quê: o DNS de `semarketize.com` está na Cloudflare, mas `app`, `gestor` e `worker` apontam direto para a CDN da Hostinger, sem passar pelo proxy dela. O WAF e a proteção contra DDoS e robôs — o argumento principal do ADR-0001 para a Cloudflare — **não estão na frente do painel que acessa todas as contas** (emenda de 12/10/2026)
+  - Aceite: `gestor.semarketize.com` atende passando por um WAF, com TLS de ponta a ponta, e o login do operador continua funcionando
+  - Verificar: a resposta do gestor traz a marca do proxy (`cf-ray`, no caso da Cloudflare); uma regra de bloqueio de teste barra a requisição e, desligada, libera
+  - Primeira opção a testar: ligar o proxy da Cloudflare (a nuvem laranja) no registro do `gestor`, com SSL em **Full (strict)** — o modo Flexible manda o trecho Cloudflare → Hostinger sem cifra e costuma dar laço de redirecionamento
+  - **Cuidado com o `worker`:** se ele também passar pelo proxy, a proteção contra robôs pode barrar a Meta e o Asaas, e webhook barrado é mensagem e pagamento perdidos. Se entrar, só com regra que libere `/whatsapp` e `/asaas`, e provado com uma entrega real de cada um
+  - Arquivos: nenhum no código — DNS e painel da Cloudflare. É tarefa do Marco; o passo a passo vai para `docs/guia-passo-a-passo.md` quando ela for pega
 
 - [ ] **T0.17 — Verificação de bundle**
   - Aceite: CI falha se rota ou query administrativa aparecer no bundle do cliente; tamanho do Worker medido e reportado
@@ -157,7 +164,7 @@ em desenvolvimento; estas três são o que ela deixou apontando para o vazio.
 - [~] **T0.20 — Termos de uso e Política de privacidade** *(as telas existem; o texto é jurídico)*
   - Aceite: `/termos` e `/privacidade` existem e respondem
   - **Feito:** as duas rotas existem e respondem, com 159 e 148 linhas de conteúdo
-  - **Falta:** revisão jurídica do texto, e a base legal por finalidade que o RNF-07 exige — inclusive a da leitura do Instagram do cliente (ADR-0012, Risco 4). Continua **bloqueando o deploy** (T0.16), não a fase
+  - **Falta:** revisão jurídica do texto, e a base legal por finalidade que o RNF-07 exige — inclusive a da leitura do Instagram do cliente (ADR-0012, Risco 4). Era para **bloquear o deploy** (T0.16), não a fase — mas os apps subiram na Hostinger em 08/10 sem ela, e a revisão segue pendente com o sistema já no ar
 
 - [x] ~~**T0.21 — Recuperação de senha**~~ *(deixou de existir)*
   - **Removida em 03/10/2026.** Sem senha no app do cliente não há o que recuperar — a RF-57 já estava marcada como substituída no PRD pelo ADR-0014, e `/esqueci-senha` foi apagada junto com `/criar-conta`.
