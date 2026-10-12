@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Geist } from 'next/font/google';
 import type { ReactNode } from 'react';
 import './globals.css';
@@ -20,6 +20,18 @@ const geist = Geist({
   variable: '--fonte-geist',
   display: 'swap',
 });
+
+/**
+ * Sem zoom de pinça, como app (decisão do Marco, 12/10/2026, depois de saber
+ * que trava a ampliação para quem enxerga mal). O zoom automático do iPhone
+ * nos campos já estava resolvido com letra de 16px.
+ */
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+};
 
 export const metadata: Metadata = {
   title: 'Marketize',
