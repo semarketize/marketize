@@ -75,6 +75,27 @@ describe('mascaraDeTelefone', () => {
   it('para no 11º dígito', () => {
     expect(mascaraDeTelefone('319999988887777')).toBe('(31) 99999-8888');
   });
+
+  /**
+   * A pessoa escreve o número do jeito dela — ou cola do contato, que vem com
+   * +55. Cortar nos 11 primeiros dígitos transformava "+55 75 99201-0016" em
+   * "(55) 75992-0100", e o código ia para o número errado.
+   */
+  it('tira o +55 de quem cola o número com o código do país', () => {
+    expect(mascaraDeTelefone('+55 75 99201-0016')).toBe('(75) 99201-0016');
+    expect(mascaraDeTelefone('5575992010016')).toBe('(75) 99201-0016');
+    expect(mascaraDeTelefone('+55 31 9999-8888')).toBe('(31) 9999-8888');
+  });
+
+  it('tira o zero de quem digita o DDD como em ligação interurbana', () => {
+    expect(mascaraDeTelefone('075 99201-0016')).toBe('(75) 99201-0016');
+    expect(mascaraDeTelefone('(075) 992010016')).toBe('(75) 99201-0016');
+  });
+
+  it('não confunde o DDD 55 com o código do país', () => {
+    expect(mascaraDeTelefone('55 99999-8888')).toBe('(55) 99999-8888');
+    expect(mascaraDeTelefone('+55 55 99999-8888')).toBe('(55) 99999-8888');
+  });
 });
 
 describe('mascaraDeDocumento', () => {

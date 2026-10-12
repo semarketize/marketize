@@ -46,49 +46,67 @@ Elas vão para o arquivo `packages/agents/knowledge/diretrizes-de-campanha.ts`. 
 
 ## Parte 1 — OpenRouter: a conta dos modelos de IA (15 minutos)
 
-O OpenRouter é por onde o agente fala com os modelos de IA. Você coloca crédito lá, e cada conversa gasta um pouquinho.
+O OpenRouter é a "tomada" por onde o agente fala com a inteligência artificial. Você coloca crédito lá (em dólar, no cartão), e cada mensagem que o agente responde gasta uma fração de centavo. **Sem esta chave o agente só responde frases prontas e não monta campanha** — é a IA que entende o pedido do cliente.
 
-1. Entre em [openrouter.ai](https://openrouter.ai) e crie a conta (dá para entrar com o Google).
-2. **Colocar crédito:** clique na sua foto (canto superior direito) → **Credits** → **Add Credits**. Comece com **US$ 20**. Eles cobram 5,5% de taxa no cartão.
-3. **Desligar a recarga automática** para começar, na mesma tela (**Auto Top-Up**: desligado). Assim o gasto nunca passa do que você colocou.
-4. **Proibir que guardem as conversas:** foto → **Settings** → **Privacy**. Desligue qualquer opção que permita aos fornecedores **guardar** ou **treinar** com os seus dados (algo como *"Enable training"* ou *"Allow providers that may train on inputs"*). O código já pede isso em toda chamada; aqui é a segunda trava.
-5. **Criar a chave:** foto → **Keys** → **Create Key**.
-   - Nome: `marketize-producao`.
-   - **Credit limit**: `15` (dólares). Se algo der errado, a chave para sozinha.
-   - Clique em **Create** e **copie a chave na hora**: ela começa com `sk-or-` e aparece **uma vez só**.
-6. Cole no `.env`, numa linha nova:
+**Você vai precisar de:** um cartão de crédito internacional e uns 15 minutos.
+
+1. **Criar a conta.** Abra [openrouter.ai](https://openrouter.ai). No canto superior direito, clique em **Sign in** (Entrar) e escolha **Continue with Google** (continuar com o Google), com o seu e-mail da Marketize.
+2. **Colocar crédito.** Depois de entrar, clique na **sua foto**, no canto superior direito. No menu que abre, clique em **Credits** (Créditos). Clique no botão **Add Credits** (Adicionar créditos), escreva **20** (são US$ 20, uns R$ 110) e pague com o cartão. O OpenRouter cobra cerca de 5,5% de taxa. US$ 20 dá para meses de beta.
+3. **Deixar a recarga automática desligada.** Na mesma tela de Credits, procure **Auto Top-Up** (recarga automática). Se estiver ligada, desligue. Assim o gasto nunca passa do que você colocou.
+4. **Proibir que guardem as conversas dos clientes.** Clique na sua foto → **Settings** (Configurações) → procure a seção **Privacy** (Privacidade). Desligue toda opção que fale em *training* (treinar) ou *logging* (guardar) — por exemplo *"Enable training and logging"*. O código já pede isso em toda chamada; aqui é a segunda trava.
+5. **Criar a chave.** Clique na sua foto → **Keys** (Chaves) → botão **Create Key** (Criar chave). Na janelinha que abre:
+   - **Name** (nome): escreva `marketize-producao`.
+   - **Credit limit** (limite de crédito): escreva `15`. É uma trava: se algo der errado, a chave para sozinha depois de US$ 15.
+   - Clique em **Create** (Criar).
+6. **Copiar a chave — atenção, ela aparece uma vez só.** Vai aparecer um texto comprido que começa com `sk-or-v1-`. Clique no botão de copiar ao lado dele (ou selecione o texto inteiro e aperte Cmd+C). **Não feche a janela antes de colar.** Se fechar sem copiar, não tem problema: apague essa chave e crie outra.
+7. **Colar no `.env`.** No VS Code, abra o arquivo `.env` (barra lateral esquerda, na raiz da pasta Marketize). Vá até o **final do arquivo**: tem um bloco escrito **">>> COLE AQUI AS DUAS CHAVES <<<"**. Na linha `OPENROUTER_API_KEY=`, clique logo depois do `=` e cole (Cmd+V). Fica assim, tudo numa linha só, sem espaço e sem aspas:
 
    ```
-   OPENROUTER_API_KEY=sk-or-...a-chave-inteira...
+   OPENROUTER_API_KEY=sk-or-v1-a-chave-inteira-aqui
    ```
 
-7. Cole também na Hostinger, no site **`worker.semarketize.com`**, com o mesmo nome.
+8. Salve o arquivo (**Cmd+S**) e me avise. Eu levo a chave para a Hostinger e rodo um teste que custa centavos.
 
-**Como saber que deu certo:** me avise, que eu rodo um teste que custa centavos e confirma.
+**Erros comuns:** colar com um espaço depois do `=`; colar só um pedaço da chave (ela é longa — confira que termina igual ao que aparecia na tela); colar a chave numa linha nova em vez de na linha que já existe.
 
 ---
 
 ## Parte 2 — O app de login do cliente, na Meta (20 minutos)
 
-É o app em que o cliente clica em "Conectar com o Facebook" e autoriza a Marketize a cuidar dos anúncios dele. **Não é o app do WhatsApp.**
+É o app em que o cliente clica em "Conectar com a Meta" e autoriza a Marketize a cuidar dos anúncios dele. **Não é o app do WhatsApp.** Na sua conta da Meta existem dois apps, e é fácil confundir:
 
-### 2.1 Achar o app e copiar as duas chaves
+| Nome do app | ID | Para quê |
+|---|---|---|
+| **App da Marketize** | `4382828092045838` | **Este.** O login do cliente |
+| WABA MARKETIZE | `836703908824082` | O número do WhatsApp — não mexa nele aqui |
 
-1. Entre em [developers.facebook.com/apps](https://developers.facebook.com/apps).
-2. Clique no app de login. O app antigo usava o ID **4382828092045838**; se for esse, é ele.
-3. No menu da esquerda: **Configurações do app** → **Básico**.
-4. Confira se o **ID do app** é `4382828092045838`. **Já está no seu `.env`** — se o ID for outro, me avise.
+### 2.1 Copiar a chave secreta do app
 
-5. Na mesma tela, em **Chave secreta do app**, clique em **Mostrar** (vai pedir a sua senha do Facebook) e copie. *Esta eu não consigo puxar do sistema antigo: ele guardava a chave no Supabase, que só mostra um resumo dela, nunca o valor.* Cole no `.env`:
+*Esta eu não consigo puxar sozinho: o sistema antigo guardava a chave no Supabase, que só mostra um resumo dela, nunca o valor — e o MCP da Meta não entrega a chave.*
+
+1. Abra [developers.facebook.com/apps](https://developers.facebook.com/apps) e entre com o seu Facebook.
+2. Na lista de apps, clique em **App da Marketize** (confira o número **4382828092045838** embaixo do nome).
+3. No menu da esquerda, clique em **Configurações do app** (pode aparecer como **App settings**) e depois em **Básico** (**Basic**).
+4. No alto da página aparecem dois campos lado a lado: **ID do app** (`4382828092045838` — esse já está no seu `.env`) e **Chave secreta do app** (**App secret**), que aparece escondida com bolinhas.
+5. Ao lado da chave secreta, clique em **Mostrar** (**Show**). O Facebook vai pedir a **sua senha do Facebook** — é normal, é uma proteção. Digite e confirme.
+6. Agora aparece a chave: **32 letras e números misturados** (por exemplo, algo como `3f9a1c7e…`). Selecione o texto inteiro com o mouse e copie (Cmd+C).
+7. **Colar no `.env`.** No final do arquivo `.env`, no mesmo bloco **">>> COLE AQUI <<<"**, na linha `META_LOGIN_APP_SECRET=`, clique logo depois do `=` e cole. Fica assim:
 
    ```
-   META_LOGIN_APP_SECRET=a-chave-secreta
+   META_LOGIN_APP_SECRET=as-32-letras-e-numeros
    ```
 
-6. **Troque três endereços que ainda apontam para o sistema antigo** (conferido pelo MCP da Meta em 12/10 — hoje eles levam para `marketize-app.lovable.app`, que a análise da Meta vai visitar):
-   - **URL da Política de Privacidade:** `https://app.semarketize.com/privacidade`
-   - **URL dos Termos de Serviço:** `https://app.semarketize.com/termos`
-   - **URL de instruções para exclusão de dados** (pode aparecer como "Exclusão de dados do usuário"): `https://app.semarketize.com/privacidade`
+8. Salve (**Cmd+S**) e me avise.
+
+**Nunca mande essa chave para ninguém** nem cole em outro lugar além do `.env` e da Hostinger: com ela, alguém se passa pelo app da Marketize.
+
+**Aproveite que está nessa tela (Configurações do app → Básico) e troque três endereços** que ainda apontam para o sistema antigo, `marketize-app.lovable.app` (conferido pelo MCP da Meta em 12/10). A análise da Meta visita esses endereços. Apague o que está em cada campo e cole o novo:
+
+- **URL da Política de Privacidade:** `https://app.semarketize.com/privacidade`
+- **URL dos Termos de Serviço:** `https://app.semarketize.com/termos`
+- **URL de instruções para exclusão de dados** (pode aparecer como "Exclusão de dados do usuário"): `https://app.semarketize.com/privacidade`
+
+Role até o fim da página e clique em **Salvar alterações**.
 
 ### 2.2 Para onde o cliente volta depois do login — já resolvido
 

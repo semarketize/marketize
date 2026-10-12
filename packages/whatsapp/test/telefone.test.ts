@@ -38,3 +38,22 @@ describe('as duas grafias do celular brasileiro', () => {
     expect(grafiasDoNumero('+14155550100')).toEqual(['+14155550100']);
   });
 });
+
+describe('do jeito que o cliente escreve', () => {
+  it('qualquer pontuação, com ou sem 55, com ou sem zero: o mesmo número', () => {
+    const esperado = '+5575992010016';
+    for (const escrito of [
+      '75992010016',
+      '75 99201-0016',
+      '(75) 99201-0016',
+      '(75)99201-0016',
+      '75 9 9201 0016',
+      '075 99201-0016',
+      '+55 75 99201-0016',
+      '55 75 99201-0016',
+      '5575992010016',
+    ]) {
+      expect(telefoneDigitado(escrito)).toBe(esperado);
+    }
+  });
+});

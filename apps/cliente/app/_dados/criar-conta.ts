@@ -62,14 +62,22 @@ export async function enviarCodigo(digitado: string): Promise<Resultado> {
 
   // Aqui a falha do envio pode aparecer: o código vai para qualquer número,
   // tenha conta ou não, então dizer que não saiu não revela quem é cliente.
-  const enviado = await mandarCodigo(telefone, pedido.codigo);
-  if (enviado === undefined) {
+  const resultado = await mandarCodigo(telefone, pedido.codigo);
+  if (resultado.tipo === 'fora_do_ar') {
     return {
       ok: false,
       mensagem:
-        'Não consegui mandar o código para esse número. Confira se ele tem WhatsApp e tente de novo.',
+        'O envio de códigos está fora do ar agora, e a equipe já foi avisada. Tente de novo em alguns minutos — ou mande um oi para o agente no WhatsApp, que ele faz o seu cadastro.',
     };
   }
+  if (resultado.tipo === 'recusado') {
+    return {
+      ok: false,
+      mensagem:
+        'O WhatsApp não aceitou mandar o código para esse número. Confira o DDD e o número e tente de novo.',
+    };
+  }
+  const enviado = resultado.envio;
   // A grafia da Meta (no Brasil, às vezes sem o 9) é a que o contato vai ter.
   if (enviado.telefone !== telefone) {
     await confirmarTelefoneDaVerificacao(banco(), {

@@ -55,9 +55,16 @@ export function centavosDe(mascarado: string): number | undefined {
  * A máscara cresce com o que foi digitado em vez de mostrar o esqueleto
  * inteiro: `(` sozinho num campo vazio é ruído, e `(__) _____-____` promete um
  * formato antes de a pessoa escolher entre fixo e celular.
+ *
+ * A pessoa escreve do jeito dela, e a máscara acerta: o zero de quem digita
+ * o DDD como em ligação interurbana sai, e o 55 de quem cola o número com o
+ * código do país também — mas só quando sobra mais que um número nacional,
+ * porque 55 também é DDD (Rio Grande do Sul).
  */
 export function mascaraDeTelefone(digitado: string): string {
-  const d = digitado.replace(/\D/g, '').slice(0, 11);
+  let d = digitado.replace(/\D/g, '').replace(/^0+/, '');
+  if (d.length > 11 && d.startsWith('55')) d = d.slice(2);
+  d = d.slice(0, 11);
 
   if (d.length <= 2) return d;
   if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
