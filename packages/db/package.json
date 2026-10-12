@@ -12,7 +12,8 @@
     "check-rls": "node --env-file-if-exists=../../.env --import tsx scripts/check-rls.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "provisionar-operador": "node --env-file-if-exists=../../.env --import tsx scripts/provisionar-operador.ts"
+    "provisionar-operador": "node --env-file-if-exists=../../.env --import tsx scripts/provisionar-operador.ts",
+    "isentar-conta": "node --env-file-if-exists=../../.env --import tsx scripts/isentar-conta.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.44.6",

@@ -20,6 +20,7 @@ export {
 } from '@marketize/core/briefing';
 export {
   responderNaConversa,
+  type CampanhaNaConversa,
   type EntradaDaConversa,
   type EstadoDoPlano,
   type IntencaoNaConversa,

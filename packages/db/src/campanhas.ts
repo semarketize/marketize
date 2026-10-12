@@ -1,0 +1,449 @@
+import { and, eq, gt, sql } from 'drizzle-orm';
+import type { Banco } from './client';
+import { comContexto } from './contexto';
+import {
+  auditLog,
+  campanhas,
+  conexoesMeta,
+  controlesDaConta,
+  propostasDeCampanha,
+} from './schema/index';
+
+/**
+ * A campanha na Meta, do lado do banco — ADR-0020.
+ *
+ * Tudo aqui roda como `sistema`, menos a leitura do portal: o worker age sem
+ * sessão, a partir do número (ADR-0014 §6). O token entra e sai **cifrado** —
+ * quem cifra e decifra é o chamador, com a chave que só o servidor tem; o
+ * banco nunca vê o token em claro.
+ */
+
+// ---------------------------------------------------------------------------
+// Conexão
+// ---------------------------------------------------------------------------
+
+export type ContaDeAnuncioNaMeta = { id: string; nome: string; moeda: string; status: number };
+export type PaginaNaMeta = {
+  id: string;
+  nome: string;
+  instagram: { id: string; usuario: string } | undefined;
+  local: { latitude: number; longitude: number; cidade: string | undefined } | undefined;
+};
+export type OpcoesDaMeta = { contas: ContaDeAnuncioNaMeta[]; paginas: PaginaNaMeta[] };
+
+export type EscolhaDaMeta = { contaDeAnuncioId: string; paginaId: string };
+
+export type ConexaoMeta = {
+  accountId: string;
+  tokenCifrado: string;
+  tipoDeToken: string;
+  tokenExpiraEm: Date | null;
+  escopos: string[];
+  contaDeAnuncioId: string | null;
+  moeda: string | null;
+  paginaId: string | null;
+  paginaNome: string | null;
+  instagramId: string | null;
+  instagramUsuario: string | null;
+  local: PaginaNaMeta['local'] | null;
+  opcoes: OpcoesDaMeta;
+  postsMostrados: PostMostrado[];
+};
+
+export type PostMostrado = { id: string; legenda: string };
+
+/**
+ * Grava (ou substitui) a conexão do negócio, com o que a Meta mostrou.
+ *
+ * A escolha anterior é apagada: a pessoa pode ter conectado com outro perfil,
+ * e uma conta de anúncio escolhida antes que não aparece mais nas opções seria
+ * uma escolha que o token novo não alcança.
+ */
+export async function gravarConexaoMeta(
+  banco: Banco,
+  dados: {
+    accountId: string;
+    tokenCifrado: string;
+    tipoDeToken: string;
+    tokenExpiraEm: Date | undefined;
+    escopos: string[];
+    usuarioMetaId: string | undefined;
+    opcoes: OpcoesDaMeta;
+  },
+): Promise<void> {
+  const valores = {
+    tokenCifrado: dados.tokenCifrado,
+    tipoDeToken: dados.tipoDeToken,
+    tokenExpiraEm: dados.tokenExpiraEm ?? null,
+    escopos: dados.escopos,
+    usuarioMetaId: dados.usuarioMetaId ?? null,
+    opcoes: dados.opcoes,
+    contaDeAnuncioId: null,
+    contaDeAnuncioNome: null,
+    moeda: null,
+    paginaId: null,
+    paginaNome: null,
+    instagramId: null,
+    instagramUsuario: null,
+    local: null,
+    postsMostrados: [],
+    atualizadaEm: new Date(),
+  };
+  await comContexto(banco, { papel: 'sistema', motivo: 'gravar conexão com a Meta' }, (tx) =>
+    tx
+      .insert(conexoesMeta)
+      .values({ accountId: dados.accountId, ...valores })
+      .onConflictDoUpdate({ target: conexoesMeta.accountId, set: valores }),
+  );
+}
+
+export type EscolhaGravada =
+  { ok: true } | { ok: false; motivo: 'sem_conexao' | 'fora_das_opcoes' | 'pagina_sem_instagram' };
+
+/**
+ * Grava a conta de anúncio e a Página escolhidas — **só entre as opções que a
+ * Meta mostrou**. Um id vindo do formulário que não está nas opções é
+ * recusado: senão o formulário viraria um jeito de apontar o token para a
+ * conta de outra pessoa.
+ *
+ * A Página precisa ter Instagram profissional ligado (ADR-0012): é o
+ * `instagram_user_id` que o anúncio exige junto do `page_id`.
+ */
+export async function escolherAtivosDaMeta(
+  banco: Banco,
+  { accountId, contaDeAnuncioId, paginaId }: { accountId: string } & EscolhaDaMeta,
+): Promise<EscolhaGravada> {
+  return comContexto(banco, { papel: 'sistema', motivo: 'escolher ativos da Meta' }, async (tx) => {
+    const [conexao] = await tx
+      .select({ opcoes: conexoesMeta.opcoes })
+      .from(conexoesMeta)
+      .where(eq(conexoesMeta.accountId, accountId))
+      .limit(1);
+    if (conexao === undefined) return { ok: false, motivo: 'sem_conexao' };
+
+    const opcoes = conexao.opcoes as OpcoesDaMeta;
+    const conta = opcoes.contas?.find((c) => c.id === contaDeAnuncioId);
+    const pagina = opcoes.paginas?.find((p) => p.id === paginaId);
+    if (conta === undefined || pagina === undefined)
+      return { ok: false, motivo: 'fora_das_opcoes' };
+    if (pagina.instagram === undefined) return { ok: false, motivo: 'pagina_sem_instagram' };
+
+    await tx
+      .update(conexoesMeta)
+      .set({
+        contaDeAnuncioId: conta.id,
+        contaDeAnuncioNome: conta.nome,
+        moeda: conta.moeda,
+        paginaId: pagina.id,
+        paginaNome: pagina.nome,
+        instagramId: pagina.instagram.id,
+        instagramUsuario: pagina.instagram.usuario,
+        local: pagina.local ?? null,
+        postsMostrados: [],
+        atualizadaEm: new Date(),
+      })
+      .where(eq(conexoesMeta.accountId, accountId));
+    return { ok: true };
+  });
+}
+
+/** A conexão inteira, com o token cifrado. Só para o servidor que vai decifrar. */
+export async function conexaoMetaDaConta(
+  banco: Banco,
+  accountId: string,
+): Promise<ConexaoMeta | undefined> {
+  return comContexto(banco, { papel: 'sistema', motivo: 'ler conexão com a Meta' }, async (tx) => {
+    const [linha] = await tx
+      .select()
+      .from(conexoesMeta)
+      .where(eq(conexoesMeta.accountId, accountId))
+      .limit(1);
+    if (linha === undefined) return undefined;
+    return {
+      accountId: linha.accountId,
+      tokenCifrado: linha.tokenCifrado,
+      tipoDeToken: linha.tipoDeToken,
+      tokenExpiraEm: linha.tokenExpiraEm,
+      escopos: linha.escopos,
+      contaDeAnuncioId: linha.contaDeAnuncioId,
+      moeda: linha.moeda,
+      paginaId: linha.paginaId,
+      paginaNome: linha.paginaNome,
+      instagramId: linha.instagramId,
+      instagramUsuario: linha.instagramUsuario,
+      local: linha.local as ConexaoMeta['local'],
+      opcoes: linha.opcoes as OpcoesDaMeta,
+      postsMostrados: linha.postsMostrados as PostMostrado[],
+    };
+  });
+}
+
+export type ResumoDaConexao = {
+  contaDeAnuncioNome: string | null;
+  paginaNome: string | null;
+  instagramUsuario: string | null;
+  opcoes: OpcoesDaMeta;
+  conectadaEm: Date;
+};
+
+/**
+ * O que o portal mostra — lido **como o cliente**, pela RLS, e sem o token:
+ * a coluna nem está no grant do papel.
+ */
+export async function resumoDaConexaoMeta(
+  banco: Banco,
+  sessao: { accountId: string; userId: string },
+): Promise<ResumoDaConexao | undefined> {
+  return comContexto(banco, { papel: 'cliente', ...sessao }, async (tx) => {
+    const [linha] = await tx
+      .select({
+        contaDeAnuncioNome: conexoesMeta.contaDeAnuncioNome,
+        paginaNome: conexoesMeta.paginaNome,
+        instagramUsuario: conexoesMeta.instagramUsuario,
+        opcoes: conexoesMeta.opcoes,
+        conectadaEm: conexoesMeta.conectadaEm,
+      })
+      .from(conexoesMeta)
+      .limit(1);
+    return linha === undefined ? undefined : { ...linha, opcoes: linha.opcoes as OpcoesDaMeta };
+  });
+}
+
+/** A lista numerada que o agente mostrou, na ordem — é por ela que "o 2" vira um post. */
+export async function guardarPostsMostrados(
+  banco: Banco,
+  accountId: string,
+  posts: PostMostrado[],
+): Promise<void> {
+  await comContexto(banco, { papel: 'sistema', motivo: 'guardar posts mostrados' }, (tx) =>
+    tx
+      .update(conexoesMeta)
+      .set({ postsMostrados: posts, atualizadaEm: new Date() })
+      .where(eq(conexoesMeta.accountId, accountId)),
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Controles da conta
+// ---------------------------------------------------------------------------
+
+export type Controles = { isentaDeTaxa: boolean; escritaPausada: boolean };
+
+export async function controlesDaContaDe(banco: Banco, accountId: string): Promise<Controles> {
+  return comContexto(banco, { papel: 'sistema', motivo: 'ler controles da conta' }, async (tx) => {
+    const [linha] = await tx
+      .select({
+        isentaDeTaxa: controlesDaConta.isentaDeTaxa,
+        escritaPausada: controlesDaConta.escritaPausada,
+      })
+      .from(controlesDaConta)
+      .where(eq(controlesDaConta.accountId, accountId))
+      .limit(1);
+    return linha ?? { isentaDeTaxa: false, escritaPausada: false };
+  });
+}
+
+/**
+ * Muda a isenção ou o interruptor — e **grava no `audit_log` na mesma
+ * transação**. Isenção sem rastro é desconto que ninguém sabe quem deu.
+ */
+export async function definirControlesDaConta(
+  banco: Banco,
+  {
+    accountId,
+    mudanca,
+    quem,
+  }: {
+    accountId: string;
+    mudanca: Partial<Controles>;
+    /** Quem mudou: um operador, ou o sistema com o motivo escrito. */
+    quem: { papel: 'operador'; userId: string } | { papel: 'sistema'; motivo: string };
+  },
+): Promise<void> {
+  const contexto =
+    quem.papel === 'operador'
+      ? { papel: 'operador' as const, userId: quem.userId }
+      : { papel: 'sistema' as const, motivo: quem.motivo };
+
+  await comContexto(banco, contexto, async (tx) => {
+    const set = { ...mudanca, atualizadoEm: new Date() };
+    await tx
+      .insert(controlesDaConta)
+      .values({ accountId, ...set })
+      .onConflictDoUpdate({ target: controlesDaConta.accountId, set });
+    await tx.insert(auditLog).values({
+      accountId,
+      actorId: quem.papel === 'operador' ? quem.userId : null,
+      actorPapel: quem.papel === 'operador' ? 'operador' : null,
+      action: 'controles_da_conta.alterados',
+      target: `controles_da_conta:${accountId}`,
+      metadata: { mudanca, ...(quem.papel === 'sistema' ? { motivo: quem.motivo } : {}) },
+    });
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Proposta e campanha
+// ---------------------------------------------------------------------------
+
+export type PropostaPendente = {
+  id: string;
+  contatoId: string;
+  especificacao: Record<string, unknown>;
+  resumo: string;
+  expiraEm: Date;
+};
+
+/** 12 horas: o SIM de amanhã cedo vale, o da semana que vem não. */
+const VALIDADE_DA_PROPOSTA_EM_HORAS = 12;
+
+/** Grava a proposta nova, e a anterior pendente do negócio vira `substituida`. */
+export async function gravarProposta(
+  banco: Banco,
+  dados: {
+    accountId: string;
+    contatoId: string;
+    especificacao: Record<string, unknown>;
+    resumo: string;
+  },
+): Promise<{ propostaId: string }> {
+  return comContexto(
+    banco,
+    { papel: 'sistema', motivo: 'gravar proposta de campanha' },
+    async (tx) => {
+      await tx
+        .update(propostasDeCampanha)
+        .set({ estado: 'substituida', respondidaEm: new Date() })
+        .where(
+          and(
+            eq(propostasDeCampanha.accountId, dados.accountId),
+            eq(propostasDeCampanha.estado, 'pendente'),
+          ),
+        );
+      const [criada] = await tx
+        .insert(propostasDeCampanha)
+        .values({
+          ...dados,
+          expiraEm: new Date(Date.now() + VALIDADE_DA_PROPOSTA_EM_HORAS * 3_600_000),
+        })
+        .returning({ id: propostasDeCampanha.id });
+      if (criada === undefined) throw new Error('a proposta não foi gravada');
+      return { propostaId: criada.id };
+    },
+  );
+}
+
+/** A proposta esperando SIM, se houver uma e ela não tiver vencido. */
+export async function propostaPendente(
+  banco: Banco,
+  accountId: string,
+): Promise<PropostaPendente | undefined> {
+  return comContexto(banco, { papel: 'sistema', motivo: 'ler proposta pendente' }, async (tx) => {
+    const [linha] = await tx
+      .select()
+      .from(propostasDeCampanha)
+      .where(
+        and(
+          eq(propostasDeCampanha.accountId, accountId),
+          eq(propostasDeCampanha.estado, 'pendente'),
+          gt(propostasDeCampanha.expiraEm, new Date()),
+        ),
+      )
+      .limit(1);
+    if (linha === undefined) return undefined;
+    return {
+      id: linha.id,
+      contatoId: linha.contatoId,
+      especificacao: linha.especificacao as Record<string, unknown>,
+      resumo: linha.resumo,
+      expiraEm: linha.expiraEm,
+    };
+  });
+}
+
+/**
+ * O SIM: a proposta vira `aceita` e a campanha nasce, **numa transação**.
+ *
+ * As duas travas contra subir duas vezes: o `update … where estado =
+ * 'pendente'` (dois SIM disputam a linha, um ganha) e o `unique (proposta_id)`
+ * de `campanhas`. Devolve `undefined` para quem perdeu, e quem perdeu não
+ * chama a Meta.
+ */
+export async function aceitarProposta(
+  banco: Banco,
+  dados: {
+    propostaId: string;
+    accountId: string;
+    contaDeAnuncioId: string;
+    verbaTotalCentavos: number;
+    inicio: Date;
+    termino: Date;
+  },
+): Promise<{ campanhaId: string } | undefined> {
+  return comContexto(banco, { papel: 'sistema', motivo: 'aceitar proposta' }, async (tx) => {
+    const aceitas = await tx
+      .update(propostasDeCampanha)
+      .set({ estado: 'aceita', respondidaEm: new Date() })
+      .where(
+        and(
+          eq(propostasDeCampanha.id, dados.propostaId),
+          eq(propostasDeCampanha.accountId, dados.accountId),
+          eq(propostasDeCampanha.estado, 'pendente'),
+          gt(propostasDeCampanha.expiraEm, new Date()),
+        ),
+      )
+      .returning({ id: propostasDeCampanha.id });
+    if (aceitas.length === 0) return undefined;
+
+    const [campanha] = await tx
+      .insert(campanhas)
+      .values({
+        accountId: dados.accountId,
+        propostaId: dados.propostaId,
+        contaDeAnuncioId: dados.contaDeAnuncioId,
+        verbaTotalCentavos: dados.verbaTotalCentavos,
+        inicio: dados.inicio,
+        termino: dados.termino,
+      })
+      .onConflictDoNothing({ target: campanhas.propostaId })
+      .returning({ id: campanhas.id });
+    return campanha === undefined ? undefined : { campanhaId: campanha.id };
+  });
+}
+
+/** Cada id que a Meta devolve, gravado antes do passo seguinte. */
+export async function registrarProgressoDaCampanha(
+  banco: Banco,
+  campanhaId: string,
+  progresso: Record<string, unknown>,
+): Promise<void> {
+  await comContexto(banco, { papel: 'sistema', motivo: 'progresso da campanha' }, (tx) =>
+    tx
+      .update(campanhas)
+      .set({ progresso, atualizadaEm: new Date() })
+      .where(eq(campanhas.id, campanhaId)),
+  );
+}
+
+export async function concluirCampanha(
+  banco: Banco,
+  { campanhaId, estado, erro }: { campanhaId: string; estado: 'no_ar' | 'falhou'; erro?: string },
+): Promise<void> {
+  await comContexto(banco, { papel: 'sistema', motivo: 'concluir campanha' }, (tx) =>
+    tx
+      .update(campanhas)
+      .set({ estado, erro: erro ?? null, atualizadaEm: new Date() })
+      .where(eq(campanhas.id, campanhaId)),
+  );
+}
+
+/** Quantas campanhas o negócio tem no ar — o agente usa para não prometer o que já existe. */
+export async function campanhasNoAr(banco: Banco, accountId: string): Promise<number> {
+  return comContexto(banco, { papel: 'sistema', motivo: 'contar campanhas no ar' }, async (tx) => {
+    const [linha] = await tx
+      .select({ total: sql<number>`count(*)::int` })
+      .from(campanhas)
+      .where(and(eq(campanhas.accountId, accountId), eq(campanhas.estado, 'no_ar')));
+    return linha?.total ?? 0;
+  });
+}

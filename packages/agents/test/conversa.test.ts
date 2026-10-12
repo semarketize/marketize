@@ -5,6 +5,7 @@ import {
   contextoDe,
   responderNaConversa,
   semLinks,
+  type CampanhaNaConversa,
   type QuemFala,
 } from '../src/conversa';
 import { BRIEFING_VAZIO } from '@marketize/core/briefing';
@@ -21,7 +22,10 @@ const SEM_BRIEFING = {
   verba_mensal_em_reais: null,
 };
 
-function saida(resposta: string, extra: Partial<{ intencao: string; briefing: object }> = {}) {
+function saida(
+  resposta: string,
+  extra: Partial<{ intencao: string; briefing: object; campanha: object }> = {},
+) {
   return {
     tipo: 'ok' as const,
     saida: { resposta, intencao: 'conversa', briefing: SEM_BRIEFING, ...extra },
@@ -196,5 +200,100 @@ describe('guardrails', () => {
     ['sem link nenhum', 'sem link nenhum'],
   ])('semLinks(%j)', (texto, esperado) => {
     expect(semLinks(texto)).toBe(esperado);
+  });
+});
+
+describe('a campanha na conversa', () => {
+  const comCampanha = (campanha: CampanhaNaConversa): QuemFala => ({
+    ...CLIENTE,
+    negocios: CLIENTE.situacao === 'cliente' ? [{ ...CLIENTE.negocios[0]!, campanha }] : [],
+  });
+
+  it('sem conexão ligada no servidor, o contexto proíbe propor campanha', () => {
+    expect(contextoDe(CLIENTE)).toContain('Não proponha campanha');
+  });
+
+  it('o contexto diz se a Meta está conectada, os posts numerados e a proposta pendente', () => {
+    const contexto = contextoDe(
+      comCampanha({
+        conexao: 'pronta',
+        instagram: 'padariasouza',
+        postsMostrados: [
+          { numero: 1, legenda: 'Bolo de pote de ninho' },
+          { numero: 2, legenda: 'Pão de queijo quentinho' },
+        ],
+        propostaPendente: 'Proposta de campanha para *Padaria Souza*',
+        noAr: 0,
+      }),
+    );
+    expect(contexto).toContain('conectada, Instagram @padariasouza');
+    expect(contexto).toContain('2. Pão de queijo quentinho');
+    expect(contexto).toContain(
+      'Proposta esperando SIM:\nProposta de campanha para *Padaria Souza*',
+    );
+  });
+
+  it('conta não conectada aparece como tal', () => {
+    const contexto = contextoDe(
+      comCampanha({
+        conexao: 'nenhuma',
+        instagram: null,
+        postsMostrados: [],
+        propostaPendente: null,
+        noAr: 0,
+      }),
+    );
+    expect(contexto).toContain('Conta da Meta: não conectada.');
+  });
+
+  it('o pedido de campanha volta traduzido para o tipo do código', async () => {
+    const modelo = modeloFalso();
+    modelo.responder(
+      saida('Vou te mostrar seus posts.', {
+        intencao: 'propor_campanha',
+        campanha: {
+          o_que_anunciar: 'bolo de pote',
+          objetivo: 'mensagens',
+          verba_diaria_em_reais: 20,
+          dias: 7,
+          cidade: 'Belo Horizonte',
+          raio_km: null,
+          idade_minima: null,
+          idade_maxima: null,
+          post: null,
+        },
+      }),
+    );
+    const resposta = await responderNaConversa(modelo, {
+      quem: CLIENTE,
+      historico: [],
+      mensagem: 'quero anunciar o bolo de pote, 20 por dia por uma semana em BH',
+    });
+    if (resposta.tipo !== 'ok') throw new Error(resposta.tipo);
+    expect(resposta.intencao).toBe('propor_campanha');
+    expect(resposta.campanha).toMatchObject({
+      oQueAnunciar: 'bolo de pote',
+      objetivo: 'mensagens',
+      verbaDiariaEmReais: 20,
+      dias: 7,
+      cidade: 'Belo Horizonte',
+      post: null,
+    });
+  });
+
+  it('sem o objeto de campanha, o pedido vem todo nulo', async () => {
+    const modelo = modeloFalso();
+    modelo.responder(saida('Oi!'));
+    const resposta = await responderNaConversa(modelo, {
+      quem: CLIENTE,
+      historico: [],
+      mensagem: 'oi',
+    });
+    if (resposta.tipo !== 'ok') throw new Error(resposta.tipo);
+    expect(Object.values(resposta.campanha).every((v) => v === null)).toBe(true);
+  });
+
+  it('as diretrizes do Marco estão no prompt estável', () => {
+    expect(PROMPT_DA_CONVERSA).toContain('Diretrizes de campanha');
   });
 });

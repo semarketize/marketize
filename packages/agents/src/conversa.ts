@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { baseDeConhecimento } from '../knowledge/marketize';
+import { diretrizesDeCampanha } from '../knowledge/diretrizes-de-campanha';
 import { BRIEFING_VAZIO, ROTULOS, faltando, type Briefing } from '@marketize/core/briefing';
+import type { PedidoDeCampanha } from '@marketize/core/campanha';
 import type { Consumo, Fala, Modelo, MotivoDaFalha } from './porta';
 
 /**
@@ -34,6 +36,20 @@ export type NegocioNaConversa = {
   nome: string;
   briefing: Briefing;
   plano: EstadoDoPlano;
+  /** Ausente quando a conexão com a Meta não está ligada no servidor. */
+  campanha?: CampanhaNaConversa | undefined;
+};
+
+/** O que o código já sabe da campanha deste negócio, para o modelo não prometer o que não existe. */
+export type CampanhaNaConversa = {
+  /** Sem conexão nada sobe; com opções a escolher, a pessoa escolhe no portal. */
+  conexao: 'nenhuma' | 'escolher' | 'pronta';
+  instagram: string | null;
+  /** A lista numerada que o sistema mostrou. O número que a pessoa responde é daqui. */
+  postsMostrados: { numero: number; legenda: string }[];
+  /** O resumo da proposta que espera SIM, se houver. */
+  propostaPendente: string | null;
+  noAr: number;
 };
 
 export type EntradaDaConversa = {
@@ -43,7 +59,8 @@ export type EntradaDaConversa = {
   mensagem: string;
 };
 
-export type IntencaoNaConversa = 'conversa' | 'quer_agir' | 'pedir_plano' | 'falar_com_pessoa';
+export type IntencaoNaConversa =
+  'conversa' | 'quer_agir' | 'pedir_plano' | 'propor_campanha' | 'falar_com_pessoa';
 
 export type RespostaDaConversa =
   | {
@@ -52,6 +69,8 @@ export type RespostaDaConversa =
       intencao: IntencaoNaConversa;
       /** Só o que esta mensagem ensinou. O resto vem nulo. */
       briefing: Briefing;
+      /** A campanha como a conversa já combinou. Quem confere as regras é o código. */
+      campanha: PedidoDeCampanha;
       consumo: Consumo;
     }
   | { tipo: 'falhou'; motivo: MotivoDaFalha; consumo?: Consumo; detalhe?: string };
@@ -70,7 +89,7 @@ export const SaidaDaConversa = z.object({
     .string()
     .describe('A mensagem para a pessoa, pronta para ir no WhatsApp. Até 700 caracteres.'),
   intencao: z
-    .enum(['conversa', 'quer_agir', 'pedir_plano', 'falar_com_pessoa'])
+    .enum(['conversa', 'quer_agir', 'pedir_plano', 'propor_campanha', 'falar_com_pessoa'])
     .describe('O que a pessoa quer com esta mensagem, conforme as regras.'),
   briefing: z
     .object({
@@ -84,6 +103,19 @@ export const SaidaDaConversa = z.object({
       verba_mensal_em_reais: z.number().nullable(),
     })
     .describe('Só o que a mensagem atual da pessoa disse sobre o negócio. O resto, null.'),
+  campanha: z
+    .object({
+      o_que_anunciar: campoDeTexto,
+      objetivo: z.enum(['mensagens', 'alcance', 'visitas_ao_perfil']).nullable(),
+      verba_diaria_em_reais: z.number().nullable(),
+      dias: z.number().nullable(),
+      cidade: campoDeTexto,
+      raio_km: z.number().nullable(),
+      idade_minima: z.number().nullable(),
+      idade_maxima: z.number().nullable(),
+      post: z.number().nullable(),
+    })
+    .describe('Tudo o que a conversa já combinou sobre a campanha atual. O que não foi, null.'),
 });
 
 type SaidaDaConversa = z.infer<typeof SaidaDaConversa>;
@@ -122,6 +154,7 @@ Apresente-se em poucas palavras: o que a Marketize faz, que conversar é de gra�
 
 - "quer_agir": a pessoa quer começar — anunciar, subir campanha, impulsionar, investir, montar briefing ou plano — e ainda não é cliente. Diga que para isso precisa do cadastro, que leva um minuto, e que o link vai na mensagem seguinte.
 - "pedir_plano": a pessoa é cliente e pede o plano ou a estratégia. Só diga que o plano vai ser escrito se o briefing estiver completo; se faltar algo, pergunte pelo que falta.
+- "propor_campanha": a pessoa é cliente, quer anunciar algo, e a conversa já combinou o que anunciar, o objetivo, a verba por dia, os dias e a cidade — mesmo que ainda falte escolher o post. Veja a seção "A campanha".
 - "falar_com_pessoa": a pessoa pede para falar com alguém da equipe. Diga que a equipe acompanha as conversas e responde por aqui mesmo.
 - "conversa": todo o resto.
 
@@ -131,6 +164,28 @@ Apresente-se em poucas palavras: o que a Marketize faz, que conversar é de gra�
 - "verba_mensal_em_reais" é número em reais: "uns mil e quinhentos" vira 1500. Se ela deu uma faixa, use o valor que disse que consegue investir.
 - Não deduza além do que foi dito.
 - Se a pessoa é cliente e o briefing está incompleto, conduza a conversa para o que falta, um item por vez, sem parecer formulário.
+
+# A campanha (só para cliente cadastrado)
+
+Quando a pessoa quer anunciar, você monta a campanha com ela, seguindo as diretrizes abaixo. Pergunte o que faltar, um item por vez:
+
+1. o que anunciar;
+2. o objetivo — só um destes três: "mensagens" (conversas no WhatsApp), "alcance" (ser visto por quem está perto) ou "visitas_ao_perfil" (visitas ao perfil do Instagram);
+3. quanto investir por dia, em reais. Se ela disser por mês, divida por 30 e confirme o valor por dia;
+4. por quantos dias, de 1 a 30;
+5. a cidade, e o raio em km se ela tiver preferência;
+6. a idade do público, se ela tiver preferência;
+7. qual post do Instagram vira o anúncio — pelo número da lista que o sistema mostrou.
+
+O campo "campanha" leva tudo o que a conversa **já combinou** sobre a campanha atual — não só a última mensagem. O que ainda não foi combinado vai null. Nunca invente a verba nem os dias: são decisões da pessoa.
+
+Quando os itens 1 a 5 estiverem combinados, use "propor_campanha". O sistema confere as regras e responde logo depois de você: se faltar o post, ele manda a lista numerada; se algo não puder, ele explica; se estiver tudo certo, ele manda o resumo e pede SIM. Na sua resposta, só diga algo curto como "vou te mostrar seus posts" ou "vou montar a proposta". **Nunca diga que a campanha subiu ou vai subir sem o SIM.**
+
+Se a conta da Meta não está conectada, explique que o primeiro passo é conectar o Facebook, que o link vai na mensagem seguinte, e use "propor_campanha" — é o sistema que manda o link.
+
+Se há uma proposta esperando SIM e a pessoa pede uma mudança, monte a campanha com a mudança e use "propor_campanha": o sistema troca a proposta. Se ela parece concordar sem escrever SIM, diga que é só responder SIM.
+
+${diretrizesDeCampanha()}
 
 # Sobre a Marketize
 
@@ -200,7 +255,38 @@ export function contextoDe(quem: QuemFala): string {
   );
   linhas.push(`Plano estratégico: ${DESCRICAO_DO_PLANO[unico.plano]}`);
 
+  linhas.push('');
+  linhas.push(...linhasDaCampanha(unico.campanha));
+
   return linhas.join('\n');
+}
+
+function linhasDaCampanha(campanha: CampanhaNaConversa | undefined): string[] {
+  if (campanha === undefined) {
+    return [
+      'Campanha: a conexão com a Meta ainda não está ligada no sistema. Não proponha campanha.',
+    ];
+  }
+  const linhas = [
+    campanha.conexao === 'pronta'
+      ? `Conta da Meta: conectada${campanha.instagram === null ? '' : `, Instagram @${campanha.instagram}`}.`
+      : campanha.conexao === 'escolher'
+        ? 'Conta da Meta: conectada, mas falta escolher a conta de anúncio e a Página no portal.'
+        : 'Conta da Meta: não conectada.',
+    `Campanhas no ar: ${String(campanha.noAr)}.`,
+  ];
+  if (campanha.postsMostrados.length > 0) {
+    linhas.push('Posts que o sistema mostrou, numerados:');
+    for (const post of campanha.postsMostrados) {
+      linhas.push(`${String(post.numero)}. ${post.legenda.slice(0, 80) || '(sem legenda)'}`);
+    }
+  }
+  linhas.push(
+    campanha.propostaPendente === null
+      ? 'Proposta esperando SIM: nenhuma.'
+      : `Proposta esperando SIM:\n${campanha.propostaPendente}`,
+  );
+  return linhas;
 }
 
 const DESCRICAO_DO_PLANO: Record<EstadoDoPlano, string> = {
@@ -271,7 +357,23 @@ export async function responderNaConversa(
     texto,
     intencao: gerado.saida.intencao,
     briefing: paraBriefing(gerado.saida.briefing),
+    campanha: paraPedido(gerado.saida.campanha),
     consumo: gerado.consumo,
+  };
+}
+
+/** Ausente vira tudo nulo: o modelo pode omitir o objeto quando a conversa não é de campanha. */
+function paraPedido(extraido: SaidaDaConversa['campanha'] | undefined): PedidoDeCampanha {
+  return {
+    oQueAnunciar: extraido?.o_que_anunciar ?? null,
+    objetivo: extraido?.objetivo ?? null,
+    verbaDiariaEmReais: extraido?.verba_diaria_em_reais ?? null,
+    dias: extraido?.dias ?? null,
+    cidade: extraido?.cidade ?? null,
+    raioKm: extraido?.raio_km ?? null,
+    idadeMinima: extraido?.idade_minima ?? null,
+    idadeMaxima: extraido?.idade_maxima ?? null,
+    post: extraido?.post ?? null,
   };
 }
 

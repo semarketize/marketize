@@ -1,0 +1,449 @@
+/**
+ * A campanha pela conversa, ponta a ponta — ADR-0020, emenda.
+ *
+ * O modelo e a Meta são falsos: o que se prova é o código em volta deles. O
+ * modelo propõe; as regras conferem; só o SIM a uma proposta pendente sobe; e
+ * cada trava (interruptor, isenção, teto) para tudo antes da primeira escrita.
+ */
+import { createHmac } from 'node:crypto';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import EmbeddedPostgres from 'embedded-postgres';
+import { cifrar, criarGraph } from '@marketize/ads';
+import {
+  criarBanco,
+  criarConexao,
+  definirControlesDaConta,
+  escolherAtivosDaMeta,
+  gravarConexaoMeta,
+  type Banco,
+  type Conexao,
+} from '@marketize/db';
+import { CONSUMO_DE_TESTE, modeloFalso, type ModeloFalso } from '@marketize/agents/teste';
+import { criarWebhook } from '../src/webhook';
+import { registrarMensagemEm } from '../src/registro-de-mensagens';
+
+const APP_SECRET = 'segredo-do-app';
+const CHAVE = 'chave-dos-tokens-de-teste';
+const MIGRATIONS = join(import.meta.dirname, '..', '..', '..', 'packages', 'db', 'migrations');
+
+const TELEFONE = '5531999990000';
+const CONTA = '11111111-1111-4111-8111-111111111111';
+const USUARIO = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+
+let pg: EmbeddedPostgres | undefined;
+let diretorio: string | undefined;
+let conexao: Conexao;
+let banco: Banco;
+let enviadas: string[];
+let chamadasMeta: { metodo: string; caminho: string; corpo: URLSearchParams }[];
+let modelo: ModeloFalso;
+/** Faz a Graph falhar no caminho que contiver este trecho. */
+let falharEm: string | undefined;
+
+const SEM_BRIEFING = {
+  nome_do_negocio: null,
+  segmento: null,
+  onde_fica: null,
+  raio: null,
+  publico: null,
+  o_que_mais_vende: null,
+  objetivo: null,
+  verba_mensal_em_reais: null,
+};
+
+const PEDIDO = {
+  o_que_anunciar: 'bolo de pote',
+  objetivo: 'mensagens',
+  verba_diaria_em_reais: 20,
+  dias: 7,
+  cidade: 'Belo Horizonte',
+  raio_km: 3,
+  idade_minima: 25,
+  idade_maxima: 55,
+  post: null as number | null,
+};
+
+function proposta(campanha: object, texto = 'Vou montar a proposta.') {
+  return {
+    tipo: 'ok' as const,
+    saida: { resposta: texto, intencao: 'propor_campanha', briefing: SEM_BRIEFING, campanha },
+    consumo: CONSUMO_DE_TESTE,
+  };
+}
+
+function whatsappDublê(): typeof fetch {
+  return (async (_url: string, opcoes: RequestInit) => {
+    const corpo = JSON.parse(opcoes.body as string) as { text: { body: string } };
+    enviadas.push(corpo.text.body);
+    return new Response(JSON.stringify({ messages: [{ id: `wamid.${String(enviadas.length)}` }] }));
+  }) as unknown as typeof fetch;
+}
+
+/** A Graph API de mentira: responde cada caminho com o que a Meta responderia. */
+function metaDublê(): typeof fetch {
+  return (async (entrada: string, opcoes: RequestInit = {}) => {
+    const url = new URL(entrada);
+    const caminho = url.pathname.replace(/^\/v\d+\.\d+\//, '');
+    const metodo = opcoes.method ?? 'GET';
+    const corpo = new URLSearchParams(typeof opcoes.body === 'string' ? opcoes.body : '');
+    chamadasMeta.push({ metodo, caminho, corpo });
+
+    if (falharEm !== undefined && caminho.includes(falharEm)) {
+      return new Response(JSON.stringify({ error: { message: 'Invalid parameter', code: 100 } }), {
+        status: 400,
+      });
+    }
+
+    const json = (dados: unknown) => new Response(JSON.stringify(dados));
+    if (caminho === 'ig_1/media') {
+      return json({
+        data: [
+          {
+            id: 'post_a',
+            caption: 'Bolo de pote de ninho',
+            media_type: 'IMAGE',
+            permalink: 'https://instagram.com/p/a',
+          },
+          {
+            id: 'post_b',
+            caption: 'Pão de queijo',
+            media_type: 'IMAGE',
+            permalink: 'https://instagram.com/p/b',
+          },
+        ],
+      });
+    }
+    if (metodo === 'POST' && caminho.endsWith('/campaigns')) return json({ id: 'camp_1' });
+    if (metodo === 'GET' && caminho === 'camp_1') {
+      return json({ lifetime_budget: '14000' });
+    }
+    if (metodo === 'POST' && caminho.endsWith('/adsets')) return json({ id: 'adset_1' });
+    if (metodo === 'POST' && caminho.endsWith('/adcreatives')) return json({ id: 'criativo_1' });
+    if (metodo === 'POST' && caminho.endsWith('/ads')) return json({ id: 'ad_1' });
+    if (metodo === 'POST') return json({ success: true });
+    return json({ data: [] });
+  }) as unknown as typeof fetch;
+}
+
+function post(corpoDaMensagem: string): Request {
+  const corpo = JSON.stringify({
+    object: 'whatsapp_business_account',
+    entry: [
+      {
+        id: '1',
+        changes: [
+          {
+            field: 'messages',
+            value: {
+              messaging_product: 'whatsapp',
+              contacts: [{ wa_id: TELEFONE, profile: { name: 'Marcos' } }],
+              messages: [
+                {
+                  from: TELEFONE,
+                  id: `wamid.${String(Math.random())}`,
+                  timestamp: '1759400000',
+                  type: 'text',
+                  text: { body: corpoDaMensagem },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    ],
+  });
+  return new Request('https://worker.semarketize.com/whatsapp', {
+    method: 'POST',
+    headers: {
+      'x-hub-signature-256': `sha256=${createHmac('sha256', APP_SECRET).update(corpo).digest('hex')}`,
+    },
+    body: corpo,
+  });
+}
+
+function webhook({ escritaLigada = true, comModelo = true } = {}) {
+  return criarWebhook({
+    banco,
+    registrarMensagem: registrarMensagemEm(banco),
+    modelo: comModelo ? modelo : undefined,
+    configuracao: {
+      appSecret: APP_SECRET,
+      verifyToken: 'v',
+      urlDoPortal: 'https://app.semarketize.com',
+      envio: { phoneNumberId: '1', token: 't', versao: 'v23.0', buscar: whatsappDublê() },
+    },
+    meta: {
+      graph: criarGraph({ versao: 'v23.0', buscar: metaDublê() }),
+      chaveDosTokens: CHAVE,
+      escritaLigada,
+    },
+  });
+}
+
+async function conectar() {
+  await gravarConexaoMeta(banco, {
+    accountId: CONTA,
+    tokenCifrado: cifrar('token-do-cliente', CHAVE),
+    tipoDeToken: 'USER',
+    tokenExpiraEm: undefined,
+    escopos: ['ads_management'],
+    usuarioMetaId: 'u1',
+    opcoes: {
+      contas: [{ id: 'act_111', nome: 'Padaria Souza', moeda: 'BRL', status: 1 }],
+      paginas: [
+        {
+          id: 'pg_1',
+          nome: 'Padaria Souza',
+          instagram: { id: 'ig_1', usuario: 'padariasouza' },
+          local: { latitude: -19.93, longitude: -43.93, cidade: 'Belo Horizonte' },
+        },
+      ],
+    },
+  });
+  await escolherAtivosDaMeta(banco, {
+    accountId: CONTA,
+    contaDeAnuncioId: 'act_111',
+    paginaId: 'pg_1',
+  });
+}
+
+async function isentar() {
+  await definirControlesDaConta(banco, {
+    accountId: CONTA,
+    mudanca: { isentaDeTaxa: true },
+    quem: { papel: 'sistema', motivo: 'teste' },
+  });
+}
+
+/** Pede a campanha, escolhe o post 1 e deixa a proposta pendente. */
+async function chegarAProposta() {
+  modelo.responder(proposta(PEDIDO, 'Vou te mostrar seus posts.'));
+  await webhook()(post('quero anunciar o bolo de pote, 20 por dia por 7 dias em BH'));
+  modelo.responder(proposta({ ...PEDIDO, post: 1 }));
+  await webhook()(post('o 1'));
+}
+
+beforeAll(async () => {
+  diretorio = mkdtempSync(join(tmpdir(), 'marketize-campanha-'));
+  const porta = 20_000 + Math.floor(Math.random() * 20_000);
+  pg = new EmbeddedPostgres({
+    databaseDir: diretorio,
+    user: 'postgres',
+    password: 'postgres',
+    port: porta,
+    persistent: false,
+  });
+  await pg.initialise();
+  await pg.start();
+  await pg.createDatabase('marketize_campanha');
+  conexao = criarConexao(
+    `postgresql://postgres:postgres@localhost:${String(porta)}/marketize_campanha`,
+  );
+  banco = criarBanco(conexao);
+  for (const nome of readdirSync(MIGRATIONS)
+    .filter((n) => n.endsWith('.sql'))
+    .sort()) {
+    await conexao.unsafe(readFileSync(join(MIGRATIONS, nome), 'utf8'));
+  }
+}, 180_000);
+
+afterAll(async () => {
+  await conexao?.end();
+  await pg?.stop();
+  if (diretorio !== undefined) rmSync(diretorio, { recursive: true, force: true });
+});
+
+beforeEach(async () => {
+  enviadas = [];
+  chamadasMeta = [];
+  falharEm = undefined;
+  modelo = modeloFalso();
+  for (const tabela of [
+    'campanhas',
+    'propostas_de_campanha',
+    'conexoes_meta',
+    'controles_da_conta',
+    'whatsapp_mensagens',
+    'links_magicos',
+    'conversa_mensagens',
+    'contatos',
+    'usuarios_contas',
+    'users',
+    'accounts',
+  ]) {
+    await conexao.unsafe(`delete from ${tabela}`);
+  }
+  await conexao`insert into users (id, papel, nome, email, cpf_cnpj) values (${USUARIO}, 'cliente', 'Marcos Souza', 'm@souza.com.br', '12345678901')`;
+  await conexao`insert into accounts (id, nome) values (${CONTA}, 'Padaria Souza')`;
+  await conexao`insert into usuarios_contas (user_id, account_id) values (${USUARIO}, ${CONTA})`;
+  await conexao`insert into contatos (telefone, user_id) values (${`+${TELEFONE}`}, ${USUARIO})`;
+});
+
+const escritas = () => chamadasMeta.filter((c) => c.metodo === 'POST');
+
+describe('o pedido de campanha', () => {
+  it('sem a Meta conectada, o sistema manda o link de conectar no portal', async () => {
+    modelo.responder(proposta(PEDIDO, 'Primeiro, conecte o Facebook. O link vai já já.'));
+    await webhook()(post('quero anunciar'));
+
+    expect(enviadas[0]).toBe('Primeiro, conecte o Facebook. O link vai já já.');
+    expect(enviadas[1]).toMatch(
+      /^https:\/\/app\.semarketize\.com\/entrar\/[\w-]{43}\?para=\/ativar\/conectar$/,
+    );
+    expect(escritas()).toHaveLength(0);
+  });
+
+  it('sem o post escolhido, o sistema mostra a lista numerada e guarda a ordem', async () => {
+    await conectar();
+    modelo.responder(proposta(PEDIDO, 'Vou te mostrar seus posts.'));
+    await webhook()(post('quero anunciar o bolo de pote'));
+
+    expect(enviadas[1]).toContain('*1.* Bolo de pote de ninho');
+    expect(enviadas[1]).toContain('*2.* Pão de queijo');
+    const [linha] = await conexao`select posts_mostrados from conexoes_meta`;
+    expect((linha?.['posts_mostrados'] as { id: string }[]).map((p) => p.id)).toEqual([
+      'post_a',
+      'post_b',
+    ]);
+  });
+
+  it('com tudo combinado, a proposta nomeia o negócio e pede SIM — e nada sobe ainda', async () => {
+    await conectar();
+    await chegarAProposta();
+
+    const resumo = enviadas.at(-1) ?? '';
+    expect(resumo).toContain('Proposta de campanha para *Padaria Souza*');
+    expect(resumo).toContain('R$ 20,00 por dia');
+    expect(resumo).toContain('R$ 140,00 no total');
+    expect(resumo).toContain('Bolo de pote de ninho');
+    expect(resumo).toMatch(/SIM.*Padaria Souza/s);
+    expect(escritas()).toHaveLength(0);
+
+    const [pendente] = await conexao`select estado, especificacao from propostas_de_campanha`;
+    expect(pendente?.['estado']).toBe('pendente');
+    expect(pendente?.['especificacao']).toMatchObject({
+      contaId: 'act_111',
+      postId: 'post_a',
+      verbaTotalEmCentavos: 14000,
+      local: { tipo: 'raio', raioKm: 3 },
+    });
+  });
+
+  it('abaixo do piso, o sistema explica o mínimo e não grava proposta', async () => {
+    await conectar();
+    modelo.responder(proposta({ ...PEDIDO, verba_diaria_em_reais: 10, post: 1 }));
+    await webhook()(post('10 por dia'));
+
+    expect(enviadas.at(-1)).toContain('R$ 15,00 por dia');
+    const propostas = await conexao`select 1 from propostas_de_campanha`;
+    expect(propostas).toHaveLength(0);
+  });
+});
+
+describe('o SIM', () => {
+  it('conta isenta: sobe campanha, conjunto, criativo do post e anúncio, e liga', async () => {
+    await conectar();
+    await isentar();
+    await chegarAProposta();
+    enviadas = [];
+
+    await webhook()(post('SIM'));
+
+    const caminhos = escritas().map((c) => c.caminho);
+    expect(caminhos).toEqual([
+      'act_111/campaigns',
+      'act_111/adsets',
+      'act_111/adcreatives',
+      'act_111/ads',
+      'camp_1',
+      'adset_1',
+      'ad_1',
+    ]);
+    // O teto: orçamento total da campanha igual ao confirmado, lido de volta.
+    expect(escritas()[0]?.corpo.get('lifetime_budget')).toBe('14000');
+    expect(chamadasMeta.some((c) => c.metodo === 'GET' && c.caminho === 'camp_1')).toBe(true);
+    // O criativo é o post escolhido, com Instagram e Página juntos (ADR-0012).
+    const criativo = escritas()[2]?.corpo;
+    expect(criativo?.get('source_instagram_media_id')).toBe('post_a');
+    expect(criativo?.get('instagram_user_id')).toBe('ig_1');
+    expect(criativo?.get('object_id')).toBe('pg_1');
+
+    expect(enviadas[0]).toContain('Subindo a campanha na *Padaria Souza*');
+    expect(enviadas[1]).toContain('está no ar na *Padaria Souza*');
+    expect(enviadas[2]).toContain('adsmanager.facebook.com');
+
+    const [campanha] = await conexao`select estado, progresso from campanhas`;
+    expect(campanha?.['estado']).toBe('no_ar');
+    expect(campanha?.['progresso']).toMatchObject({ campanhaId: 'camp_1', ligada: true });
+  });
+
+  it('conta não isenta: não sobe — a cobrança ainda não existe no beta', async () => {
+    await conectar();
+    await chegarAProposta();
+    enviadas = [];
+
+    await webhook()(post('sim'));
+
+    expect(escritas()).toHaveLength(0);
+    expect(enviadas[0]).toContain('cobrança da taxa');
+  });
+
+  it('interruptor desligado: nada sobe', async () => {
+    await conectar();
+    await isentar();
+    await chegarAProposta();
+    enviadas = [];
+
+    await webhook({ escritaLigada: false })(post('SIM'));
+
+    expect(escritas()).toHaveLength(0);
+    expect(enviadas[0]).toContain('pausada');
+  });
+
+  it('o segundo SIM não sobe outra campanha', async () => {
+    await conectar();
+    await isentar();
+    await chegarAProposta();
+    await webhook()(post('SIM'));
+    const depoisDoPrimeiro = escritas().length;
+
+    // Sem proposta pendente, o SIM é só uma mensagem — sem modelo, a frase fixa.
+    await webhook({ comModelo: false })(post('SIM'));
+
+    expect(escritas()).toHaveLength(depoisDoPrimeiro);
+    const campanhas = await conexao`select 1 from campanhas`;
+    expect(campanhas).toHaveLength(1);
+  });
+
+  it('"sim, mas muda a idade" não é SIM: vai para o modelo', async () => {
+    await conectar();
+    await isentar();
+    await chegarAProposta();
+    modelo.responder(proposta({ ...PEDIDO, post: 1, idade_minima: 30 }, 'Ajusto a idade.'));
+
+    await webhook()(post('sim, mas muda a idade para 30'));
+
+    expect(escritas()).toHaveLength(0);
+    expect(enviadas.at(-1)).toContain('de 30 a 55 anos');
+  });
+
+  it('falha no meio: o que foi criado fica registrado, nada é ligado, e a pessoa sabe', async () => {
+    await conectar();
+    await isentar();
+    await chegarAProposta();
+    enviadas = [];
+    falharEm = 'adsets';
+
+    await webhook()(post('SIM'));
+
+    expect(escritas().some((c) => c.corpo.get('status') === 'ACTIVE')).toBe(false);
+    const [campanha] = await conexao`select estado, progresso, erro from campanhas`;
+    expect(campanha?.['estado']).toBe('falhou');
+    expect(campanha?.['progresso']).toMatchObject({ campanhaId: 'camp_1' });
+    expect(campanha?.['erro']).toContain('Invalid parameter');
+    expect(enviadas.at(-1)).toContain('nada foi ligado nem gasto');
+  });
+});

@@ -16,6 +16,7 @@ import {
   iniciarPlano,
   marcarContatoAtivo,
   negociosDoCliente,
+  propostaPendente,
   quemE,
   registrarContato,
   registrarFala,
@@ -27,11 +28,14 @@ import {
 import {
   escreverPlano,
   responderNaConversa,
+  type CampanhaNaConversa,
   type EstadoDoPlano,
   type Modelo,
   type QuemFala,
 } from '@marketize/agents';
 import { BRIEFING_VAZIO, estaCompleto, mesclar, type Briefing } from '@marketize/core/briefing';
+import { pareceSim } from '@marketize/core/campanha';
+import { campanhaNaConversa, executarSim, tratarPedido, type ConfiguracaoDaMeta } from './campanha';
 import { decidirResposta, type EstadoDeQuemFala } from './conversa';
 import { filaPorChave } from './fila';
 
@@ -71,6 +75,12 @@ export type Dependencias = {
    * seguida.
    */
   agendar?: ((trabalho: Promise<void>) => void) | undefined;
+  /**
+   * A Meta — conexão do cliente, proposta e criação de campanha (ADR-0020).
+   * Ausente, o agente não propõe campanha e o SIM não faz nada: é o que vale
+   * enquanto `CHAVE_DOS_TOKENS_META` não estiver no ambiente.
+   */
+  meta?: ConfiguracaoDaMeta | undefined;
 };
 
 /** As últimas falas que o modelo lê. Mais que isso pesa no custo sem mudar a resposta. */
@@ -187,6 +197,27 @@ async function responder(
     enviarTexto(deps.configuracao.envio, { para: mensagem.telefone, texto });
 
   const bloqueado = quem.situacao === 'cliente' && quem.bloqueado;
+
+  // O SIM a uma proposta pendente sobe a campanha — **antes** do modelo, e
+  // sem ele: a decisão já foi tomada pela pessoa, e nenhum texto do modelo
+  // participa dela. Só com um negócio: com dois, a conversa não escolhe conta.
+  if (
+    deps.meta !== undefined &&
+    !bloqueado &&
+    quem.situacao === 'cliente' &&
+    quem.contas.length === 1 &&
+    mensagem.tipo === 'texto' &&
+    pareceSim(mensagem.texto)
+  ) {
+    const [negocio] = await negociosDoCliente(deps.banco, quem.contas);
+    const pendente =
+      negocio === undefined ? undefined : await propostaPendente(deps.banco, negocio.accountId);
+    if (negocio !== undefined && pendente !== undefined) {
+      await registrarFala(deps.banco, { contatoId, papel: 'pessoa', texto: mensagem.texto });
+      await executarSim(contextoDaCampanha(deps, deps.meta, negocio, contatoId, enviar), pendente);
+      return;
+    }
+  }
 
   // O modelo só entra com texto, e nunca para conta suspensa: essa resposta é
   // fixa por decisão de produto, não por falta de modelo.
@@ -308,8 +339,15 @@ async function responderComAgente(
   const negocios =
     quem.situacao === 'cliente' ? await negociosDoCliente(deps.banco, quem.contas) : [];
 
+  // O estado da campanha vai para o modelo só com um negócio e com a Meta
+  // ligada — é o que o impede de prometer campanha para quem não conectou.
+  const campanha =
+    deps.meta !== undefined && negocios.length === 1 && negocios[0] !== undefined
+      ? await campanhaNaConversa(deps.banco, negocios[0].accountId)
+      : undefined;
+
   const resposta = await responderNaConversa(modelo, {
-    quem: quemFalaDe(quem, negocios, entrada.mensagem.nome),
+    quem: quemFalaDe(quem, negocios, entrada.mensagem.nome, campanha),
     historico,
     mensagem: texto,
   });
@@ -353,6 +391,14 @@ async function responderComAgente(
   // Com mais de um negócio, a conversa não escolhe conta (ADR-0014 §6).
   const [negocio, ...outros] = negocios;
   if (negocio === undefined || outros.length > 0) return;
+
+  // O pedido de campanha passa pelas regras do código antes de virar proposta.
+  if (resposta.intencao === 'propor_campanha' && deps.meta !== undefined) {
+    await tratarPedido(
+      contextoDaCampanha(deps, deps.meta, negocio, contatoId, enviar),
+      resposta.campanha,
+    );
+  }
 
   const anterior = negocio.briefing?.dados ?? BRIEFING_VAZIO;
   const mesclado = mesclar(anterior, resposta.briefing);
@@ -471,10 +517,36 @@ async function escreverEEnviarPlano(
  * Para o número novo, o nome vem da própria mensagem — é o que o WhatsApp
  * entrega de graça, e o contato acabou de nascer com ele.
  */
+/** O que o módulo de campanha precisa para falar com a pessoa e com o banco. */
+function contextoDaCampanha(
+  deps: Dependencias,
+  meta: ConfiguracaoDaMeta,
+  negocio: NegocioDoCliente,
+  contatoId: string,
+  enviar: Envio,
+) {
+  return {
+    banco: deps.banco,
+    meta,
+    accountId: negocio.accountId,
+    nomeDoNegocio: negocio.nome,
+    contatoId,
+    enviar,
+    registrar: async (texto: string) => {
+      await registrarFala(deps.banco, { contatoId, papel: 'agente', texto });
+    },
+    linkDoPortal: async (destino: '/ativar/conectar') => {
+      const { codigo } = await criarLink(deps.banco, { contatoId, finalidade: 'entrar' });
+      return `${deps.configuracao.urlDoPortal}/entrar/${codigo}?para=${destino}`;
+    },
+  };
+}
+
 function quemFalaDe(
   quem: QuemFalou,
   negocios: NegocioDoCliente[],
   nomeNaMensagem: string | undefined,
+  campanha?: CampanhaNaConversa,
 ): QuemFala {
   if (quem.situacao === 'desconhecido') {
     return { situacao: 'desconhecido', nomeDoPerfil: nomeNaMensagem ?? null };
@@ -489,6 +561,7 @@ function quemFalaDe(
       nome: negocio.nome,
       briefing: negocio.briefing?.dados ?? BRIEFING_VAZIO,
       plano: estadoDoPlanoDe(negocio.plano),
+      campanha,
     })),
   };
 }

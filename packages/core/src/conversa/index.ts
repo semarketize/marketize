@@ -54,6 +54,7 @@ const DESTINOS_DO_AGENTE = [
   '/plano/midia',
   '/comecar',
   '/ativar',
+  '/ativar/conectar',
   '/anuncios',
   '/configuracoes/negocio',
 ] as const;

@@ -10,6 +10,7 @@
     "start": "node --env-file-if-exists=../../.env dist/principal.mjs"
   },
   "dependencies": {
+    "@marketize/ads": "workspace:*",
     "@marketize/agents": "workspace:*",
     "@marketize/core": "workspace:*",
     "@marketize/db": "workspace:*",

@@ -8,9 +8,11 @@ import {
   registrarEvento,
   telefoneDaConta,
 } from '@marketize/db';
+import { criarGraph } from '@marketize/ads';
 import { modeloDoAmbiente } from '@marketize/agents';
 import { tokenConfere } from '@marketize/pagamento';
 import { criarWebhookDePagamento } from './asaas';
+import type { ConfiguracaoDaMeta } from './campanha';
 import { lerConfiguracao, type ConfiguracaoInvalida } from './configuracao';
 import { rodarLembretes } from './lembretes';
 import { registrarMensagemEm } from './registro-de-mensagens';
@@ -55,6 +57,8 @@ export function criarAtendimento(banco: Banco, env: NodeJS.ProcessEnv = process.
     console.error('[worker] /tarefas desligado: TAREFAS_TOKEN não está definida.');
   }
 
+  const meta = configuracaoDaMeta(env);
+
   const conversa =
     whatsapp === undefined
       ? undefined
@@ -70,6 +74,7 @@ export function criarAtendimento(banco: Banco, env: NodeJS.ProcessEnv = process.
           agendar: (trabalho) => {
             void trabalho;
           },
+          meta,
         });
 
   const telefone = (accountId: string) => telefoneDaConta(banco, accountId);
@@ -126,6 +131,28 @@ export function criarAtendimento(banco: Banco, env: NodeJS.ProcessEnv = process.
     }
 
     return new Response('não encontrado', { status: 404 });
+  };
+}
+
+/**
+ * A Meta, se a chave dos tokens estiver no ambiente.
+ *
+ * Sem ela, o worker não consegue abrir o token de ninguém — então o agente
+ * não propõe campanha e o SIM não sobe nada. O aviso sai na subida, nomeando
+ * a variável, como as outras portas.
+ */
+function configuracaoDaMeta(env: NodeJS.ProcessEnv): ConfiguracaoDaMeta | undefined {
+  const chave = env['CHAVE_DOS_TOKENS_META']?.trim();
+  if (chave === undefined || chave === '') {
+    console.error('[worker] campanha desligada: CHAVE_DOS_TOKENS_META não está definida.');
+    return undefined;
+  }
+  const escritaLigada = env['ESCRITA_EM_ADS'] !== 'desligada';
+  if (!escritaLigada) console.warn('[worker] ESCRITA_EM_ADS=desligada: nenhuma campanha sobe.');
+  return {
+    graph: criarGraph({ versao: env['META_VERSAO'] ?? 'v23.0' }),
+    chaveDosTokens: chave,
+    escritaLigada,
   };
 }
 

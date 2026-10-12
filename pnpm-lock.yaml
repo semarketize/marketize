@@ -35,6 +35,9 @@ importers:
 
   apps/cliente:
     dependencies:
+      '@marketize/ads':
+        specifier: workspace:*
+        version: link:../../packages/ads
       '@marketize/auth':
         specifier: workspace:*
         version: link:../../packages/auth
@@ -142,6 +145,9 @@ importers:
 
   apps/worker:
     dependencies:
+      '@marketize/ads':
+        specifier: workspace:*
+        version: link:../../packages/ads
       '@marketize/agents':
         specifier: workspace:*
         version: link:../../packages/agents

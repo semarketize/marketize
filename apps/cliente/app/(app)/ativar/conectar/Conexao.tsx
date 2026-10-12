@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useActionState, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Alerta, Botao, Icone, Modal, aparenciaDeBotao, elo } from '@marketize/ui';
+import { Alerta, Botao, GrupoDeOpcoes, Icone, aparenciaDeBotao, elo } from '@marketize/ui';
 import {
   Conexao as IconeDeConexao,
   Gerenciagram,
@@ -10,9 +10,20 @@ import {
   Seguranca,
 } from '@marketize/ui/icones';
 import { BotaoDeAjuda } from '../../_componentes/PedirAjuda';
+import { escolherAtivos, type EstadoDaEscolha } from './acoes';
 
-type Desfecho =
-  'inicio' | 'conectando' | 'sucesso' | 'sem_permissao' | 'sem_conta' | 'sem_pagina' | 'recusado';
+/** O que o retorno da Meta (`/conectar/meta/retorno`) devolve na URL. */
+export type Resultado =
+  | 'sucesso'
+  | 'escolher'
+  | 'sem_permissao'
+  | 'sem_conta'
+  | 'sem_pagina'
+  | 'recusado'
+  | 'falhou'
+  | 'indisponivel';
+
+type Desfecho = 'inicio' | Resultado;
 
 /**
  * Os cinco desfechos nomeados do ADR-0003 §8, exigidos pelo §7.
@@ -26,7 +37,7 @@ type Desfecho =
  * pessoa abandonar.
  */
 const DESFECHOS: Record<
-  Exclude<Desfecho, 'inicio' | 'conectando' | 'sucesso' | 'sem_pagina'>,
+  'sem_permissao' | 'sem_conta' | 'recusado' | 'falhou',
   { titulo: string; corpo: string; acao: string }
 > = {
   sem_permissao: {
@@ -47,41 +58,97 @@ const DESFECHOS: Record<
       'A janela da Meta foi fechada antes de terminar. Nada foi alterado na sua conta e nenhum dado foi lido.',
     acao: 'Abrir a Meta de novo',
   },
+  falhou: {
+    titulo: 'A Meta não respondeu como esperado',
+    corpo:
+      'A conexão não terminou do nosso lado. Nada foi alterado na sua conta. Tentar de novo costuma resolver; se repetir, a equipe faz junto com você.',
+    acao: 'Tentar de novo',
+  },
 };
 
-export function Conexao() {
-  const [desfecho, setDesfecho] = useState<Desfecho>('inicio');
-  const [tentativas, setTentativas] = useState(0);
-  const [modalAberto, setModalAberto] = useState(false);
+/** Quantas vezes a conexão falhou neste navegador — o escape humano aparece na segunda. */
+const CHAVE_DAS_TENTATIVAS = 'marketize:tentativas-de-conexao';
 
-  const falha = desfecho === 'sem_permissao' || desfecho === 'sem_conta' || desfecho === 'recusado';
+function lerTentativas(): number {
+  try {
+    return Number(window.sessionStorage.getItem(CHAVE_DAS_TENTATIVAS) ?? '0');
+  } catch {
+    return 0;
+  }
+}
+
+function gravarTentativas(valor: number): void {
+  try {
+    window.sessionStorage.setItem(CHAVE_DAS_TENTATIVAS, String(valor));
+  } catch {
+    // Sem armazenamento, o escape só aparece mais tarde. Nada quebra.
+  }
+}
+
+type Opcao = { id: string; nome: string };
+
+export function Conexao({
+  resultado,
+  disponivel,
+  conectada,
+  contas,
+  paginas,
+}: {
+  resultado: Resultado | undefined;
+  /** O servidor tem as chaves do app de login e a dos tokens. */
+  disponivel: boolean;
+  /** O que já está escolhido, quando está. */
+  conectada: { conta: string; pagina: string; instagram: string } | undefined;
+  contas: Opcao[];
+  paginas: (Opcao & { instagram: string })[];
+}) {
+  const desfecho: Desfecho =
+    resultado ?? (conectada !== undefined ? 'sucesso' : contas.length > 0 ? 'escolher' : 'inicio');
+  const [tentativas, setTentativas] = useState(0);
+
+  const falha =
+    desfecho === 'sem_permissao' ||
+    desfecho === 'sem_conta' ||
+    desfecho === 'recusado' ||
+    desfecho === 'falhou';
   const mostrarEscape = tentativas >= 2;
 
-  const abrir = () => {
-    setModalAberto(true);
-    setDesfecho('conectando');
-  };
+  // `sem_pagina` não conta tentativa: a conexão deu certo. Contá-la empurraria
+  // para o escape humano quem não falhou em nada — e o escape existe para
+  // quem tentou duas vezes e não conseguiu.
+  useEffect(() => {
+    if (desfecho === 'sucesso') gravarTentativas(0);
+    const atual = lerTentativas() + (falha ? 1 : 0);
+    if (falha) gravarTentativas(atual);
+    setTentativas(atual);
+  }, [desfecho, falha]);
 
-  const responder = (proximo: Desfecho) => {
-    setModalAberto(false);
-    setDesfecho(proximo);
-    // `sem_pagina` não conta tentativa: a conexão deu certo. Contá-la
-    // empurraria para o escape humano quem não falhou em nada — e o escape
-    // existe para quem tentou duas vezes e não conseguiu.
-    if (proximo !== 'sucesso' && proximo !== 'sem_pagina') setTentativas((n) => n + 1);
-  };
+  if (!disponivel) {
+    return (
+      <Alerta tom="atencao">
+        A conexão com a Meta ainda não está ligada por aqui. A equipe está terminando a configuração
+        — se quiser, fale com o agente no WhatsApp que ele te avisa quando estiver pronta.
+      </Alerta>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-6">
-      {desfecho === 'sucesso' ? (
+      {desfecho === 'sucesso' && conectada !== undefined ? (
         <Alerta tom="informacao">
-          Conta conectada. Você pode revogar o acesso quando quiser, direto na Meta ou em{' '}
+          Conta conectada: <strong className="font-medium">{conectada.conta}</strong>, com a Página{' '}
+          <strong className="font-medium">{conectada.pagina}</strong> e o Instagram{' '}
+          <strong className="font-medium">@{conectada.instagram}</strong>. Agora é só pedir a
+          campanha ao agente no WhatsApp. Você pode revogar o acesso quando quiser, direto na Meta
+          ou em{' '}
           <Link href="/configuracoes/conta-de-anuncios" className={elo}>
             Meu negócio
           </Link>
           .
         </Alerta>
       ) : null}
+
+      {desfecho === 'escolher' ? <Escolha contas={contas} paginas={paginas} /> : null}
 
       {/*
         O quinto estado (ADR-0012). Ele não entra em `DESFECHOS` nem conta
@@ -126,7 +193,9 @@ export function Conexao() {
               Criar a Página no Facebook
             </a>
 
-            <Botao onClick={() => setDesfecho('inicio')}>Já criei, verificar de novo</Botao>
+            <a href="/conectar/meta" className={aparenciaDeBotao({ variante: 'secundaria' })}>
+              Já criei, verificar de novo
+            </a>
 
             <BotaoDeAjuda
               variante="fantasma"
@@ -145,9 +214,9 @@ export function Conexao() {
           <p className="mt-2 max-w-[62ch] text-corpo text-muted">{DESFECHOS[desfecho].corpo}</p>
 
           <div className="mt-5 flex flex-wrap items-center gap-4">
-            <Botao variante="primaria" onClick={abrir}>
+            <a href="/conectar/meta" className={aparenciaDeBotao({ variante: 'primaria' })}>
               {DESFECHOS[desfecho].acao}
-            </Botao>
+            </a>
 
             {desfecho === 'sem_conta' ? (
               <BotaoDeAjuda
@@ -194,41 +263,88 @@ export function Conexao() {
         produz Página nenhuma. Quem está nesse estado tem "Já criei, verificar
         de novo" no cartão acima, que é o botão certo para aquele momento.
       */}
-      {desfecho !== 'sucesso' && desfecho !== 'sem_pagina' ? (
+      {desfecho === 'inicio' || (desfecho === 'sucesso' && conectada === undefined) ? (
         <div>
-          <Botao variante="primaria" tamanho="lg" onClick={abrir}>
+          {/*
+            Um link, e não um botão com JavaScript: abrir a Meta é navegar.
+            A rota grava o state contra falsificação e redireciona.
+          */}
+          <a
+            href="/conectar/meta"
+            className={aparenciaDeBotao({ variante: 'primaria', tamanho: 'lg' })}
+          >
             <Icone de={IconeDeConexao} tamanho="acao" />
-            {tentativas === 0 ? 'Conectar com a Meta' : 'Tentar novamente'}
-          </Botao>
+            Conectar com a Meta
+          </a>
         </div>
       ) : null}
 
-      {/*
-        O modal representa a janela da Meta. Aqui ele é um dublê que deixa
-        escolher o desfecho — é o que permite revisar as cinco saídas sem
-        depender do OAuth real, que só existe na Fase 5.
-      */}
-      <Modal
-        aberto={modalAberto}
-        titulo="Conectar com a Meta"
-        descricao="Esta é a janela que a Meta abre. Enquanto o OAuth real não existe, escolha um desfecho para ver como a tela responde."
-        // A janela real da Meta não fecha por clique fora, e aqui fechar
-        // significa "recusado" — um desfecho que consome a tentativa e empurra
-        // a pessoa para mais perto do escape humano. Desistir continua possível
-        // pelo Esc e pelo X, que são gestos deliberados.
-        fecharNoBackdrop={false}
-        aoFechar={() => responder('recusado')}
-        acoes={
-          <>
-            <Botao variante="primaria" onClick={() => responder('sucesso')}>
-              Conectou
-            </Botao>
-            <Botao onClick={() => responder('sem_permissao')}>Faltou permissão</Botao>
-            <Botao onClick={() => responder('sem_conta')}>Sem conta de anúncios</Botao>
-            <Botao onClick={() => responder('sem_pagina')}>Sem Página do Facebook</Botao>
-          </>
-        }
-      />
+      {desfecho === 'sucesso' && conectada !== undefined ? (
+        <p className="text-apoio text-muted">
+          Conectou com o perfil errado?{' '}
+          <a href="/conectar/meta" className={elo}>
+            Conectar de novo
+          </a>
+          .
+        </p>
+      ) : null}
     </div>
+  );
+}
+
+/**
+ * Mais de uma conta de anúncio ou mais de uma Página: a pessoa escolhe. Só
+ * aparecem as contas ativas e as Páginas com Instagram — as outras não
+ * conseguem veicular, e oferecê-las seria oferecer o que não funciona.
+ */
+function Escolha({
+  contas,
+  paginas,
+}: {
+  contas: Opcao[];
+  paginas: (Opcao & { instagram: string })[];
+}) {
+  const [estado, agir, enviando] = useActionState<EstadoDaEscolha, FormData>(escolherAtivos, {});
+  const [conta, setConta] = useState(contas.length === 1 ? (contas[0]?.id ?? '') : '');
+  const [pagina, setPagina] = useState(paginas.length === 1 ? (paginas[0]?.id ?? '') : '');
+
+  return (
+    <form
+      action={agir}
+      className="flex flex-col gap-6 rounded-container border border-line bg-paper p-6"
+    >
+      <div>
+        <h2 className="text-titulo-de-card font-medium text-ink">Qual conta e qual Página usar?</h2>
+        <p className="mt-2 max-w-[62ch] text-corpo text-muted">
+          Seu perfil tem acesso a mais de uma. Escolha as do negócio — é nelas que as campanhas vão
+          subir.
+        </p>
+      </div>
+      <GrupoDeOpcoes
+        rotulo="Conta de anúncios"
+        opcoes={contas.map((c) => ({ valor: c.id, rotulo: c.nome, descricao: c.id }))}
+        valor={conta}
+        aoEscolher={setConta}
+      />
+      <GrupoDeOpcoes
+        rotulo="Página e Instagram"
+        opcoes={paginas.map((p) => ({ valor: p.id, rotulo: p.nome, descricao: `@${p.instagram}` }))}
+        valor={pagina}
+        aoEscolher={setPagina}
+      />
+      <input type="hidden" name="conta" value={conta} />
+      <input type="hidden" name="pagina" value={pagina} />
+      {estado.erro !== undefined ? <Alerta tom="erro">{estado.erro}</Alerta> : null}
+      <div>
+        <Botao
+          type="submit"
+          variante="primaria"
+          carregando={enviando}
+          disabled={conta === '' || pagina === ''}
+        >
+          Usar estas
+        </Botao>
+      </div>
+    </form>
   );
 }

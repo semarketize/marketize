@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { CabecalhoDePagina, Card, Icone, VoltarPara, elo } from '@marketize/ui';
 import { Confirmar } from '@marketize/ui/icones';
-import { Conexao } from './Conexao';
+import { Conexao, type Resultado } from './Conexao';
+import { conexaoDisponivel, lerConexao } from '../../../_dados/meta';
 
 export const metadata = { title: 'Conectar a conta de anúncios · Marketize' };
 
@@ -35,7 +36,26 @@ const GARANTIAS = [
   },
 ];
 
-export default function Conectar() {
+const RESULTADOS: readonly Resultado[] = [
+  'sucesso',
+  'escolher',
+  'sem_permissao',
+  'sem_conta',
+  'sem_pagina',
+  'recusado',
+  'falhou',
+  'indisponivel',
+];
+
+export default async function Conectar({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const bruto = (await searchParams)['resultado'];
+  const resultado = RESULTADOS.find((r) => r === bruto);
+  const conexao = await lerConexao();
+
   return (
     <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-10">
       <VoltarPara href="/ativar" Link={Link}>
@@ -59,7 +79,25 @@ export default function Conectar() {
         ))}
       </Card>
 
-      <Conexao />
+      <Conexao
+        resultado={resultado}
+        disponivel={conexaoDisponivel()}
+        conectada={
+          conexao.resumo === undefined || conexao.resumo.contaDeAnuncioNome === null
+            ? undefined
+            : {
+                conta: conexao.resumo.contaDeAnuncioNome,
+                pagina: conexao.resumo.paginaNome ?? '',
+                instagram: conexao.resumo.instagramUsuario ?? '',
+              }
+        }
+        contas={conexao.contas.map((c) => ({ id: c.id, nome: c.nome }))}
+        paginas={conexao.paginas.map((p) => ({
+          id: p.id,
+          nome: p.nome,
+          instagram: p.instagram?.usuario ?? '',
+        }))}
+      />
 
       <p className="text-apoio text-muted">
         Prefere resolver isso depois?{' '}
