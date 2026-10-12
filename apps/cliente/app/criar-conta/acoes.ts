@@ -1,6 +1,7 @@
 'use server';
 
 import {
+  concluirCadastroPorConvite as concluirConvite,
   concluirCadastroPeloSite as concluir,
   conferirCodigo as conferir,
   enviarCodigo as enviar,
@@ -23,4 +24,11 @@ export async function conferirCodigo(telefone: string, codigo: string): Promise<
 
 export async function concluirCadastroPeloSite(dados: FormData): Promise<Resultado> {
   return concluir(dados);
+}
+
+export async function concluirCadastroPorConvite(
+  convite: string,
+  dados: FormData,
+): Promise<Resultado> {
+  return concluirConvite(convite, dados);
 }

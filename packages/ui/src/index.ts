@@ -8,6 +8,7 @@ export { Logotipo, Marca } from './componentes/Logotipo';
 export { Botao, aparenciaDeBotao } from './componentes/Botao';
 export type { PropsDeBotao, VarianteDeBotao, TamanhoDeBotao } from './componentes/Botao';
 export { Campo } from './componentes/Campo';
+export { CampoDeCodigo } from './componentes/CampoDeCodigo';
 export type { PropsDeCampo } from './componentes/Campo';
 export { CampoDeSenha } from './componentes/CampoDeSenha';
 export type { PropsDeCampoDeSenha } from './componentes/CampoDeSenha';

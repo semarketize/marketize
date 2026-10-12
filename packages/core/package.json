@@ -10,6 +10,7 @@
     "./campanha": "./src/campanha/index.ts",
     "./cobranca": "./src/cobranca/index.ts",
     "./conversa": "./src/conversa/index.ts",
+    "./documento": "./src/documento/index.ts",
     "./dominio": "./src/dominio/index.ts",
     "./taxa": "./src/taxa/index.ts",
     "./telefone": "./src/telefone/index.ts"

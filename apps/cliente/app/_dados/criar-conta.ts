@@ -10,9 +10,11 @@ import {
   pedirCodigoDeCadastro,
   VerificacaoInvalida,
 } from '@marketize/db';
+import { documentoValido } from '@marketize/core/documento';
 import { telefoneDigitado } from '@marketize/whatsapp';
 import { banco } from './banco';
 import { gravarSessao } from './sessao';
+import { concluirCadastro as concluirPorLink } from './cadastro';
 import { mandarCodigo } from './whatsapp';
 
 /**
@@ -104,9 +106,74 @@ export async function conferirCodigo(_telefone: string, codigo: string): Promise
   return conferido.ok ? { ok: true } : CODIGO_NAO_CONFERE;
 }
 
-/** CPF tem 11 números, CNPJ tem 14. O dígito verificador quem confere é o Asaas, na cobrança. */
-function documentoTemTamanho(digitos: string): boolean {
-  return digitos.length === 11 || digitos.length === 14;
+type DadosValidados = { nome: string; email: string; nomeDaEmpresa: string; cpfCnpj: string };
+
+/**
+ * A mesma conferência para as duas portas — o site e o convite do agente.
+ *
+ * Validação no servidor, sempre: o `required` do formulário é conveniência
+ * para quem digita, e quem manda a requisição direto não passa por ele. O
+ * documento é conferido pelos dígitos verificadores, do tipo que a pessoa
+ * escolheu: o Asaas aceita CPF ou CNPJ, e recusaria o número inválido só na
+ * primeira cobrança.
+ */
+function validarDados(
+  dados: FormData,
+): { ok: true; valores: DadosValidados } | { ok: false; mensagem: string } {
+  const nome = String(dados.get('nome') ?? '').trim();
+  const email = String(dados.get('email') ?? '')
+    .trim()
+    .toLowerCase();
+  const nomeDaEmpresa = String(dados.get('negocio') ?? '').trim();
+  const tipo = String(dados.get('tipo') ?? '');
+  const cpfCnpj = String(dados.get('documento') ?? '').replace(/\D/g, '');
+
+  if (nome === '' || email === '' || nomeDaEmpresa === '') {
+    return { ok: false, mensagem: 'Faltou preencher alguma coisa. Confira os passos anteriores.' };
+  }
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+    return { ok: false, mensagem: 'Esse e-mail não parece completo.' };
+  }
+  if ((tipo !== 'cpf' && tipo !== 'cnpj') || !documentoValido(cpfCnpj, tipo)) {
+    return {
+      ok: false,
+      mensagem:
+        tipo === 'cnpj'
+          ? 'Esse CNPJ não confere. Confira os 14 números.'
+          : 'Esse CPF não confere. Confira os 11 números.',
+    };
+  }
+  return { ok: true, valores: { nome, email, nomeDaEmpresa, cpfCnpj } };
+}
+
+/**
+ * O cadastro de quem chegou pelo link do agente — **a mesma tela** do site
+ * (`/criar-conta?convite=…`). O número já foi provado pelo próprio WhatsApp,
+ * então não há código: o link é a prova, e ele é queimado na conclusão.
+ */
+export async function concluirCadastroPorConvite(
+  convite: string,
+  dados: FormData,
+): Promise<Resultado> {
+  const validado = validarDados(dados);
+  if (!validado.ok) return validado;
+
+  const resultado = await concluirPorLink(convite, validado.valores);
+  if (resultado.ok) return { ok: true };
+  if (resultado.motivo === 'ja_cadastrado') {
+    return { ok: false, mensagem: 'Esse cadastro já foi feito. Entre pela tela de entrada.' };
+  }
+  if (resultado.motivo === 'codigo_invalido') {
+    return {
+      ok: false,
+      mensagem: 'Esse link não vale mais. Peça um novo ao agente no WhatsApp.',
+    };
+  }
+  return {
+    ok: false,
+    mensagem:
+      'Não consegui salvar agora. Se esse e-mail já tiver cadastro, use outro; senão, tente de novo em um minuto.',
+  };
 }
 
 /**
@@ -122,25 +189,9 @@ export async function concluirCadastroPeloSite(dados: FormData): Promise<Resulta
     return { ok: false, mensagem: 'A confirmação do número venceu. Volte e peça outro código.' };
   }
 
-  const nome = String(dados.get('nome') ?? '').trim();
-  const email = String(dados.get('email') ?? '')
-    .trim()
-    .toLowerCase();
-  const nomeDaEmpresa = String(dados.get('negocio') ?? '').trim();
-  const cpfCnpj = String(dados.get('documento') ?? '').replace(/\D/g, '');
-
-  if (nome === '' || email === '' || nomeDaEmpresa === '') {
-    return { ok: false, mensagem: 'Faltou preencher alguma coisa. Confira os passos anteriores.' };
-  }
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
-    return { ok: false, mensagem: 'Esse e-mail não parece completo.' };
-  }
-  if (!documentoTemTamanho(cpfCnpj)) {
-    return {
-      ok: false,
-      mensagem: 'O CPF tem 11 números e o CNPJ tem 14. Confira o que você digitou.',
-    };
-  }
+  const validado = validarDados(dados);
+  if (!validado.ok) return validado;
+  const { nome, email, nomeDaEmpresa, cpfCnpj } = validado.valores;
 
   try {
     const feito = await cadastrarPeloSite(banco(), {
