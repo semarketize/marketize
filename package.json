@@ -19,9 +19,9 @@
     "db:check-rls": "pnpm --filter @marketize/db check-rls",
     "check:conexao-direta": "node scripts/check-conexao-direta.mjs",
     "dev:completo": "node scripts/dev-completo.mjs",
-    "implantar:cliente": "pnpm install --frozen-lockfile && pnpm --filter @marketize/cliente build && node scripts/preparar-standalone.mjs cliente",
-    "implantar:gestor": "pnpm install --frozen-lockfile && pnpm --filter @marketize/gestor build && node scripts/preparar-standalone.mjs gestor",
-    "implantar:worker": "pnpm install --frozen-lockfile && pnpm --filter @marketize/worker build"
+    "implantar:cliente": "npm run build --prefix apps/cliente && node scripts/preparar-standalone.mjs cliente",
+    "implantar:gestor": "npm run build --prefix apps/gestor && node scripts/preparar-standalone.mjs gestor",
+    "implantar:worker": "npm run build --prefix apps/worker"
   },
   "devDependencies": {
     "@eslint/js": "^9.36.0",
