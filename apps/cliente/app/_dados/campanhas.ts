@@ -15,12 +15,19 @@ import type {
   VerbaSemTaxa,
 } from '@marketize/core/dominio';
 
+/**
+ * **Dado de exemplo só fora de produção** (12/10/2026). Em produção, até a
+ * leitura das campanhas da Meta chegar ao portal, a lista é vazia — e a tela
+ * mostra o estado de quem está começando, nunca a campanha de outra pessoa.
+ */
+const DADO_DE_EXEMPLO = process.env.NODE_ENV !== 'production';
+
 export async function campanhas(): Promise<Campanha[]> {
-  return CAMPANHAS;
+  return DADO_DE_EXEMPLO ? CAMPANHAS : [];
 }
 
 export async function campanha(id: string): Promise<Campanha | undefined> {
-  return CAMPANHAS.find((c) => c.id === id);
+  return DADO_DE_EXEMPLO ? CAMPANHAS.find((c) => c.id === id) : undefined;
 }
 
 /** Os objetivos que o assistente oferece ao criar campanha. */
@@ -37,7 +44,11 @@ export async function objetivos(): Promise<ObjetivoDeCampanha[]> {
  * a mesma resposta.
  */
 export async function metricasPorPeriodo(): Promise<MetricasPorPeriodo> {
-  return METRICAS_POR_PERIODO;
+  if (DADO_DE_EXEMPLO) return METRICAS_POR_PERIODO;
+  // Os mesmos períodos, sem campanha nenhuma em cada um.
+  return Object.fromEntries(
+    Object.keys(METRICAS_POR_PERIODO).map((periodo) => [periodo, {}]),
+  ) as MetricasPorPeriodo;
 }
 
 /**

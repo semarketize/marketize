@@ -38,7 +38,7 @@ export const metadata = { title: 'Aprender · Marketize' };
  * não ter prateleira.
  */
 export default async function Aprender({ searchParams }: PropsDePagina) {
-  const estado = lerEstado(await searchParams);
+  const estado = lerEstado(await searchParams, 'cheio');
 
   if (estado === 'carregando') return <AprenderCarregando />;
   if (estado === 'erro') return <AprenderComErro />;

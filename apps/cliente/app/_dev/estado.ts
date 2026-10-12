@@ -40,8 +40,21 @@ const ANDAIME_LIGADO = process.env.NODE_ENV !== 'production';
  * precisa responder é como a interface se comporta **com** conteúdo — o vazio
  * já era o que se via antes.
  */
-export function lerEstado(params: Record<string, string | string[] | undefined>): EstadoDaTela {
-  if (!ANDAIME_LIGADO) return 'cheio';
+/**
+ * Em produção, **o padrão é vazio** (12/10/2026). Antes era "cheio" — e o
+ * cheio é o dado de exemplo de `packages/fixtures`: um cliente de verdade
+ * entrava pela primeira vez e via a Padaria Souza com números que não eram
+ * dele. O vazio de cada tela é o desenho de quem está começando, e é o certo
+ * enquanto a tela não lê o dado real da pessoa.
+ *
+ * `padraoEmProducao: 'cheio'` só para o que é conteúdo do produto, e não dado
+ * da pessoa — as aulas do Aprender.
+ */
+export function lerEstado(
+  params: Record<string, string | string[] | undefined>,
+  padraoEmProducao: EstadoDaTela = 'vazio',
+): EstadoDaTela {
+  if (!ANDAIME_LIGADO) return padraoEmProducao;
   const bruto = params['estado'];
   const valor = Array.isArray(bruto) ? bruto[0] : bruto;
   return ehEstado(valor) ? valor : 'cheio';
