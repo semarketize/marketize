@@ -12,6 +12,8 @@ Ordenadas por dependência. Nenhuma task depende de algo posterior a ela.
   - Deixou de ser a primeira task da fase
 
 - [ ] **T0.2 — Auditar escopo real dos tokens Meta** *(agora a primeira task da fase)*
+  - **Achado pelo MCP da Meta (12/10/2026):** o app de login (`4382828092045838`) está publicado mas **nunca foi enviado para análise** — só `public_profile`, `email` e `openid` aprovados; `ads_management`, `ads_read`, `business_management`, `pages_show_list`, `pages_read_engagement` e `instagram_basic` sem acesso avançado. Funciona para quem tem papel no app: no beta, cada cliente entra como **testador**. Há um rascunho de análise nunca enviado com ~70 permissões; enviar só as seis. Política de privacidade, termos e exclusão de dados ainda apontam para `marketize-app.lovable.app`. Conformidade dos dois apps: sem pendências
+  - O portal volta por `https://app.semarketize.com/instagram/callback`, que já estava cadastrado — o MCP não escreve na lista de endereços de retorno
   - Aceite: documentado o que o app Meta atual permite de fato sobre contas de **terceiros**, não sobre as próprias
   - Verificar: chamada real de leitura contra uma conta de cliente, resultado registrado
   - Alimenta o dimensionamento das Fases 7 e 8

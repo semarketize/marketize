@@ -85,19 +85,16 @@ O OpenRouter é por onde o agente fala com os modelos de IA. Você coloca crédi
    META_LOGIN_APP_SECRET=a-chave-secreta
    ```
 
-6. Na mesma tela, confira se **URL da Política de Privacidade** e **URL dos Termos de Serviço** estão preenchidas. Se não estiverem, use `https://app.semarketize.com/privacidade` e `https://app.semarketize.com/termos`.
+6. **Troque três endereços que ainda apontam para o sistema antigo** (conferido pelo MCP da Meta em 12/10 — hoje eles levam para `marketize-app.lovable.app`, que a análise da Meta vai visitar):
+   - **URL da Política de Privacidade:** `https://app.semarketize.com/privacidade`
+   - **URL dos Termos de Serviço:** `https://app.semarketize.com/termos`
+   - **URL de instruções para exclusão de dados** (pode aparecer como "Exclusão de dados do usuário"): `https://app.semarketize.com/privacidade`
 
-### 2.2 Dizer à Meta para onde o cliente volta depois do login
+### 2.2 Para onde o cliente volta depois do login — já resolvido
 
-1. Menu da esquerda: **Login do Facebook** (ou **Facebook Login for Business**) → **Configurações**.
-2. Em **URIs de redirecionamento do OAuth válidos**, adicione as duas linhas:
+**Não precisa fazer nada aqui.** O app já tinha cadastrado `https://app.semarketize.com/instagram/callback` (do sistema antigo), e em 12/10 o portal passou a voltar exatamente por esse endereço.
 
-   ```
-   https://app.semarketize.com/conectar/meta/retorno
-   http://localhost:3000/conectar/meta/retorno
-   ```
-
-3. Salve.
+*Só se um dia você quiser testar a conexão no seu computador:* em **Login do Facebook** → **Configurações** → **URIs de redirecionamento do OAuth válidos**, acrescente `http://localhost:3000/instagram/callback`.
 
 ### 2.3 Se o app usa "Facebook Login for Business"
 
@@ -110,10 +107,14 @@ O OpenRouter é por onde o agente fala com os modelos de IA. Você coloca crédi
 
 3. Se **não** existir nenhuma, pule esta etapa: o código usa o login comum, que é o que o app antigo fazia.
 
-### 2.4 Conferir as permissões — esta é a parte mais importante
+### 2.4 As permissões — esta é a parte mais importante
+
+> **Conferido pelo MCP da Meta em 12/10/2026: o app de login nunca passou pela análise da Meta.** Nenhuma das seis permissões abaixo tem acesso avançado — só `public_profile`, `email` e `openid` estão aprovadas. O app está publicado, mas "publicado" não é "aprovado". Na prática: **o login com essas permissões só funciona para quem tem papel no app** (você, e quem você adicionar como testador). Para o beta, isso basta — veja "testador" abaixo. Para abrir para qualquer pessoa, é preciso pedir a análise.
+
+Para conferir você mesmo:
 
 1. Menu da esquerda: **Revisão do app** → **Permissões e recursos**.
-2. Procure cada uma da lista abaixo e anote o que aparece na coluna de acesso:
+2. Procure cada uma da lista abaixo e veja o que aparece na coluna de acesso:
 
    | Permissão | Precisa estar |
    |---|---|
@@ -124,13 +125,13 @@ O OpenRouter é por onde o agente fala com os modelos de IA. Você coloca crédi
    | `pages_read_engagement` | Acesso avançado |
    | `instagram_basic` | Acesso avançado |
 
-3. **Tire um print dessa tela e me mande.**
-
-**Se alguma estiver só com "Acesso padrão":** o app só vai funcionar para quem tem papel nele. Para o beta tem saída — adicionar cada cliente do beta como **testador**:
+**Para o beta — cada cliente vira testador do app** (é o que vale enquanto não houver acesso avançado):
 
 1. Menu da esquerda: **Funções do app** → **Funções** → **Adicionar pessoas** → **Testadores**.
 2. Digite o nome ou o e-mail do Facebook da pessoa.
 3. A pessoa precisa aceitar o convite em [developers.facebook.com/requests](https://developers.facebook.com/requests). Mande o link para ela.
+
+**Para abrir a todos — pedir a análise da Meta** (depois do beta, com o fluxo funcionando): em **Revisão do app** → **Permissões e recursos**, clique em **Solicitar acesso avançado** só nas seis permissões da tabela. A Meta pede, para cada uma, um vídeo mostrando o uso (o cliente clicando em "Conectar com a Meta" e a campanha subindo) e um texto explicando por quê. Peça **só as seis**. O rascunho de análise que existe hoje no app (nunca enviado) tem umas setenta permissões marcadas — Threads, jogos, publicação no Instagram… Desmarque as outras antes de enviar: pedir o que o app não usa é o jeito mais comum de ter tudo recusado.
 
 ### 2.5 Colocar na Hostinger
 

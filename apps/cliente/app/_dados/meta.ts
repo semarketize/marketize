@@ -39,19 +39,28 @@ const VERSAO = process.env['META_VERSAO'] ?? 'v23.0';
 /** As permissões sem as quais não há campanha: ler a conta não basta, é preciso escrever. */
 const PERMISSOES_ESSENCIAIS = ['ads_management', 'pages_show_list'] as const;
 
+/**
+ * Por onde a Meta devolve a pessoa — **o endereço que já está cadastrado** no
+ * app de login (herança do app antigo, conferido pelo MCP da Meta em
+ * 12/10/2026). O endereço precisa casar exatamente com um da lista de "URIs de
+ * redirecionamento do OAuth válidos", e o MCP não escreve nessa lista; voltar
+ * por este evita um passo no painel. A rota é a mesma de
+ * `/conectar/meta/retorno`.
+ */
+const CAMINHO_DE_RETORNO = '/instagram/callback';
+
 function appDeLogin(origem: string): AppDeLogin | undefined {
   const appId = process.env['META_LOGIN_APP_ID']?.trim() ?? '';
   const appSecret = process.env['META_LOGIN_APP_SECRET']?.trim() ?? '';
   if (appId === '' || appSecret === '') return undefined;
-  // O endereço de volta precisa ser **exatamente** o cadastrado no app
-  // (guia, Parte 2.2). Do ambiente quando existe; da requisição em
-  // desenvolvimento, onde é o localhost.
+  // Do ambiente quando existe; da requisição em desenvolvimento, onde é o
+  // localhost (que só funciona se também estiver cadastrado no app).
   const portal = (process.env['URL_DO_PORTAL'] ?? origem).replace(/\/+$/, '');
   return {
     appId,
     appSecret,
     configId: process.env['META_LOGIN_CONFIG_ID']?.trim() || undefined,
-    redirectUri: `${portal}/conectar/meta/retorno`,
+    redirectUri: `${portal}${CAMINHO_DE_RETORNO}`,
   };
 }
 
@@ -86,7 +95,9 @@ export async function iniciarConexao(origem: string): Promise<Inicio> {
     // `lax`: o retorno é uma navegação vinda do facebook.com, e `strict`
     // deixaria o cookie para trás exatamente nela.
     sameSite: 'lax',
-    path: '/conectar/meta',
+    // A raiz, porque o retorno chega em `/instagram/callback`, fora de
+    // `/conectar/meta` — com o caminho estreito o cookie ficaria para trás.
+    path: '/',
     maxAge: 10 * 60,
   });
   return { tipo: 'ir', url: urlDeAutorizacao(app, estado, VERSAO) };
@@ -106,7 +117,7 @@ export async function concluirConexao(
 
   const jarra = await cookies();
   const esperado = jarra.get(COOKIE_DO_ESTADO)?.value;
-  jarra.delete({ name: COOKIE_DO_ESTADO, path: '/conectar/meta' });
+  jarra.delete({ name: COOKIE_DO_ESTADO, path: '/' });
 
   const estado = parametros.get('state') ?? '';
   if (esperado === undefined || !codigosConferem(estado, esperado)) return 'recusado';
