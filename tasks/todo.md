@@ -343,4 +343,19 @@ Referência de código: o app antigo (`~/Downloads/Marketize App.zip`, em `supab
 - [x] `pnpm dev:completo` voltou a subir: o runner de migrations passou a exigir `DATABASE_URL_ADMIN`, e o script agora aponta as duas URLs para o banco local — explicitamente, para nunca herdar a de produção
 - [ ] Sessão que renova no middleware (ADR-0015 §4) — continua não feita; a sessão vale 30 dias cravados
 
+## Ponto de retomada — 12/10/2026 (ler antes de continuar)
+
+**Feito e no ar (main `746b1b3`):** WhatsApp ligado ao worker novo; cadastro único em `/criar-conta` (o link do agente `/cadastro/<código>` redireciona para `?convite=`), com código em caixinhas, "WhatsApp confirmado!", CPF ou CNPJ por botão com dígito verificador, animações e campos a 16px (era o zoom do iPhone que causava a rolagem lateral); o portal em produção mostra o negócio real e o estado vazio, nunca o dado de exemplo.
+
+**Esperando o Marco:**
+- [ ] Crédito no OpenRouter (ele disse que coloca em ~14/10) e limite de US$ 15 na chave. Depois: testar a campanha pela conversa contra a conta real (T0.2)
+- [ ] Concluir o próprio cadastro e passar o e-mail → `pnpm --filter @marketize/db isentar-conta --email <e-mail>` (roda contra produção pelo `.env`)
+- [ ] Trocar política, termos e exclusão de dados do "App da Marketize" no painel da Meta (guia, Parte 2.1)
+- [ ] Diretrizes de campanha (guia, Parte 0)
+- [ ] **Decidir sobre travar o zoom de pinça**: ele pediu "sem zoom, como app". Corrigido o zoom automático do iPhone (campos a 16px), mas o zoom de pinça continua — travá-lo prejudica quem enxerga mal. Esperando a decisão dele com essa informação
+
+**Próximo trabalho de código:**
+- [ ] Ligar dado real nas telas que em produção agora mostram o vazio: `_dados/` ainda lê `packages/fixtures` em `marca`, `ofertas`, `criativos`, `notificacoes`, `solicitacoes`, `cobrancas`, `pagamento`, `planos`, `atividade` e o progresso dos cursos. Começar por `/anuncios`, lendo a tabela `campanhas`
+- [ ] Sessão que renova no middleware (ADR-0015 §4)
+
 **Fica para depois do beta, nesta ordem:** parar a campanha quando o custo por conversa passar do alvo · relatório diário automático · Estrategista e plano de mídia no caminho · cadastro pelo site com Google · campanha criada pelo agente sozinho (nível 1).
