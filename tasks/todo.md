@@ -345,14 +345,16 @@ Referência de código: o app antigo (`~/Downloads/Marketize App.zip`, em `supab
 
 ## Ponto de retomada — 12/10/2026 (ler antes de continuar)
 
-**Feito e no ar (main `746b1b3`):** WhatsApp ligado ao worker novo; cadastro único em `/criar-conta` (o link do agente `/cadastro/<código>` redireciona para `?convite=`), com código em caixinhas, "WhatsApp confirmado!", CPF ou CNPJ por botão com dígito verificador, animações e campos a 16px (era o zoom do iPhone que causava a rolagem lateral); o portal em produção mostra o negócio real e o estado vazio, nunca o dado de exemplo.
+**Feito e no ar (main `de96209`):** zoom de pinça travado no portal (decisão do Marco, sabendo do custo de acessibilidade); conta de teste isenta: "Decor Colors", `fazemarcola@gmail.com`, número 75 99201-0016 (gravado como `+557592010016`, sem o 9). Antes disso: WhatsApp ligado ao worker novo; cadastro único em `/criar-conta` (o link do agente `/cadastro/<código>` redireciona para `?convite=`), com código em caixinhas, "WhatsApp confirmado!", CPF ou CNPJ por botão com dígito verificador, animações e campos a 16px (era o zoom do iPhone que causava a rolagem lateral); o portal em produção mostra o negócio real e o estado vazio, nunca o dado de exemplo.
 
 **Esperando o Marco:**
-- [ ] Crédito no OpenRouter (ele disse que coloca em ~14/10) e limite de US$ 15 na chave. Depois: testar a campanha pela conversa contra a conta real (T0.2)
-- [ ] Concluir o próprio cadastro e passar o e-mail → `pnpm --filter @marketize/db isentar-conta --email <e-mail>` (roda contra produção pelo `.env`)
+- [ ] **Crédito no OpenRouter**: em 12/10 ele disse que adicionou, mas a API mostrava US$ 0 na conta da chave (`curl https://openrouter.ai/api/v1/credits` com a chave do `.env`). Conferir se foi na mesma conta da chave `marketize-producao`; pôr limite de US$ 15 na chave. Sem crédito o agente só usa frases prontas e não monta campanha
+- [ ] Depois do crédito: **primeira campanha real** pelo WhatsApp do 75 99201-0016 (conta isenta) — conectar a Meta em `/ativar/conectar`, pedir a campanha, responder SIM; valida os parâmetros da Meta (T0.2)
+- [ ] `semarketize@gmail.com` **não existe** como conta, e o 75 99279-4737 nunca falou com o agente. Ele vai cadastrar por esse número com esse e-mail → `pnpm --filter @marketize/db isentar-conta --email semarketize@gmail.com` (roda contra produção pelo `.env`). Se o Facebook dessa conta não for admin do "App da Marketize", entra como testador no painel da Meta (o MCP não adiciona pessoas)
 - [ ] Trocar política, termos e exclusão de dados do "App da Marketize" no painel da Meta (guia, Parte 2.1)
 - [ ] Diretrizes de campanha (guia, Parte 0)
-- [ ] **Decidir sobre travar o zoom de pinça**: ele pediu "sem zoom, como app". Corrigido o zoom automático do iPhone (campos a 16px), mas o zoom de pinça continua — travá-lo prejudica quem enxerga mal. Esperando a decisão dele com essa informação
+
+**Para abrir a outros usuários, por ordem de impacto:** (1) cobrança da taxa — B11 + conta no Asaas (guia, Parte 6): hoje só conta isenta sobe campanha; (2) análise da Meta só com as 6 permissões — sem ela só testadores conectam; (3) primeira campanha real; (4) nome "Marketize" no WhatsApp (Parte 5); (5) `gsd-secure-phase` antes de dinheiro de cliente, diretrizes do Marco, dado real no painel.
 
 **Próximo trabalho de código:**
 - [ ] Ligar dado real nas telas que em produção agora mostram o vazio: `_dados/` ainda lê `packages/fixtures` em `marca`, `ofertas`, `criativos`, `notificacoes`, `solicitacoes`, `cobrancas`, `pagamento`, `planos`, `atividade` e o progresso dos cursos. Começar por `/anuncios`, lendo a tabela `campanhas`
