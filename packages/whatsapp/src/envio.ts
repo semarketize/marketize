@@ -1,9 +1,10 @@
+import { paraE164 } from './telefone';
+
 /**
  * O lado de mandar.
  *
- * Só texto, e é o bastante para a primeira fatia: o que ela prova é o canal e
- * a identidade. Imagem, documento e modelo aprovado entram quando o agente
- * precisar deles.
+ * Texto livre, e o modelo aprovado do código de verificação. Imagem e
+ * documento entram quando o agente precisar deles.
  */
 export type ConfiguracaoDeEnvio = {
   /** O id do número no WhatsApp Business, não o número em si. */
@@ -41,6 +42,83 @@ export async function enviarTexto(
   configuracao: ConfiguracaoDeEnvio,
   { para, texto }: { para: string; texto: string },
 ): Promise<string> {
+  const { id } = await postar(configuracao, {
+    messaging_product: 'whatsapp',
+    recipient_type: 'individual',
+    to: para,
+    type: 'text',
+    // A Meta transforma link em prévia por padrão, e prévia num link de
+    // cadastro empurra o próprio link para fora da tela em aparelho
+    // pequeno. O que a pessoa precisa é tocar, não ver a miniatura.
+    text: { body: texto, preview_url: false },
+  });
+  return id;
+}
+
+/** O nome e o idioma do modelo como estão aprovados na Meta (categoria autenticação). */
+const MODELO_DO_CODIGO = { nome: 'codigo_de_verificacao', idioma: 'pt_BR' } as const;
+
+/**
+ * Manda o código de seis números pelo modelo aprovado `codigo_de_verificacao`.
+ *
+ * **Modelo, e não texto livre, porque texto livre só sai dentro da janela de
+ * 24 horas** depois da última mensagem da pessoa. Quem abre o portal para
+ * entrar ou se cadastrar quase nunca falou com o agente nas últimas 24 horas,
+ * e o texto livre seria recusado pela Meta — em silêncio, do ponto de vista de
+ * quem espera o código.
+ *
+ * O modelo de autenticação não aceita link no corpo: o que ele carrega é o
+ * código, repetido no botão "Copiar código". É por isso que a entrada pelo
+ * portal é por código, e o link continua sendo o que o agente manda dentro da
+ * conversa.
+ */
+export async function enviarCodigoDeVerificacao(
+  configuracao: ConfiguracaoDeEnvio,
+  { para, codigo }: { para: string; codigo: string },
+): Promise<CodigoEnviado> {
+  // Conferido aqui porque o modelo aceitaria qualquer texto, e um código
+  // errado enviado é um código que a pessoa digita e não confere.
+  if (!/^\d{6}$/.test(codigo)) throw new Error('O código de verificação tem seis números.');
+
+  const { id, waId } = await postar(configuracao, {
+    messaging_product: 'whatsapp',
+    recipient_type: 'individual',
+    to: para,
+    type: 'template',
+    template: {
+      name: MODELO_DO_CODIGO.nome,
+      language: { code: MODELO_DO_CODIGO.idioma },
+      components: [
+        { type: 'body', parameters: [{ type: 'text', text: codigo }] },
+        // O botão de copiar é um botão de URL com o código como sufixo — a
+        // Meta exige o parâmetro mesmo sendo o mesmo do corpo.
+        {
+          type: 'button',
+          sub_type: 'url',
+          index: '0',
+          parameters: [{ type: 'text', text: codigo }],
+        },
+      ],
+    },
+  });
+
+  return { mensagemId: id, telefone: waId === undefined ? para : paraE164(waId) };
+}
+
+export type CodigoEnviado = {
+  mensagemId: string;
+  /**
+   * O número como a Meta o reconhece, em E.164. É o que vale guardar: é a
+   * mesma grafia que o webhook vai entregar quando a pessoa falar com o agente.
+   */
+  telefone: string;
+};
+
+/** Uma chamada ao `/messages`: o id que a Meta atribuiu e o número que ela reconheceu. */
+async function postar(
+  configuracao: ConfiguracaoDeEnvio,
+  corpoDoEnvio: object,
+): Promise<{ id: string; waId: string | undefined }> {
   const buscar = configuracao.buscar ?? fetch;
 
   const resposta = await buscar(
@@ -51,25 +129,22 @@ export async function enviarTexto(
         Authorization: `Bearer ${configuracao.token}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
-        messaging_product: 'whatsapp',
-        recipient_type: 'individual',
-        to: para,
-        type: 'text',
-        // A Meta transforma link em prévia por padrão, e prévia num link de
-        // cadastro empurra o próprio link para fora da tela em aparelho
-        // pequeno. O que a pessoa precisa é tocar, não ver a miniatura.
-        text: { body: texto, preview_url: false },
-      }),
+      body: JSON.stringify(corpoDoEnvio),
     },
   );
 
   const corpo = await resposta.text();
   if (!resposta.ok) throw new FalhaDeEnvio(resposta.status, corpo);
 
-  const json: unknown = JSON.parse(corpo);
-  const id = (json as { messages?: { id?: string }[] }).messages?.[0]?.id;
+  const json = JSON.parse(corpo) as RespostaDoEnvio;
+  const id = json.messages?.[0]?.id;
   if (id === undefined) throw new FalhaDeEnvio(resposta.status, corpo);
 
-  return id;
+  return { id, waId: json.contacts?.[0]?.wa_id };
 }
+
+type RespostaDoEnvio = {
+  messages?: { id?: string }[];
+  /** O número como a Meta o reconhece — no Brasil, às vezes sem o 9. */
+  contacts?: { input?: string; wa_id?: string }[];
+};

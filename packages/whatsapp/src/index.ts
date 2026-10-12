@@ -9,5 +9,11 @@
 export { assinaturaConfere } from './assinatura';
 export { responderVerificacao } from './verificacao';
 export { mensagensDe, type MensagemRecebida } from './payload';
-export { enviarTexto, FalhaDeEnvio, type ConfiguracaoDeEnvio } from './envio';
-export { paraE164 } from './telefone';
+export {
+  enviarCodigoDeVerificacao,
+  enviarTexto,
+  FalhaDeEnvio,
+  type CodigoEnviado,
+  type ConfiguracaoDeEnvio,
+} from './envio';
+export { grafiasDoNumero, paraE164, telefoneDigitado } from './telefone';

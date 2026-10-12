@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { enviarTexto, FalhaDeEnvio } from '../src/envio';
+import { enviarCodigoDeVerificacao, enviarTexto, FalhaDeEnvio } from '../src/envio';
 
 const CONFIGURACAO = {
   phoneNumberId: '106540352242922',
@@ -74,5 +74,82 @@ describe('envio de texto', () => {
         { para: '+5531999998888', texto: 'oi' },
       ),
     ).rejects.toBeInstanceOf(FalhaDeEnvio);
+  });
+});
+
+describe('envio do código de verificação', () => {
+  it('manda o modelo aprovado com o código no corpo e no botão de copiar', async () => {
+    const buscar = vi.fn().mockResolvedValue(respostaDe({ messages: [{ id: 'wamid.CODIGO' }] }));
+
+    const enviado = await enviarCodigoDeVerificacao(
+      { ...CONFIGURACAO, buscar: buscar as unknown as typeof fetch },
+      { para: '+5531999998888', codigo: '042317' },
+    );
+
+    // Sem `contacts` na resposta, o número é o que foi pedido.
+    expect(enviado).toEqual({ mensagemId: 'wamid.CODIGO', telefone: '+5531999998888' });
+    const [url, opcoes] = buscar.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('https://graph.facebook.com/v23.0/106540352242922/messages');
+    expect(JSON.parse(opcoes.body as string)).toEqual({
+      messaging_product: 'whatsapp',
+      recipient_type: 'individual',
+      to: '+5531999998888',
+      type: 'template',
+      template: {
+        name: 'codigo_de_verificacao',
+        language: { code: 'pt_BR' },
+        components: [
+          { type: 'body', parameters: [{ type: 'text', text: '042317' }] },
+          {
+            type: 'button',
+            sub_type: 'url',
+            index: '0',
+            parameters: [{ type: 'text', text: '042317' }],
+          },
+        ],
+      },
+    });
+  });
+
+  it('recusa o que não é código de seis números antes de chamar a Meta', async () => {
+    const buscar = vi.fn();
+
+    await expect(
+      enviarCodigoDeVerificacao(
+        { ...CONFIGURACAO, buscar: buscar as unknown as typeof fetch },
+        { para: '+5531999998888', codigo: '12345' },
+      ),
+    ).rejects.toThrow();
+    expect(buscar).not.toHaveBeenCalled();
+  });
+
+  it('erro da Meta no modelo também vira FalhaDeEnvio com o corpo', async () => {
+    const buscar = vi
+      .fn()
+      .mockResolvedValue(respostaDe({ error: { message: 'Template name does not exist' } }, 404));
+
+    await expect(
+      enviarCodigoDeVerificacao(
+        { ...CONFIGURACAO, buscar: buscar as unknown as typeof fetch },
+        { para: '+5531999998888', codigo: '123456' },
+      ),
+    ).rejects.toThrow(/Template name does not exist/);
+  });
+});
+
+describe('o número que a Meta reconhece', () => {
+  it('o envio do código devolve o wa_id canônico, que pode vir sem o 9', async () => {
+    const buscar = vi.fn().mockResolvedValue(
+      respostaDe({
+        contacts: [{ input: '+5531999998888', wa_id: '553199998888' }],
+        messages: [{ id: 'wamid.X' }],
+      }),
+    );
+
+    const enviado = await enviarCodigoDeVerificacao(
+      { ...CONFIGURACAO, buscar: buscar as unknown as typeof fetch },
+      { para: '+5531999998888', codigo: '123456' },
+    );
+    expect(enviado).toEqual({ mensagemId: 'wamid.X', telefone: '+553199998888' });
   });
 });
