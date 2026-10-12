@@ -16,6 +16,14 @@ export type PassoDoQuiz = {
   conteudo: ReactNode;
   /** Se este passo pode avançar. Quem chama calcula, porque é quem tem o valor. */
   pronto: boolean;
+  /**
+   * Roda antes de avançar, e só avança se devolver `true` — para o passo que
+   * depende de uma resposta do servidor, como enviar ou conferir um código.
+   * Enquanto roda, o botão mostra que está trabalhando.
+   */
+  antesDeAvancar?: () => Promise<boolean>;
+  /** O texto do botão neste passo, quando "Continuar" não diz o que acontece. */
+  rotuloDoBotao?: string;
   /** Uma observação abaixo do controle — "pode deixar em branco", por exemplo. */
   nota?: ReactNode;
 };
@@ -55,6 +63,7 @@ export function Quiz({
   rodape?: ReactNode;
 }) {
   const [indice, setIndice] = useState(0);
+  const [avancando, setAvancando] = useState(false);
   const titulo = useRef<HTMLHeadingElement>(null);
 
   /*
@@ -139,7 +148,11 @@ export function Quiz({
           {/* "Voltar" some no primeiro passo em vez de ficar cinza: não há nada
               antes, e um botão desabilitado ali sugeriria que há. */}
           {indice > 0 ? (
-            <Botao variante="fantasma" onClick={() => setIndice(indice - 1)} disabled={enviando}>
+            <Botao
+              variante="fantasma"
+              onClick={() => setIndice(indice - 1)}
+              disabled={enviando || avancando}
+            >
               <Icone de={Voltar} tamanho="acao" />
               Voltar
             </Botao>
@@ -149,14 +162,25 @@ export function Quiz({
             variante="primaria"
             tamanho="lg"
             className="ml-auto"
-            disabled={!passo.pronto}
-            carregando={ultimo && enviando}
-            onClick={() => {
-              if (ultimo) aoConcluir();
-              else setIndice(indice + 1);
+            disabled={!passo.pronto || avancando}
+            carregando={(ultimo && enviando) || avancando}
+            onClick={async () => {
+              if (ultimo) {
+                aoConcluir();
+                return;
+              }
+              if (passo.antesDeAvancar !== undefined) {
+                setAvancando(true);
+                try {
+                  if (!(await passo.antesDeAvancar())) return;
+                } finally {
+                  setAvancando(false);
+                }
+              }
+              setIndice(indice + 1);
             }}
           >
-            {ultimo ? rotuloDoFim : 'Continuar'}
+            {ultimo ? rotuloDoFim : (passo.rotuloDoBotao ?? 'Continuar')}
             {ultimo ? null : <Icone de={Avancar} tamanho="acao" />}
           </Botao>
         </div>
