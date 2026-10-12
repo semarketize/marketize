@@ -38,13 +38,13 @@ O ADR-0015 desenhou `resumo_do_codigo text unique`. Seis dígitos têm um milhã
 
 ### 4. O limite de pedidos sai da memória do processo (Risco 4 do ADR-0015)
 
-Três pedidos por número a cada dez minutos, **contados no banco**. O `Map` em memória valia por instância, e não valia de verdade.
+Três pedidos por número a cada dez minutos e **dez por dia**, contados no banco e **sobre as duas grafias do celular**. O `Map` em memória valia por instância, e não valia de verdade. Contar só a grafia digitada também não valia: o número da verificação é regravado na grafia da Meta depois do envio, e a revisão de segurança mostrou que isso zerava o limite para quem tem celular antigo. Com o teto diário, adivinhar o código de alguém fica em no máximo 50 palpites por dia — cada pedido manda uma mensagem ao dono do número.
 
 ### 5. O site abre conta — e pede o mesmo que o link do agente
 
 O `/criar-conta` deixa de ser andaime. A sequência: nome e e-mail → WhatsApp → código → negócio e **CPF ou CNPJ**. A conta nasce no fim, numa transação só, e só com o número provado. **O CPF continua obrigatório**, como no ADR-0014 §3 — decisão do Marco em 11/10/2026, entre manter o CPF e movê-lo para o primeiro pagamento: as duas portas pedem a mesma coisa, e `users` continua nunca existindo pela metade.
 
-A verificação do número tem tabela própria (`verificacoes_de_telefone`), presa ao telefone e não a um contato: o número digitado só vira contato quando o cadastro termina. Quem já é cliente e prova o número entra na conta que já tem, sem criar outra.
+A verificação do número tem tabela própria (`verificacoes_de_telefone`), presa ao telefone e não a um contato: o número digitado só vira contato quando o cadastro termina. **Quem já é cliente e prova o número não ganha sessão**: recebe "esse número já tem conta" e vai para o `/entrar`. A entrada em conta existente tem uma porta só — uma segunda porta que abrisse sessão seria uma segunda chance de adivinhar o código de alguém (achado da revisão de segurança de 11/10/2026).
 
 O botão do Google fica **escondido** até o login com o Google existir (falta a rota de retorno e as credenciais do Google). Um botão que responde "ainda não" é pior que nenhum botão.
 
@@ -60,7 +60,7 @@ O botão do Google fica **escondido** até o login com o Google existir (falta a
 
 ### Negativas e riscos
 
-**Risco 1 — Cada código é uma mensagem de modelo, e modelo de autenticação é cobrado pela Meta.** No Brasil, alguns centavos por mensagem. O limite de três pedidos por dez minutos por número contém o abuso; um robô trocando de número a cada pedido não é contido por ele. Se aparecer, o próximo passo é limite por endereço de origem.
+**Risco 1 — Cada código é uma mensagem de modelo, e modelo de autenticação é cobrado pela Meta.** No Brasil, alguns centavos por mensagem. Os limites por número contêm o abuso contra uma pessoa; um robô trocando de número a cada pedido não é contido por eles. Se aparecer, o próximo passo é limite por endereço de origem, que hoje não existe.
 
 **Risco 2 — O nome de exibição do número foi recusado pela Meta** (guia, Parte 5). Enquanto não for aprovado, o código chega com o número, sem o nome "Marketize", e o volume diário de modelos pode ficar limitado.
 

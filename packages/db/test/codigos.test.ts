@@ -14,6 +14,8 @@ import {
   confirmarTelefoneDaVerificacao,
   entrarComCodigoDigitado,
   EmailJaCadastrado,
+  NumeroJaCadastrado,
+  PEDIDOS_POR_DIA,
   pedirCodigoDeCadastro,
   pedirCodigoDeEntrada,
   TENTATIVAS_POR_CODIGO,
@@ -74,7 +76,7 @@ const errado = (certo: string) => (certo === '000000' ? '111111' : '000000');
 
 describe('entrar com código', () => {
   it('quem tem conta recebe um código de seis números, e ele entra', async () => {
-    const pedido = await pedirCodigoDeEntrada(banco, [TELEFONE_CLIENTE]);
+    const pedido = await pedirCodigoDeEntrada(banco, TELEFONE_CLIENTE);
 
     expect(pedido.codigo).toMatch(/^\d{6}$/);
     const resultado = await entrarComCodigoDigitado(banco, {
@@ -85,13 +87,13 @@ describe('entrar com código', () => {
   });
 
   it('acha o contato por qualquer das grafias, e manda para a que está no contato', async () => {
-    const pedido = await pedirCodigoDeEntrada(banco, ['+553199998888', TELEFONE_CLIENTE]);
+    const pedido = await pedirCodigoDeEntrada(banco, '+553199998888');
     expect(pedido.codigo).toMatch(/^\d{6}$/);
     expect(pedido.para).toBe(TELEFONE_CLIENTE);
   });
 
   it('o código em claro não está em lugar nenhum da linha', async () => {
-    const pedido = await pedirCodigoDeEntrada(banco, [TELEFONE_CLIENTE]);
+    const pedido = await pedirCodigoDeEntrada(banco, TELEFONE_CLIENTE);
     const [linha] = await conexao`select * from links_magicos`;
     expect(JSON.stringify(linha)).not.toContain(`"${pedido.codigo!}"`);
     expect(linha?.['resumo_do_codigo']).toMatch(/^[0-9a-f]{64}$/);
@@ -99,7 +101,7 @@ describe('entrar com código', () => {
 
   it('pedido fantasma: número sem conta recebe um pedido com a mesma forma, e nada é gravado', async () => {
     for (const telefone of [TELEFONE_SO_CONTATO, TELEFONE_DESCONHECIDO]) {
-      const pedido = await pedirCodigoDeEntrada(banco, [telefone]);
+      const pedido = await pedirCodigoDeEntrada(banco, telefone);
       expect(pedido.pedidoId).toMatch(/^[0-9a-f-]{36}$/);
       expect(pedido.codigo).toBeUndefined();
     }
@@ -113,7 +115,7 @@ describe('entrar com código', () => {
   });
 
   it('o fantasma falha igual ao código errado, e nunca diz que esgotou', async () => {
-    const fantasma = await pedirCodigoDeEntrada(banco, [TELEFONE_DESCONHECIDO]);
+    const fantasma = await pedirCodigoDeEntrada(banco, TELEFONE_DESCONHECIDO);
     for (let i = 0; i < TENTATIVAS_POR_CODIGO + 2; i++) {
       expect(
         await entrarComCodigoDigitado(banco, { pedidoId: fantasma.pedidoId, codigo: '123456' }),
@@ -122,7 +124,7 @@ describe('entrar com código', () => {
   });
 
   it('cerco: o código certo de um pedido não entra pelo pedido de outro', async () => {
-    const meu = await pedirCodigoDeEntrada(banco, [TELEFONE_CLIENTE]);
+    const meu = await pedirCodigoDeEntrada(banco, TELEFONE_CLIENTE);
     const outroId = '99999999-9999-4999-8999-999999999999';
     expect(
       await entrarComCodigoDigitado(banco, { pedidoId: outroId, codigo: meu.codigo! }),
@@ -136,7 +138,7 @@ describe('entrar com código', () => {
   });
 
   it('cinco tentativas: depois delas nem o código certo entra', async () => {
-    const pedido = await pedirCodigoDeEntrada(banco, [TELEFONE_CLIENTE]);
+    const pedido = await pedirCodigoDeEntrada(banco, TELEFONE_CLIENTE);
     for (let i = 0; i < TENTATIVAS_POR_CODIGO; i++) {
       await entrarComCodigoDigitado(banco, {
         pedidoId: pedido.pedidoId,
@@ -149,7 +151,7 @@ describe('entrar com código', () => {
   });
 
   it('as tentativas são contadas no banco: dez em paralelo não furam o limite', async () => {
-    const pedido = await pedirCodigoDeEntrada(banco, [TELEFONE_CLIENTE]);
+    const pedido = await pedirCodigoDeEntrada(banco, TELEFONE_CLIENTE);
     await Promise.all(
       Array.from({ length: 10 }, () =>
         entrarComCodigoDigitado(banco, {
@@ -163,7 +165,7 @@ describe('entrar com código', () => {
   });
 
   it('uso único: o mesmo código não entra duas vezes, nem em corrida', async () => {
-    const pedido = await pedirCodigoDeEntrada(banco, [TELEFONE_CLIENTE]);
+    const pedido = await pedirCodigoDeEntrada(banco, TELEFONE_CLIENTE);
     const resultados = await Promise.all(
       [1, 2, 3].map(() =>
         entrarComCodigoDigitado(banco, { pedidoId: pedido.pedidoId, codigo: pedido.codigo! }),
@@ -173,8 +175,8 @@ describe('entrar com código', () => {
   });
 
   it('reenviar invalida o código anterior', async () => {
-    const primeiro = await pedirCodigoDeEntrada(banco, [TELEFONE_CLIENTE]);
-    const segundo = await pedirCodigoDeEntrada(banco, [TELEFONE_CLIENTE]);
+    const primeiro = await pedirCodigoDeEntrada(banco, TELEFONE_CLIENTE);
+    const segundo = await pedirCodigoDeEntrada(banco, TELEFONE_CLIENTE);
 
     expect(
       await entrarComCodigoDigitado(banco, {
@@ -190,7 +192,7 @@ describe('entrar com código', () => {
   it('reenviar não queima o link que o agente mandou na conversa', async () => {
     const { criarLink } = await import('../src/links');
     const doAgente = await criarLink(banco, { contatoId: contatoCliente, finalidade: 'entrar' });
-    await pedirCodigoDeEntrada(banco, [TELEFONE_CLIENTE]);
+    await pedirCodigoDeEntrada(banco, TELEFONE_CLIENTE);
     const trocado = await trocarLinkPorSessao(banco, {
       codigo: doAgente.codigo,
       finalidadeEsperada: 'entrar',
@@ -199,16 +201,25 @@ describe('entrar com código', () => {
   });
 
   it('código vencido não entra', async () => {
-    const pedido = await pedirCodigoDeEntrada(banco, [TELEFONE_CLIENTE]);
+    const pedido = await pedirCodigoDeEntrada(banco, TELEFONE_CLIENTE);
     await conexao`update links_magicos set expira_em = now() - interval '1 second'`;
     expect(
       await entrarComCodigoDigitado(banco, { pedidoId: pedido.pedidoId, codigo: pedido.codigo! }),
     ).toEqual({ ok: false });
   });
 
+  it('teto diário na entrada: com dez pedidos no dia, o próximo vira fantasma', async () => {
+    for (let i = 0; i < PEDIDOS_POR_DIA; i++) {
+      await conexao`
+        insert into links_magicos (resumo, resumo_do_codigo, contato_id, finalidade, expira_em, criado_em)
+        values (${`r${String(i)}`}, 'x', ${contatoCliente}, 'entrar', now(), now() - interval '2 hours')`;
+    }
+    expect((await pedirCodigoDeEntrada(banco, TELEFONE_CLIENTE)).codigo).toBeUndefined();
+  });
+
   it('limite de pedidos no banco: o quarto em dez minutos vira fantasma', async () => {
     const pedidos = [];
-    for (let i = 0; i < 4; i++) pedidos.push(await pedirCodigoDeEntrada(banco, [TELEFONE_CLIENTE]));
+    for (let i = 0; i < 4; i++) pedidos.push(await pedirCodigoDeEntrada(banco, TELEFONE_CLIENTE));
     expect(pedidos.slice(0, 3).every((p) => p.codigo !== undefined)).toBe(true);
     expect(pedidos[3]?.codigo).toBeUndefined();
   });
@@ -237,7 +248,7 @@ describe('cadastro pelo site', () => {
     const verificacaoId = await verificar(TELEFONE_DESCONHECIDO);
     const feito = await cadastrarPeloSite(banco, { verificacaoId, ...dados });
 
-    expect(feito.novo).toBe(true);
+    expect(feito.userId).not.toBe(usuario);
     const [linha] = await conexao`
       select c.telefone, u.nome, u.email, u.cpf_cnpj, a.nome as empresa
       from contatos c
@@ -277,13 +288,47 @@ describe('cadastro pelo site', () => {
     expect(contato?.['user_id']).not.toBeNull();
   });
 
-  it('quem já tem conta e provou o número entra na conta que já existe, sem criar outra', async () => {
+  it('quem já tem conta prova o número e não ganha sessão — a entrada é pelo /entrar', async () => {
     const verificacaoId = await verificar(TELEFONE_CLIENTE);
-    const feito = await cadastrarPeloSite(banco, { verificacaoId, ...dados });
-    expect(feito).toEqual({ userId: usuario, accountId: conta, novo: false });
+    await expect(cadastrarPeloSite(banco, { verificacaoId, ...dados })).rejects.toBeInstanceOf(
+      NumeroJaCadastrado,
+    );
     const [contagem] = await conexao<{ total: number }[]>`
       select count(*)::int as total from accounts`;
     expect(contagem?.total).toBe(1);
+  });
+
+  it('a conta existente é achada na outra grafia do celular', async () => {
+    const verificacaoId = await verificar('+553199998888');
+    await expect(cadastrarPeloSite(banco, { verificacaoId, ...dados })).rejects.toBeInstanceOf(
+      NumeroJaCadastrado,
+    );
+  });
+
+  it('regravar na grafia da Meta não fura o limite nem deixa códigos vivos', async () => {
+    const vivos: string[] = [];
+    for (let i = 0; i < 3; i++) {
+      const pedido = await pedirCodigoDeCadastro(banco, '+5531966665555');
+      if (pedido.limitado) throw new Error('limitado cedo demais');
+      vivos.push(pedido.verificacaoId);
+      await confirmarTelefoneDaVerificacao(banco, {
+        verificacaoId: pedido.verificacaoId,
+        telefone: '+553166665555',
+      });
+    }
+    expect((await pedirCodigoDeCadastro(banco, '+5531966665555')).limitado).toBe(true);
+    const [linhas] = await conexao<{ total: number }[]>`
+      select count(*)::int as total from verificacoes_de_telefone where usada_em is null`;
+    expect(linhas?.total).toBe(1);
+  });
+
+  it('teto diário: com dez pedidos nas últimas 24 horas, o próximo é recusado', async () => {
+    for (let i = 0; i < PEDIDOS_POR_DIA; i++) {
+      await conexao`
+        insert into verificacoes_de_telefone (telefone, resumo_do_codigo, expira_em, criada_em)
+        values ('+5531955550000', 'x', now(), now() - interval '2 hours')`;
+    }
+    expect((await pedirCodigoDeCadastro(banco, '+5531955550000')).limitado).toBe(true);
   });
 
   it('sem o código conferido, a conta não nasce', async () => {

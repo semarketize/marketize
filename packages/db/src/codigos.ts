@@ -1,10 +1,12 @@
 import { createHash, randomBytes, randomInt, randomUUID } from 'node:crypto';
-import { and, eq, gt, inArray, isNotNull, isNull, lt, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, isNotNull, isNull, lt, sql, type SQL } from 'drizzle-orm';
+import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
 import type { Banco } from './client';
-import { comContexto } from './contexto';
+import { grafiasDoNumero } from '@marketize/core/telefone';
+import { comContexto, type BancoComContexto } from './contexto';
 import { criarUsuarioEConta } from './identidade';
 import { codigosConferem, resumoDe } from './links';
-import { contatos, linksMagicos, usuariosContas, verificacoesDeTelefone } from './schema/index';
+import { contatos, linksMagicos, verificacoesDeTelefone } from './schema/index';
 
 /**
  * O código de seis números pelo WhatsApp — ADR-0015.
@@ -21,13 +23,21 @@ import { contatos, linksMagicos, usuariosContas, verificacoesDeTelefone } from '
  *   reenvio que mata      o pedido novo queima o anterior antes de nascer
  *
  * E o limite de pedidos por número, que o ADR-0015 deixou em memória de
- * processo (Risco 4), passa a ser contado no banco também.
+ * processo (Risco 4), passa a ser contado no banco — **sobre as duas grafias
+ * do celular**, com e sem o 9. Contar só a grafia digitada deixava o limite
+ * ser contornado quando a linha era regravada na grafia da Meta.
  */
 
 export const TENTATIVAS_POR_CODIGO = 5;
 const VALIDADE_EM_MINUTOS = 15;
 const PEDIDOS_NA_JANELA = 3;
 const JANELA_EM_MINUTOS = 10;
+/**
+ * Teto por dia, além da janela curta. Com ele, adivinhar o código de alguém
+ * fica em no máximo 50 palpites por dia — e cada pedido manda uma mensagem
+ * para o dono do número, que fica sabendo.
+ */
+export const PEDIDOS_POR_DIA = 10;
 /** Quanto tempo depois de conferir o código a pessoa tem para terminar o cadastro. */
 const PRAZO_PARA_CONCLUIR_EM_MINUTOS = 30;
 
@@ -47,6 +57,24 @@ function resumoDoCodigo(id: string, codigo: string): string {
 }
 
 const minutosAtras = (minutos: number) => new Date(Date.now() - minutos * 60_000);
+
+/** Quantos pedidos casam com o filtro nos últimos dez minutos e nas últimas 24 horas. */
+async function contarPedidos(
+  tx: BancoComContexto,
+  tabela: PgTable,
+  criadoEm: PgColumn,
+  filtro: SQL | undefined,
+): Promise<{ naJanela: number; noDia: number }> {
+  const janela = minutosAtras(JANELA_EM_MINUTOS).toISOString();
+  const [linha] = await tx
+    .select({
+      naJanela: sql<number>`(count(*) filter (where ${criadoEm} > ${janela}::timestamptz))::int`,
+      noDia: sql<number>`count(*)::int`,
+    })
+    .from(tabela)
+    .where(and(filtro, gt(criadoEm, minutosAtras(24 * 60))));
+  return { naJanela: linha?.naJanela ?? 0, noDia: linha?.noDia ?? 0 };
+}
 
 // ---------------------------------------------------------------------------
 // Entrar
@@ -72,34 +100,29 @@ export type PedidoDeEntrada = {
  */
 export async function pedirCodigoDeEntrada(
   banco: Banco,
-  /**
-   * As grafias do número digitado (`grafiasDoNumero`): o celular brasileiro
-   * pode estar no contato com ou sem o 9, conforme o WhatsApp o entregou.
-   */
-  grafias: string[],
+  /** Em E.164. O contato é procurado nas duas grafias do celular, com e sem o 9. */
+  telefone: string,
 ): Promise<PedidoDeEntrada> {
   return comContexto(banco, { papel: 'sistema', motivo: 'pedir código de entrada' }, async (tx) => {
     const fantasma = { pedidoId: randomUUID() };
 
-    if (grafias.length === 0) return fantasma;
     const [contato] = await tx
       .select({ id: contatos.id, userId: contatos.userId, telefone: contatos.telefone })
       .from(contatos)
-      .where(inArray(contatos.telefone, grafias))
+      .where(inArray(contatos.telefone, grafiasDoNumero(telefone)))
       .limit(1);
     if (contato === undefined || contato.userId === null) return fantasma;
 
-    const [{ recentes } = { recentes: 0 }] = await tx
-      .select({ recentes: sql<number>`count(*)::int` })
-      .from(linksMagicos)
-      .where(
-        and(
-          eq(linksMagicos.contatoId, contato.id),
-          isNotNull(linksMagicos.resumoDoCodigo),
-          gt(linksMagicos.criadoEm, minutosAtras(JANELA_EM_MINUTOS)),
-        ),
-      );
-    if (recentes >= PEDIDOS_NA_JANELA) return fantasma;
+    // Contado pelo contato, que não muda — e não pelo número digitado.
+    const contagem = await contarPedidos(
+      tx,
+      linksMagicos,
+      linksMagicos.criadoEm,
+      and(eq(linksMagicos.contatoId, contato.id), isNotNull(linksMagicos.resumoDoCodigo)),
+    );
+    if (contagem.naJanela >= PEDIDOS_NA_JANELA || contagem.noDia >= PEDIDOS_POR_DIA) {
+      return fantasma;
+    }
 
     // Reenviar mata o anterior: sem isso, cada reenvio daria mais cinco
     // tentativas, e haveria N códigos vivos contra o mesmo número. Só os
@@ -193,41 +216,46 @@ export async function entrarComCodigoDigitado(
 
 export type PedidoDeCadastro =
   | { limitado: false; verificacaoId: string; codigo: string }
-  /** Muitos pedidos para o número em dez minutos. Vale para qualquer número, então não revela nada. */
+  /** Muitos pedidos para o número. Vale para qualquer número, então não revela nada. */
   | { limitado: true };
 
 /**
  * Abre a verificação do número para o cadastro pelo site.
  *
- * Aqui não há fantasma: o código vai para qualquer número, tenha conta ou não
- * — quem já é cliente e prova o número entra na conta que já tem
- * (`cadastrarPeloSite`). Nenhuma resposta depende de o número ser nosso.
+ * Aqui não há fantasma: o código vai para qualquer número, tenha conta ou não,
+ * e nenhuma resposta depende de o número ser nosso. Quem já é cliente prova o
+ * número e recebe `NumeroJaCadastrado` no fim — sem sessão.
+ *
+ * O limite e o "reenvio mata o anterior" valem para **as duas grafias** do
+ * celular: a linha pode ter sido regravada na grafia da Meta
+ * (`confirmarTelefoneDaVerificacao`), e contar só a digitada deixaria o
+ * limite sem efeito para quem tem celular antigo.
  */
 export async function pedirCodigoDeCadastro(
   banco: Banco,
   telefone: string,
 ): Promise<PedidoDeCadastro> {
+  const grafias = grafiasDoNumero(telefone);
   return comContexto(
     banco,
     { papel: 'sistema', motivo: 'pedir código de cadastro' },
     async (tx) => {
-      const [{ recentes } = { recentes: 0 }] = await tx
-        .select({ recentes: sql<number>`count(*)::int` })
-        .from(verificacoesDeTelefone)
-        .where(
-          and(
-            eq(verificacoesDeTelefone.telefone, telefone),
-            gt(verificacoesDeTelefone.criadaEm, minutosAtras(JANELA_EM_MINUTOS)),
-          ),
-        );
-      if (recentes >= PEDIDOS_NA_JANELA) return { limitado: true };
+      const contagem = await contarPedidos(
+        tx,
+        verificacoesDeTelefone,
+        verificacoesDeTelefone.criadaEm,
+        inArray(verificacoesDeTelefone.telefone, grafias),
+      );
+      if (contagem.naJanela >= PEDIDOS_NA_JANELA || contagem.noDia >= PEDIDOS_POR_DIA) {
+        return { limitado: true };
+      }
 
       await tx
         .update(verificacoesDeTelefone)
         .set({ usadaEm: new Date() })
         .where(
           and(
-            eq(verificacoesDeTelefone.telefone, telefone),
+            inArray(verificacoesDeTelefone.telefone, grafias),
             isNull(verificacoesDeTelefone.usadaEm),
           ),
         );
@@ -327,7 +355,15 @@ export class EmailJaCadastrado extends Error {
   }
 }
 
-export type CadastroPeloSite = { userId: string; accountId: string; novo: boolean };
+/** O número já é de um cliente. O cadastro não abre sessão nele: quem entra é o `/entrar`. */
+export class NumeroJaCadastrado extends Error {
+  override readonly name = 'NumeroJaCadastrado';
+  constructor() {
+    super('o número já tem cadastro');
+  }
+}
+
+export type CadastroPeloSite = { userId: string; accountId: string };
 
 /**
  * O cadastro pelo site — **uma transação só**, e só com o número provado.
@@ -336,9 +372,10 @@ export type CadastroPeloSite = { userId: string; accountId: string; novo: boolea
  * conferida, e tudo o mais acontece dentro da mesma transação: e-mail
  * repetido desfaz até a queima, e a pessoa tenta de novo com outro.
  *
- * Quem **já tem conta** e provou o número entra na conta que já existe, sem
- * criar outra: o código provou que o número é dele, então não há o que
- * esconder — e criar um segundo negócio por engano é pior que entrar.
+ * Quem **já tem conta** recebe `NumeroJaCadastrado`, e **nenhuma sessão**. A
+ * entrada em conta existente tem uma porta só, o `/entrar`, com o limite por
+ * contato e o teto diário. Uma segunda porta que abrisse sessão em conta
+ * existente seria uma segunda chance de adivinhar o código de alguém.
  */
 export async function cadastrarPeloSite(
   banco: Banco,
@@ -370,23 +407,15 @@ export async function cadastrarPeloSite(
           .returning({ telefone: verificacoesDeTelefone.telefone });
         if (verificacao === undefined) throw new VerificacaoInvalida();
 
+        // Nas duas grafias: quem já falou com o agente pode estar no contato
+        // sem o 9, mesmo que a Meta não tenha devolvido a grafia no envio.
         const [existente] = await tx
           .select({ id: contatos.id, userId: contatos.userId })
           .from(contatos)
-          .where(eq(contatos.telefone, verificacao.telefone))
+          .where(inArray(contatos.telefone, grafiasDoNumero(verificacao.telefone)))
           .limit(1);
 
-        if (existente !== undefined && existente.userId !== null) {
-          const [vinculo] = await tx
-            .select({ accountId: usuariosContas.accountId })
-            .from(usuariosContas)
-            .where(eq(usuariosContas.userId, existente.userId))
-            .orderBy(usuariosContas.criadoEm)
-            .limit(1);
-          if (vinculo !== undefined) {
-            return { userId: existente.userId, accountId: vinculo.accountId, novo: false };
-          }
-        }
+        if (existente !== undefined && existente.userId !== null) throw new NumeroJaCadastrado();
 
         let contatoId = existente?.id;
         if (contatoId === undefined) {
@@ -405,7 +434,7 @@ export async function cadastrarPeloSite(
           cpfCnpj: dados.cpfCnpj,
           nomeDaEmpresa: dados.nomeDaEmpresa,
         });
-        return { ...feito, novo: true };
+        return feito;
       },
     );
   } catch (erro) {

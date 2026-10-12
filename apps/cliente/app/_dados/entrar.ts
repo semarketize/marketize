@@ -9,7 +9,7 @@ import {
   quemEDoContato,
   trocarLinkPorSessao,
 } from '@marketize/db';
-import { grafiasDoNumero, telefoneDigitado } from '@marketize/whatsapp';
+import { telefoneDigitado } from '@marketize/whatsapp';
 import { banco } from './banco';
 import { gravarSessao } from './sessao';
 import { mandarCodigo } from './whatsapp';
@@ -66,7 +66,7 @@ export async function pedirCodigoParaEntrar(digitado: string): Promise<void> {
   const pedido =
     telefone === undefined
       ? { pedidoId: randomUUID() }
-      : await pedirCodigoDeEntrada(banco(), grafiasDoNumero(telefone));
+      : await pedirCodigoDeEntrada(banco(), telefone);
   await gravarCerco(pedido.pedidoId);
 
   if (pedido.codigo === undefined || pedido.para === undefined) return;

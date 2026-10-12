@@ -6,6 +6,7 @@ import {
   conferirCodigoDeCadastro,
   confirmarTelefoneDaVerificacao,
   EmailJaCadastrado,
+  NumeroJaCadastrado,
   pedirCodigoDeCadastro,
   VerificacaoInvalida,
 } from '@marketize/db';
@@ -145,6 +146,17 @@ export async function concluirCadastroPeloSite(dados: FormData): Promise<Resulta
     jarra.delete(COOKIE_DA_VERIFICACAO);
     return { ok: true };
   } catch (erro) {
+    if (erro instanceof NumeroJaCadastrado) {
+      // O número foi provado pelo código, então dizer que ele já tem conta não
+      // revela nada a quem não é o dono. Sessão não abre: a porta de conta
+      // existente é uma só, o /entrar.
+      jarra.delete(COOKIE_DA_VERIFICACAO);
+      return {
+        ok: false,
+        mensagem:
+          'Esse número já tem conta na Marketize. Entre pela tela de entrada, com o código.',
+      };
+    }
     if (erro instanceof EmailJaCadastrado) {
       return {
         ok: false,

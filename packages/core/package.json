@@ -11,7 +11,8 @@
     "./cobranca": "./src/cobranca/index.ts",
     "./conversa": "./src/conversa/index.ts",
     "./dominio": "./src/dominio/index.ts",
-    "./taxa": "./src/taxa/index.ts"
+    "./taxa": "./src/taxa/index.ts",
+    "./telefone": "./src/telefone/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
