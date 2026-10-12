@@ -108,7 +108,10 @@ await new Promise((resolver, rejeitar) => {
   const processo = spawn('pnpm', ['exec', 'tsx', join('scripts', 'migrate.ts')], {
     cwd: join(RAIZ, 'packages', 'db'),
     stdio: 'inherit',
-    env: { ...process.env, DATABASE_URL: url, NODE_ENV: 'development' },
+    // As duas URLs apontam para o banco local, **explicitamente**: o runner lê
+    // `DATABASE_URL_ADMIN`, e herdá-la do ambiente de quem roda o script
+    // poderia aplicar migration no banco de produção.
+    env: { ...process.env, DATABASE_URL: url, DATABASE_URL_ADMIN: url, NODE_ENV: 'development' },
   });
   processo.on('exit', (codigo) => {
     if (codigo === 0) return resolver();
@@ -203,6 +206,7 @@ console.log(`
 const ambiente = {
   ...process.env,
   DATABASE_URL: url,
+  DATABASE_URL_ADMIN: url,
   URL_DO_PORTAL: cliente,
   SEGREDO_DA_SESSAO: SEGREDO_DE_DESENVOLVIMENTO,
   // Sem WhatsApp ligado: o envio falha e o erro fica no log, que é o
