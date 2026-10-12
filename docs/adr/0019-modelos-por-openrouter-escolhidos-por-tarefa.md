@@ -2,6 +2,7 @@
 
 **Status:** Aceito · **Data:** 11/10/2026
 **Emenda:** [ADR-0004](0004-orquestracao-e-modelo-dos-agentes.md) §3 (um modelo para tudo → um modelo por tarefa, através de um intermediário) · [`docs/AI-SPEC-agente.md`](../AI-SPEC-agente.md) §2
+**Emendado em 12/10/2026** — a Anthropic direto sai: o produto usa só o OpenRouter. Ver a ressalva no §1.
 
 ## Contexto
 
@@ -29,6 +30,8 @@ A diferença entre o topo e a base é de **quarenta vezes**. Para a conversa, is
 O código já tinha uma porta para o modelo (`packages/agents/src/porta.ts`): os agentes pedem "responda isto neste formato" sem saber quem responde. Entra um segundo adaptador, `openrouter.ts`, ao lado do `anthropic.ts`.
 
 **Qual vale é decidido pelo ambiente:** com `OPENROUTER_API_KEY`, o OpenRouter; senão, com `ANTHROPIC_API_KEY`, a Anthropic direto; sem nenhuma, as frases fixas. Trocar de um para o outro é trocar uma variável, sem tocar no código.
+
+> **Ressalva de 12/10/2026.** O Marco decidiu que o produto usa **só o OpenRouter**. A chave da Anthropic direto deixa de existir no ambiente e saiu do `.env.example`: sem `OPENROUTER_API_KEY`, o WhatsApp responde com as frases fixas, e não há segunda opção. O que sai é o caminho direto, não o fornecedor — os modelos da Anthropic continuam sendo os padrões, chamados pelo OpenRouter. O custo dessa escolha: se o OpenRouter inteiro cair, o agente volta às frases fixas até ele voltar; a lista `models` cobre a falha de um modelo, não a do intermediário. O código ainda tem o caminho antigo (`anthropic.ts`, o desvio em `ambiente.ts` e o SDK em `packages/agents`), e a remoção está na lista de lançamento do `tasks/todo.md`.
 
 ### 2. O modelo de cada tarefa
 
@@ -77,7 +80,7 @@ O prompt estável (regras e base de conhecimento) é igual para todo mundo, e fi
 
 | Alternativa | Por que não |
 |---|---|
-| Anthropic direto, um modelo por tarefa | Funciona e tem menos um intermediário — fica como segundo adaptador, pronto. Perde a liberdade de usar modelo de outro fornecedor quando ele for o melhor para a tarefa |
+| Anthropic direto, um modelo por tarefa | Funciona e tem menos um intermediário — ficou como segundo adaptador até 12/10/2026, quando saiu (ressalva no §1). Perde a liberdade de usar modelo de outro fornecedor quando ele for o melhor para a tarefa |
 | Opus em tudo (o ADR-0004 como estava) | A conversa custaria 30 vezes mais, e conversa não ganha com modelo grande |
 | Roteamento automático do OpenRouter (`openrouter/auto`) | O modelo mudaria sem a gente saber, e cada modelo novo passa pela avaliação antes. Escolha explícita por tarefa |
 | Modelo mais barato em tudo, inclusive no plano | O plano decide onde vai o dinheiro do cliente; economizar centavos ali é o lugar errado |

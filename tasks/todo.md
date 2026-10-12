@@ -255,12 +255,12 @@ chamada a modelo no código. Contrato em [`docs/AI-SPEC-agente.md`](../docs/AI-S
   - Antes: Marco confere as expectativas em `packages/agents/avaliacao/casos.ts` — é rascunho até isso
   - O juiz do plano só vira portão depois de calibrado contra a leitura do Marco
 - [ ] **T3.7 — Ligar em produção**
-  - Hostinger, **worker**: `DATABASE_URL`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TOKEN`, `URL_DO_PORTAL`, `ANTHROPIC_API_KEY`. Hoje `/whatsapp` responde 503 lá
+  - Hostinger, **worker**: `DATABASE_URL`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TOKEN`, `URL_DO_PORTAL`, `OPENROUTER_API_KEY` (a Anthropic direto saiu em 12/10/2026, ADR-0019). Hoje `/whatsapp` responde 503 lá
   - Hostinger, **app**: `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TOKEN`, `WHATSAPP_NUMERO_DO_AGENTE` — sem elas o `/entrar` não envia nada
   - `pnpm db:migrate` no Supabase (aplica a 0005)
   - Meta: o webhook aponta para uma função de um projeto Supabase antigo (`urrtwbqmakctvjjvohbt`), que não responde. Trocar para `https://worker.semarketize.com/whatsapp` **depois** das variáveis do worker — a Meta recusa endereço que não responde ao aperto de mão
 - [ ] **T3.8 — Nome de exibição na Meta** — "Marketize" está `DECLINED` e não foi reenviado; o envio fica limitado até a aprovação. Pôr `semarketize.com` no ar antes de reenviar (hoje entrega o certificado de outro domínio)
-- [ ] **T3.9 — LGPD do agente** — a conversa vai à Anthropic para ser respondida: a política de privacidade precisa nomear o processamento por IA e o operador, e o histórico precisa de prazo de retenção (proposta: 12 meses após a última mensagem)
+- [ ] **T3.9 — LGPD do agente** — a conversa vai ao OpenRouter e ao fornecedor do modelo para ser respondida: a política de privacidade precisa nomear o processamento por IA e o operador, e o histórico precisa de prazo de retenção (proposta: 12 meses após a última mensagem)
 - [ ] **T3.10 — Áudio** — a API do modelo não recebe áudio; o RF-63 pede. Escolher fornecedor de transcrição, com custo
 - [ ] **T3.11 — Cliente com dois negócios** — hoje a conversa não grava briefing dele (o modelo não escolhe conta). Falta a escolha por menu numerado, decidida pelo código
 
@@ -361,10 +361,67 @@ Referência de código: o app antigo (`~/Downloads/Marketize App.zip`, em `supab
 - [ ] Trocar política, termos e exclusão de dados do "App da Marketize" no painel da Meta (guia, Parte 2.1)
 - [ ] Diretrizes de campanha (guia, Parte 0)
 
-**Para abrir a outros usuários, por ordem de impacto:** (1) cobrança da taxa — B11 + conta no Asaas (guia, Parte 6): hoje só conta isenta sobe campanha; (2) análise da Meta só com as 6 permissões — sem ela só testadores conectam; (3) primeira campanha real; (4) nome "Marketize" no WhatsApp (Parte 5); (5) `gsd-secure-phase` antes de dinheiro de cliente, diretrizes do Marco, dado real no painel.
+**Para abrir a outros usuários:** a lista completa está na seção "Lançamento", no fim deste arquivo (levantada em 12/10/2026). Ela substitui a lista curta que ficava aqui.
 
 **Próximo trabalho de código:**
 - [ ] Ligar dado real nas telas que em produção agora mostram o vazio: `_dados/` ainda lê `packages/fixtures` em `marca`, `ofertas`, `criativos`, `notificacoes`, `solicitacoes`, `cobrancas`, `pagamento`, `planos`, `atividade` e o progresso dos cursos. Começar por `/anuncios`, lendo a tabela `campanhas`
 - [ ] Sessão que renova no middleware (ADR-0015 §4)
 
-**Fica para depois do beta, nesta ordem:** parar a campanha quando o custo por conversa passar do alvo · relatório diário automático · Estrategista e plano de mídia no caminho · cadastro pelo site com Google · campanha criada pelo agente sozinho (nível 1).
+**Fica para depois do beta, nesta ordem:** parar a campanha quando o custo por conversa passar do alvo · relatório diário automático · Estrategista e plano de mídia no caminho · campanha criada pelo agente sozinho (nível 1). O cadastro com Google saiu da lista: foi descontinuado em 12/10/2026 (ADR-0021).
+
+---
+
+# Lançamento — o que falta para abrir a outros usuários
+
+Levantado em 12/10/2026, a pedido do Marco: o que separa o sistema de hoje de um que aceita gente de fora, pagando. Cada item diz quem faz — **Marco** (painel, conta, texto, decisão) ou **código** — e o que já tinha tarefa aponta para ela, em vez de repetir.
+
+**Onde estamos:** cadastro, entrada por código, o agente no WhatsApp, a conexão com a Meta e a campanha pela conversa estão construídos e no ar na Hostinger. Mas só conta **isenta** sobe campanha, porque a cobrança não existe; a IA está nas frases fixas, por falta de crédito; e a Meta só deixa conectar quem é testador do app.
+
+## 1. Sem isto, ninguém de fora entra
+
+- [ ] **L1 — Cobrar a taxa** (B11 + Asaas). *Código:* o B11 inteiro — PIX em três mensagens, só sobe depois do webhook, complemento no meio do mês, aviso de renovação — e o cliente do Asaas **por conta**: hoje `ASAAS_CLIENTE` é um só para o sistema, e com duas contas cobra tudo no nome da primeira. *Marco:* conta no Asaas aprovada e as chaves (guia, Parte 6). Hoje o pagamento é andaime: mostra QR e não move dinheiro
+- [ ] **L2 — Análise da Meta com as seis permissões** (achado da T0.2). Sem ela, só testador do app conecta a conta de anúncio. *Marco:* trocar política, termos e exclusão de dados do app para `semarketize.com` (hoje apontam para `marketize-app.lovable.app`) e enviar a análise só com `ads_management`, `ads_read`, `business_management`, `pages_show_list`, `pages_read_engagement` e `instagram_basic`. A Meta costuma pedir a verificação da empresa e um vídeo do fluxo — o vídeo sai do L4
+- [ ] **L3 — Crédito no OpenRouter, com limite na chave** (ponto de retomada). Sem crédito, o agente só usa frases prontas e não monta campanha
+- [ ] **L4 — A primeira campanha real** (ponto de retomada, T0.2): conta isenta, conectar, pedir, SIM. É o que valida os nomes de objetivo, o `call_to_action` e o `advantage_audience` contra a Meta de verdade
+- [ ] **L5 — As regras do agente, escritas e avaliadas.** *Marco:* as diretrizes de campanha (guia, Parte 0) — hoje é rascunho em `knowledge/diretrizes-de-campanha.ts`. *Código:* a avaliação (T3.6). É o portão de go-live da Fase 11: o agente decide onde vai o dinheiro do cliente
+- [ ] **L6 — LGPD mínima para dado de terceiro** (T0.20 e T3.9). A política de privacidade não nomeia nenhum operador: precisa citar o OpenRouter e o fornecedor do modelo (a conversa passa por eles), a Meta, o Asaas, o Supabase e a Hostinger, o prazo de retenção do histórico e o caminho da exclusão. **Não existe exclusão de conta no produto** — no lançamento basta um caminho manual com prazo, desde que escrito na política. *Marco:* revisão jurídica e o prazo de retenção (proposta: 12 meses). *Código:* o texto da política
+- [ ] **L7 — Portão de segurança antes do primeiro dinheiro de cliente** (Dia 8 do beta): `gsd-secure-phase` sobre escrita na conta de anúncio, token cifrado, teto, interruptor, isenção só por operador e isolamento
+- [ ] **L8 — "Como estão meus anúncios?" e "pausa"** (B9 e B10). Quem paga precisa ver o resultado e conseguir parar pela conversa, com confirmação. Sem o B10, parar exige o Gerenciador de Anúncios — que a pessoa tem, mas o produto prometeu a conversa
+
+## 2. O app cliente
+
+Em produção, as telas sem dado real mostram o estado vazio, nunca o exemplo (12/10/2026). O que falta:
+
+- [ ] **L9 — Remover o login com o Google** (ADR-0021, ressalva de 12/10/2026): o botão escondido e `googleLigado` em `apps/cliente/app/criar-conta/`, e `BotaoDoGoogle` em `packages/ui`, com o export. Nenhuma variável de ambiente envolvida
+- [ ] **L10 — Remover a Anthropic direto** (ADR-0019, ressalva de 12/10/2026): `packages/agents/src/anthropic.ts` e o teste dele, o desvio em `ambiente.ts`, a mensagem de `avaliacao/rodar.ts`, o exemplo de código no `docs/AI-SPEC-agente.md` e a dependência `@anthropic-ai/sdk` — esta muda o `pnpm-lock.yaml`, então vai junto com um deploy acompanhado. *Marco:* tirar `ANTHROPIC_API_KEY` das variáveis do worker na Hostinger
+- [ ] **L11 — `/anuncios` lendo a tabela `campanhas`.** É para onde a pessoa vai depois do SIM, e hoje `_dados/campanhas.ts` lê fixture: em produção mostra vazio mesmo com campanha no ar. As métricas dependem do B9
+- [ ] **L12 — Cobranças e pagamento reais** (`_dados/cobrancas.ts`, `_dados/pagamento.ts`): histórico de PIX, faixa aplicada, memória de cálculo e saldo de verba sem taxa — critério da Fase 6. Vem com o L1
+- [ ] **L13 — Negócio e criativos reais** (`_dados/negocio.ts`, `_dados/criativos.ts`): o negócio ainda tira marca, ofertas e perfil do exemplo, e a galeria do ADR-0012 é toda fixture
+- [ ] **L14 — Solicitações, notificações e atividade** (`_dados/solicitacoes.ts`, `notificacoes.ts`, `atividade.ts`). Menos urgente: o pedido acontece na conversa, e a tela é histórico
+- [ ] **L15 — A sessão renova** (T0.25). Hoje vale 30 dias cravados, e quem usa todo dia é derrubado no 31º. Não bloqueia; incomoda
+- Fora do lançamento: `cursos` e `planos` (área de membros, Fase 10, e o upsell da Q7)
+- A T0.26 (link novo para ação sensível) continua sem bloquear: não existe tela de desconectar a conta de anúncio nem de alterar cobrança. Passa a bloquear no dia em que uma delas nascer
+
+## 3. Operação e segurança
+
+- [ ] **L16 — Saber quando quebra.** Não há monitoramento de erro nem de disponibilidade: a falha de build de 12/10, que deixou a produção quatro deploys atrás, só apareceu porque alguém olhou. Mínimo: alerta de site fora do ar nos três endereços e os alertas do banco (T0.18)
+- [ ] **L17 — Backup e volta atrás.** Confirmar o backup do Supabase no plano contratado e escrever como voltar um deploy na Hostinger, testado — critério da Fase 11
+- [ ] **L18 — Mensagens fora da janela de 24 horas.** Só o modelo `codigo_de_verificacao` está aprovado na Meta. O aviso de renovação do fim do ciclo (B11) e qualquer mensagem que o sistema mande sem a pessoa ter falado antes precisam de modelo aprovado, ou a Meta não entrega. *Código:* listar quais. *Marco:* aprovar na Meta
+- [ ] **L19 — Nome "Marketize" no WhatsApp** (T3.8, guia Parte 5): recusado, e o envio fica limitado até a aprovação. Depende do site `semarketize.com` no ar
+- [ ] **L20 — WAF na frente do gestor** (T0.29)
+- [ ] **L21 — Conferir e fechar T0.13 e T0.14.** O login do operador por e-mail e senha existe desde 08/10 (`6eb0bdf`), e as duas tarefas seguem abertas
+- [ ] **L22 — Confirmar que o CI roda no GitHub a cada envio.** A T0.4 registra que ele nunca tinha rodado lá, e o `gh` não está instalado nesta máquina para conferir
+
+## 4. Decisões do Marco
+
+- **Cliente com dois negócios** (T3.11): hoje a conversa não grava o briefing de quem tem dois. Lançar com um negócio por pessoa, ou construir a escolha por menu antes?
+- **Áudio** (B7, T3.10): o RF-63 pede, e o beta prometia texto ou áudio. Lançar só com texto, ou esperar a transcrição?
+- **Upsell premium** (Q7): o agente oferece criativo premium, e a assinatura não existe. Desligar a oferta no lançamento, ou decidir o meio de pagamento agora?
+- **Revisão jurídica** (T0.20): o sistema já está no ar sem ela. Ela vira condição antes do primeiro cliente de fora?
+
+## Ordem sugerida
+
+1. **Marco, em paralelo, desde já:** L3 (crédito), L2 (os textos da Meta no domínio próprio), a conta no Asaas (L1), as diretrizes (L5), o jurídico (L6) e as quatro decisões acima
+2. **Código, nesta ordem:** L9 e L10 (limpeza curta) → L4, assim que houver crédito → L1 com L12 → L8 com L11
+3. **Antes do primeiro cliente pagante:** L7, L6 publicada, L16, L17 e L18
+4. **Logo depois de abrir:** L13, L14, L15, L19, L20, L21 e L22

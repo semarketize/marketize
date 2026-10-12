@@ -2,6 +2,7 @@
 
 **Status:** Aceito · **Data:** 11/10/2026
 **Emenda:** [ADR-0015](0015-entrada-por-codigo-e-sessao-que-renova.md) §1 (o resumo do código deixa de ser `unique`) e §3 (o limite de pedidos vai para o banco) · [ADR-0014](0014-identidade-cadastro-e-sessao.md) §3 (o cadastro deixa de nascer só do link do agente) · [ADR-0013](0013-o-whatsapp-e-o-produto.md) (o site passa a abrir conta; o produto continua sendo o agente)
+**Emendado em 12/10/2026** — o login com o Google foi descontinuado. Ver a ressalva logo depois do parágrafo do botão.
 
 ## Contexto
 
@@ -47,6 +48,8 @@ O `/criar-conta` deixa de ser andaime. A sequência: nome e e-mail → WhatsApp 
 A verificação do número tem tabela própria (`verificacoes_de_telefone`), presa ao telefone e não a um contato: o número digitado só vira contato quando o cadastro termina. **Quem já é cliente e prova o número não ganha sessão**: recebe "esse número já tem conta" e vai para o `/entrar`. A entrada em conta existente tem uma porta só — uma segunda porta que abrisse sessão seria uma segunda chance de adivinhar o código de alguém (achado da revisão de segurança de 11/10/2026).
 
 O botão do Google fica **escondido** até o login com o Google existir (falta a rota de retorno e as credenciais do Google). Um botão que responde "ainda não" é pior que nenhum botão.
+
+> **Ressalva de 12/10/2026.** O Marco **descontinuou** o login com o Google: ele não vai existir. As portas continuam as duas deste ADR — o código pelo WhatsApp no site e o link do agente —, e nenhuma depende de conta de terceiro. O botão escondido, a propriedade `googleLigado` do `/criar-conta` e o componente `BotaoDoGoogle` de `packages/ui` saem do código; a remoção está na lista de lançamento do `tasks/todo.md`.
 
 **O produto continua sendo o agente** (ADR-0013). A tela final do cadastro leva para a conversa, e o `/entrar` oferece as duas portas a quem não tem conta: o site e o agente.
 
