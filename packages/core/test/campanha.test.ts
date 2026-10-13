@@ -124,6 +124,38 @@ describe('o resumo que vai para o WhatsApp', () => {
   it('diz até quando vai', () => {
     expect(texto).toContain('19/10');
   });
+
+  const base = {
+    negocio: 'Padaria Souza',
+    objetivo: 'mensagens' as const,
+    verbaDiariaEmCentavos: 2000,
+    verbaTotalEmCentavos: 14000,
+    dias: 7,
+    onde: 'BH',
+    idadeMinima: 25,
+    idadeMaxima: 55,
+    anuncio: 'o post',
+    termino: new Date('2026-10-19T12:00:00-03:00'),
+  };
+
+  it('conta isenta não vê linha de taxa', () => {
+    expect(texto).not.toContain('Taxa de gestão');
+  });
+
+  it('quem paga vê a taxa antes do SIM, e o SIM diz que vem um PIX', () => {
+    const comTaxa = resumoDaProposta({
+      ...base,
+      taxa: { valorEmCentavos: 4200, pontosBase: 3000 },
+    });
+    expect(comTaxa).toContain('Taxa de gestão da Marketize: R$ 42,00 (30% sobre a verba do mês)');
+    expect(comTaxa).toMatch(/SIM\*? para eu mandar o PIX da taxa.*Padaria Souza/s);
+  });
+
+  it('taxa coberta diz que está coberta, e não pede PIX', () => {
+    const coberta = resumoDaProposta({ ...base, taxa: { valorEmCentavos: 0, pontosBase: 2000 } });
+    expect(coberta).toContain('já coberta');
+    expect(coberta).not.toContain('PIX');
+  });
 });
 
 describe('o SIM', () => {

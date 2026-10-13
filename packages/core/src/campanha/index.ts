@@ -197,6 +197,13 @@ export function resumoDaProposta(proposta: {
   idadeMaxima: number;
   anuncio: string;
   termino: Date;
+  /**
+   * A taxa de gestão desta campanha, para quem paga. Ausente para a conta
+   * isenta. **Aparece antes do SIM**: quem confirma precisa saber quanto vai
+   * pagar, e a cobrança que vem depois nunca sai maior que esta — a faixa só
+   * melhora dentro do mês.
+   */
+  taxa?: { valorEmCentavos: number; pontosBase: number } | undefined;
 }): string {
   const termino = proposta.termino.toLocaleDateString('pt-BR', {
     day: '2-digit',
@@ -212,9 +219,22 @@ export function resumoDaProposta(proposta: {
     `• Quem: de ${String(proposta.idadeMinima)} a ${String(proposta.idadeMaxima)} anos`,
     `• Verba: ${emReais(proposta.verbaDiariaEmCentavos)} por dia, por ${String(proposta.dias)} dias — ${emReais(proposta.verbaTotalEmCentavos)} no total, pagos à Meta no cartão da sua conta de anúncios`,
     `• Termina em ${termino}, e a Meta nunca gasta mais que o total`,
+    ...linhaDaTaxa(proposta.taxa),
     '',
-    `Responda *SIM* para eu subir a campanha na *${proposta.negocio}*. Para mudar alguma coisa, é só me dizer o quê.`,
+    proposta.taxa === undefined || proposta.taxa.valorEmCentavos === 0
+      ? `Responda *SIM* para eu subir a campanha na *${proposta.negocio}*. Para mudar alguma coisa, é só me dizer o quê.`
+      : `Responda *SIM* para eu mandar o PIX da taxa e subir a campanha na *${proposta.negocio}* assim que ele cair. Para mudar alguma coisa, é só me dizer o quê.`,
   ].join('\n');
+}
+
+function linhaDaTaxa(taxa: { valorEmCentavos: number; pontosBase: number } | undefined): string[] {
+  if (taxa === undefined) return [];
+  if (taxa.valorEmCentavos === 0) {
+    return ['• Taxa de gestão: já coberta pelo que você pagou neste mês'];
+  }
+  return [
+    `• Taxa de gestão da Marketize: ${emReais(taxa.valorEmCentavos)} (${String(taxa.pontosBase / 100)}% sobre a verba do mês), por PIX, antes de subir`,
+  ];
 }
 
 /**
