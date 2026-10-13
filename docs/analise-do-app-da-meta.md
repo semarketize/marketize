@@ -28,6 +28,13 @@ São as seis que o código pede no login (`packages/ads/src/oauth.ts`), mais um 
 
 Mantenha também **`public_profile`**: vem com todo login e não passa por análise.
 
+### Um login só: o do Facebook
+
+O cliente **não** precisa entrar com o Instagram separado. O Instagram que anuncia é o **Instagram profissional ligado à Página** — e é por isso que o criativo exige os dois juntos (ADR-0012). Entrando com o Facebook e escolhendo a Página, o `instagram_basic` já lê a conta e os posts dela.
+
+- **Instagram Public Content Access** serve para ler conteúdo público de **outras** contas (busca por hashtag, perfil de concorrente). Os posts do próprio cliente não precisam dele. Pedir sem usar é motivo de recusa.
+- As **`instagram_business_*`** são de outro caminho: o login direto com o Instagram, para contas sem Página. Não é o nosso — o anúncio da Meta exige a Página.
+
 ### Excluir do rascunho
 
 Todo o resto. Em especial, porque são as que mais aparecem:
@@ -130,3 +137,40 @@ O painel pergunta, para cada permissão, se os dados são usados só para o que 
 - a guarda segue a política de privacidade, §8.
 
 Se alguma pergunta não couber nisso, me mostre antes de responder.
+
+---
+
+## 7. Permissões para funções que ainda não existem
+
+**Não peça agora.** Cada permissão pedida precisa aparecer no vídeo, em uso; pedir para "depois" é o jeito mais comum de ter tudo recusado — inclusive as seis que importam. Quando a função existir, abre-se uma análise nova só com o que ela usa, e as aprovadas continuam aprovadas.
+
+| Função futura | Permissão que ela vai pedir |
+|---|---|
+| Responder comentários dos anúncios e posts pelo agente | `pages_manage_engagement`, `pages_read_user_content`, `instagram_manage_comments` |
+| Ler os números do Instagram orgânico (alcance dos posts) para o plano | `instagram_manage_insights`, `read_insights` |
+| Anúncio de cadastro (formulário da Meta) e os contatos indo para o agente | `leads_retrieval`, `pages_manage_ads`, `pages_manage_metadata` |
+| Responder o Direct do Instagram e o Messenger | `instagram_manage_messages`, `pages_messaging`, `Human Agent` |
+| Publicar no feed pelo agente (criativo premium, Q7) | `instagram_content_publish`, `pages_manage_posts` |
+| Anunciar produtos de catálogo (loja) | `catalog_management` |
+| Ver concorrentes por hashtag e perfil público | **Instagram Public Content Access** |
+
+---
+
+## 8. A primeira campanha de teste — e o vídeo, gravados juntos
+
+A campanha de teste é o que faz o passo *teste de API* de cada permissão ficar verde, e o vídeo é a gravação dela. Fazendo os dois de uma vez, uma tarde resolve.
+
+**O que precisa estar pronto antes** (conferido em 13/10):
+
+- [ ] **Crédito no OpenRouter.** A conta da chave que está no `.env` e na Hostinger mostra **US$ 0** de crédito e **nenhum limite de gasto**. Sem crédito, o agente responde com frases prontas e não monta a proposta. Ponha o crédito **na mesma conta da chave** (US$ 10 sobram para o teste) e um limite de US$ 15 na chave.
+- [ ] **O segredo do app de login na Hostinger** (`META_LOGIN_APP_SECRET`, no site `app.semarketize.com`) — guia, Parte 2.5. Sem ele, o botão "Conectar com o Facebook" diz que a conexão não está ligada.
+- [x] **A conta isenta:** "Decor Colors", pelo número 75 99201-0016. Isenta não paga taxa, mas **a verba dos anúncios é de verdade**, no cartão da sua conta de anúncios.
+
+**A campanha:** objetivo **mensagens**, **R$ 15 por dia, por 1 dia** — o mínimo que a Meta aceita para esse objetivo. No fim do vídeo você manda **PAUSAR**, e o gasto real fica perto de zero.
+
+**No dia:**
+
+1. Abra o WhatsApp Web e o navegador lado a lado, e comece a gravar (Cmd+Shift+5).
+2. Siga as dez cenas da seção 3, do número 75 99201-0016.
+3. Me avise quando começar: eu acompanho pelo banco cada passo (conexão, proposta, campanha) e, se algo travar, corrijo na hora.
+4. Depois, eu limpo o rascunho e colo os textos pelo seu Chrome; você anexa o vídeo e envia.
