@@ -59,7 +59,7 @@ export default function Privacidade() {
   return (
     <Documento
       titulo="Política de privacidade"
-      atualizadoEm="8 de outubro de 2026"
+      atualizadoEm="13 de outubro de 2026"
       resumo="Que dados a gente trata, com qual base legal, por quanto tempo, e como você pede para apagar."
     >
       <h2>1. Que dados tratamos</h2>
@@ -268,26 +268,30 @@ export default function Privacidade() {
       <ul>
         <li>
           <span>
-            <strong>Meta:</strong> o necessário para criar e gerenciar os anúncios na sua própria
-            conta, e para entregar as mensagens do WhatsApp.
+            <strong>Meta Platforms (Facebook, Instagram e WhatsApp):</strong> o necessário para
+            criar e gerenciar os anúncios na sua própria conta, e para entregar as mensagens do
+            WhatsApp.
           </span>
         </li>
         <li>
           <span>
-            <strong>Provedor de modelo de IA:</strong> o contexto do seu negócio, para gerar
-            estratégia e criativos.
+            <strong>
+              OpenRouter, e o fornecedor do modelo de IA que ele aciona (hoje, a Anthropic):
+            </strong>{' '}
+            a conversa e o contexto do seu negócio, para responder, gerar a estratégia e montar as
+            campanhas. Cada chamada pede um fornecedor que não guarda o conteúdo.
           </span>
         </li>
         <li>
           <span>
-            <strong>Provedor de pagamento:</strong> nome, e-mail, CPF ou CNPJ e o valor, para emitir
-            a cobrança.
+            <strong>Asaas:</strong> nome, e-mail, telefone, CPF ou CNPJ e o valor, para emitir a
+            cobrança da taxa de gestão.
           </span>
         </li>
         <li>
           <span>
-            <strong>Infraestrutura:</strong> os serviços que hospedam a plataforma, o banco de dados
-            e os arquivos que você envia.
+            <strong>Supabase e Hostinger:</strong> o banco de dados e os arquivos que você envia
+            (Supabase), e a hospedagem da plataforma (Hostinger).
           </span>
         </li>
       </ul>
