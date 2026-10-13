@@ -151,7 +151,7 @@ Para conferir você mesmo:
 2. Digite o nome ou o e-mail do Facebook da pessoa.
 3. A pessoa precisa aceitar o convite em [developers.facebook.com/requests](https://developers.facebook.com/requests). Mande o link para ela.
 
-**Para abrir a todos — pedir a análise da Meta** (depois do beta, com o fluxo funcionando): em **Revisão do app** → **Permissões e recursos**, clique em **Solicitar acesso avançado** só nas seis permissões da tabela. A Meta pede, para cada uma, um vídeo mostrando o uso (o cliente clicando em "Conectar com a Meta" e a campanha subindo) e um texto explicando por quê. Peça **só as seis**. O rascunho de análise que existe hoje no app (nunca enviado) tem umas setenta permissões marcadas — Threads, jogos, publicação no Instagram… Desmarque as outras antes de enviar: pedir o que o app não usa é o jeito mais comum de ter tudo recusado.
+**Para abrir a todos — pedir a análise da Meta.** *Atualizado em 13/10/2026:* o que manter e o que excluir no rascunho, os textos para colar em cada permissão, o roteiro do vídeo e o que fazer antes de enviar estão em [`analise-do-app-da-meta.md`](analise-do-app-da-meta.md). O resumo, como estava: em **Revisão do app** → **Permissões e recursos**, clique em **Solicitar acesso avançado** só nas seis permissões da tabela. A Meta pede, para cada uma, um vídeo mostrando o uso (o cliente clicando em "Conectar com a Meta" e a campanha subindo) e um texto explicando por quê. Peça **só as seis**. O rascunho de análise que existe hoje no app (nunca enviado) tem umas setenta permissões marcadas — Threads, jogos, publicação no Instagram… Desmarque as outras antes de enviar: pedir o que o app não usa é o jeito mais comum de ter tudo recusado.
 
 ### 2.5 Colocar na Hostinger
 
