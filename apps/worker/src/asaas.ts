@@ -49,6 +49,23 @@ export type DependenciasDoPagamento = {
   marcarProcessado: (idDoEvento: string) => Promise<void>;
   /** O telefone de quem recebe o aviso daquela conta. */
   telefoneDaConta: (accountId: string) => Promise<string | undefined>;
+  /**
+   * O pagamento de um PIX da conversa caiu: sobe a campanha da proposta (B11).
+   *
+   * Ausente — sem a Meta ou sem a cobrança ligadas —, o aviso de sempre sai e
+   * a campanha não sobe. Presente, ele mesmo avisa a pessoa, nomeando o
+   * negócio, e cuida da devolução se a campanha não subir.
+   */
+  aoConfirmarProposta?: ((cobranca: CobrancaLida) => Promise<void>) | undefined;
+  /**
+   * Para onde vai a subida da campanha, que não cabe na resposta HTTP.
+   *
+   * Subir na Meta são várias chamadas, e o Asaas reentrega o que demora. Em
+   * produção a função só dispara; o dinheiro já está marcado como pago antes
+   * dela, e a reentrega acha a cobrança paga e não faz nada. Ausente, como nos
+   * testes, o webhook espera a subida terminar.
+   */
+  agendar?: ((trabalho: Promise<void>) => void) | undefined;
   agora?: () => Date;
 };
 
@@ -92,7 +109,20 @@ export function criarWebhookDePagamento(deps: DependenciasDoPagamento) {
 
       // `undefined` significa que outra entrega já pagou esta cobrança. Sem o
       // aviso, e sem erro: o estado final é o certo, e é só isso que importa.
-      if (cobranca !== undefined) await avisar(deps, cobranca);
+      if (cobranca !== undefined) {
+        if (cobranca.propostaId !== null && deps.aoConfirmarProposta !== undefined) {
+          const subida = deps.aoConfirmarProposta(cobranca).catch((erro: unknown) => {
+            console.error(
+              `[pagamento] pago, mas a campanha da cobrança ${cobranca.id} não subiu`,
+              erro,
+            );
+          });
+          if (deps.agendar === undefined) await subida;
+          else deps.agendar(subida);
+        } else {
+          await avisar(deps, cobranca);
+        }
+      }
     }
 
     await deps.marcarProcessado(evento.idDoEvento);

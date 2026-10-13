@@ -14,24 +14,44 @@ import {
 import type { CampanhaNaConversa } from '@marketize/agents';
 import {
   avaliarPedido,
+  emReais,
   resumoDaProposta,
   type PedidoDeCampanha,
   type ValoresDaCampanha,
 } from '@marketize/core/campanha';
+import { venceEm } from '@marketize/core/cobranca';
+import { calcularCobranca } from '@marketize/core/taxa';
 import {
   aceitarProposta,
+  anotarIdDoProvedor,
   campanhasNoAr,
+  cancelarCobrancaSemProvedor,
+  clienteNoProvedorDa,
+  cobrancaAbertaDaConta,
   conexaoMetaDaConta,
   concluirCampanha,
+  confirmarCobrancaDeZero,
   controlesDaContaDe,
+  criarPedidoComCobranca,
+  estadoDoCiclo,
+  gravarClienteNoProvedor,
   gravarProposta,
   guardarPostsMostrados,
+  liberarPropostaReservada,
+  marcarReembolsada,
+  pagadorDaConta,
   propostaPendente,
+  propostaPorId,
+  registrarFala,
   registrarProgressoDaCampanha,
+  reservarPropostaParaPagamento,
   type Banco,
+  type CobrancaLida,
   type ConexaoMeta,
   type PropostaPendente,
 } from '@marketize/db';
+import { clienteDaConta, type ProvedorDePagamento } from '@marketize/pagamento';
+import { enviarImagem, enviarTexto, type ConfiguracaoDeEnvio } from '@marketize/whatsapp';
 
 /**
  * A campanha pedida na conversa — ADR-0020, emenda.
@@ -55,18 +75,70 @@ export type ConfiguracaoDaMeta = {
 
 type Envio = (texto: string) => Promise<string>;
 
-type Contexto = {
+/**
+ * A cobrança da taxa pela conversa (B11).
+ *
+ * **Ausente sem `ASAAS_CHAVE`**, e aí só a conta isenta sobe campanha — como
+ * antes do B11. O worker não cai no andaime aqui: um PIX de mentira mandado a
+ * um cliente de verdade é pior do que dizer que a cobrança não está ligada.
+ */
+export type PagamentoNaConversa = {
+  provedor: ProvedorDePagamento;
+  /** Injetável para teste. */
+  agora?: () => Date;
+};
+
+export type ContextoDaCampanha = {
   banco: Banco;
   meta: ConfiguracaoDaMeta;
   accountId: string;
   nomeDoNegocio: string;
   contatoId: string;
   enviar: Envio;
+  /** A imagem para a mesma pessoa — o QR do PIX. */
+  enviarImagem: (imagem: Uint8Array, legenda: string) => Promise<void>;
   /** Registra no histórico o que o sistema mandou — o modelo precisa saber. */
   registrar: (texto: string) => Promise<void>;
   /** O link de entrar no portal, já apontando para o destino. */
   linkDoPortal: (destino: '/ativar/conectar') => Promise<string>;
+  pagamento?: PagamentoNaConversa | undefined;
 };
+
+type Contexto = ContextoDaCampanha;
+
+/**
+ * O contexto da campanha para uma pessoa, montado do mesmo jeito pelos dois
+ * caminhos que falam com ela: a conversa (`webhook.ts`) e o pagamento
+ * confirmado (`asaas.ts`), que chega sem mensagem nenhuma da pessoa.
+ */
+export function montarContexto(dados: {
+  banco: Banco;
+  meta: ConfiguracaoDaMeta;
+  envio: ConfiguracaoDeEnvio;
+  telefone: string;
+  accountId: string;
+  nomeDoNegocio: string;
+  contatoId: string;
+  linkDoPortal: (destino: '/ativar/conectar') => Promise<string>;
+  pagamento?: PagamentoNaConversa | undefined;
+}): ContextoDaCampanha {
+  return {
+    banco: dados.banco,
+    meta: dados.meta,
+    accountId: dados.accountId,
+    nomeDoNegocio: dados.nomeDoNegocio,
+    contatoId: dados.contatoId,
+    enviar: (texto) => enviarTexto(dados.envio, { para: dados.telefone, texto }),
+    enviarImagem: async (imagem, legenda) => {
+      await enviarImagem(dados.envio, { para: dados.telefone, imagem, tipo: 'image/png', legenda });
+    },
+    registrar: async (texto) => {
+      await registrarFala(dados.banco, { contatoId: dados.contatoId, papel: 'agente', texto });
+    },
+    linkDoPortal: dados.linkDoPortal,
+    pagamento: dados.pagamento,
+  };
+}
 
 /** Os posts que entram na lista numerada. Mais que isso não cabe numa olhada no celular. */
 const POSTS_NA_LISTA = 5;
@@ -166,7 +238,14 @@ export async function tratarPedido(ctx: Contexto, pedido: PedidoDeCampanha): Pro
     postId: postEscolhido.id,
   };
 
+  const taxa = await taxaDaProposta(ctx, avaliado.valores.verbaTotalEmCentavos);
+  if (taxa === 'negociado') {
+    await dizer(ctx, NEGOCIADO);
+    return;
+  }
+
   const resumo = resumoDaProposta({
+    ...(taxa === undefined ? {} : { taxa }),
     negocio: ctx.nomeDoNegocio,
     objetivo: avaliado.valores.objetivo,
     verbaDiariaEmCentavos: avaliado.valores.verbaDiariaEmCentavos,
@@ -276,14 +355,15 @@ function mesmaCidade(a: string, b: string): boolean {
 }
 
 /**
- * O SIM a uma proposta pendente: sobe na Meta.
+ * O SIM a uma proposta pendente.
  *
  * As travas, na ordem em que são conferidas — cada uma para tudo antes da
  * primeira chamada de escrita:
  *
  *   1. o interruptor geral (`ESCRITA_EM_ADS`) e o da conta;
- *   2. a taxa: no beta, só a conta isenta sobe — a cobrança (B11) não existe;
- *   3. a conexão ainda aponta para a mesma conta de anúncio da proposta;
+ *   2. a conexão ainda aponta para a mesma conta de anúncio da proposta;
+ *   3. a taxa: a conta isenta sobe na hora; a que paga recebe o PIX, e a
+ *      campanha sobe só quando o webhook do Asaas confirmar (B11);
  *   4. a proposta vira `aceita` numa transação com a campanha (`unique`),
  *      e quem perde a corrida não chama a Meta;
  *   5. o teto — orçamento total da campanha — é lido de volta pela Meta antes
@@ -304,21 +384,25 @@ export async function executarSim(ctx: Contexto, proposta: PropostaPendente): Pr
     return;
   }
 
-  if (!controles.isentaDeTaxa) {
-    console.warn(`[campanha:sem-cobranca] SIM de conta não isenta (conta ${ctx.accountId}).`);
-    await dizer(
-      ctx,
-      'Antes de subir, falta a cobrança da taxa de gestão — e ela ainda não está ligada por aqui. A equipe já foi avisada e te chama para concluir.',
-    );
-    return;
-  }
-
   const conexao = await conexaoMetaDaConta(ctx.banco, ctx.accountId);
   if (conexao?.contaDeAnuncioId !== especificacao.contaId) {
     await dizer(
       ctx,
       'A conta de anúncio mudou desde a proposta. Me peça a campanha de novo, que eu monto com a conta certa.',
     );
+    return;
+  }
+
+  if (!controles.isentaDeTaxa) {
+    if (ctx.pagamento === undefined) {
+      console.warn(`[campanha:sem-cobranca] SIM de conta não isenta (conta ${ctx.accountId}).`);
+      await dizer(
+        ctx,
+        'Antes de subir, falta a cobrança da taxa de gestão — e ela ainda não está ligada por aqui. A equipe já foi avisada e te chama para concluir.',
+      );
+      return;
+    }
+    await cobrarAntesDeSubir(ctx, ctx.pagamento, proposta, especificacao);
     return;
   }
 
@@ -338,7 +422,356 @@ export async function executarSim(ctx: Contexto, proposta: PropostaPendente): Pr
   if (aceita === undefined) return; // Outro SIM ganhou a corrida — ele cuida da mensagem.
 
   await dizer(ctx, `Subindo a campanha na *${ctx.nomeDoNegocio}*. Leva menos de um minuto.`);
+  await subirNaMeta(ctx, conexao, especificacao, aceita.campanhaId, { inicio, termino });
+}
 
+/* ─────────────────────────── A taxa, antes de subir ─────────────────────────── */
+
+const NEGOCIADO =
+  'Acima de R$ 1.000.000 no mês a taxa de gestão é negociada caso a caso. A equipe já foi avisada e te chama por aqui.';
+
+const FALHA_NO_PIX =
+  'Não consegui gerar o PIX agora, e nada foi cobrado. Me mande *SIM* de novo daqui a alguns minutos.';
+
+/** A taxa que a proposta mostra. `undefined` para quem não paga, ou sem cobrança ligada. */
+async function taxaDaProposta(
+  ctx: Contexto,
+  verbaTotalEmCentavos: number,
+): Promise<{ valorEmCentavos: number; pontosBase: number } | 'negociado' | undefined> {
+  if (ctx.pagamento === undefined) return undefined;
+  const controles = await controlesDaContaDe(ctx.banco, ctx.accountId);
+  if (controles.isentaDeTaxa) return undefined;
+
+  const { resultado } = await calcularTaxa(ctx.banco, ctx.accountId, verbaTotalEmCentavos);
+  if (resultado.tipo === 'negociado') return 'negociado';
+  return { valorEmCentavos: resultado.aCobrar, pontosBase: resultado.pontosBase };
+}
+
+/**
+ * A taxa de uma verba, contra o ciclo **do banco**: as cobranças pagas do mês
+ * e a verba sem taxa dentro da validade. É a mesma conta da proposta e da
+ * cobrança — duas contas para a mesma coisa é como elas passam a discordar.
+ */
+async function calcularTaxa(
+  banco: Banco,
+  accountId: string,
+  declarado: number,
+  agora = new Date(),
+) {
+  const ciclo = await estadoDoCiclo(banco, accountId, agora);
+  const resultado = calcularCobranca({
+    declarado,
+    acumuladoTaxavel: ciclo.acumuladoTaxavel,
+    saldoConsumido: ciclo.saldoConsumido,
+    jaPago: ciclo.jaPago,
+    saldoDisponivel: ciclo.saldoDisponivel,
+    verbaGeradaNoCiclo: ciclo.verbaGeradaNoCiclo,
+  });
+  return { ciclo, resultado };
+}
+
+/**
+ * O SIM de quem paga: o PIX da taxa, e a campanha espera o pagamento.
+ *
+ * **Grava do nosso lado antes de falar com o Asaas** — se invertesse, uma
+ * falha nossa depois de a cobrança existir lá deixaria dinheiro cobrável sem
+ * nada do nosso lado para reconciliar quando o webhook chegasse.
+ */
+async function cobrarAntesDeSubir(
+  ctx: Contexto,
+  pagamento: PagamentoNaConversa,
+  proposta: PropostaPendente,
+  especificacao: EspecificacaoGravada,
+): Promise<void> {
+  // Uma cobrança aberta por vez: a faixa de duas não pode ser calculada
+  // contra o mesmo estado do ciclo.
+  const aberta = await cobrancaAbertaDaConta(ctx.banco, ctx.accountId);
+  if (aberta !== undefined) {
+    await lembrarPixAberto(ctx, pagamento, aberta, 'proposta_nova');
+    return;
+  }
+
+  const reservada = await reservarPropostaParaPagamento(ctx.banco, {
+    propostaId: proposta.id,
+    accountId: ctx.accountId,
+  });
+  if (!reservada) return; // Outro SIM ganhou a corrida.
+
+  const liberar = () =>
+    liberarPropostaReservada(ctx.banco, { propostaId: proposta.id, accountId: ctx.accountId });
+
+  const agora = pagamento.agora?.() ?? new Date();
+  const verba = especificacao.verbaTotalEmCentavos;
+  const { ciclo, resultado } = await calcularTaxa(ctx.banco, ctx.accountId, verba, agora);
+
+  if (resultado.tipo === 'negociado') {
+    await liberar();
+    await dizer(ctx, NEGOCIADO);
+    return;
+  }
+
+  let cliente: string | undefined;
+  if (resultado.aCobrar > 0) {
+    try {
+      cliente = await clienteDaConta(pagamento.provedor, {
+        lerSalvo: () => clienteNoProvedorDa(ctx.banco, ctx.accountId),
+        salvar: (idNoProvedor) =>
+          gravarClienteNoProvedor(ctx.banco, { accountId: ctx.accountId, idNoProvedor }),
+        pagador: async () => {
+          const pagador = await pagadorDaConta(ctx.banco, ctx.accountId, ctx.contatoId);
+          return pagador === undefined
+            ? undefined
+            : { ...pagador, referenciaExterna: ctx.accountId };
+        },
+      });
+    } catch (erro) {
+      console.error(`[pagamento:cliente] conta ${ctx.accountId}`, erro);
+      await liberar();
+      await dizer(ctx, FALHA_NO_PIX);
+      return;
+    }
+    if (cliente === undefined) {
+      await liberar();
+      await dizer(
+        ctx,
+        'Para gerar o PIX da taxa, falta o CPF ou CNPJ no seu cadastro. A equipe já foi avisada e te ajuda a completar.',
+      );
+      return;
+    }
+  }
+
+  const criado = await criarPedidoComCobranca(ctx.banco, {
+    accountId: ctx.accountId,
+    verbaDeclarada: verba,
+    briefing: { origem: 'conversa', campanha: especificacao.nome },
+    valor: resultado.aCobrar,
+    pontosBase: resultado.pontosBase,
+    saldoConsumido: resultado.saldoUsado,
+    verbaGeradaNoCiclo: resultado.verbaGerada,
+    competencia: ciclo.competencia,
+    venceEm: venceEm(agora),
+    propostaId: proposta.id,
+  });
+
+  if (resultado.aCobrar === 0 || cliente === undefined) {
+    // Coberta pela verba sem taxa ou pela faixa retroativa: não há PIX, então
+    // não há webhook. O zero foi calculado aqui, no servidor.
+    const paga = await confirmarCobrancaDeZero(ctx.banco, criado.cobrancaId);
+    if (paga === undefined) return;
+    await dizer(
+      ctx,
+      `A taxa desta campanha já está coberta pelo que você pagou neste mês. Subindo a campanha na *${ctx.nomeDoNegocio}* agora.`,
+    );
+    await subirDepoisDoPagamento(ctx, pagamento, paga, { avisar: false });
+    return;
+  }
+
+  let pix;
+  try {
+    const { idNoProvedor } = await pagamento.provedor.criarCobranca({
+      cliente,
+      valor: resultado.aCobrar,
+      vence: venceEm(agora),
+      // O app do banco é onde a pessoa confere antes de pagar: nomeia o negócio.
+      descricao: `Marketize — taxa de gestão da ${ctx.nomeDoNegocio}`,
+      referenciaExterna: criado.referenciaPublica,
+    });
+    await anotarIdDoProvedor(ctx.banco, { cobrancaId: criado.cobrancaId, idNoProvedor });
+    pix = await pagamento.provedor.pixDaCobranca(idNoProvedor);
+  } catch (erro) {
+    console.error(`[pagamento:pix] conta ${ctx.accountId}, cobrança ${criado.cobrancaId}`, erro);
+    // Só libera se a cobrança não chegou ao Asaas. Se chegou, ela vence em 30
+    // minutos, e a proposta volta ao SIM pelo cron — liberar antes abriria
+    // espaço para duas cobranças pagáveis da mesma proposta.
+    if (await cancelarCobrancaSemProvedor(ctx.banco, criado.cobrancaId)) await liberar();
+    await dizer(ctx, FALHA_NO_PIX);
+    return;
+  }
+
+  const desconto =
+    resultado.saldoUsado > 0
+      ? `, já descontados ${emReais(resultado.saldoUsado)} de verba sem taxa`
+      : '';
+  await dizer(
+    ctx,
+    `Para subir a campanha na *${ctx.nomeDoNegocio}*, falta a taxa de gestão: *${emReais(resultado.aCobrar)}* — ${String(resultado.pontosBase / 100)}% sobre ${emReais(verba)} de verba${desconto}. A verba dos anúncios você paga direto à Meta.\n\nO PIX vale 30 minutos. O código vem na próxima mensagem, sozinho, para você copiar. Assim que ele cair, eu subo a campanha.`,
+  );
+  await mandarCodigoEQr(ctx, pix, resultado.aCobrar);
+}
+
+/**
+ * A segunda e a terceira das três mensagens do PIX (RF-62).
+ *
+ * **O código vai sozinho**: tocar e segurar no WhatsApp copia a mensagem
+ * inteira, e código misturado com texto faz a pessoa colar a frase toda no
+ * banco. O histórico guarda um marcador, e não o código.
+ */
+async function mandarCodigoEQr(
+  ctx: Contexto,
+  pix: { payload: string; imagemBase64: string },
+  valor: number,
+): Promise<void> {
+  await ctx.enviar(pix.payload);
+  await ctx.registrar('[sistema: código do PIX enviado numa mensagem separada]');
+  try {
+    await ctx.enviarImagem(
+      Buffer.from(pix.imagemBase64, 'base64'),
+      `QR do PIX — ${emReais(valor)} para ${ctx.nomeDoNegocio}`,
+    );
+    await ctx.registrar('[sistema: QR do PIX enviado como imagem]');
+  } catch (erro) {
+    // O código basta para pagar; o QR é conforto. Falha dele não desfaz nada.
+    console.error('[pagamento] o QR não saiu', erro);
+  }
+}
+
+/**
+ * Já existe um PIX aberto: em vez de outro, o mesmo de novo.
+ *
+ * `proposta_nova` é o SIM a uma proposta diferente da que o PIX paga; `mesma`
+ * é o SIM repetido de quem perdeu o código de vista.
+ */
+async function lembrarPixAberto(
+  ctx: Contexto,
+  pagamento: PagamentoNaConversa,
+  aberta: CobrancaLida,
+  caso: 'proposta_nova' | 'mesma',
+): Promise<void> {
+  const agora = pagamento.agora?.() ?? new Date();
+  const minutos = Math.max(1, Math.round((aberta.venceEm.getTime() - agora.getTime()) / 60_000));
+  await dizer(
+    ctx,
+    caso === 'mesma'
+      ? `O PIX de *${emReais(aberta.valor)}* para *${aberta.negocio}* ainda vale por ${String(minutos)} minutos. Mando o código de novo — assim que ele cair, eu subo a campanha.`
+      : `Você já tem um PIX aberto de *${emReais(aberta.valor)}* para *${aberta.negocio}*, que vale por mais ${String(minutos)} minutos. Assim que ele cair, eu subo a campanha que você aprovou antes. Para ficar com esta proposta nova, espere aquele vencer e me mande *SIM* de novo.`,
+  );
+  if (aberta.idNoProvedor === null) return;
+  try {
+    const pix = await pagamento.provedor.pixDaCobranca(aberta.idNoProvedor);
+    await mandarCodigoEQr(ctx, pix, aberta.valor);
+  } catch (erro) {
+    console.error('[pagamento] não consegui reenviar o PIX aberto', erro);
+  }
+}
+
+/**
+ * O SIM repetido sem proposta pendente, com um PIX esperando: manda o mesmo
+ * PIX de novo. Devolve `false` quando não há o que reenviar, e a conversa
+ * segue com o modelo.
+ */
+export async function reenviarPixAberto(ctx: Contexto): Promise<boolean> {
+  if (ctx.pagamento === undefined) return false;
+  const aberta = await cobrancaAbertaDaConta(ctx.banco, ctx.accountId);
+  if (aberta === undefined) return false;
+  await lembrarPixAberto(ctx, ctx.pagamento, aberta, 'mesma');
+  return true;
+}
+
+/**
+ * O pagamento confirmou: a campanha da proposta sobe.
+ *
+ * Chamado pelo webhook do Asaas — **o único caminho por onde dinheiro
+ * confirmado entra** — e pela cobrança de zero. As travas da escrita são
+ * conferidas de novo: entre o SIM e o PIX pode ter passado meia hora, e o
+ * interruptor ou a conta de anúncio podem ter mudado. Se a campanha não sobe,
+ * a taxa volta inteira (ADR-0009 §6).
+ */
+export async function subirDepoisDoPagamento(
+  ctx: Contexto,
+  pagamento: PagamentoNaConversa,
+  cobranca: CobrancaLida,
+  { avisar }: { avisar: boolean },
+): Promise<void> {
+  if (cobranca.propostaId === null) return;
+  const proposta = await propostaPorId(ctx.banco, cobranca.propostaId);
+  if (proposta?.estado !== 'aguardando_pagamento') return; // Já tratada.
+
+  const especificacao = proposta.especificacao as unknown as EspecificacaoGravada;
+  const devolver = () => devolverTaxa(ctx, pagamento, cobranca);
+
+  if (avisar) {
+    await dizer(
+      ctx,
+      `Pagamento confirmado: ${emReais(cobranca.valor)} de taxa de gestão, para *${cobranca.negocio}*. Subindo a campanha agora — leva menos de um minuto.`,
+    );
+  }
+
+  const controles = await controlesDaContaDe(ctx.banco, ctx.accountId);
+  const conexao = await conexaoMetaDaConta(ctx.banco, ctx.accountId);
+  if (
+    !ctx.meta.escritaLigada ||
+    controles.escritaPausada ||
+    conexao?.contaDeAnuncioId !== especificacao.contaId
+  ) {
+    console.warn(
+      `[campanha:nao-subiu-apos-pagamento] conta ${ctx.accountId}, cobrança ${cobranca.id}`,
+    );
+    const devolucao = await devolver();
+    await dizer(
+      ctx,
+      `Não consegui subir a campanha na *${ctx.nomeDoNegocio}* agora — a criação está pausada ou a conta de anúncio mudou. Nada foi ligado nem gasto. ${devolucao} A equipe já foi avisada.`.trim(),
+    );
+    return;
+  }
+
+  const inicio = new Date();
+  const termino = new Date(especificacao.termino);
+  const aceita = await aceitarProposta(ctx.banco, {
+    propostaId: proposta.id,
+    accountId: ctx.accountId,
+    contaDeAnuncioId: especificacao.contaId,
+    verbaTotalCentavos: especificacao.verbaTotalEmCentavos,
+    inicio,
+    termino,
+    de: 'aguardando_pagamento',
+  });
+  if (aceita === undefined) return;
+
+  await subirNaMeta(ctx, conexao, especificacao, aceita.campanhaId, {
+    inicio,
+    termino,
+    aoFalhar: devolver,
+  });
+}
+
+/**
+ * A taxa de volta, quando a campanha não sobe (ADR-0009 §6).
+ *
+ * Devolve a frase que vai para a pessoa. **Falha da devolução não é silêncio**:
+ * ela grita no log com o id da cobrança, e a frase muda para "a equipe vai
+ * devolver" — dinheiro de cliente parado sem ninguém saber é o pior desfecho.
+ */
+async function devolverTaxa(
+  ctx: Contexto,
+  pagamento: PagamentoNaConversa,
+  cobranca: CobrancaLida,
+): Promise<string> {
+  if (cobranca.valor > 0 && cobranca.idNoProvedor !== null) {
+    try {
+      await pagamento.provedor.reembolsar(cobranca.idNoProvedor);
+    } catch (erro) {
+      console.error(
+        `[pagamento:reembolso-falhou] cobrança ${cobranca.id} (${cobranca.idNoProvedor}), conta ${ctx.accountId}: devolver à mão`,
+        erro,
+      );
+      return `A equipe vai devolver os ${emReais(cobranca.valor)} da taxa e te avisa por aqui.`;
+    }
+  }
+  await marcarReembolsada(ctx.banco, cobranca.id);
+  return cobranca.valor > 0
+    ? `Já pedi a devolução dos ${emReais(cobranca.valor)} da taxa pelo PIX.`
+    : '';
+}
+
+/* ─────────────────────────────── A subida ─────────────────────────────── */
+
+async function subirNaMeta(
+  ctx: Contexto,
+  conexao: ConexaoMeta,
+  especificacao: EspecificacaoGravada,
+  campanhaId: string,
+  { inicio, termino, aoFalhar }: { inicio: Date; termino: Date; aoFalhar?: () => Promise<string> },
+): Promise<void> {
   try {
     const token = decifrar(conexao.tokenCifrado, ctx.meta.chaveDosTokens);
     const progresso = await subirCampanha(
@@ -359,9 +792,9 @@ export async function executarSim(ctx: Contexto, proposta: PropostaPendente): Pr
         criativo: { tipo: 'post', postId: especificacao.postId },
       },
       {},
-      (atual: Progresso) => registrarProgressoDaCampanha(ctx.banco, aceita.campanhaId, atual),
+      (atual: Progresso) => registrarProgressoDaCampanha(ctx.banco, campanhaId, atual),
     );
-    await concluirCampanha(ctx.banco, { campanhaId: aceita.campanhaId, estado: 'no_ar' });
+    await concluirCampanha(ctx.banco, { campanhaId, estado: 'no_ar' });
 
     await dizer(
       ctx,
@@ -373,15 +806,14 @@ export async function executarSim(ctx: Contexto, proposta: PropostaPendente): Pr
     );
   } catch (erro) {
     const detalhe = erro instanceof Error ? erro.message : String(erro);
-    console.error(
-      `[campanha:falhou] conta ${ctx.accountId}, campanha ${aceita.campanhaId}: ${detalhe}`,
-    );
+    console.error(`[campanha:falhou] conta ${ctx.accountId}, campanha ${campanhaId}: ${detalhe}`);
     await concluirCampanha(ctx.banco, {
-      campanhaId: aceita.campanhaId,
+      campanhaId,
       estado: 'falhou',
       erro: detalhe.slice(0, 2000),
     });
-    await dizer(ctx, mensagemDeFalha(erro));
+    const devolucao = aoFalhar === undefined ? '' : await aoFalhar();
+    await dizer(ctx, [mensagemDeFalha(erro), devolucao].filter((t) => t !== '').join(' '));
   }
 }
 

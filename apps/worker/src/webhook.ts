@@ -35,7 +35,15 @@ import {
 } from '@marketize/agents';
 import { BRIEFING_VAZIO, estaCompleto, mesclar, type Briefing } from '@marketize/core/briefing';
 import { pareceSim } from '@marketize/core/campanha';
-import { campanhaNaConversa, executarSim, tratarPedido, type ConfiguracaoDaMeta } from './campanha';
+import {
+  campanhaNaConversa,
+  executarSim,
+  montarContexto,
+  reenviarPixAberto,
+  tratarPedido,
+  type ConfiguracaoDaMeta,
+  type PagamentoNaConversa,
+} from './campanha';
 import { decidirResposta, type EstadoDeQuemFala } from './conversa';
 import { filaPorChave } from './fila';
 
@@ -81,6 +89,11 @@ export type Dependencias = {
    * enquanto `CHAVE_DOS_TOKENS_META` não estiver no ambiente.
    */
   meta?: ConfiguracaoDaMeta | undefined;
+  /**
+   * A cobrança da taxa (B11). Ausente sem `ASAAS_CHAVE`: só a conta isenta
+   * sobe campanha, e o SIM de quem paga ouve que a cobrança não está ligada.
+   */
+  pagamento?: PagamentoNaConversa | undefined;
 };
 
 /** As últimas falas que o modelo lê. Mais que isso pesa no custo sem mudar a resposta. */
@@ -214,8 +227,19 @@ async function responder(
       negocio === undefined ? undefined : await propostaPendente(deps.banco, negocio.accountId);
     if (negocio !== undefined && pendente !== undefined) {
       await registrarFala(deps.banco, { contatoId, papel: 'pessoa', texto: mensagem.texto });
-      await executarSim(contextoDaCampanha(deps, deps.meta, negocio, contatoId, enviar), pendente);
+      await executarSim(
+        contextoDaCampanha(deps, deps.meta, negocio, contatoId, mensagem.telefone),
+        pendente,
+      );
       return;
+    }
+    // SIM sem proposta pendente, mas com um PIX esperando: o mesmo PIX de novo.
+    if (negocio !== undefined) {
+      const ctx = contextoDaCampanha(deps, deps.meta, negocio, contatoId, mensagem.telefone);
+      if (await reenviarPixAberto(ctx)) {
+        await registrarFala(deps.banco, { contatoId, papel: 'pessoa', texto: mensagem.texto });
+        return;
+      }
     }
   }
 
@@ -395,7 +419,7 @@ async function responderComAgente(
   // O pedido de campanha passa pelas regras do código antes de virar proposta.
   if (resposta.intencao === 'propor_campanha' && deps.meta !== undefined) {
     await tratarPedido(
-      contextoDaCampanha(deps, deps.meta, negocio, contatoId, enviar),
+      contextoDaCampanha(deps, deps.meta, negocio, contatoId, entrada.mensagem.telefone),
       resposta.campanha,
     );
   }
@@ -523,23 +547,22 @@ function contextoDaCampanha(
   meta: ConfiguracaoDaMeta,
   negocio: NegocioDoCliente,
   contatoId: string,
-  enviar: Envio,
+  telefone: string,
 ) {
-  return {
+  return montarContexto({
     banco: deps.banco,
     meta,
+    envio: deps.configuracao.envio,
+    telefone,
     accountId: negocio.accountId,
     nomeDoNegocio: negocio.nome,
     contatoId,
-    enviar,
-    registrar: async (texto: string) => {
-      await registrarFala(deps.banco, { contatoId, papel: 'agente', texto });
-    },
     linkDoPortal: async (destino: '/ativar/conectar') => {
       const { codigo } = await criarLink(deps.banco, { contatoId, finalidade: 'entrar' });
       return `${deps.configuracao.urlDoPortal}/entrar/${codigo}?para=${destino}`;
     },
-  };
+    pagamento: deps.pagamento,
+  });
 }
 
 function quemFalaDe(

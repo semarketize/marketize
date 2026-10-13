@@ -18,11 +18,18 @@ import {
   definirControlesDaConta,
   escolherAtivosDaMeta,
   gravarConexaoMeta,
+  marcarEventoProcessado,
+  marcarPaga,
+  propostaPorId,
+  registrarEvento,
   type Banco,
   type Conexao,
 } from '@marketize/db';
+import { provedorDeAndaime, type Andaime } from '@marketize/pagamento';
 import { CONSUMO_DE_TESTE, modeloFalso, type ModeloFalso } from '@marketize/agents/teste';
 import { criarWebhook } from '../src/webhook';
+import { criarWebhookDePagamento } from '../src/asaas';
+import { montarContexto, subirDepoisDoPagamento } from '../src/campanha';
 import { registrarMensagemEm } from '../src/registro-de-mensagens';
 
 const APP_SECRET = 'segredo-do-app';
@@ -40,6 +47,7 @@ let banco: Banco;
 let enviadas: string[];
 let chamadasMeta: { metodo: string; caminho: string; corpo: URLSearchParams }[];
 let modelo: ModeloFalso;
+let andaime: Andaime;
 /** Faz a Graph falhar no caminho que contiver este trecho. */
 let falharEm: string | undefined;
 
@@ -75,12 +83,23 @@ function proposta(campanha: object, texto = 'Vou montar a proposta.') {
 }
 
 function whatsappDublê(): typeof fetch {
-  return (async (_url: string, opcoes: RequestInit) => {
-    const corpo = JSON.parse(opcoes.body as string) as { text: { body: string } };
-    enviadas.push(corpo.text.body);
+  return (async (url: string, opcoes: RequestInit) => {
+    if (url.endsWith('/media')) return new Response(JSON.stringify({ id: 'media_1' }));
+    const corpo = JSON.parse(opcoes.body as string) as {
+      type: string;
+      text?: { body: string };
+      image?: { id: string; caption?: string };
+    };
+    enviadas.push(
+      corpo.type === 'image'
+        ? `[imagem ${corpo.image?.id ?? ''}] ${corpo.image?.caption ?? ''}`
+        : (corpo.text?.body ?? ''),
+    );
     return new Response(JSON.stringify({ messages: [{ id: `wamid.${String(enviadas.length)}` }] }));
   }) as unknown as typeof fetch;
 }
+
+const ENVIO = () => ({ phoneNumberId: '1', token: 't', versao: 'v23.0', buscar: whatsappDublê() });
 
 /** A Graph API de mentira: responde cada caminho com o que a Meta responderia. */
 function metaDublê(): typeof fetch {
@@ -164,7 +183,13 @@ function post(corpoDaMensagem: string): Request {
   });
 }
 
-function webhook({ escritaLigada = true, comModelo = true } = {}) {
+const meta = (escritaLigada = true) => ({
+  graph: criarGraph({ versao: 'v23.0', buscar: metaDublê() }),
+  chaveDosTokens: CHAVE,
+  escritaLigada,
+});
+
+function webhook({ escritaLigada = true, comModelo = true, comCobranca = false } = {}) {
   return criarWebhook({
     banco,
     registrarMensagem: registrarMensagemEm(banco),
@@ -173,14 +198,60 @@ function webhook({ escritaLigada = true, comModelo = true } = {}) {
       appSecret: APP_SECRET,
       verifyToken: 'v',
       urlDoPortal: 'https://app.semarketize.com',
-      envio: { phoneNumberId: '1', token: 't', versao: 'v23.0', buscar: whatsappDublê() },
+      envio: ENVIO(),
     },
-    meta: {
-      graph: criarGraph({ versao: 'v23.0', buscar: metaDublê() }),
-      chaveDosTokens: CHAVE,
-      escritaLigada,
+    meta: meta(escritaLigada),
+    pagamento: comCobranca ? { provedor: andaime.provedor } : undefined,
+  });
+}
+
+const TOKEN_DO_ASAAS = 'token-do-asaas';
+
+/** O webhook do Asaas, ligado como no `servidor.ts`, com a Meta e o WhatsApp de mentira. */
+function webhookDoAsaas() {
+  return criarWebhookDePagamento({
+    configuracao: { token: TOKEN_DO_ASAAS, envio: ENVIO() },
+    registrarEvento: (evento) => registrarEvento(banco, { idDoEvento: evento.idDoEvento }),
+    marcarPaga: (idNoProvedor, pagoEm) => marcarPaga(banco, { idNoProvedor, pagoEm }),
+    marcarProcessado: (id) => marcarEventoProcessado(banco, id),
+    telefoneDaConta: () => Promise.resolve(`+${TELEFONE}`),
+    aoConfirmarProposta: async (paga) => {
+      const proposta = await propostaPorId(banco, paga.propostaId ?? '');
+      if (proposta === undefined) return;
+      const pagamento = { provedor: andaime.provedor };
+      const ctx = montarContexto({
+        banco,
+        meta: meta(),
+        envio: ENVIO(),
+        telefone: `+${TELEFONE}`,
+        accountId: paga.accountId,
+        nomeDoNegocio: paga.negocio,
+        contatoId: proposta.contatoId,
+        linkDoPortal: () => Promise.resolve('https://app.semarketize.com/entrar/x'),
+        pagamento,
+      });
+      await subirDepoisDoPagamento(ctx, pagamento, paga, { avisar: true });
     },
   });
+}
+
+/** O Asaas avisando que o PIX caiu. */
+function pixPago(idNoProvedor: string, evento = 'evt_1') {
+  return new Request('https://worker.semarketize.com/asaas', {
+    method: 'POST',
+    headers: { 'asaas-access-token': TOKEN_DO_ASAAS, 'content-type': 'application/json' },
+    body: JSON.stringify({
+      id: evento,
+      event: 'PAYMENT_RECEIVED',
+      payment: { id: idNoProvedor, status: 'RECEIVED', value: 42 },
+    }),
+  });
+}
+
+async function idDaCobranca(): Promise<string> {
+  const [linha] =
+    await conexao`select id_no_provedor from cobrancas order by criado_em desc limit 1`;
+  return linha?.['id_no_provedor'] as string;
 }
 
 async function conectar() {
@@ -208,6 +279,14 @@ async function conectar() {
     contaDeAnuncioId: 'act_111',
     paginaId: 'pg_1',
   });
+}
+
+/** Com a cobrança ligada: pede a campanha, escolhe o post e deixa a proposta pendente. */
+async function chegarAPropostaComCobranca() {
+  modelo.responder(proposta(PEDIDO, 'Vou te mostrar seus posts.'));
+  await webhook({ comCobranca: true })(post('quero anunciar o bolo de pote'));
+  modelo.responder(proposta({ ...PEDIDO, post: 1 }));
+  await webhook({ comCobranca: true })(post('o 1'));
 }
 
 async function isentar() {
@@ -261,8 +340,14 @@ beforeEach(async () => {
   chamadasMeta = [];
   falharEm = undefined;
   modelo = modeloFalso();
+  andaime = provedorDeAndaime();
   for (const tabela of [
     'campanhas',
+    'cobrancas',
+    'pedidos_de_campanha',
+    'creditos_de_verba',
+    'clientes_no_provedor',
+    'webhook_eventos',
     'propostas_de_campanha',
     'conexoes_meta',
     'controles_da_conta',
@@ -445,5 +530,141 @@ describe('o SIM', () => {
     expect(campanha?.['progresso']).toMatchObject({ campanhaId: 'camp_1' });
     expect(campanha?.['erro']).toContain('Invalid parameter');
     expect(enviadas.at(-1)).toContain('nada foi ligado nem gasto');
+  });
+});
+
+describe('a cobrança da taxa pelo SIM (B11)', () => {
+  it('a proposta mostra a taxa antes do SIM, calculada no ciclo real', async () => {
+    await conectar();
+    await chegarAPropostaComCobranca();
+
+    // R$ 140 de verba, primeira do mês: 30%.
+    expect(enviadas.at(-1)).toContain('Taxa de gestão da Marketize: R$ 42,00 (30%');
+    expect(enviadas.at(-1)).toMatch(/PIX da taxa.*Padaria Souza/s);
+  });
+
+  it('o SIM manda o PIX em três mensagens, e nada sobe na Meta', async () => {
+    await conectar();
+    await chegarAPropostaComCobranca();
+    enviadas = [];
+
+    await webhook({ comCobranca: true })(post('SIM'));
+
+    expect(escritas()).toHaveLength(0);
+    expect(enviadas).toHaveLength(3);
+    expect(enviadas[0]).toContain('*Padaria Souza*');
+    expect(enviadas[0]).toContain('*R$ 42,00*');
+    expect(enviadas[0]).toContain('30% sobre R$ 140,00');
+    // O código vai sozinho: tocar e segurar copia a mensagem inteira.
+    expect(enviadas[1]).toBe((await andaime.provedor.pixDaCobranca(await idDaCobranca())).payload);
+    expect(enviadas[2]).toBe('[imagem media_1] QR do PIX — R$ 42,00 para Padaria Souza');
+
+    const [p] = await conexao`select estado from propostas_de_campanha`;
+    expect(p?.['estado']).toBe('aguardando_pagamento');
+    const [c] =
+      await conexao`select c.valor, c.estado, p.proposta_id from cobrancas c join pedidos_de_campanha p on p.id = c.pedido_id`;
+    expect(c).toMatchObject({ valor: '42.00', estado: 'aberta' });
+    expect(c?.['proposta_id']).toBeDefined();
+
+    // O código do PIX não vai para o histórico que o modelo lê.
+    const historico = await conexao`select texto from conversa_mensagens`;
+    expect(historico.some((h) => String(h['texto']).includes('ANDAIME'))).toBe(false);
+  });
+
+  it('o PIX caiu: a campanha sobe, e a pessoa ouve o negócio nomeado', async () => {
+    await conectar();
+    await chegarAPropostaComCobranca();
+    await webhook({ comCobranca: true })(post('SIM'));
+    enviadas = [];
+
+    const resposta = await webhookDoAsaas()(pixPago(await idDaCobranca()));
+
+    expect(resposta.status).toBe(200);
+    expect(escritas().map((c) => c.caminho)).toContain('act_111/campaigns');
+    expect(escritas()[0]?.corpo.get('lifetime_budget')).toBe('14000');
+    expect(enviadas[0]).toContain(
+      'Pagamento confirmado: R$ 42,00 de taxa de gestão, para *Padaria Souza*',
+    );
+    expect(enviadas[1]).toContain('está no ar na *Padaria Souza*');
+
+    const [campanha] = await conexao`select estado from campanhas`;
+    expect(campanha?.['estado']).toBe('no_ar');
+  });
+
+  it('o Asaas reentrega o aviso: a campanha não sobe duas vezes', async () => {
+    await conectar();
+    await chegarAPropostaComCobranca();
+    await webhook({ comCobranca: true })(post('SIM'));
+    const id = await idDaCobranca();
+
+    await webhookDoAsaas()(pixPago(id, 'evt_1'));
+    const depoisDaPrimeira = escritas().length;
+    await webhookDoAsaas()(pixPago(id, 'evt_1'));
+    await webhookDoAsaas()(pixPago(id, 'evt_2'));
+
+    expect(escritas()).toHaveLength(depoisDaPrimeira);
+    expect(await conexao`select 1 from campanhas`).toHaveLength(1);
+  });
+
+  it('a Meta recusou depois do pagamento: a taxa volta inteira, e a pessoa sabe', async () => {
+    await conectar();
+    await chegarAPropostaComCobranca();
+    await webhook({ comCobranca: true })(post('SIM'));
+    const id = await idDaCobranca();
+    falharEm = 'adsets';
+    enviadas = [];
+
+    await webhookDoAsaas()(pixPago(id));
+
+    expect(escritas().some((c) => c.corpo.get('status') === 'ACTIVE')).toBe(false);
+    expect(await andaime.provedor.estadoDaCobranca(id)).toBe('cancelada');
+    const [c] = await conexao`select estado from cobrancas`;
+    expect(c?.['estado']).toBe('reembolsada');
+    expect(enviadas.at(-1)).toContain('nada foi ligado nem gasto');
+    expect(enviadas.at(-1)).toContain('devolução dos R$ 42,00');
+  });
+
+  it('o SIM repetido com o PIX aberto manda o mesmo PIX, e não cria outra cobrança', async () => {
+    await conectar();
+    await chegarAPropostaComCobranca();
+    await webhook({ comCobranca: true })(post('SIM'));
+    enviadas = [];
+
+    await webhook({ comCobranca: true, comModelo: false })(post('sim'));
+
+    expect(enviadas[0]).toContain('ainda vale por');
+    expect(enviadas[1]).toMatch(/^00020126ANDAIME/);
+    expect(await conexao`select 1 from cobrancas`).toHaveLength(1);
+  });
+
+  it('o PIX venceu: o SIM seguinte gera um PIX novo', async () => {
+    await conectar();
+    await chegarAPropostaComCobranca();
+    await webhook({ comCobranca: true })(post('SIM'));
+    await conexao`update cobrancas set vence_em = now() - interval '1 minute'`;
+    const { expirarVencidas } = await import('@marketize/db');
+    await expirarVencidas(banco, new Date());
+    enviadas = [];
+
+    await webhook({ comCobranca: true })(post('SIM'));
+
+    expect(enviadas[0]).toContain('falta a taxa de gestão');
+    const cobrancas = await conexao`select estado from cobrancas order by criado_em`;
+    expect(cobrancas.map((c) => c['estado'])).toEqual(['vencida', 'aberta']);
+  });
+
+  it('o Asaas fora do ar: nada é cobrado, e a proposta continua esperando o SIM', async () => {
+    await conectar();
+    await chegarAPropostaComCobranca();
+    andaime.provedor.criarCobranca = () => Promise.reject(new Error('Asaas fora'));
+    enviadas = [];
+
+    await webhook({ comCobranca: true })(post('SIM'));
+
+    expect(enviadas.at(-1)).toContain('nada foi cobrado');
+    const [p] = await conexao`select estado from propostas_de_campanha`;
+    expect(p?.['estado']).toBe('pendente');
+    const [c] = await conexao`select estado from cobrancas`;
+    expect(c?.['estado']).toBe('cancelada');
   });
 });

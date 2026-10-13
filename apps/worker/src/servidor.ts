@@ -1,18 +1,26 @@
 import type { Banco } from '@marketize/db';
 import {
   cobrancasParaLembrar,
+  criarLink,
   expirarVencidas,
   marcarEventoProcessado,
   marcarLembrada,
   marcarPaga,
+  propostaPorId,
   registrarEvento,
   telefoneDaConta,
+  telefoneDoContato,
 } from '@marketize/db';
 import { criarGraph } from '@marketize/ads';
 import { modeloDoAmbiente } from '@marketize/agents';
-import { tokenConfere } from '@marketize/pagamento';
+import { provedorDoAmbiente, tokenConfere } from '@marketize/pagamento';
 import { criarWebhookDePagamento } from './asaas';
-import type { ConfiguracaoDaMeta } from './campanha';
+import {
+  montarContexto,
+  subirDepoisDoPagamento,
+  type ConfiguracaoDaMeta,
+  type PagamentoNaConversa,
+} from './campanha';
 import { lerConfiguracao, type ConfiguracaoInvalida } from './configuracao';
 import { rodarLembretes } from './lembretes';
 import { registrarMensagemEm } from './registro-de-mensagens';
@@ -58,6 +66,7 @@ export function criarAtendimento(banco: Banco, env: NodeJS.ProcessEnv = process.
   }
 
   const meta = configuracaoDaMeta(env);
+  const cobranca = cobrancaNaConversa(env);
 
   const conversa =
     whatsapp === undefined
@@ -75,9 +84,46 @@ export function criarAtendimento(banco: Banco, env: NodeJS.ProcessEnv = process.
             void trabalho;
           },
           meta,
+          pagamento: cobranca,
         });
 
   const telefone = (accountId: string) => telefoneDaConta(banco, accountId);
+
+  /*
+    O PIX da conversa caiu: a campanha da proposta sobe. Sem a Meta ou sem a
+    cobrança ligadas, fica o aviso de sempre — o dinheiro entrou, e a equipe
+    sobe à mão.
+  */
+  const aoConfirmarProposta =
+    whatsapp === undefined || meta === undefined || cobranca === undefined
+      ? undefined
+      : async (paga: Parameters<typeof subirDepoisDoPagamento>[2]) => {
+          if (paga.propostaId === null) return;
+          const proposta = await propostaPorId(banco, paga.propostaId);
+          if (proposta === undefined) return;
+          const para =
+            (await telefoneDoContato(banco, proposta.contatoId)) ??
+            (await telefoneDaConta(banco, paga.accountId));
+          if (para === undefined) return;
+          const ctx = montarContexto({
+            banco,
+            meta,
+            envio: whatsapp.envio,
+            telefone: para,
+            accountId: paga.accountId,
+            nomeDoNegocio: paga.negocio,
+            contatoId: proposta.contatoId,
+            linkDoPortal: async (destino) => {
+              const { codigo } = await criarLink(banco, {
+                contatoId: proposta.contatoId,
+                finalidade: 'entrar',
+              });
+              return `${whatsapp.urlDoPortal}/entrar/${codigo}?para=${destino}`;
+            },
+            pagamento: cobranca,
+          });
+          await subirDepoisDoPagamento(ctx, cobranca, paga, { avisar: true });
+        };
 
   const pagamento =
     whatsapp === undefined || tokenDoAsaas === undefined || tokenDoAsaas === ''
@@ -89,6 +135,10 @@ export function criarAtendimento(banco: Banco, env: NodeJS.ProcessEnv = process.
           marcarPaga: (idNoProvedor, pagoEm) => marcarPaga(banco, { idNoProvedor, pagoEm }),
           marcarProcessado: (idDoEvento) => marcarEventoProcessado(banco, idDoEvento),
           telefoneDaConta: telefone,
+          aoConfirmarProposta,
+          agendar: (trabalho) => {
+            void trabalho;
+          },
         });
 
   return async function atender(requisicao: Request): Promise<Response> {
@@ -154,6 +204,24 @@ function configuracaoDaMeta(env: NodeJS.ProcessEnv): ConfiguracaoDaMeta | undefi
     chaveDosTokens: chave,
     escritaLigada,
   };
+}
+
+/**
+ * A cobrança da taxa na conversa, se o Asaas estiver no ambiente.
+ *
+ * **Sem `ASAAS_CHAVE`, desligada — e não em andaime.** No portal o andaime
+ * serve para revisar a tela; na conversa ele mandaria a um cliente de verdade
+ * um PIX que não é PIX. Sem a chave, só a conta isenta sobe campanha.
+ */
+function cobrancaNaConversa(env: NodeJS.ProcessEnv): PagamentoNaConversa | undefined {
+  const { provedor, andaime } = provedorDoAmbiente(env);
+  if (andaime !== undefined) {
+    console.error(
+      '[worker] cobrança da taxa desligada: ASAAS_CHAVE não está definida — só a conta isenta sobe campanha.',
+    );
+    return undefined;
+  }
+  return { provedor };
 }
 
 /** Sem corpo explicativo: quem bate numa porta desligada não precisa saber qual variável falta. */
