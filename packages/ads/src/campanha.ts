@@ -187,6 +187,17 @@ export async function pausar(graph: Graph, token: string, campanhaId: string): P
   await graph.escrever(campanhaId, token, { status: 'PAUSED' });
 }
 
+/**
+ * Liga de novo uma campanha pausada.
+ *
+ * Não muda orçamento nem data: o teto gravado na subida continua valendo, e a
+ * Meta nunca gasta mais que ele. Retomar é voltar a gastar **o que já foi
+ * pago**, nada além.
+ */
+export async function retomar(graph: Graph, token: string, campanhaId: string): Promise<void> {
+  await graph.escrever(campanhaId, token, { status: 'ACTIVE' });
+}
+
 function publico(espec: EspecificacaoDaCampanha): Parametros[string] {
   const local =
     espec.local.tipo === 'raio'

@@ -31,6 +31,7 @@ export {
   OBJETIVOS,
   subirCampanha,
   pausar,
+  retomar,
   TetoNaoConfere,
   type Objetivo,
   type Local,
@@ -38,3 +39,10 @@ export {
   type EspecificacaoDaCampanha,
   type Progresso,
 } from './campanha';
+export {
+  metricasDaCampanha,
+  estadoNaMeta,
+  type Metricas,
+  type PeriodoDasMetricas,
+  type EstadoNaMeta,
+} from './metricas';

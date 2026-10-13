@@ -193,3 +193,86 @@ describe('o link de login', () => {
     expect(url.searchParams.has('scope')).toBe(false);
   });
 });
+
+describe('as métricas e o estado de uma campanha (B9)', () => {
+  it('lê a campanha pelo id, com o período pedido, e o gasto vira centavos', async () => {
+    const { metricasDaCampanha } = await import('../src/metricas');
+    let url = '';
+    const buscar = (async (u: string) => {
+      url = u;
+      return new Response(
+        JSON.stringify({
+          data: [
+            {
+              spend: '37.15',
+              reach: '1200',
+              impressions: '2500',
+              clicks: '48',
+              actions: [
+                { action_type: 'link_click', value: '40' },
+                { action_type: 'onsite_conversion.messaging_conversation_started_7d', value: '9' },
+              ],
+            },
+          ],
+        }),
+      );
+    }) as unknown as typeof fetch;
+
+    const m = await metricasDaCampanha(
+      criarGraph({ versao: 'v23.0', buscar }),
+      't',
+      'camp_1',
+      'mensagens',
+      '7dias',
+    );
+
+    expect(url).toContain('/camp_1/insights');
+    expect(url).toContain('date_preset=last_7d');
+    expect(m).toEqual({
+      gastoEmCentavos: 3715,
+      alcance: 1200,
+      impressoes: 2500,
+      cliques: 48,
+      resultados: 9,
+    });
+  });
+
+  it('sem a ação do objetivo na resposta, o resultado é zero — nunca inventado', async () => {
+    const { metricasDaCampanha } = await import('../src/metricas');
+    const { graph } = metaDeMentira(() => ({ data: [{ spend: '1.00', reach: '10' }] }));
+    const m = await metricasDaCampanha(graph, 't', 'camp_1', 'mensagens', 'hoje');
+    expect(m.resultados).toBe(0);
+    expect(m.gastoEmCentavos).toBe(100);
+  });
+
+  it('campanha sem dado ainda devolve zeros', async () => {
+    const { metricasDaCampanha } = await import('../src/metricas');
+    const { graph } = metaDeMentira(() => ({ data: [] }));
+    expect(await metricasDaCampanha(graph, 't', 'camp_1', 'alcance', 'tudo')).toEqual({
+      gastoEmCentavos: 0,
+      alcance: 0,
+      impressoes: 0,
+      cliques: 0,
+      resultados: 0,
+    });
+  });
+
+  it('o estado pausado pelo Gerenciador também aparece, e o desconhecido pede atenção', async () => {
+    const { estadoNaMeta } = await import('../src/metricas');
+    const estados: Record<string, string> = { a: 'CAMPAIGN_PAUSED', b: 'WITH_ISSUES', c: 'ACTIVE' };
+    const { graph } = metaDeMentira((c) => ({ effective_status: estados[c.caminho] }));
+    expect(await estadoNaMeta(graph, 't', 'a')).toBe('pausada');
+    expect(await estadoNaMeta(graph, 't', 'b')).toBe('com_problema');
+    expect(await estadoNaMeta(graph, 't', 'c')).toBe('ativa');
+  });
+
+  it('retomar liga de novo, sem mexer no orçamento', async () => {
+    const { retomar } = await import('../src/campanha');
+    const chamadas: Chamada[] = [];
+    const { graph } = metaDeMentira(() => ({ success: true }), chamadas);
+    await retomar(graph, 't', 'camp_1');
+    expect(chamadas).toEqual([
+      { metodo: 'POST', caminho: 'camp_1', corpo: { access_token: 't', status: 'ACTIVE' } },
+    ]);
+  });
+});
