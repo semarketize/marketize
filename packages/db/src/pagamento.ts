@@ -1,8 +1,19 @@
 import { randomBytes } from 'node:crypto';
-import { and, eq, isNull, lte, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, isNull, lt, lte, sql } from 'drizzle-orm';
 import type { Banco } from './client';
-import { comContexto, type ContextoDeRequisicao } from './contexto';
-import { accounts, cobrancas, pedidosDeCampanha, webhookEventos } from './schema/index';
+import { comContexto, type BancoComContexto, type ContextoDeRequisicao } from './contexto';
+import {
+  accounts,
+  clientesNoProvedor,
+  cobrancas,
+  contatos,
+  creditosDeVerba,
+  pedidosDeCampanha,
+  propostasDeCampanha,
+  users,
+  usuariosContas,
+  webhookEventos,
+} from './schema/index';
 
 /**
  * Pedido de campanha e cobrança da taxa — ADR-0009, ADR-0018.
@@ -52,6 +63,13 @@ export type PedidoParaCriar = {
   /** O primeiro dia do mês do ciclo, `YYYY-MM-DD`. */
   competencia: string;
   venceEm: Date;
+  /** A proposta que o SIM aceitou. Ausente no pedido feito pelo portal. */
+  propostaId?: string | undefined;
+  /**
+   * Em centavos. O total de verba sem taxa que o ciclo gerou, segundo o
+   * `calcularCobranca` desta cobrança — o total, não um incremento.
+   */
+  verbaGeradaNoCiclo?: number | undefined;
 };
 
 export type PedidoCriado = {
@@ -86,6 +104,7 @@ export async function criarPedidoComCobranca(
           ...(pedido.plano === undefined ? {} : { plano: pedido.plano }),
           verbaDeclarada: emNumeric(pedido.verbaDeclarada),
           briefing: pedido.briefing,
+          ...(pedido.propostaId === undefined ? {} : { propostaId: pedido.propostaId }),
         })
         .returning({ id: pedidosDeCampanha.id });
 
@@ -101,6 +120,7 @@ export async function criarPedidoComCobranca(
           valor: emNumeric(pedido.valor),
           ...(pedido.pontosBase === undefined ? {} : { pontosBase: pedido.pontosBase }),
           saldoConsumido: emNumeric(pedido.saldoConsumido),
+          verbaGeradaNoCiclo: emNumeric(pedido.verbaGeradaNoCiclo ?? 0),
           venceEm: pedido.venceEm,
         })
         .returning({ id: cobrancas.id });
@@ -147,6 +167,8 @@ export type CobrancaLida = {
   plano: string | null;
   /** O nome do negócio. O invariante manda nomeá-lo em toda ação com dinheiro. */
   negocio: string;
+  /** A proposta do SIM que este pagamento sobe. Nulo no pedido do portal. */
+  propostaId: string | null;
 };
 
 /**
@@ -175,6 +197,7 @@ export async function cobrancaPorReferencia(
         verbaDeclarada: pedidosDeCampanha.verbaDeclarada,
         plano: pedidosDeCampanha.plano,
         negocio: accounts.nome,
+        propostaId: pedidosDeCampanha.propostaId,
       })
       .from(cobrancas)
       .innerJoin(pedidosDeCampanha, eq(pedidosDeCampanha.id, cobrancas.pedidoId))
@@ -191,6 +214,7 @@ function montar(linha: {
   verbaDeclarada: string;
   plano: string | null;
   negocio: string;
+  propostaId: string | null;
 }): CobrancaLida {
   return {
     id: linha.c.id,
@@ -210,6 +234,7 @@ function montar(linha: {
     verbaDeclarada: emCentavos(linha.verbaDeclarada),
     plano: linha.plano,
     negocio: linha.negocio,
+    propostaId: linha.propostaId,
   };
 }
 
@@ -273,40 +298,184 @@ export async function marcarEventoProcessado(banco: Banco, idDoEvento: string): 
  *
  * Recebe o `id_no_provedor`, não a referência pública: a referência é o que o
  * cliente tem na mão, e nenhum caminho que parta dele pode marcar pagamento.
+ *
+ * Na mesma transação, a verba sem taxa: o crédito do ciclo é apurado com o
+ * total desta cobrança, e o que ela consumiu sai dos créditos que vencem
+ * primeiro (`acertarCreditos`).
  */
 export async function marcarPaga(
   banco: Banco,
   { idNoProvedor, pagoEm }: { idNoProvedor: string; pagoEm: Date },
 ): Promise<CobrancaLida | undefined> {
-  return comContexto(banco, { papel: 'sistema', motivo: 'confirmar pagamento' }, async (tx) => {
-    const [paga] = await tx
-      .update(cobrancas)
-      .set({ estado: 'paga', pagoEm })
-      .where(and(eq(cobrancas.idNoProvedor, idNoProvedor), eq(cobrancas.estado, 'aberta')))
-      .returning({ id: cobrancas.id, pedidoId: cobrancas.pedidoId });
+  return comContexto(banco, { papel: 'sistema', motivo: 'confirmar pagamento' }, (tx) =>
+    pagarNaTransacao(
+      tx,
+      and(eq(cobrancas.idNoProvedor, idNoProvedor), eq(cobrancas.estado, 'aberta')),
+      pagoEm,
+    ),
+  );
+}
 
-    if (paga === undefined) return undefined;
+/**
+ * A cobrança de zero, dada por paga pelo próprio sistema.
+ *
+ * Acontece quando a verba sem taxa ou a faixa retroativa cobrem o pedido
+ * inteiro. Não há PIX, então não há webhook — e o invariante "campanha só sobe
+ * por webhook" existe para que **nenhum caminho do cliente** marque dinheiro
+ * como recebido. Aqui não há dinheiro: o zero foi calculado no servidor, e o
+ * `where valor = 0` é o que impede esta função de pagar uma cobrança de
+ * verdade.
+ */
+export async function confirmarCobrancaDeZero(
+  banco: Banco,
+  cobrancaId: string,
+): Promise<CobrancaLida | undefined> {
+  return comContexto(
+    banco,
+    { papel: 'sistema', motivo: 'confirmar cobrança coberta pela verba sem taxa' },
+    (tx) =>
+      pagarNaTransacao(
+        tx,
+        and(
+          eq(cobrancas.id, cobrancaId),
+          eq(cobrancas.estado, 'aberta'),
+          eq(cobrancas.valor, '0.00'),
+        ),
+        new Date(),
+      ),
+  );
+}
 
+type Transacao = BancoComContexto;
+
+async function pagarNaTransacao(
+  tx: Transacao,
+  onde: ReturnType<typeof and>,
+  pagoEm: Date,
+): Promise<CobrancaLida | undefined> {
+  const [paga] = await tx
+    .update(cobrancas)
+    .set({ estado: 'paga', pagoEm })
+    .where(onde)
+    .returning({ id: cobrancas.id, pedidoId: cobrancas.pedidoId });
+
+  if (paga === undefined) return undefined;
+
+  await tx
+    .update(pedidosDeCampanha)
+    .set({ estado: 'pago', atualizadoEm: new Date() })
+    .where(eq(pedidosDeCampanha.id, paga.pedidoId));
+
+  const [linha] = await tx
+    .select({
+      c: cobrancas,
+      verbaDeclarada: pedidosDeCampanha.verbaDeclarada,
+      plano: pedidosDeCampanha.plano,
+      negocio: accounts.nome,
+      propostaId: pedidosDeCampanha.propostaId,
+    })
+    .from(cobrancas)
+    .innerJoin(pedidosDeCampanha, eq(pedidosDeCampanha.id, cobrancas.pedidoId))
+    .innerJoin(accounts, eq(accounts.id, cobrancas.accountId))
+    .where(eq(cobrancas.id, paga.id))
+    .limit(1);
+
+  if (linha === undefined) return undefined;
+
+  await acertarCreditos(tx, linha.c);
+  return montar(linha);
+}
+
+/**
+ * Os 90 dias da verba sem taxa contam da apuração, que é o fim do ciclo
+ * (ADR-0009 §4): o total do mês muda a cada cobrança e só fecha quando o mês
+ * fecha. Então a validade começa no primeiro dia do mês seguinte.
+ */
+export function validadeDoCredito(competencia: string): Date {
+  const [ano, mes] = competencia.split('-').map(Number) as [number, number];
+  // Meia-noite de Brasília do dia 1 do mês seguinte, mais 90 dias.
+  const inicioDoSeguinte = new Date(Date.UTC(ano, mes, 1, 3, 0, 0));
+  return new Date(inicioDoSeguinte.getTime() + 90 * 86_400_000);
+}
+
+/**
+ * A verba sem taxa, acertada na mesma transação do pagamento.
+ *
+ * 1. **O crédito do ciclo é apurado** com o total que esta cobrança calculou.
+ *    `calcularCobranca` devolve o total do ciclo, não um incremento, então o
+ *    valor **substitui** o anterior — somar fabricava crédito do nada. Só
+ *    vale o cálculo mais novo do ciclo: um pagamento atrasado de uma cobrança
+ *    mais antiga não pode voltar o crédito para um total já superado.
+ * 2. **O consumo sai dos créditos que vencem primeiro**, e nunca do crédito
+ *    do próprio ciclo, que só vale a partir do mês seguinte.
+ */
+async function acertarCreditos(tx: Transacao, cobranca: typeof cobrancas.$inferSelect) {
+  const [maisNova] = await tx
+    .select({ id: cobrancas.id, verbaGerada: cobrancas.verbaGeradaNoCiclo })
+    .from(cobrancas)
+    .where(
+      and(
+        eq(cobrancas.accountId, cobranca.accountId),
+        eq(cobrancas.competencia, cobranca.competencia),
+        eq(cobrancas.estado, 'paga'),
+      ),
+    )
+    .orderBy(desc(cobrancas.criadoEm))
+    .limit(1);
+
+  if (maisNova !== undefined && maisNova.id === cobranca.id) {
     await tx
-      .update(pedidosDeCampanha)
-      .set({ estado: 'pago', atualizadoEm: new Date() })
-      .where(eq(pedidosDeCampanha.id, paga.pedidoId));
-
-    const [linha] = await tx
-      .select({
-        c: cobrancas,
-        verbaDeclarada: pedidosDeCampanha.verbaDeclarada,
-        plano: pedidosDeCampanha.plano,
-        negocio: accounts.nome,
+      .insert(creditosDeVerba)
+      .values({
+        accountId: cobranca.accountId,
+        competenciaOrigem: cobranca.competencia,
+        valor: maisNova.verbaGerada,
+        validoAte: validadeDoCredito(cobranca.competencia),
       })
-      .from(cobrancas)
-      .innerJoin(pedidosDeCampanha, eq(pedidosDeCampanha.id, cobrancas.pedidoId))
-      .innerJoin(accounts, eq(accounts.id, cobrancas.accountId))
-      .where(eq(cobrancas.id, paga.id))
-      .limit(1);
+      .onConflictDoUpdate({
+        target: [creditosDeVerba.accountId, creditosDeVerba.competenciaOrigem],
+        set: { valor: maisNova.verbaGerada, atualizadoEm: new Date() },
+      });
+  }
 
-    return linha === undefined ? undefined : montar(linha);
-  });
+  let aConsumir = emCentavos(cobranca.saldoConsumido);
+  if (aConsumir === 0) return;
+
+  const disponiveis = await tx
+    .select()
+    .from(creditosDeVerba)
+    .where(
+      and(
+        eq(creditosDeVerba.accountId, cobranca.accountId),
+        lt(creditosDeVerba.competenciaOrigem, cobranca.competencia),
+        gt(creditosDeVerba.validoAte, new Date()),
+      ),
+    )
+    .orderBy(asc(creditosDeVerba.validoAte))
+    .for('update');
+
+  for (const credito of disponiveis) {
+    if (aConsumir === 0) break;
+    const livre = emCentavos(credito.valor) - emCentavos(credito.consumido);
+    if (livre <= 0) continue;
+    const usado = Math.min(livre, aConsumir);
+    await tx
+      .update(creditosDeVerba)
+      .set({
+        consumido: emNumeric(emCentavos(credito.consumido) + usado),
+        atualizadoEm: new Date(),
+      })
+      .where(eq(creditosDeVerba.id, credito.id));
+    aConsumir -= usado;
+  }
+
+  if (aConsumir > 0) {
+    // Só acontece se duas cobranças disputarem o mesmo crédito. A regra de uma
+    // cobrança aberta por conta (`cobrancaAbertaDaConta`) existe para que não.
+    console.warn(
+      `[pagamento] conta ${cobranca.accountId}: ${String(aConsumir)} centavos de verba sem taxa consumidos sem crédito disponível`,
+    );
+  }
 }
 
 /** Marca o lembrete como mandado. `where lembrada_em is null` evita o segundo. */
@@ -343,11 +512,71 @@ export async function expirarVencidas(banco: Banco, agora: Date): Promise<number
         .update(cobrancas)
         .set({ estado: 'vencida' })
         .where(and(eq(cobrancas.estado, 'aberta'), lte(cobrancas.venceEm, agora)))
-        .returning({ id: cobrancas.id });
+        .returning({ id: cobrancas.id, pedidoId: cobrancas.pedidoId });
+
+      for (const vencida of linhas) {
+        const [pedido] = await tx
+          .update(pedidosDeCampanha)
+          .set({ estado: 'cancelado', atualizadoEm: new Date() })
+          .where(
+            and(
+              eq(pedidosDeCampanha.id, vencida.pedidoId),
+              eq(pedidosDeCampanha.estado, 'aguardando_pagamento'),
+            ),
+          )
+          .returning({
+            propostaId: pedidosDeCampanha.propostaId,
+            accountId: pedidosDeCampanha.accountId,
+          });
+        if (pedido?.propostaId !== null && pedido?.propostaId !== undefined) {
+          await devolverPropostaAoSim(tx, pedido.propostaId, pedido.accountId, agora);
+        }
+      }
 
       return linhas.length;
     },
   );
+}
+
+/**
+ * O PIX venceu: a proposta volta a esperar o SIM, se ainda puder.
+ *
+ * O lembrete do minuto 20 promete "depois disso eu gero outro" (ADR-0018 §6),
+ * e é isto que cumpre: um SIM novo gera cobrança nova. A proposta só volta a
+ * `pendente` se ela mesma não venceu e se o negócio não tem outra pendente —
+ * o índice de uma pendente por conta recusaria a segunda.
+ */
+async function devolverPropostaAoSim(
+  tx: Transacao,
+  propostaId: string,
+  accountId: string,
+  agora: Date,
+) {
+  const [outra] = await tx
+    .select({ id: propostasDeCampanha.id })
+    .from(propostasDeCampanha)
+    .where(
+      and(eq(propostasDeCampanha.accountId, accountId), eq(propostasDeCampanha.estado, 'pendente')),
+    )
+    .limit(1);
+
+  const [proposta] = await tx
+    .select({ expiraEm: propostasDeCampanha.expiraEm })
+    .from(propostasDeCampanha)
+    .where(eq(propostasDeCampanha.id, propostaId))
+    .limit(1);
+
+  const podeVoltar = outra === undefined && proposta !== undefined && proposta.expiraEm > agora;
+
+  await tx
+    .update(propostasDeCampanha)
+    .set({ estado: podeVoltar ? 'pendente' : 'vencida' })
+    .where(
+      and(
+        eq(propostasDeCampanha.id, propostaId),
+        eq(propostasDeCampanha.estado, 'aguardando_pagamento'),
+      ),
+    );
 }
 
 /** As cobranças abertas que já passaram do minuto do lembrete e não foram lembradas. */
@@ -365,6 +594,7 @@ export async function cobrancasParaLembrar(
           verbaDeclarada: pedidosDeCampanha.verbaDeclarada,
           plano: pedidosDeCampanha.plano,
           negocio: accounts.nome,
+          propostaId: pedidosDeCampanha.propostaId,
         })
         .from(cobrancas)
         .innerJoin(pedidosDeCampanha, eq(pedidosDeCampanha.id, cobrancas.pedidoId))
@@ -399,4 +629,276 @@ export async function marcarReembolsada(banco: Banco, cobrancaId: string): Promi
       .set({ estado: 'reembolsado', atualizadoEm: new Date() })
       .where(eq(pedidosDeCampanha.id, linha.pedidoId));
   });
+}
+
+/* ─────────────────────────── O ciclo, do banco ─────────────────────────── */
+
+/**
+ * O mês calendário do ciclo, em Brasília, como `YYYY-MM-01`.
+ *
+ * O ciclo é o mês de quem paga (ADR-0009 §3). O servidor roda em UTC, e às
+ * 22h do dia 31 em Brasília já é dia 1 em UTC: sem o fuso, o último PIX do mês
+ * entraria no ciclo seguinte e a faixa do mês certo nunca o veria.
+ */
+export function competenciaDe(agora: Date): string {
+  const partes = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Sao_Paulo',
+    year: 'numeric',
+    month: '2-digit',
+  }).formatToParts(agora);
+  const ano = partes.find((p) => p.type === 'year')?.value ?? '1970';
+  const mes = partes.find((p) => p.type === 'month')?.value ?? '01';
+  return `${ano}-${mes}-01`;
+}
+
+/** O estado do ciclo, no formato que `calcularCobranca` lê. Tudo em centavos. */
+export type EstadoDoCiclo = {
+  competencia: string;
+  /** Verba declarada e paga no ciclo, menos a parte que veio da verba sem taxa. */
+  acumuladoTaxavel: number;
+  /** Verba sem taxa consumida no ciclo. */
+  saldoConsumido: number;
+  /** Taxa já paga no ciclo. */
+  jaPago: number;
+  /** O total de verba sem taxa que o ciclo já gerou, pelo cálculo mais novo. */
+  verbaGeradaNoCiclo: number;
+  /**
+   * A verba sem taxa dentro da validade, **incluindo** a do próprio ciclo —
+   * é `calcularCobranca` quem desconta a do ciclo corrente, e o contrato dele
+   * pede o total.
+   */
+  saldoDisponivel: number;
+  /** A data em que vence a verba sem taxa mais antiga ainda livre, para a tela mostrar. */
+  saldoValidoAte: Date | undefined;
+};
+
+/**
+ * O ciclo da conta, lido das cobranças pagas e dos créditos.
+ *
+ * **Só o que foi pago conta.** Cobrança aberta, vencida ou reembolsada não
+ * entra na faixa: contar o que não foi pago daria desconto por intenção.
+ */
+export async function estadoDoCiclo(
+  banco: Banco,
+  accountId: string,
+  agora: Date = new Date(),
+): Promise<EstadoDoCiclo> {
+  const competencia = competenciaDe(agora);
+
+  return comContexto(banco, { papel: 'sistema', motivo: 'ler o ciclo da taxa' }, async (tx) => {
+    const [somas] = await tx
+      .select({
+        taxavel: sql<string>`coalesce(sum(${pedidosDeCampanha.verbaDeclarada} - ${cobrancas.saldoConsumido}), 0)`,
+        consumido: sql<string>`coalesce(sum(${cobrancas.saldoConsumido}), 0)`,
+        pago: sql<string>`coalesce(sum(${cobrancas.valor}), 0)`,
+      })
+      .from(cobrancas)
+      .innerJoin(pedidosDeCampanha, eq(pedidosDeCampanha.id, cobrancas.pedidoId))
+      .where(
+        and(
+          eq(cobrancas.accountId, accountId),
+          eq(cobrancas.competencia, competencia),
+          eq(cobrancas.estado, 'paga'),
+        ),
+      );
+
+    const [maisNova] = await tx
+      .select({ verbaGerada: cobrancas.verbaGeradaNoCiclo })
+      .from(cobrancas)
+      .where(
+        and(
+          eq(cobrancas.accountId, accountId),
+          eq(cobrancas.competencia, competencia),
+          eq(cobrancas.estado, 'paga'),
+        ),
+      )
+      .orderBy(desc(cobrancas.criadoEm))
+      .limit(1);
+
+    const creditos = await tx
+      .select()
+      .from(creditosDeVerba)
+      .where(and(eq(creditosDeVerba.accountId, accountId), gt(creditosDeVerba.validoAte, agora)))
+      .orderBy(asc(creditosDeVerba.validoAte));
+
+    let saldoDisponivel = 0;
+    let saldoValidoAte: Date | undefined;
+    for (const credito of creditos) {
+      const livre = emCentavos(credito.valor) - emCentavos(credito.consumido);
+      if (livre <= 0) continue;
+      saldoDisponivel += livre;
+      // A validade que a tela mostra é a do crédito de ciclo anterior — o do
+      // ciclo corrente ainda não vale.
+      if (saldoValidoAte === undefined && credito.competenciaOrigem < competencia) {
+        saldoValidoAte = credito.validoAte;
+      }
+    }
+
+    return {
+      competencia,
+      acumuladoTaxavel: emCentavos(somas?.taxavel ?? '0'),
+      saldoConsumido: emCentavos(somas?.consumido ?? '0'),
+      jaPago: emCentavos(somas?.pago ?? '0'),
+      verbaGeradaNoCiclo: emCentavos(maisNova?.verbaGerada ?? '0'),
+      saldoDisponivel,
+      saldoValidoAte,
+    };
+  });
+}
+
+/**
+ * A cobrança ainda aberta e dentro do prazo, se a conta tiver uma.
+ *
+ * **Uma aberta por vez.** Duas cobranças abertas no mesmo ciclo são calculadas
+ * contra o mesmo estado — cada uma como se a outra não existisse —, e a faixa
+ * que as duas juntas alcançariam não aparece em nenhuma. Esperar a primeira
+ * pagar ou vencer (30 minutos) é o que mantém a faixa certa.
+ */
+export async function cobrancaAbertaDaConta(
+  banco: Banco,
+  accountId: string,
+): Promise<CobrancaLida | undefined> {
+  return comContexto(
+    banco,
+    { papel: 'sistema', motivo: 'procurar cobrança aberta da conta' },
+    async (tx) => {
+      const [linha] = await tx
+        .select({
+          c: cobrancas,
+          verbaDeclarada: pedidosDeCampanha.verbaDeclarada,
+          plano: pedidosDeCampanha.plano,
+          negocio: accounts.nome,
+          propostaId: pedidosDeCampanha.propostaId,
+        })
+        .from(cobrancas)
+        .innerJoin(pedidosDeCampanha, eq(pedidosDeCampanha.id, cobrancas.pedidoId))
+        .innerJoin(accounts, eq(accounts.id, cobrancas.accountId))
+        .where(
+          and(
+            eq(cobrancas.accountId, accountId),
+            eq(cobrancas.estado, 'aberta'),
+            gt(cobrancas.venceEm, new Date()),
+          ),
+        )
+        .orderBy(desc(cobrancas.criadoEm))
+        .limit(1);
+      return linha === undefined ? undefined : montar(linha);
+    },
+  );
+}
+
+/* ───────────────────────── O cliente no provedor ───────────────────────── */
+
+/** O `customer` do Asaas desta conta, se já existir. */
+export async function clienteNoProvedorDa(
+  banco: Banco,
+  accountId: string,
+): Promise<string | undefined> {
+  return comContexto(
+    banco,
+    { papel: 'sistema', motivo: 'ler o cliente da conta no provedor' },
+    async (tx) => {
+      const [linha] = await tx
+        .select({ id: clientesNoProvedor.idNoProvedor })
+        .from(clientesNoProvedor)
+        .where(eq(clientesNoProvedor.accountId, accountId))
+        .limit(1);
+      return linha?.id;
+    },
+  );
+}
+
+/**
+ * Guarda o `customer` criado no provedor.
+ *
+ * Devolve o que ficou gravado: se dois pagamentos da mesma conta criarem o
+ * cliente ao mesmo tempo, o primeiro vence, e o segundo usa o dele — o que
+ * sobra no Asaas é um cliente sem cobrança, inofensivo.
+ */
+export async function gravarClienteNoProvedor(
+  banco: Banco,
+  { accountId, idNoProvedor }: { accountId: string; idNoProvedor: string },
+): Promise<string> {
+  return comContexto(
+    banco,
+    { papel: 'sistema', motivo: 'gravar o cliente da conta no provedor' },
+    async (tx) => {
+      await tx
+        .insert(clientesNoProvedor)
+        .values({ accountId, idNoProvedor })
+        .onConflictDoNothing({ target: clientesNoProvedor.accountId });
+      const [linha] = await tx
+        .select({ id: clientesNoProvedor.idNoProvedor })
+        .from(clientesNoProvedor)
+        .where(eq(clientesNoProvedor.accountId, accountId))
+        .limit(1);
+      if (linha === undefined) throw new Error('o cliente no provedor não foi gravado');
+      return linha.id;
+    },
+  );
+}
+
+/** Quem paga: o que o Asaas exige para criar o cliente da conta. */
+export type Pagador = {
+  nome: string;
+  email: string;
+  /** Só dígitos: CPF ou CNPJ, do cadastro. */
+  cpfCnpj: string;
+  /** E.164, quando houver. */
+  telefone: string | undefined;
+  negocio: string;
+};
+
+/**
+ * Os dados de quem paga pela conta.
+ *
+ * Com `contatoId`, é a pessoa que respondeu SIM — é ela quem está pagando.
+ * Sem ele, o primeiro usuário ligado à conta. **Sem documento, não há
+ * pagador**: o cadastro exige CPF ou CNPJ desde 11/10/2026, e o Asaas não
+ * cria cliente sem ele.
+ */
+export async function pagadorDaConta(
+  banco: Banco,
+  accountId: string,
+  contatoId?: string,
+): Promise<Pagador | undefined> {
+  return comContexto(
+    banco,
+    { papel: 'sistema', motivo: 'ler os dados de quem paga a taxa' },
+    async (tx) => {
+      const linhas = await tx
+        .select({
+          userId: users.id,
+          nome: users.nome,
+          email: users.email,
+          cpfCnpj: users.cpfCnpj,
+          negocio: accounts.nome,
+          contatoId: contatos.id,
+          telefone: contatos.telefone,
+          criadoEm: usuariosContas.criadoEm,
+        })
+        .from(usuariosContas)
+        .innerJoin(users, eq(users.id, usuariosContas.userId))
+        .innerJoin(accounts, eq(accounts.id, usuariosContas.accountId))
+        .leftJoin(contatos, eq(contatos.userId, users.id))
+        .where(eq(usuariosContas.accountId, accountId))
+        .orderBy(asc(usuariosContas.criadoEm));
+
+      const escolhido =
+        (contatoId === undefined ? undefined : linhas.find((l) => l.contatoId === contatoId)) ??
+        linhas[0];
+      if (escolhido === undefined) return undefined;
+
+      const documento = (escolhido.cpfCnpj ?? '').replace(/\D/g, '');
+      if (documento === '') return undefined;
+
+      return {
+        nome: escolhido.nome,
+        email: escolhido.email,
+        cpfCnpj: documento,
+        telefone: escolhido.telefone ?? undefined,
+        negocio: escolhido.negocio,
+      };
+    },
+  );
 }

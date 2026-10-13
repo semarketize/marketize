@@ -46,6 +46,8 @@ export const cobrancas = pgTable(
     pontosBase: integer('pontos_base'),
     /** Quanto desta cobrança saiu do crédito de verba, que entra antes dela. */
     saldoConsumido: dinheiro('saldo_consumido').notNull().default('0'),
+    /** O total de verba sem taxa que o ciclo gerou, no cálculo desta cobrança (migration 0008). */
+    verbaGeradaNoCiclo: dinheiro('verba_gerada_no_ciclo').notNull().default('0'),
     /** Só `pix` no MVP. A coluna existe para o cartão entrar sem migration de dados. */
     meio: text('meio').notNull().default('pix'),
     estado: text('estado').notNull().default('aberta'),

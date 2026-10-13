@@ -9,6 +9,7 @@ export * from './verificacoes-de-telefone';
 export * from './whatsapp-mensagens';
 export * from './pedidos-de-campanha';
 export * from './cobrancas';
+export * from './creditos';
 export * from './webhook-eventos';
 export * from './agente';
 export * from './campanhas';

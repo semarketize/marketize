@@ -1,5 +1,6 @@
 import { pgTable, uuid, text, jsonb, timestamptz, dinheiro, index } from './colunas';
 import { accounts } from './accounts';
+import { propostasDeCampanha } from './campanhas';
 
 /**
  * O que o cliente pediu e pagou, antes de existir campanha — ADR-0018.
@@ -35,6 +36,10 @@ export const pedidosDeCampanha = pgTable(
      */
     briefing: jsonb('briefing').notNull().default({}),
     estado: text('estado').notNull().default('aguardando_pagamento'),
+    /** A proposta que o SIM aceitou (migration 0008). Nulo no pedido feito pelo portal. */
+    propostaId: uuid('proposta_id')
+      .unique()
+      .references(() => propostasDeCampanha.id),
     criadoEm: timestamptz('criado_em').notNull().defaultNow(),
     atualizadoEm: timestamptz('atualizado_em').notNull().defaultNow(),
   },

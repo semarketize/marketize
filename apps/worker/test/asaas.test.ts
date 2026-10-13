@@ -24,6 +24,7 @@ const cobranca = (extra: Partial<CobrancaLida> = {}): CobrancaLida => ({
   verbaDeclarada: 170000,
   plano: 'Mais pedidos no delivery',
   negocio: 'Padaria Souza',
+  propostaId: null,
   ...extra,
 });
 

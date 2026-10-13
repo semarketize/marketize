@@ -364,10 +364,15 @@ export async function propostaPendente(
 /**
  * O SIM: a proposta vira `aceita` e a campanha nasce, **numa transação**.
  *
- * As duas travas contra subir duas vezes: o `update … where estado =
- * 'pendente'` (dois SIM disputam a linha, um ganha) e o `unique (proposta_id)`
- * de `campanhas`. Devolve `undefined` para quem perdeu, e quem perdeu não
- * chama a Meta.
+ * As duas travas contra subir duas vezes: o `update … where estado = …`
+ * (dois SIM disputam a linha, um ganha) e o `unique (proposta_id)` de
+ * `campanhas`. Devolve `undefined` para quem perdeu, e quem perdeu não chama
+ * a Meta.
+ *
+ * `de` diz de onde a proposta vem: `pendente`, no SIM da conta isenta, que
+ * sobe na hora e respeita o prazo de 12 horas; ou `aguardando_pagamento`,
+ * quando quem chama é o webhook do pagamento. Aí o prazo não vale mais — a
+ * pessoa já pagou dentro dele, e o PIX dura 30 minutos.
  */
 export async function aceitarProposta(
   banco: Banco,
@@ -378,8 +383,10 @@ export async function aceitarProposta(
     verbaTotalCentavos: number;
     inicio: Date;
     termino: Date;
+    de?: 'pendente' | 'aguardando_pagamento';
   },
 ): Promise<{ campanhaId: string } | undefined> {
+  const de = dados.de ?? 'pendente';
   return comContexto(banco, { papel: 'sistema', motivo: 'aceitar proposta' }, async (tx) => {
     const aceitas = await tx
       .update(propostasDeCampanha)
@@ -388,8 +395,8 @@ export async function aceitarProposta(
         and(
           eq(propostasDeCampanha.id, dados.propostaId),
           eq(propostasDeCampanha.accountId, dados.accountId),
-          eq(propostasDeCampanha.estado, 'pendente'),
-          gt(propostasDeCampanha.expiraEm, new Date()),
+          eq(propostasDeCampanha.estado, de),
+          ...(de === 'pendente' ? [gt(propostasDeCampanha.expiraEm, new Date())] : []),
         ),
       )
       .returning({ id: propostasDeCampanha.id });
@@ -408,6 +415,89 @@ export async function aceitarProposta(
       .onConflictDoNothing({ target: campanhas.propostaId })
       .returning({ id: campanhas.id });
     return campanha === undefined ? undefined : { campanhaId: campanha.id };
+  });
+}
+
+/**
+ * O SIM de conta que paga: a proposta sai de `pendente` e espera o PIX.
+ *
+ * É a trava contra cobrar duas vezes a mesma proposta: dois SIM disputam a
+ * linha, um ganha, e só quem ganhou cria a cobrança. `false` para quem perdeu.
+ */
+export async function reservarPropostaParaPagamento(
+  banco: Banco,
+  { propostaId, accountId }: { propostaId: string; accountId: string },
+): Promise<boolean> {
+  return comContexto(
+    banco,
+    { papel: 'sistema', motivo: 'reservar proposta para o pagamento' },
+    async (tx) => {
+      const linhas = await tx
+        .update(propostasDeCampanha)
+        .set({ estado: 'aguardando_pagamento', respondidaEm: new Date() })
+        .where(
+          and(
+            eq(propostasDeCampanha.id, propostaId),
+            eq(propostasDeCampanha.accountId, accountId),
+            eq(propostasDeCampanha.estado, 'pendente'),
+            gt(propostasDeCampanha.expiraEm, new Date()),
+          ),
+        )
+        .returning({ id: propostasDeCampanha.id });
+      return linhas.length > 0;
+    },
+  );
+}
+
+/**
+ * Desfaz a reserva quando a cobrança não chegou a nascer — o provedor recusou,
+ * ou faltou o documento. A proposta volta a esperar o SIM, e nada foi cobrado.
+ */
+export async function liberarPropostaReservada(
+  banco: Banco,
+  { propostaId, accountId }: { propostaId: string; accountId: string },
+): Promise<void> {
+  await comContexto(
+    banco,
+    { papel: 'sistema', motivo: 'liberar proposta reservada' },
+    async (tx) => {
+      await tx
+        .update(propostasDeCampanha)
+        .set({ estado: 'pendente', respondidaEm: null })
+        .where(
+          and(
+            eq(propostasDeCampanha.id, propostaId),
+            eq(propostasDeCampanha.accountId, accountId),
+            eq(propostasDeCampanha.estado, 'aguardando_pagamento'),
+          ),
+        );
+    },
+  );
+}
+
+export type PropostaGravada = PropostaPendente & { accountId: string; estado: string };
+
+/** Uma proposta pelo id, em qualquer estado — o webhook do pagamento a procura assim. */
+export async function propostaPorId(
+  banco: Banco,
+  propostaId: string,
+): Promise<PropostaGravada | undefined> {
+  return comContexto(banco, { papel: 'sistema', motivo: 'ler proposta' }, async (tx) => {
+    const [linha] = await tx
+      .select()
+      .from(propostasDeCampanha)
+      .where(eq(propostasDeCampanha.id, propostaId))
+      .limit(1);
+    if (linha === undefined) return undefined;
+    return {
+      id: linha.id,
+      accountId: linha.accountId,
+      contatoId: linha.contatoId,
+      especificacao: linha.especificacao as Record<string, unknown>,
+      resumo: linha.resumo,
+      expiraEm: linha.expiraEm,
+      estado: linha.estado,
+    };
   });
 }
 
