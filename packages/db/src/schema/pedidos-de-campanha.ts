@@ -36,10 +36,12 @@ export const pedidosDeCampanha = pgTable(
      */
     briefing: jsonb('briefing').notNull().default({}),
     estado: text('estado').notNull().default('aguardando_pagamento'),
-    /** A proposta que o SIM aceitou (migration 0008). Nulo no pedido feito pelo portal. */
-    propostaId: uuid('proposta_id')
-      .unique()
-      .references(() => propostasDeCampanha.id),
+    /**
+     * A proposta que o SIM aceitou (migration 0008). Nulo no pedido feito pelo
+     * portal. Um pedido **vivo** por proposta (migration 0009): o cancelado,
+     * do PIX que venceu, não segura a vaga.
+     */
+    propostaId: uuid('proposta_id').references(() => propostasDeCampanha.id),
     criadoEm: timestamptz('criado_em').notNull().defaultNow(),
     atualizadoEm: timestamptz('atualizado_em').notNull().defaultNow(),
   },

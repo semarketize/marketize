@@ -278,6 +278,21 @@ describe('a proposta e o pagamento', () => {
     await expect(criarPedidoComCobranca(banco, pedido({ propostaId: id }))).rejects.toThrow();
   });
 
+  it('o PIX que venceu não segura a proposta: o SIM seguinte cria outro pedido', async () => {
+    const id = await proposta();
+    await reservarPropostaParaPagamento(banco, { propostaId: id, accountId: contaA });
+    await criarPedidoComCobranca(
+      banco,
+      pedido({ propostaId: id, venceEm: new Date(Date.now() - 1000) }),
+    );
+    await expirarVencidas(banco, new Date());
+
+    expect(await reservarPropostaParaPagamento(banco, { propostaId: id, accountId: contaA })).toBe(
+      true,
+    );
+    await expect(criarPedidoComCobranca(banco, pedido({ propostaId: id }))).resolves.toBeDefined();
+  });
+
   it('o pagamento devolve a proposta, e ela é aceita mesmo passado o prazo de 12 horas', async () => {
     const id = await proposta();
     await reservarPropostaParaPagamento(banco, { propostaId: id, accountId: contaA });
