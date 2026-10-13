@@ -3,7 +3,10 @@ import {
   TetoNaoConfere,
   chaveDaCidade,
   decifrar,
+  metricasDaCampanha,
+  pausar,
   postsDoInstagram,
+  retomar,
   subirCampanha,
   type EspecificacaoDaCampanha,
   type Graph,
@@ -16,6 +19,7 @@ import {
   avaliarPedido,
   emReais,
   resumoDaProposta,
+  type ComandoDeCampanha,
   type PedidoDeCampanha,
   type ValoresDaCampanha,
 } from '@marketize/core/campanha';
@@ -24,6 +28,7 @@ import { calcularCobranca } from '@marketize/core/taxa';
 import {
   aceitarProposta,
   anotarIdDoProvedor,
+  campanhasDaConta,
   campanhasNoAr,
   cancelarCobrancaSemProvedor,
   clienteNoProvedorDa,
@@ -33,6 +38,7 @@ import {
   confirmarCobrancaDeZero,
   controlesDaContaDe,
   criarPedidoComCobranca,
+  definirEstadoDaCampanha,
   estadoDoCiclo,
   gravarClienteNoProvedor,
   gravarProposta,
@@ -46,6 +52,7 @@ import {
   registrarProgressoDaCampanha,
   reservarPropostaParaPagamento,
   type Banco,
+  type CampanhaGravada,
   type CobrancaLida,
   type ConexaoMeta,
   type PropostaPendente,
@@ -833,4 +840,193 @@ function linkDoGerenciador(contaId: string, campanhaId: string | undefined): str
   url.searchParams.set('act', contaId.replace(/^act_/, ''));
   if (campanhaId !== undefined) url.searchParams.set('selected_campaign_ids', campanhaId);
   return url.toString();
+}
+
+/* ──────────────────── Pausar, retomar e ver resultados ──────────────────── */
+
+const RESULTADO_POR_OBJETIVO: Record<CampanhaGravada['objetivo'], string> = {
+  mensagens: 'conversas iniciadas',
+  alcance: 'pessoas alcançadas',
+  visitas_ao_perfil: 'cliques para o perfil',
+};
+
+/**
+ * O comando que `comandoDeCampanha` reconheceu, executado — B9 e B10.
+ *
+ * **Só sobre as campanhas desta conta**, lidas do banco: a conta vem do
+ * número, nunca da conversa. Pausar vale mesmo com o interruptor de escrita
+ * desligado — parar de gastar é o que o interruptor protege; retomar não.
+ */
+export async function tratarComando(ctx: Contexto, comando: ComandoDeCampanha): Promise<void> {
+  const todas = await campanhasDaConta(
+    ctx.banco,
+    { papel: 'sistema', motivo: 'campanhas para o comando da conversa' },
+    ctx.accountId,
+  );
+  const naMeta = todas.filter((c) => c.idNaMeta !== undefined);
+
+  if (comando.tipo === 'resultados') {
+    await mostrarResultados(
+      ctx,
+      naMeta.filter((c) => c.estado === 'no_ar' || c.estado === 'pausada'),
+    );
+    return;
+  }
+
+  const alvoDoEstado = comando.tipo === 'pausar' ? 'no_ar' : 'pausada';
+  const candidatas = naMeta.filter((c) => c.estado === alvoDoEstado);
+  const verbo = comando.tipo === 'pausar' ? 'PAUSAR' : 'RETOMAR';
+
+  if (candidatas.length === 0) {
+    await dizer(
+      ctx,
+      comando.tipo === 'pausar'
+        ? `Não há campanha no ar na *${ctx.nomeDoNegocio}* para pausar.`
+        : `Não há campanha pausada na *${ctx.nomeDoNegocio}* para retomar.`,
+    );
+    return;
+  }
+
+  const escolhida =
+    comando.numero !== undefined
+      ? candidatas[comando.numero - 1]
+      : candidatas.length === 1
+        ? candidatas[0]
+        : undefined;
+
+  if (!comando.confirmado || escolhida === undefined) {
+    await dizer(ctx, perguntaDoComando(ctx, comando.tipo, verbo, candidatas));
+    return;
+  }
+
+  if (comando.tipo === 'retomar') {
+    const controles = await controlesDaContaDe(ctx.banco, ctx.accountId);
+    if (!ctx.meta.escritaLigada || controles.escritaPausada) {
+      await dizer(
+        ctx,
+        'As alterações de campanha estão pausadas agora. A equipe já foi avisada e te chama por aqui.',
+      );
+      return;
+    }
+    if (escolhida.termino.getTime() <= Date.now()) {
+      await dizer(
+        ctx,
+        `A campanha *${escolhida.nome}* já terminou, no dia ${dataCurta(escolhida.termino)}. Para continuar anunciando, me peça uma campanha nova.`,
+      );
+      return;
+    }
+  }
+
+  const conexao = await conexaoMetaDaConta(ctx.banco, ctx.accountId);
+  if (conexao === undefined) {
+    await ctx.enviar(await ctx.linkDoPortal('/ativar/conectar'));
+    await ctx.registrar('[sistema: link para conectar a Meta enviado numa mensagem separada]');
+    return;
+  }
+
+  try {
+    const token = decifrar(conexao.tokenCifrado, ctx.meta.chaveDosTokens);
+    if (comando.tipo === 'pausar') await pausar(ctx.meta.graph, token, escolhida.idNaMeta!);
+    else await retomar(ctx.meta.graph, token, escolhida.idNaMeta!);
+  } catch (erro) {
+    console.error(
+      `[campanha:${comando.tipo}] conta ${ctx.accountId}, campanha ${escolhida.id}`,
+      erro,
+    );
+    await dizer(
+      ctx,
+      erro instanceof ErroDaMeta && erro.tipo === 'token'
+        ? 'A Meta não aceitou mais o acesso à sua conta. Conecte o Facebook de novo pelo portal e me peça de novo. Nada mudou na campanha.'
+        : 'A Meta não respondeu agora, e nada mudou na campanha. Tente de novo em alguns minutos — se for urgente, dá para pausar direto no Gerenciador de Anúncios.',
+    );
+    return;
+  }
+
+  await definirEstadoDaCampanha(ctx.banco, {
+    campanhaId: escolhida.id,
+    accountId: ctx.accountId,
+    estado: comando.tipo === 'pausar' ? 'pausada' : 'no_ar',
+  });
+
+  await dizer(
+    ctx,
+    comando.tipo === 'pausar'
+      ? `Pronto: a campanha *${escolhida.nome}* da *${ctx.nomeDoNegocio}* está pausada e parou de gastar. Para voltar, responda *RETOMAR*.`
+      : `Pronto: a campanha *${escolhida.nome}* da *${ctx.nomeDoNegocio}* voltou a rodar, até ${dataCurta(escolhida.termino)} e dentro da verba combinada.`,
+  );
+}
+
+function perguntaDoComando(
+  ctx: Contexto,
+  tipo: 'pausar' | 'retomar',
+  verbo: string,
+  candidatas: CampanhaGravada[],
+): string {
+  const efeito =
+    tipo === 'pausar'
+      ? 'Ela para de gastar na hora, e você retoma quando quiser.'
+      : 'Ela volta a gastar a partir de agora, dentro da verba combinada.';
+  if (candidatas.length === 1) {
+    return `Para ${tipo} a campanha *${candidatas[0]!.nome}* da *${ctx.nomeDoNegocio}*, responda *${verbo}*. ${efeito}`;
+  }
+  const lista = candidatas.map((c, i) => `*${String(i + 1)}.* ${c.nome}`).join('\n');
+  return `Qual campanha da *${ctx.nomeDoNegocio}*? Responda *${verbo} 1*, *${verbo} 2*…\n\n${lista}\n\n${efeito}`;
+}
+
+async function mostrarResultados(ctx: Contexto, campanhas: CampanhaGravada[]): Promise<void> {
+  if (campanhas.length === 0) {
+    await dizer(
+      ctx,
+      `A *${ctx.nomeDoNegocio}* ainda não tem campanha no ar. Quando quiser anunciar, é só me dizer o quê.`,
+    );
+    return;
+  }
+
+  const conexao = await conexaoMetaDaConta(ctx.banco, ctx.accountId);
+  if (conexao === undefined) {
+    await ctx.enviar(await ctx.linkDoPortal('/ativar/conectar'));
+    await ctx.registrar('[sistema: link para conectar a Meta enviado numa mensagem separada]');
+    return;
+  }
+
+  try {
+    const token = decifrar(conexao.tokenCifrado, ctx.meta.chaveDosTokens);
+    const linhas = [];
+    for (const campanha of campanhas.slice(0, 5)) {
+      const semana = await metricasDaCampanha(
+        ctx.meta.graph,
+        token,
+        campanha.idNaMeta!,
+        campanha.objetivo,
+        '7dias',
+      );
+      const rotulo = RESULTADO_POR_OBJETIVO[campanha.objetivo];
+      const custo =
+        semana.resultados > 0 && campanha.objetivo !== 'alcance'
+          ? `, ${emReais(Math.round(semana.gastoEmCentavos / semana.resultados))} cada`
+          : '';
+      const pausada = campanha.estado === 'pausada' ? ' (pausada)' : '';
+      linhas.push(
+        `• *${campanha.nome}*${pausada}: ${emReais(semana.gastoEmCentavos)} gastos, ${String(semana.resultados)} ${rotulo}${custo}, ${String(semana.alcance)} pessoas viram`,
+      );
+    }
+    await dizer(
+      ctx,
+      `Os últimos 7 dias da *${ctx.nomeDoNegocio}*, pelos números da Meta:\n\n${linhas.join('\n')}\n\nA Meta atualiza os números algumas vezes por dia.`,
+    );
+  } catch (erro) {
+    console.error(`[campanha:resultados] conta ${ctx.accountId}`, erro);
+    await dizer(
+      ctx,
+      'Não consegui buscar os números na Meta agora. As campanhas continuam rodando normalmente — tente de novo daqui a pouco.',
+    );
+  }
+}
+
+function dataCurta(quando: Date): string {
+  return quando.toLocaleDateString('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    timeZone: 'America/Sao_Paulo',
+  });
 }

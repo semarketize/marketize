@@ -34,12 +34,13 @@ import {
   type QuemFala,
 } from '@marketize/agents';
 import { BRIEFING_VAZIO, estaCompleto, mesclar, type Briefing } from '@marketize/core/briefing';
-import { pareceSim } from '@marketize/core/campanha';
+import { comandoDeCampanha, pareceSim } from '@marketize/core/campanha';
 import {
   campanhaNaConversa,
   executarSim,
   montarContexto,
   reenviarPixAberto,
+  tratarComando,
   tratarPedido,
   type ConfiguracaoDaMeta,
   type PagamentoNaConversa,
@@ -240,6 +241,27 @@ async function responder(
         await registrarFala(deps.banco, { contatoId, papel: 'pessoa', texto: mensagem.texto });
         return;
       }
+    }
+  }
+
+  // Pausar, retomar e ver resultados também são decididos pelo código, antes
+  // do modelo e sem ele: a pausa não pode depender de crédito de IA.
+  if (
+    deps.meta !== undefined &&
+    !bloqueado &&
+    quem.situacao === 'cliente' &&
+    quem.contas.length === 1 &&
+    mensagem.tipo === 'texto'
+  ) {
+    const comando = comandoDeCampanha(mensagem.texto);
+    const [negocio] = comando === undefined ? [] : await negociosDoCliente(deps.banco, quem.contas);
+    if (comando !== undefined && negocio !== undefined) {
+      await registrarFala(deps.banco, { contatoId, papel: 'pessoa', texto: mensagem.texto });
+      await tratarComando(
+        contextoDaCampanha(deps, deps.meta, negocio, contatoId, mensagem.telefone),
+        comando,
+      );
+      return;
     }
   }
 

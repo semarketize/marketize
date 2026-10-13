@@ -135,6 +135,21 @@ function metaDublê(): typeof fetch {
         ],
       });
     }
+    if (caminho === 'camp_1/insights') {
+      return json({
+        data: [
+          {
+            spend: '37.15',
+            reach: '1200',
+            impressions: '2500',
+            clicks: '48',
+            actions: [
+              { action_type: 'onsite_conversion.messaging_conversation_started_7d', value: '9' },
+            ],
+          },
+        ],
+      });
+    }
     if (metodo === 'POST' && caminho.endsWith('/campaigns')) return json({ id: 'camp_1' });
     if (metodo === 'GET' && caminho === 'camp_1') {
       return json({ lifetime_budget: '14000' });
@@ -666,5 +681,76 @@ describe('a cobrança da taxa pelo SIM (B11)', () => {
     expect(p?.['estado']).toBe('pendente');
     const [c] = await conexao`select estado from cobrancas`;
     expect(c?.['estado']).toBe('cancelada');
+  });
+});
+
+describe('pausar, retomar e ver resultados pela conversa (B9, B10)', () => {
+  /** Uma campanha no ar, subida pelo SIM da conta isenta. */
+  async function campanhaNoAr() {
+    await conectar();
+    await isentar();
+    await chegarAProposta();
+    await webhook()(post('SIM'));
+    chamadasMeta = [];
+    enviadas = [];
+  }
+
+  const status = () =>
+    escritas()
+      .filter((c) => c.caminho === 'camp_1')
+      .map((c) => c.corpo.get('status'));
+
+  it('"como estão meus anúncios?" responde com os números da Meta, sem o modelo', async () => {
+    await campanhaNoAr();
+    await webhook({ comModelo: false })(post('Como estão meus anúncios?'));
+
+    expect(enviadas[0]).toContain('Os últimos 7 dias da *Padaria Souza*');
+    expect(enviadas[0]).toContain('R$ 37,15 gastos');
+    expect(enviadas[0]).toContain('9 conversas iniciadas');
+    expect(enviadas[0]).toContain('R$ 4,13 cada');
+    expect(escritas()).toHaveLength(0);
+  });
+
+  it('o pedido de pausa pergunta, nomeando campanha e negócio, e nada muda', async () => {
+    await campanhaNoAr();
+    await webhook({ comModelo: false })(post('quero pausar a campanha'));
+
+    expect(enviadas[0]).toMatch(
+      /Para pausar a campanha \*.+\* da \*Padaria Souza\*, responda \*PAUSAR\*/,
+    );
+    expect(status()).toEqual([]);
+  });
+
+  it('PAUSAR pausa na Meta e no banco; RETOMAR liga de novo', async () => {
+    await campanhaNoAr();
+
+    await webhook({ comModelo: false })(post('PAUSAR'));
+    expect(status()).toEqual(['PAUSED']);
+    expect(enviadas[0]).toContain('está pausada e parou de gastar');
+    let [c] = await conexao`select estado from campanhas`;
+    expect(c?.['estado']).toBe('pausada');
+
+    await webhook({ comModelo: false })(post('retomar'));
+    expect(status()).toEqual(['PAUSED', 'ACTIVE']);
+    expect(enviadas[1]).toContain('voltou a rodar');
+    [c] = await conexao`select estado from campanhas`;
+    expect(c?.['estado']).toBe('no_ar');
+  });
+
+  it('pausar vale com o interruptor desligado; retomar, não', async () => {
+    await campanhaNoAr();
+    await webhook({ escritaLigada: false, comModelo: false })(post('pausar'));
+    expect(status()).toEqual(['PAUSED']);
+
+    await webhook({ escritaLigada: false, comModelo: false })(post('retomar'));
+    expect(status()).toEqual(['PAUSED']);
+    expect(enviadas.at(-1)).toContain('pausadas agora');
+  });
+
+  it('sem campanha no ar, o comando diz isso e não chama a Meta', async () => {
+    await conectar();
+    await webhook({ comModelo: false })(post('pausar'));
+    expect(enviadas[0]).toContain('Não há campanha no ar na *Padaria Souza*');
+    expect(chamadasMeta).toHaveLength(0);
   });
 });
