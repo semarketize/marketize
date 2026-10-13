@@ -17,8 +17,8 @@ export const dynamic = 'force-dynamic';
  * do número, porque o link já é a prova de que o número é da pessoa. O link
  * antigo, `/cadastro/<código>`, redireciona para cá.
  *
- * O Google fica escondido até o login com o Google existir. Sem moldura: o
- * passo a passo ocupa a janela inteira, como app.
+ * Sem login com o Google: descontinuado em 12/10/2026 (ADR-0021). Sem
+ * moldura: o passo a passo ocupa a janela inteira, como app.
  */
 export default async function CriarConta({
   searchParams,
@@ -39,7 +39,6 @@ export default async function CriarConta({
     }
     return (
       <Assistente
-        googleLigado={false}
         numeroDoAgente={await numeroDoAgente()}
         convite={{
           codigo: convite,
@@ -50,5 +49,5 @@ export default async function CriarConta({
     );
   }
 
-  return <Assistente googleLigado={false} numeroDoAgente={await numeroDoAgente()} />;
+  return <Assistente numeroDoAgente={await numeroDoAgente()} />;
 }

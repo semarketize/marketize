@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { useEffect, useState, useTransition } from 'react';
 import {
   Alerta,
-  BotaoDoGoogle,
   Campo,
   CampoDeCodigo,
   GrupoDeOpcoes,
@@ -48,11 +47,9 @@ export type Convite = { codigo: string; nome: string; telefone: string };
  * número para telefone, código e documento; e-mail para o e-mail.
  */
 export function Assistente({
-  googleLigado,
   numeroDoAgente,
   convite,
 }: {
-  googleLigado: boolean;
   numeroDoAgente: string | undefined;
   convite?: Convite | undefined;
 }) {
@@ -110,12 +107,6 @@ export function Assistente({
     pronto: nome.trim().length > 1 && emailConfere,
     conteudo: (
       <div className="flex flex-col gap-5">
-        {googleLigado && convite === undefined ? (
-          <>
-            <BotaoDoGoogle onClick={() => setErro(undefined)} />
-            <p className="text-apoio text-muted">ou com seu nome e e-mail</p>
-          </>
-        ) : null}
         <Campo
           rotulo="Seu nome"
           apoio="É assim que o agente vai te chamar."
