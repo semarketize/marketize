@@ -4,8 +4,8 @@ import type { Tarefa } from './modelo';
 /**
  * A porta do modelo de linguagem.
  *
- * **Só dois arquivos do projeto falam com um provedor de modelo:**
- * `openrouter.ts` e `anthropic.ts` (ADR-0019). É a mesma fronteira de
+ * **Só um arquivo do projeto fala com um provedor de modelo:**
+ * `openrouter.ts` (ADR-0019). É a mesma fronteira de
  * `packages/pagamento` e `packages/whatsapp`: o que fica do lado de cá é
  * testável sem rede e sem gastar nada, e trocar de provedor é trocar o
  * adaptador.

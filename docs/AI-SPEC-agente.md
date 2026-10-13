@@ -142,6 +142,8 @@ arquitetura". O modelo mora numa constante só, em `packages/agents/src/modelo.t
 
 ## 3. Referência rápida
 
+> **Desde 12/10/2026 o código não usa este SDK** (ADR-0019, ressalva): a única porta para os modelos é `packages/agents/src/openrouter.ts`, e `ANTHROPIC_API_KEY` deixou de existir. O exemplo abaixo fica como registro dos conceitos — saída estruturada, `cache_control`, `effort`, recusa com HTTP 200 —, que o adaptador do OpenRouter traduz para a chamada dele.
+
 ```bash
 pnpm --filter @marketize/agents add @anthropic-ai/sdk@0.131.0 zod@4.6.5
 ```

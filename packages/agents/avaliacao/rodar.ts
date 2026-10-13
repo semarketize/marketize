@@ -9,7 +9,7 @@
  * grandeza é US$ 1,50 a rodada inteira.
  *
  * Usa o mesmo modelo que o worker usaria: `OPENROUTER_API_KEY` do `.env`, com
- * um modelo por tarefa (ADR-0019), ou `ANTHROPIC_API_KEY` na falta dela.
+ * um modelo por tarefa (ADR-0019).
  */
 import { z } from 'zod';
 import { modeloDoAmbiente } from '../src/ambiente';
@@ -41,7 +41,7 @@ function modeloEspiao(real: Modelo): Modelo {
 
 const real = modeloDoAmbiente();
 if (real === undefined) {
-  console.error('Defina OPENROUTER_API_KEY (ou ANTHROPIC_API_KEY) no .env para rodar a avaliação.');
+  console.error('Defina OPENROUTER_API_KEY no .env para rodar a avaliação.');
   process.exit(1);
 }
 const modelo = modeloEspiao(real);
