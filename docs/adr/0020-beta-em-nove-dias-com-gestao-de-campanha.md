@@ -171,3 +171,18 @@ O caminho da emenda está construído e testado com a Meta simulada; falta o pri
 4. **Teto por campanha no beta: R$ 3.000,00 no total.** Um "3000 por dia" no lugar de "300 por mês" passaria pelo SIM de quem lê rápido. Está em `LIMITES_DA_CAMPANHA`, em `packages/core/src/campanha`, junto com os pisos por objetivo do app antigo (mensagens R$ 15, perfil R$ 10, alcance R$ 8 por dia).
 5. **O SIM é conferido antes do modelo, e sem ele.** "Sim, mas muda a idade" não é SIM: vai para o modelo, que monta a proposta nova. A especificação que sobe é a gravada na proposta; nada é remontado depois do SIM. A proposta vale 12 horas.
 6. **O post vira anúncio pela lista numerada.** O sistema mostra os últimos cinco posts e guarda a ordem em `conexoes_meta.posts_mostrados`; "o 2" é traduzido por essa lista, e não por uma leitura nova.
+
+## Registro de construção — 13/10/2026 (B9, B10, B11)
+
+A cobrança da taxa, a pausa e os resultados estão construídos e testados com a Meta e o Asaas simulados. O que ficou decidido no caminho, e por quê:
+
+1. **A taxa é cobrada no SIM da conversa, ligada à proposta.** O SIM de quem paga reserva a proposta (`aguardando_pagamento`), cria pedido e cobrança do nosso lado antes do Asaas e manda o PIX em três mensagens (RF-62). A campanha sobe **só** quando o webhook do Asaas confirma — o único caminho por onde a campanha de quem paga sobe. Se ela não sobe, a taxa volta inteira (ADR-0009 §6).
+2. **A proposta mostra a taxa antes do SIM.** A cobrança recalculada no SIM nunca sai maior: a faixa só melhora dentro do mês.
+3. **O ciclo vem do banco.** As cobranças pagas do mês, em Brasília, e a verba sem taxa em `creditos_de_verba` (migration 0008), válida 90 dias a partir do mês seguinte. O portal calculava a taxa com o `CICLO_DEMO` do exemplo; corrigido.
+4. **Uma cobrança aberta por conta.** Duas abertas seriam calculadas contra o mesmo ciclo, e a faixa que as duas juntas alcançariam não apareceria em nenhuma. SIM com PIX aberto manda o mesmo PIX de novo.
+5. **Um cliente do Asaas por conta**, criado no primeiro pagamento com o nome e o documento do cadastro. `ASAAS_CLIENTE` deixou de existir: com um só, a segunda conta pagava no nome da primeira.
+6. **Sem `ASAAS_CHAVE`, a cobrança fica desligada na conversa — não em andaime.** Um PIX de mentira mandado a um cliente de verdade é pior do que dizer que a cobrança não está ligada.
+7. **Pausar, retomar e "como estão meus anúncios?" são decididos pelo código, antes do modelo**, como o SIM: a pausa não pode depender de crédito de IA. A frase vira pergunta; o comando sozinho (`PAUSAR`, `RETOMAR`) confirma. Pausar vale com o interruptor de escrita desligado; retomar, não.
+8. **Os resultados são lidos da Meta na hora**, campanha por campanha, pelo id que o SIM gravou — sem varredura da conta. O que conta como resultado de cada objetivo fica a validar na primeira campanha real, como os nomes de `OBJETIVOS`.
+9. **Em aberto, para o Marco:** o "Subir campanha" do portal (`/anuncios`) ainda tem o caminho antigo, que cobra um pedido que nenhum código transforma em campanha. Ele não é alcançável em produção hoje — a tela mostra o estado vazio —, mas precisa de decisão antes de a `/anuncios` ligar dado real: **o modal passa a só mandar o pedido para a conversa** (recomendação: é onde a cobrança agora acontece, e mantém um caminho só para o dinheiro), ou o pedido pago no portal passa a ser consumido pelo SIM.
+10. **Fica para depois:** o aviso de renovação no fim do ciclo (precisa de modelo de mensagem aprovado na Meta, porque sai fora da janela de 24 horas) e o cartão (ADR-0018).

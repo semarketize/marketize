@@ -252,31 +252,34 @@ A causa provável da recusa é o domínio principal não ter site. O mais rápid
 
 ## Parte 6 — Asaas: receber a taxa por PIX (40 minutos, mais a aprovação da conta)
 
-Sem isto, o PIX funciona em modo de teste e **não cobra de verdade**.
+*Atualizada em 13/10/2026.* O código da cobrança está pronto: quando alguém que paga responde **SIM** a uma proposta, o agente manda o PIX da taxa em três mensagens (o valor, o código para copiar e o QR), e a campanha sobe sozinha quando o PIX cai. Se a campanha não subir, a taxa é devolvida pelo próprio sistema. **Falta só a sua conta no Asaas.** Sem a chave, quem não é isento ouve que a cobrança ainda não está ligada, e nada é cobrado.
 
-1. Crie a conta em [asaas.com](https://www.asaas.com) com o CNPJ da Marketize e envie os documentos que eles pedirem. A aprovação pode levar um ou dois dias, então comece cedo.
-2. **Chave da API:** no menu, **Integrações** (ou **Minha conta** → **Integrações**) → **Gerar chave de API**. Copie:
+**O que eu já deixei pronto no seu `.env`:** a linha `ASAAS_CHAVE=` vazia, esperando a chave; a linha `ASAAS_BASE=` apontando para o **sandbox** (o Asaas de teste, sem dinheiro de verdade); e o `ASAAS_TOKEN_WEBHOOK=` **já preenchido** com um código que eu gerei. Você não precisa gerar nada.
 
-   ```
-   ASAAS_CHAVE=$aact_...a-chave...
-   ```
+### 6.1 Testar primeiro no sandbox (recomendado, 15 minutos)
 
-3. **Webhook** (para o Asaas avisar quando o PIX for pago): em **Integrações** → **Webhooks** → **Adicionar**.
+1. Crie uma conta de teste em [sandbox.asaas.com](https://sandbox.asaas.com). Não pede documento.
+2. No menu, **Integrações** → **Chave de API** → **Gerar chave**. Copie e cole no `.env`, depois do `=` da linha `ASAAS_CHAVE=`. Salve (**Cmd+S**).
+3. Ainda em **Integrações** → **Webhooks** → **Adicionar**:
    - **URL:** `https://worker.semarketize.com/asaas`
-   - **Token de autenticação:** gere um no terminal com `openssl rand -base64 32` e use o mesmo valor no `.env`:
-
-     ```
-     ASAAS_TOKEN_WEBHOOK=o-token-gerado
-     ```
-
+   - **Token de autenticação:** abra o `.env`, copie o valor que está depois de `ASAAS_TOKEN_WEBHOOK=` e cole aqui.
    - **Eventos:** marque os de **cobrança** (pagamento recebido, confirmado e vencido).
-4. Coloque `ASAAS_CHAVE` e `ASAAS_TOKEN_WEBHOOK` na Hostinger, nos sites `app.semarketize.com` e `worker.semarketize.com`.
+4. Me avise. Eu levo as três linhas para o worker na Hostinger e faço um teste com uma conta que **não** é isenta: proposta, SIM, PIX de mentira pago no painel do sandbox, campanha subindo.
+
+### 6.2 A conta de verdade (quando o teste passar)
+
+1. Crie a conta em [asaas.com](https://www.asaas.com) com o CNPJ da Marketize e envie os documentos que eles pedirem. A aprovação pode levar um ou dois dias, então comece cedo — dá para fazer em paralelo com o 6.1.
+2. Gere a chave de produção do mesmo jeito (**Integrações** → **Chave de API**) e cadastre o webhook com a mesma URL e **o mesmo token** do `.env`.
+3. No `.env`, troque a chave pela de produção e **apague a linha `ASAAS_BASE=`** — sem ela, o sistema usa o Asaas de verdade.
+4. Na Hostinger, ponha `ASAAS_CHAVE` e `ASAAS_TOKEN_WEBHOOK` nos sites `worker.semarketize.com` e `app.semarketize.com`. Se alguma vez existir a variável `ASAAS_CLIENTE` lá, pode apagar: ela não é mais usada (cada cliente ganha o próprio cadastro no Asaas no primeiro pagamento).
+
+> **Cuidado:** chave de produção com `ASAAS_BASE` do sandbox não funciona, e chave do sandbox sem `ASAAS_BASE` também não. As duas andam juntas.
 
 ---
 
 ## Parte 7 — Criar as tabelas novas no banco (1 minuto)
 
-*Em 11/10 eu mesmo apliquei as migrations 0005, 0006 e 0007 no banco de produção. Esta parte só volta a valer quando eu disser "tem migration nova".*
+*Em 11/10 eu mesmo apliquei as migrations 0005, 0006 e 0007 no banco de produção, e em 13/10 a 0008 e a 0009 (a cobrança na conversa). Esta parte só volta a valer quando eu disser "tem migration nova".*
 
 Toda vez que eu disser "tem migration nova", rode no terminal do VS Code:
 

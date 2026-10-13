@@ -320,12 +320,12 @@ Referência de código: o app antigo (`~/Downloads/Marketize App.zip`, em `supab
 ## Dia 6 — qui 16/10
 
 - [ ] Corrigir o que o teste do Marco mostrar
-- [ ] **B9 — "Como estão meus anúncios?"**: métricas da Meta (gasto, alcance, resultados, custo por resultado), em linguagem de dono
-- [ ] **B10 — Pausar e retomar** pelo WhatsApp, com confirmação
+- [x] **B9 — "Como estão meus anúncios?"**: métricas da Meta (gasto, alcance, resultados, custo por resultado), em linguagem de dono — *feito em 13/10, ver L8*
+- [x] **B10 — Pausar e retomar** pelo WhatsApp, com confirmação — *feito em 13/10, ver L8*
 
 ## Dia 7 — sex 17/10
 
-- [ ] **B11 — Cobrança para quem não é isento**: o mês pago antes (verba diária × dias até o fim do mês, ou verba do mês); PIX na conversa em três mensagens (RF-62); só sobe depois do webhook; complemento no meio do mês paga só a diferença; aviso de renovação no fim do ciclo. Cliente no Asaas criado por conta, com o documento pedido no primeiro pagamento
+- [~] **B11 — Cobrança para quem não é isento** — *código feito em 13/10, falta a conta no Asaas (ver L1)*: o mês pago antes (verba diária × dias até o fim do mês, ou verba do mês); PIX na conversa em três mensagens (RF-62); só sobe depois do webhook; complemento no meio do mês paga só a diferença; aviso de renovação no fim do ciclo. Cliente no Asaas criado por conta, com o documento pedido no primeiro pagamento
 - Marco: guia, Parte 6 (Asaas) pronta
 
 ## Dia 8 — sáb 18/10
@@ -379,23 +379,23 @@ Levantado em 12/10/2026, a pedido do Marco: o que separa o sistema de hoje de um
 
 ## 1. Sem isto, ninguém de fora entra
 
-- [ ] **L1 — Cobrar a taxa** (B11 + Asaas). *Código:* o B11 inteiro — PIX em três mensagens, só sobe depois do webhook, complemento no meio do mês, aviso de renovação — e o cliente do Asaas **por conta**: hoje `ASAAS_CLIENTE` é um só para o sistema, e com duas contas cobra tudo no nome da primeira. *Marco:* conta no Asaas aprovada e as chaves (guia, Parte 6). Hoje o pagamento é andaime: mostra QR e não move dinheiro
+- [~] **L1 — Cobrar a taxa** (B11 + Asaas). *Código: feito em 13/10/2026* — o SIM de quem paga manda o PIX em três mensagens, a campanha sobe quando o webhook confirma, e a taxa volta se ela não subir; cliente do Asaas por conta; ciclo e verba sem taxa do banco (migrations 0008 e 0009, aplicadas em produção). Evidência: 25 testes de banco (`cobranca-na-conversa.test.ts`) e 8 ponta a ponta no worker (`campanha.test.ts`). *Falta só o Marco:* a conta no Asaas e as chaves (guia, Parte 6 — o `.env` já tem as linhas e o token do webhook). *Fica para depois:* o aviso de renovação do fim do ciclo (precisa do L18)
 - [ ] **L2 — Análise da Meta com as seis permissões** (achado da T0.2). Sem ela, só testador do app conecta a conta de anúncio. *Marco:* trocar política, termos e exclusão de dados do app para `semarketize.com` (hoje apontam para `marketize-app.lovable.app`) e enviar a análise só com `ads_management`, `ads_read`, `business_management`, `pages_show_list`, `pages_read_engagement` e `instagram_basic`. A Meta costuma pedir a verificação da empresa e um vídeo do fluxo — o vídeo sai do L4
 - [ ] **L3 — Crédito no OpenRouter, com limite na chave** (ponto de retomada). Sem crédito, o agente só usa frases prontas e não monta campanha
 - [ ] **L4 — A primeira campanha real** (ponto de retomada, T0.2): conta isenta, conectar, pedir, SIM. É o que valida os nomes de objetivo, o `call_to_action` e o `advantage_audience` contra a Meta de verdade
 - [ ] **L5 — As regras do agente, escritas e avaliadas.** *Marco:* as diretrizes de campanha (guia, Parte 0) — hoje é rascunho em `knowledge/diretrizes-de-campanha.ts`. *Código:* a avaliação (T3.6). É o portão de go-live da Fase 11: o agente decide onde vai o dinheiro do cliente
 - [ ] **L6 — LGPD mínima para dado de terceiro** (T0.20 e T3.9). A política de privacidade não nomeia nenhum operador: precisa citar o OpenRouter e o fornecedor do modelo (a conversa passa por eles), a Meta, o Asaas, o Supabase e a Hostinger, o prazo de retenção do histórico e o caminho da exclusão. **Não existe exclusão de conta no produto** — no lançamento basta um caminho manual com prazo, desde que escrito na política. *Marco:* revisão jurídica e o prazo de retenção (proposta: 12 meses). *Código:* o texto da política
 - [ ] **L7 — Portão de segurança antes do primeiro dinheiro de cliente** (Dia 8 do beta): `gsd-secure-phase` sobre escrita na conta de anúncio, token cifrado, teto, interruptor, isenção só por operador e isolamento
-- [ ] **L8 — "Como estão meus anúncios?" e "pausa"** (B9 e B10). Quem paga precisa ver o resultado e conseguir parar pela conversa, com confirmação. Sem o B10, parar exige o Gerenciador de Anúncios — que a pessoa tem, mas o produto prometeu a conversa
+- [x] **L8 — "Como estão meus anúncios?" e "pausa"** (B9 e B10) — *feito em 13/10/2026, na conversa*: a pergunta responde com os 7 dias de cada campanha, lidos da Meta; "quero pausar" pergunta, "PAUSAR" pausa, "RETOMAR" liga de novo — decididos pelo código, antes do modelo, então funcionam sem crédito de IA. Evidência: 5 testes ponta a ponta. *A validar na primeira campanha real (L4):* o tipo de ação que a Meta devolve como "conversa iniciada"
 
 ## 2. O app cliente
 
 Em produção, as telas sem dado real mostram o estado vazio, nunca o exemplo (12/10/2026). O que falta:
 
-- [ ] **L9 — Remover o login com o Google** (ADR-0021, ressalva de 12/10/2026): o botão escondido e `googleLigado` em `apps/cliente/app/criar-conta/`, e `BotaoDoGoogle` em `packages/ui`, com o export. Nenhuma variável de ambiente envolvida
-- [ ] **L10 — Remover a Anthropic direto** (ADR-0019, ressalva de 12/10/2026): `packages/agents/src/anthropic.ts` e o teste dele, o desvio em `ambiente.ts`, a mensagem de `avaliacao/rodar.ts`, o exemplo de código no `docs/AI-SPEC-agente.md` e a dependência `@anthropic-ai/sdk` — esta muda o `pnpm-lock.yaml`, então vai junto com um deploy acompanhado. *Marco:* tirar `ANTHROPIC_API_KEY` das variáveis do worker na Hostinger
-- [ ] **L11 — `/anuncios` lendo a tabela `campanhas`.** É para onde a pessoa vai depois do SIM, e hoje `_dados/campanhas.ts` lê fixture: em produção mostra vazio mesmo com campanha no ar. As métricas dependem do B9
-- [ ] **L12 — Cobranças e pagamento reais** (`_dados/cobrancas.ts`, `_dados/pagamento.ts`): histórico de PIX, faixa aplicada, memória de cálculo e saldo de verba sem taxa — critério da Fase 6. Vem com o L1
+- [x] **L9 — Remover o login com o Google** — feito em 13/10/2026 (`98ec6e3`)
+- [x] **L10 — Remover a Anthropic direto** — feito em 13/10/2026 (`a2c0c29`): adaptador, SDK e o desvio de `ambiente.ts` saíram. *Falta o Marco:* tirar `ANTHROPIC_API_KEY` da lista do worker na Hostinger (hoje é ignorada)
+- [ ] **L11 — `/anuncios` lendo a tabela `campanhas`.** Já existe o que ela precisa: `campanhasDaConta` (banco, pela RLS), `metricasDaCampanha` e `estadoNaMeta` (Meta), `pausar`/`retomar`. Faltam a tela e duas armadilhas achadas em 13/10: o **interruptor de pausar da lista e do detalhe só muda a tela** (não chama a Meta) — com campanha real, ligá-lo a uma ação de verdade antes de mostrar; e **a decisão do modal "Subir campanha"** (ADR-0020, registro de 13/10, item 9 — recomendação: só mandar o pedido para a conversa, onde a cobrança acontece). Hoje nada disso aparece em produção: a tela mostra o estado vazio
+- [~] **L12 — Cobranças e pagamento reais** — *o cálculo do portal já lê o ciclo do banco* (13/10; antes usava o `CICLO_DEMO`). Faltam as telas: `_dados/cobrancas.ts` (histórico e memória de cálculo) e `cicloAtual()`/`verbaSemTaxa()` em `_dados/campanhas.ts`, que ainda devolvem o exemplo — trocar por `estadoDoCiclo`
 - [ ] **L13 — Negócio e criativos reais** (`_dados/negocio.ts`, `_dados/criativos.ts`): o negócio ainda tira marca, ofertas e perfil do exemplo, e a galeria do ADR-0012 é toda fixture
 - [ ] **L14 — Solicitações, notificações e atividade** (`_dados/solicitacoes.ts`, `notificacoes.ts`, `atividade.ts`). Menos urgente: o pedido acontece na conversa, e a tela é histórico
 - [ ] **L15 — A sessão renova** (T0.25). Hoje vale 30 dias cravados, e quem usa todo dia é derrubado no 31º. Não bloqueia; incomoda
