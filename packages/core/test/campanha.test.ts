@@ -5,6 +5,7 @@ import {
   avaliarPedido,
   emReais,
   pareceSim,
+  comandoDeCampanha,
   resumoDaProposta,
   type PedidoDeCampanha,
 } from '../src/campanha';
@@ -177,5 +178,62 @@ describe('dinheiro em texto', () => {
     expect(emReais(0)).toBe('R$ 0,00');
     expect(emReais(1050)).toBe('R$ 10,50');
     expect(emReais(123456789)).toBe('R$ 1.234.567,89');
+  });
+});
+
+describe('pausar, retomar e ver resultados pela conversa', () => {
+  it('o comando sozinho confirma, com ou sem número', () => {
+    expect(comandoDeCampanha('PAUSAR')).toEqual({
+      tipo: 'pausar',
+      confirmado: true,
+      numero: undefined,
+    });
+    expect(comandoDeCampanha('pausar 2')).toEqual({ tipo: 'pausar', confirmado: true, numero: 2 });
+    expect(comandoDeCampanha('Retomar!')).toEqual({
+      tipo: 'retomar',
+      confirmado: true,
+      numero: undefined,
+    });
+  });
+
+  it('o pedido em frase não executa: vira a pergunta', () => {
+    for (const frase of [
+      'quero pausar a campanha',
+      'pode parar os anúncios?',
+      'desliga o anúncio',
+    ]) {
+      expect(comandoDeCampanha(frase)).toEqual({
+        tipo: 'pausar',
+        confirmado: false,
+        numero: undefined,
+      });
+    }
+    expect(comandoDeCampanha('pode reativar a campanha')).toMatchObject({
+      tipo: 'retomar',
+      confirmado: false,
+    });
+  });
+
+  it('a pergunta pelos números', () => {
+    for (const frase of [
+      'Como estão meus anúncios?',
+      'como ta a campanha',
+      'resultado da campanha',
+      'relatório',
+    ]) {
+      expect(comandoDeCampanha(frase)).toEqual({ tipo: 'resultados' });
+    }
+  });
+
+  it('na dúvida, não é comando', () => {
+    for (const frase of [
+      'quero anunciar o bolo de pote',
+      'para quem é o anúncio?',
+      'qual resultado posso esperar?',
+      'pausa para o café',
+      'sim',
+    ]) {
+      expect(comandoDeCampanha(frase)).toBeUndefined();
+    }
   });
 });

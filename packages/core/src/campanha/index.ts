@@ -254,3 +254,73 @@ export function pareceSim(texto: string): boolean {
     limpo,
   );
 }
+
+/**
+ * Pausar, retomar e ver resultados — pela conversa, **decididos pelo código**
+ * (B9, B10).
+ *
+ * Como o SIM, isto roda antes do modelo e sem ele: a pausa é a ação de
+ * segurança do cliente, e ela não pode depender de crédito de IA nem do humor
+ * de um modelo. Duas formas para cada ação:
+ *
+ * - o **pedido** ("quero pausar a campanha") recebe a pergunta, com a
+ *   campanha e o negócio nomeados, e nada acontece;
+ * - o **comando** sozinho ("PAUSAR", "PAUSAR 2") é a confirmação, e executa.
+ *
+ * Na dúvida, não é comando: a mensagem segue para a conversa.
+ */
+export type ComandoDeCampanha =
+  | { tipo: 'pausar' | 'retomar'; confirmado: boolean; numero: number | undefined }
+  | { tipo: 'resultados' };
+
+function limpo(texto: string): string {
+  return texto
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, '')
+    .replace(/[.!?]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+const SOBRE_ANUNCIO = /\b(anuncio|anuncios|campanha|campanhas|propaganda)\b/;
+
+export function comandoDeCampanha(texto: string): ComandoDeCampanha | undefined {
+  const t = limpo(texto);
+
+  const comando = /^(pausar|pausa|pause|retomar|reativar|religar)(?: (\d{1,2}))?$/.exec(t);
+  if (comando !== null) {
+    const verbo = comando[1] ?? '';
+    return {
+      tipo: ['pausar', 'pausa', 'pause'].includes(verbo) ? 'pausar' : 'retomar',
+      confirmado: true,
+      numero: comando[2] === undefined ? undefined : Number(comando[2]),
+    };
+  }
+
+  if (/\b(retomar|reativar|religar|despausar)\b|\bvoltar? a rodar\b|\bligar? de novo\b/.test(t)) {
+    return { tipo: 'retomar', confirmado: false, numero: undefined };
+  }
+
+  if (
+    /\b(pausar|pausa|pause|parar|para de rodar|desligar|desliga)\b/.test(t) &&
+    SOBRE_ANUNCIO.test(t)
+  ) {
+    return { tipo: 'pausar', confirmado: false, numero: undefined };
+  }
+
+  if (
+    /\bcomo (estao|esta|vao|vai|anda|andam|ta|tao) (os |as |o |a |meus |minhas |meu |minha )?(anuncio|anuncios|campanha|campanhas)\b/.test(
+      t,
+    ) ||
+    /\b(resultado|resultados|relatorio|desempenho|numeros) (d[oa]s? )?(meus |minhas |meu |minha )?(anuncio|anuncios|campanha|campanhas)\b/.test(
+      t,
+    ) ||
+    /^(relatorio|resultados)$/.test(t)
+  ) {
+    return { tipo: 'resultados' };
+  }
+
+  return undefined;
+}
