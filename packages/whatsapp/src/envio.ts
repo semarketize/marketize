@@ -79,7 +79,9 @@ export async function enviarImagem(
   formulario.append('type', tipo);
   formulario.append(
     'file',
-    new Blob([imagem], { type: tipo }),
+    // Cópia para um `ArrayBuffer` próprio: com as definições do navegador, o
+    // `Blob` recusa a vista sobre um buffer que pode ser compartilhado.
+    new Blob([Uint8Array.from(imagem)], { type: tipo }),
     tipo === 'image/png' ? 'imagem.png' : 'imagem.jpg',
   );
 
