@@ -1,6 +1,6 @@
-import { and, eq, gt, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, sql } from 'drizzle-orm';
 import type { Banco } from './client';
-import { comContexto } from './contexto';
+import { comContexto, type ContextoDeRequisicao } from './contexto';
 import {
   auditLog,
   campanhas,
@@ -536,4 +536,95 @@ export async function campanhasNoAr(banco: Banco, accountId: string): Promise<nu
       .where(and(eq(campanhas.accountId, accountId), eq(campanhas.estado, 'no_ar')));
     return linha?.total ?? 0;
   });
+}
+
+/** Uma campanha que o SIM subiu, com o que a tela e a conversa precisam dela. */
+export type CampanhaGravada = {
+  id: string;
+  estado: 'subindo' | 'no_ar' | 'falhou' | 'pausada';
+  contaDeAnuncioId: string;
+  verbaTotalCentavos: number;
+  inicio: Date;
+  termino: Date;
+  /** O id da campanha na Meta, quando ela chegou a ser criada lá. */
+  idNaMeta: string | undefined;
+  nome: string;
+  objetivo: 'mensagens' | 'alcance' | 'visitas_ao_perfil';
+  postId: string | undefined;
+  criadaEm: Date;
+};
+
+/**
+ * As campanhas de uma conta, da mais nova para a mais antiga.
+ *
+ * **O contexto vem de quem chama.** O portal pergunta como `cliente`, e a RLS
+ * faz o escopo; o worker pergunta como `sistema`, e o `where` por conta é o
+ * que restringe — a conta vem do número, nunca da conversa.
+ */
+export async function campanhasDaConta(
+  banco: Banco,
+  contexto: ContextoDeRequisicao,
+  accountId: string,
+): Promise<CampanhaGravada[]> {
+  return comContexto(banco, contexto, async (tx) => {
+    const linhas = await tx
+      .select({ c: campanhas, especificacao: propostasDeCampanha.especificacao })
+      .from(campanhas)
+      .innerJoin(propostasDeCampanha, eq(propostasDeCampanha.id, campanhas.propostaId))
+      .where(eq(campanhas.accountId, accountId))
+      .orderBy(desc(campanhas.criadaEm));
+
+    return linhas.map(({ c, especificacao }) => {
+      const esp = especificacao as { nome?: string; objetivo?: string; postId?: string };
+      const progresso = c.progresso as { campanhaId?: string };
+      return {
+        id: c.id,
+        estado: c.estado as CampanhaGravada['estado'],
+        contaDeAnuncioId: c.contaDeAnuncioId,
+        verbaTotalCentavos: c.verbaTotalCentavos,
+        inicio: c.inicio,
+        termino: c.termino,
+        idNaMeta: progresso.campanhaId,
+        nome: esp.nome ?? 'Campanha',
+        objetivo: (esp.objetivo ?? 'mensagens') as CampanhaGravada['objetivo'],
+        postId: esp.postId,
+        criadaEm: c.criadaEm,
+      };
+    });
+  });
+}
+
+/**
+ * Pausada ou no ar de novo — **depois** de a Meta aceitar.
+ *
+ * Só entre os dois estados de uma campanha que existe lá: uma que falhou ou
+ * ainda está subindo não tem o que pausar. O `account_id` no `where` é a trava
+ * de quem chama com a conta da sessão.
+ */
+export async function definirEstadoDaCampanha(
+  banco: Banco,
+  {
+    campanhaId,
+    accountId,
+    estado,
+  }: { campanhaId: string; accountId: string; estado: 'no_ar' | 'pausada' },
+): Promise<boolean> {
+  return comContexto(
+    banco,
+    { papel: 'sistema', motivo: 'pausar ou retomar campanha' },
+    async (tx) => {
+      const linhas = await tx
+        .update(campanhas)
+        .set({ estado, atualizadaEm: new Date() })
+        .where(
+          and(
+            eq(campanhas.id, campanhaId),
+            eq(campanhas.accountId, accountId),
+            inArray(campanhas.estado, ['no_ar', 'pausada']),
+          ),
+        )
+        .returning({ id: campanhas.id });
+      return linhas.length > 0;
+    },
+  );
 }

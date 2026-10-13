@@ -11,13 +11,17 @@ import { criarBanco, criarConexao, type Banco, type Conexao } from '../src/clien
 import { comContexto } from '../src/contexto';
 import {
   aceitarProposta,
+  campanhasDaConta,
+  concluirCampanha,
   conexaoMetaDaConta,
   controlesDaContaDe,
   definirControlesDaConta,
+  definirEstadoDaCampanha,
   escolherAtivosDaMeta,
   gravarConexaoMeta,
   gravarProposta,
   propostaPendente,
+  registrarProgressoDaCampanha,
   resumoDaConexaoMeta,
   type OpcoesDaMeta,
 } from '../src/campanhas';
@@ -276,5 +280,85 @@ describe('a proposta e o SIM', () => {
       ),
     );
     expect(erro.code).toBe(PRIVILEGIO_INSUFICIENTE);
+  });
+});
+
+describe('as campanhas da conta, para a tela e para a conversa', () => {
+  async function subida(accountId = contaA) {
+    const { propostaId } = await gravarProposta(banco, {
+      accountId,
+      contatoId: contatoA,
+      especificacao: { nome: 'Padaria Souza · bolo', objetivo: 'mensagens', postId: 'post_a' },
+      resumo: 'r',
+    });
+    const aceita = await aceitarProposta(banco, {
+      propostaId,
+      accountId,
+      contaDeAnuncioId: 'act_111',
+      verbaTotalCentavos: 14000,
+      inicio: new Date(),
+      termino: new Date(Date.now() + 7 * 86_400_000),
+    });
+    if (aceita === undefined) throw new Error('não aceitou');
+    await registrarProgressoDaCampanha(banco, aceita.campanhaId, { campanhaId: 'camp_1' });
+    await concluirCampanha(banco, { campanhaId: aceita.campanhaId, estado: 'no_ar' });
+    return aceita.campanhaId;
+  }
+
+  it('o cliente vê as dele, com nome, objetivo e o id na Meta', async () => {
+    await subida();
+    const vistas = await campanhasDaConta(banco, comoClienteA, contaA);
+    expect(vistas).toHaveLength(1);
+    expect(vistas[0]).toMatchObject({
+      estado: 'no_ar',
+      nome: 'Padaria Souza · bolo',
+      objetivo: 'mensagens',
+      idNaMeta: 'camp_1',
+      verbaTotalCentavos: 14000,
+    });
+  });
+
+  it('o cliente não vê a campanha de outra conta, nem pedindo por ela', async () => {
+    await conexao`insert into contatos (telefone) values ('+5531988887777') on conflict do nothing`;
+    const [outro] = await conexao`select id from contatos where telefone = '+5531988887777'`;
+    const { propostaId } = await gravarProposta(banco, {
+      accountId: contaB,
+      contatoId: outro?.['id'] as string,
+      especificacao: { nome: 'Clínica' },
+      resumo: 'r',
+    });
+    await aceitarProposta(banco, {
+      propostaId,
+      accountId: contaB,
+      contaDeAnuncioId: 'act_222',
+      verbaTotalCentavos: 9000,
+      inicio: new Date(),
+      termino: new Date(Date.now() + 86_400_000),
+    });
+    expect(await campanhasDaConta(banco, comoClienteA, contaB)).toHaveLength(0);
+  });
+
+  it('pausar e retomar só entre no ar e pausada, e só na própria conta', async () => {
+    const id = await subida();
+    expect(
+      await definirEstadoDaCampanha(banco, {
+        campanhaId: id,
+        accountId: contaB,
+        estado: 'pausada',
+      }),
+    ).toBe(false);
+    expect(
+      await definirEstadoDaCampanha(banco, {
+        campanhaId: id,
+        accountId: contaA,
+        estado: 'pausada',
+      }),
+    ).toBe(true);
+    expect((await campanhasDaConta(banco, comoClienteA, contaA))[0]?.estado).toBe('pausada');
+
+    await concluirCampanha(banco, { campanhaId: id, estado: 'falhou' });
+    expect(
+      await definirEstadoDaCampanha(banco, { campanhaId: id, accountId: contaA, estado: 'no_ar' }),
+    ).toBe(false);
   });
 });
