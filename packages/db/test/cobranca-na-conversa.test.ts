@@ -11,6 +11,7 @@ import { comContexto } from '../src/contexto';
 import { clientesNoProvedor, creditosDeVerba } from '../src/schema/index';
 import {
   anotarIdDoProvedor,
+  cancelarCobrancaSemProvedor,
   clienteNoProvedorDa,
   cobrancaAbertaDaConta,
   competenciaDe,
@@ -20,6 +21,7 @@ import {
   expirarVencidas,
   gravarClienteNoProvedor,
   marcarPaga,
+  marcarReembolsada,
   pagadorDaConta,
   validadeDoCredito,
 } from '../src/pagamento';
@@ -30,6 +32,7 @@ import {
   propostaPorId,
   reservarPropostaParaPagamento,
 } from '../src/campanhas';
+import { telefoneDoContato } from '../src/identidade';
 import { subirPostgresEfemero, type BancoEfemero } from './postgres-efemero';
 import { recusaDoBanco, PRIVILEGIO_INSUFICIENTE } from './recusa';
 import { aplicarMigrations } from './aplicar-migrations';
@@ -382,5 +385,54 @@ describe('o cliente no provedor', () => {
   it('conta sem ninguém ligado não tem pagador', async () => {
     await conexao`insert into accounts (id, nome) values ('33333333-3333-4333-8333-333333333333', 'Sem dono') on conflict do nothing`;
     expect(await pagadorDaConta(banco, '33333333-3333-4333-8333-333333333333')).toBeUndefined();
+  });
+});
+
+describe('a devolução da taxa', () => {
+  it('só a cobrança paga é devolvida', async () => {
+    const criado = await criarPedidoComCobranca(banco, pedido());
+    expect(await marcarReembolsada(banco, criado.cobrancaId)).toBeUndefined();
+    const [linha] = await conexao`select estado from cobrancas`;
+    expect(linha?.['estado']).toBe('aberta');
+  });
+
+  it('a verba sem taxa consumida volta, e o crédito do ciclo é apurado sem ela', async () => {
+    await conexao`
+      insert into creditos_de_verba (account_id, competencia_origem, valor, valido_ate) values
+        (${contaA}, '2026-07-01', '500.00', ${new Date(Date.now() + 30 * 86_400_000).toISOString()})
+    `;
+    await pagar({ verbaGeradaNoCiclo: 100_00 });
+    const segunda = await pagar({ saldoConsumido: 300_00, verbaGeradaNoCiclo: 400_00 });
+
+    let [antiga] =
+      await conexao`select consumido from creditos_de_verba where competencia_origem = '2026-07-01'`;
+    expect(antiga?.['consumido']).toBe('300.00');
+
+    const devolvida = await marcarReembolsada(banco, segunda.cobrancaId);
+    expect(devolvida?.estado).toBe('reembolsada');
+
+    [antiga] =
+      await conexao`select consumido from creditos_de_verba where competencia_origem = '2026-07-01'`;
+    expect(antiga?.['consumido']).toBe('0.00');
+    const [doCiclo] =
+      await conexao`select valor from creditos_de_verba where competencia_origem = ${competenciaDe(new Date())}`;
+    expect(doCiclo?.['valor']).toBe('100.00');
+
+    const ciclo = await estadoDoCiclo(banco, contaA);
+    expect(ciclo.jaPago).toBe(300_00);
+  });
+
+  it('cancelar a que não chegou ao provedor libera a conta, e a pagável não é cancelada', async () => {
+    const semProvedor = await criarPedidoComCobranca(banco, pedido());
+    expect(await cancelarCobrancaSemProvedor(banco, semProvedor.cobrancaId)).toBe(true);
+    expect(await cobrancaAbertaDaConta(banco, contaA)).toBeUndefined();
+
+    const pagavel = await criarPedidoComCobranca(banco, pedido());
+    await anotarIdDoProvedor(banco, { cobrancaId: pagavel.cobrancaId, idNoProvedor: 'pay_x' });
+    expect(await cancelarCobrancaSemProvedor(banco, pagavel.cobrancaId)).toBe(false);
+  });
+
+  it('o aviso vai para quem respondeu SIM', async () => {
+    expect(await telefoneDoContato(banco, contatoA)).toBe('+5531999990000');
   });
 });

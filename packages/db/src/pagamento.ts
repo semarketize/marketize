@@ -613,22 +613,148 @@ export async function cobrancasParaLembrar(
   );
 }
 
-/** Devolve a taxa: estado para `reembolsada` nos dois lados (ADR-0009 §6). */
-export async function marcarReembolsada(banco: Banco, cobrancaId: string): Promise<void> {
-  await comContexto(banco, { papel: 'sistema', motivo: 'reembolsar taxa' }, async (tx) => {
+/**
+ * Devolve a taxa: estado para `reembolsada` nos dois lados (ADR-0009 §6).
+ *
+ * Só a cobrança **paga** é reembolsada — devolver o que não entrou é dar
+ * dinheiro. E a verba sem taxa volta ao estado de antes do pagamento, na mesma
+ * transação: o que esta cobrança consumiu é restituído aos créditos, e o
+ * crédito do ciclo é apurado de novo sem ela.
+ */
+export async function marcarReembolsada(
+  banco: Banco,
+  cobrancaId: string,
+): Promise<CobrancaLida | undefined> {
+  return comContexto(banco, { papel: 'sistema', motivo: 'reembolsar taxa' }, async (tx) => {
     const [linha] = await tx
       .update(cobrancas)
       .set({ estado: 'reembolsada' })
-      .where(eq(cobrancas.id, cobrancaId))
-      .returning({ pedidoId: cobrancas.pedidoId });
+      .where(and(eq(cobrancas.id, cobrancaId), eq(cobrancas.estado, 'paga')))
+      .returning();
 
-    if (linha === undefined) return;
+    if (linha === undefined) return undefined;
 
     await tx
       .update(pedidosDeCampanha)
       .set({ estado: 'reembolsado', atualizadoEm: new Date() })
       .where(eq(pedidosDeCampanha.id, linha.pedidoId));
+
+    await desfazerCreditos(tx, linha);
+
+    const [lida] = await tx
+      .select({
+        c: cobrancas,
+        verbaDeclarada: pedidosDeCampanha.verbaDeclarada,
+        plano: pedidosDeCampanha.plano,
+        negocio: accounts.nome,
+        propostaId: pedidosDeCampanha.propostaId,
+      })
+      .from(cobrancas)
+      .innerJoin(pedidosDeCampanha, eq(pedidosDeCampanha.id, cobrancas.pedidoId))
+      .innerJoin(accounts, eq(accounts.id, cobrancas.accountId))
+      .where(eq(cobrancas.id, cobrancaId))
+      .limit(1);
+    return lida === undefined ? undefined : montar(lida);
   });
+}
+
+/**
+ * O contrário de `acertarCreditos`, para a cobrança devolvida.
+ *
+ * 1. O consumo volta aos créditos, começando pelo que vence por último — o
+ *    inverso da ordem em que saiu. O crédito vencido não recebe nada de volta:
+ *    a validade é da verba, não do pagamento.
+ * 2. O crédito do ciclo é apurado de novo pela cobrança paga mais nova que
+ *    restou — ou zera, se não restou nenhuma.
+ */
+async function desfazerCreditos(tx: Transacao, cobranca: typeof cobrancas.$inferSelect) {
+  let aDevolver = emCentavos(cobranca.saldoConsumido);
+  if (aDevolver > 0) {
+    const creditos = await tx
+      .select()
+      .from(creditosDeVerba)
+      .where(
+        and(
+          eq(creditosDeVerba.accountId, cobranca.accountId),
+          lt(creditosDeVerba.competenciaOrigem, cobranca.competencia),
+          gt(creditosDeVerba.validoAte, new Date()),
+        ),
+      )
+      .orderBy(desc(creditosDeVerba.validoAte))
+      .for('update');
+
+    for (const credito of creditos) {
+      if (aDevolver === 0) break;
+      const usado = emCentavos(credito.consumido);
+      if (usado <= 0) continue;
+      const volta = Math.min(usado, aDevolver);
+      await tx
+        .update(creditosDeVerba)
+        .set({ consumido: emNumeric(usado - volta), atualizadoEm: new Date() })
+        .where(eq(creditosDeVerba.id, credito.id));
+      aDevolver -= volta;
+    }
+  }
+
+  const [restante] = await tx
+    .select({ verbaGerada: cobrancas.verbaGeradaNoCiclo })
+    .from(cobrancas)
+    .where(
+      and(
+        eq(cobrancas.accountId, cobranca.accountId),
+        eq(cobrancas.competencia, cobranca.competencia),
+        eq(cobrancas.estado, 'paga'),
+      ),
+    )
+    .orderBy(desc(cobrancas.criadoEm))
+    .limit(1);
+
+  await tx
+    .update(creditosDeVerba)
+    .set({ valor: restante?.verbaGerada ?? '0.00', atualizadoEm: new Date() })
+    .where(
+      and(
+        eq(creditosDeVerba.accountId, cobranca.accountId),
+        eq(creditosDeVerba.competenciaOrigem, cobranca.competencia),
+      ),
+    );
+}
+
+/**
+ * Cancela a cobrança que não chegou ao provedor.
+ *
+ * Acontece quando o Asaas recusa a criação: do nosso lado existe a linha, do
+ * lado de lá não existe nada para pagar. Sem cancelar, ela seguraria a regra
+ * de uma cobrança aberta por conta por 30 minutos sem ninguém poder pagá-la.
+ * O `id_no_provedor is null` é o que impede cancelar uma cobrança pagável.
+ */
+export async function cancelarCobrancaSemProvedor(
+  banco: Banco,
+  cobrancaId: string,
+): Promise<boolean> {
+  return comContexto(
+    banco,
+    { papel: 'sistema', motivo: 'cancelar cobrança que não chegou ao provedor' },
+    async (tx) => {
+      const [linha] = await tx
+        .update(cobrancas)
+        .set({ estado: 'cancelada' })
+        .where(
+          and(
+            eq(cobrancas.id, cobrancaId),
+            eq(cobrancas.estado, 'aberta'),
+            isNull(cobrancas.idNoProvedor),
+          ),
+        )
+        .returning({ pedidoId: cobrancas.pedidoId });
+      if (linha === undefined) return false;
+      await tx
+        .update(pedidosDeCampanha)
+        .set({ estado: 'cancelado', atualizadoEm: new Date() })
+        .where(eq(pedidosDeCampanha.id, linha.pedidoId));
+      return true;
+    },
+  );
 }
 
 /* ─────────────────────────── O ciclo, do banco ─────────────────────────── */

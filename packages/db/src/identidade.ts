@@ -323,3 +323,25 @@ export async function telefoneDaConta(
     },
   );
 }
+
+/**
+ * O telefone de um contato — quem respondeu SIM recebe o aviso do pagamento
+ * e da campanha, e não o primeiro número da conta.
+ */
+export async function telefoneDoContato(
+  banco: Banco,
+  contatoId: string,
+): Promise<string | undefined> {
+  return comContexto(
+    banco,
+    { papel: 'sistema', motivo: 'achar o telefone de quem pediu a campanha' },
+    async (tx) => {
+      const [linha] = await tx
+        .select({ telefone: contatos.telefone })
+        .from(contatos)
+        .where(eq(contatos.id, contatoId))
+        .limit(1);
+      return linha?.telefone;
+    },
+  );
+}
