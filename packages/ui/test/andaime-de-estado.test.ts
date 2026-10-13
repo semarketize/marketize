@@ -44,12 +44,21 @@ afterEach(() => {
 
 describe('andaime de estado do app cliente', () => {
   describe('em produção, o parâmetro é ignorado', () => {
+    // O padrão em produção é o vazio desde 12/10/2026: o cheio é o dado de
+    // exemplo, e um cliente de verdade não pode ver números que não são dele.
     it('`?estado=erro` não renderiza a tela de erro', async () => {
       const { lerEstado } = await carregarCom('production');
 
-      expect(lerEstado({ estado: 'erro' })).toBe('cheio');
-      expect(lerEstado({ estado: 'vazio' })).toBe('cheio');
-      expect(lerEstado({ estado: 'carregando' })).toBe('cheio');
+      expect(lerEstado({ estado: 'erro' })).toBe('vazio');
+      expect(lerEstado({ estado: 'cheio' })).toBe('vazio');
+      expect(lerEstado({ estado: 'carregando' })).toBe('vazio');
+    });
+
+    it('o conteúdo do produto pede o cheio, e o parâmetro também não o muda', async () => {
+      const { lerEstado } = await carregarCom('production');
+
+      expect(lerEstado({ estado: 'erro' }, 'cheio')).toBe('cheio');
+      expect(lerEstado({ estado: 'vazio' }, 'cheio')).toBe('cheio');
     });
 
     it('`?geracao=falhou` não simula queda de streaming', async () => {
