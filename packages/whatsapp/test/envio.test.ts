@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { enviarCodigoDeVerificacao, enviarTexto, FalhaDeEnvio } from '../src/envio';
+import { enviarCodigoDeVerificacao, enviarImagem, enviarTexto, FalhaDeEnvio } from '../src/envio';
 
 const CONFIGURACAO = {
   phoneNumberId: '106540352242922',
@@ -151,5 +151,51 @@ describe('o número que a Meta reconhece', () => {
       { para: '+5531999998888', codigo: '123456' },
     );
     expect(enviado).toEqual({ mensagemId: 'wamid.X', telefone: '+553199998888' });
+  });
+});
+
+describe('envio de imagem', () => {
+  const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47]);
+
+  it('sobe a imagem para a Meta e manda a mensagem com o id dela, nunca um link', async () => {
+    const buscar = vi
+      .fn()
+      .mockResolvedValueOnce(respostaDe({ id: 'media_1' }))
+      .mockResolvedValueOnce(respostaDe({ messages: [{ id: 'wamid.QR' }] }));
+
+    const id = await enviarImagem(
+      { ...CONFIGURACAO, buscar: buscar as unknown as typeof fetch },
+      { para: '+5531999998888', imagem: PNG, tipo: 'image/png', legenda: 'QR do PIX' },
+    );
+
+    expect(id).toBe('wamid.QR');
+
+    const [urlDaSubida, subida] = buscar.mock.calls[0] as [string, RequestInit];
+    expect(urlDaSubida).toBe('https://graph.facebook.com/v23.0/106540352242922/media');
+    const formulario = subida.body as FormData;
+    expect(formulario.get('messaging_product')).toBe('whatsapp');
+    expect(formulario.get('type')).toBe('image/png');
+    expect((formulario.get('file') as Blob).size).toBe(4);
+    // O `fetch` escreve o multipart com a fronteira; escrito à mão, a Meta recusa.
+    expect((subida.headers as Record<string, string>)['Content-Type']).toBeUndefined();
+
+    const [, envio] = buscar.mock.calls[1] as [string, RequestInit];
+    expect(JSON.parse(envio.body as string)).toMatchObject({
+      to: '+5531999998888',
+      type: 'image',
+      image: { id: 'media_1', caption: 'QR do PIX' },
+    });
+  });
+
+  it('a subida recusada é falha, e a mensagem não sai', async () => {
+    const buscar = vi.fn().mockResolvedValueOnce(respostaDe({ error: { message: 'x' } }, 400));
+
+    await expect(
+      enviarImagem(
+        { ...CONFIGURACAO, buscar: buscar as unknown as typeof fetch },
+        { para: '+5531999998888', imagem: PNG, tipo: 'image/png' },
+      ),
+    ).rejects.toBeInstanceOf(FalhaDeEnvio);
+    expect(buscar).toHaveBeenCalledTimes(1);
   });
 });

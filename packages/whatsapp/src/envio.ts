@@ -3,8 +3,8 @@ import { paraE164 } from './telefone';
 /**
  * O lado de mandar.
  *
- * Texto livre, e o modelo aprovado do código de verificação. Imagem e
- * documento entram quando o agente precisar deles.
+ * Texto livre, imagem (o QR do PIX) e o modelo aprovado do código de
+ * verificação. Documento entra quando o agente precisar dele.
  */
 export type ConfiguracaoDeEnvio = {
   /** O id do número no WhatsApp Business, não o número em si. */
@@ -51,6 +51,60 @@ export async function enviarTexto(
     // cadastro empurra o próprio link para fora da tela em aparelho
     // pequeno. O que a pessoa precisa é tocar, não ver a miniatura.
     text: { body: texto, preview_url: false },
+  });
+  return id;
+}
+
+/**
+ * Manda uma imagem — o QR do PIX, terceira das três mensagens (RF-62).
+ *
+ * **A imagem sobe antes, e a mensagem aponta para ela.** A Cloud API aceita
+ * imagem por link público ou pelo id de um upload; o QR é dinheiro de alguém,
+ * então ele não vira URL pública em lugar nenhum: sobe direto para a Meta, que
+ * devolve o id, e o id vai na mensagem.
+ */
+export async function enviarImagem(
+  configuracao: ConfiguracaoDeEnvio,
+  {
+    para,
+    imagem,
+    tipo,
+    legenda,
+  }: { para: string; imagem: Uint8Array; tipo: 'image/png' | 'image/jpeg'; legenda?: string },
+): Promise<string> {
+  const buscar = configuracao.buscar ?? fetch;
+
+  const formulario = new FormData();
+  formulario.append('messaging_product', 'whatsapp');
+  formulario.append('type', tipo);
+  formulario.append(
+    'file',
+    new Blob([imagem], { type: tipo }),
+    tipo === 'image/png' ? 'imagem.png' : 'imagem.jpg',
+  );
+
+  const subida = await buscar(
+    `https://graph.facebook.com/${configuracao.versao}/${configuracao.phoneNumberId}/media`,
+    {
+      method: 'POST',
+      // Sem `Content-Type`: o `fetch` escreve o `multipart/form-data` com a
+      // fronteira certa. Escrevê-lo à mão perde a fronteira, e a Meta recusa.
+      headers: { Authorization: `Bearer ${configuracao.token}` },
+      body: formulario,
+    },
+  );
+
+  const corpoDaSubida = await subida.text();
+  if (!subida.ok) throw new FalhaDeEnvio(subida.status, corpoDaSubida);
+  const mediaId = (JSON.parse(corpoDaSubida) as { id?: string }).id;
+  if (mediaId === undefined) throw new FalhaDeEnvio(subida.status, corpoDaSubida);
+
+  const { id } = await postar(configuracao, {
+    messaging_product: 'whatsapp',
+    recipient_type: 'individual',
+    to: para,
+    type: 'image',
+    image: { id: mediaId, ...(legenda === undefined ? {} : { caption: legenda }) },
   });
   return id;
 }

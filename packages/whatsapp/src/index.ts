@@ -11,6 +11,7 @@ export { responderVerificacao } from './verificacao';
 export { mensagensDe, type MensagemRecebida } from './payload';
 export {
   enviarCodigoDeVerificacao,
+  enviarImagem,
   enviarTexto,
   FalhaDeEnvio,
   type CodigoEnviado,
