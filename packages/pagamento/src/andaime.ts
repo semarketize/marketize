@@ -1,5 +1,11 @@
 import { randomBytes } from 'node:crypto';
-import type { EstadoNoProvedor, NovaCobranca, Pix, ProvedorDePagamento } from './porta';
+import type {
+  EstadoNoProvedor,
+  NovaCobranca,
+  NovoCliente,
+  Pix,
+  ProvedorDePagamento,
+} from './porta';
 
 /**
  * O provedor que não cobra nada, e o controle dele.
@@ -36,6 +42,15 @@ export function provedorDeAndaime(
   const estados = new Map<string, EstadoNoProvedor>();
 
   const provedor: ProvedorDePagamento = {
+    criarCliente(novo: NovoCliente) {
+      console.warn(
+        `[pagamento] ANDAIME: nenhum cliente criado no provedor para ${novo.referenciaExterna}.`,
+      );
+      return Promise.resolve({
+        idNoProvedor: `andaime_cus_${randomBytes(9).toString('base64url')}`,
+      });
+    },
+
     criarCobranca(nova: NovaCobranca) {
       /*
         Aleatório, e não um contador.

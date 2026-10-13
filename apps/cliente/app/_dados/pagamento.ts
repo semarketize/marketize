@@ -2,19 +2,23 @@ import 'server-only';
 
 import {
   anotarIdDoProvedor,
+  clienteNoProvedorDa,
   cobrancaPorReferencia,
+  competenciaDe,
   criarPedidoComCobranca,
+  estadoDoCiclo,
+  gravarClienteNoProvedor,
+  pagadorDaConta,
   type CobrancaLida,
 } from '@marketize/db';
 import {
-  provedorAsaas,
-  provedorDeAndaime,
+  clienteDaConta,
+  provedorDoAmbiente,
   type Andaime,
   type ProvedorDePagamento,
 } from '@marketize/pagamento';
 import { calcularCobranca, type ResultadoDaCobranca } from '@marketize/core/taxa';
 import { podeSerLida, venceEm } from '@marketize/core/cobranca';
-import { CICLO_DEMO, VERBA_SEM_TAXA_DEMO } from '@marketize/fixtures';
 import { banco } from './banco';
 
 /**
@@ -47,23 +51,9 @@ type ComCache = typeof globalThis & {
 };
 
 function montarProvedor(): { provedor: ProvedorDePagamento; andaime?: Andaime } {
-  const chave = process.env['ASAAS_CHAVE'];
-  const cliente = process.env['ASAAS_CLIENTE'];
-
-  if (chave === undefined || chave === '' || cliente === undefined || cliente === '') {
-    // O andaime guarda estado num `Map`, então precisa sobreviver ao recarregamento
-    // de módulo do Next — mesma razão do cache de conexão em `banco.ts`.
-    const andaime = provedorDeAndaime();
-    return { provedor: andaime.provedor, andaime };
-  }
-
-  return {
-    provedor: provedorAsaas({
-      chave,
-      cliente,
-      base: process.env['ASAAS_BASE'] ?? 'https://api.asaas.com/v3',
-    }),
-  };
+  // O andaime guarda estado num `Map`, então precisa sobreviver ao recarregamento
+  // de módulo do Next — mesma razão do cache de conexão em `banco.ts`.
+  return provedorDoAmbiente();
 }
 
 function provedorDePagamento(): { provedor: ProvedorDePagamento; andaime?: Andaime } {
@@ -80,33 +70,30 @@ export function provedorEhAndaime(): boolean {
 /* ─────────────────────────── O cálculo da taxa ─────────────────────────── */
 
 /**
- * A taxa deste pedido, calculada a partir do estado do ciclo.
+ * A taxa deste pedido, calculada a partir do estado do ciclo **lido do banco**.
  *
- * **Esta é a seam única da Fase 6.** Hoje o ciclo vem de `CICLO_DEMO` e o
- * crédito de `VERBA_SEM_TAXA_DEMO`; quando as tabelas `ciclos` e
- * `creditos_de_verba` existirem, muda o corpo desta função e nada mais. É o
- * ponto que o ADR-0009 Risco 5 antecipa.
+ * Até 13/10/2026 o ciclo vinha de `CICLO_DEMO` — R$ 1.700 investidos e R$ 510
+ * pagos que nenhum cliente de verdade tinha —, e a primeira cobrança real
+ * sairia na faixa errada. Agora vem de `estadoDoCiclo`: as cobranças pagas do
+ * mês, em Brasília, e a verba sem taxa dentro da validade.
  *
  * Exportada porque a **estimativa que a tela mostra e a cobrança que vai ao
  * provedor chamam esta mesma função**. Dois caminhos calculando a taxa é como
- * as duas pontas passam a discordar sobre quanto alguém deve — e aqui a
- * discordância apareceria depois do pagamento.
+ * as duas pontas passam a discordar sobre quanto alguém deve.
  */
-export async function calcularCobrancaDoPedido(declarado: number): Promise<ResultadoDaCobranca> {
+export async function calcularCobrancaDoPedido(
+  accountId: string,
+  declarado: number,
+): Promise<ResultadoDaCobranca> {
+  const ciclo = await estadoDoCiclo(banco(), accountId);
   return calcularCobranca({
     declarado,
-    acumuladoTaxavel: CICLO_DEMO.acumuladoTaxavel,
-    saldoConsumido: CICLO_DEMO.saldoConsumido,
-    jaPago: CICLO_DEMO.jaPago,
-    saldoDisponivel: VERBA_SEM_TAXA_DEMO.valor,
+    acumuladoTaxavel: ciclo.acumuladoTaxavel,
+    saldoConsumido: ciclo.saldoConsumido,
+    jaPago: ciclo.jaPago,
+    saldoDisponivel: ciclo.saldoDisponivel,
+    verbaGeradaNoCiclo: ciclo.verbaGeradaNoCiclo,
   });
-}
-
-/** O primeiro dia do mês corrente, `YYYY-MM-DD`. O ciclo é mês calendário. */
-function competenciaDe(agora: Date): string {
-  const ano = agora.getFullYear();
-  const mes = String(agora.getMonth() + 1).padStart(2, '0');
-  return `${String(ano)}-${mes}-01`;
 }
 
 /* ───────────────────────────── A criação ───────────────────────────────── */
@@ -141,7 +128,7 @@ export type PagamentoCriado =
  * cobrável sem nada do nosso lado para reconciliar quando o webhook chegasse.
  */
 export async function criarPagamentoDoPedido(pedido: PedidoDoWizard): Promise<PagamentoCriado> {
-  const cobranca = await calcularCobrancaDoPedido(pedido.verbaDeclarada);
+  const cobranca = await calcularCobrancaDoPedido(pedido.accountId, pedido.verbaDeclarada);
 
   if (cobranca.tipo === 'negociado') return { situacao: 'negociado' };
 
@@ -156,6 +143,7 @@ export async function criarPagamentoDoPedido(pedido: PedidoDoWizard): Promise<Pa
     valor: cobranca.aCobrar,
     pontosBase: cobranca.pontosBase,
     saldoConsumido: cobranca.saldoUsado,
+    verbaGeradaNoCiclo: cobranca.verbaGerada,
     competencia: competenciaDe(agora),
     venceEm: vence,
   });
@@ -173,7 +161,21 @@ export async function criarPagamentoDoPedido(pedido: PedidoDoWizard): Promise<Pa
 
   const { provedor } = provedorDePagamento();
 
+  const cliente = await clienteDaConta(provedor, {
+    lerSalvo: () => clienteNoProvedorDa(banco(), pedido.accountId),
+    salvar: (idNoProvedor) =>
+      gravarClienteNoProvedor(banco(), { accountId: pedido.accountId, idNoProvedor }),
+    pagador: async () => {
+      const pagador = await pagadorDaConta(banco(), pedido.accountId);
+      return pagador === undefined
+        ? undefined
+        : { ...pagador, referenciaExterna: pedido.accountId };
+    },
+  });
+  if (cliente === undefined) throw new Error('a conta não tem quem pague: falta o cadastro');
+
   const { idNoProvedor } = await provedor.criarCobranca({
+    cliente,
     valor: cobranca.aCobrar,
     vence,
     // O invariante manda nomear o negócio em toda ação com dinheiro, e o app

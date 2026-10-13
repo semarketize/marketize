@@ -23,6 +23,12 @@ import type { Centavos } from '@marketize/core/taxa';
 export type EstadoNoProvedor = 'aberta' | 'paga' | 'vencida' | 'cancelada';
 
 export type NovaCobranca = {
+  /**
+   * O cliente desta conta no provedor — o `customer` do Asaas, criado com
+   * `criarCliente` no primeiro pagamento. Um por conta: com um só para o
+   * sistema, a segunda conta pagava no nome da primeira.
+   */
+  cliente: string;
   /** Em centavos inteiros, como todo dinheiro do projeto. */
   valor: Centavos;
   /** Quando o PIX deixa de ser pagável. */
@@ -40,6 +46,18 @@ export type NovaCobranca = {
   referenciaExterna: string;
 };
 
+/** Quem paga, como o provedor precisa para emitir cobrança no nome dele. */
+export type NovoCliente = {
+  nome: string;
+  /** Só dígitos: CPF (11) ou CNPJ (14). O Asaas não cria cliente sem documento. */
+  cpfCnpj: string;
+  email: string;
+  /** E.164, quando houver. */
+  telefone?: string | undefined;
+  /** O nosso `account_id`, para reconciliar do lado de lá. */
+  referenciaExterna: string;
+};
+
 export type Pix = {
   /** O código copia-e-cola. Vai **sozinho** na mensagem dele (RF-62). */
   payload: string;
@@ -51,11 +69,12 @@ export type Pix = {
 /**
  * O contrato, e nada além dele.
  *
- * Quatro métodos porque são quatro coisas que o produto precisa fazer, e não
- * porque o Asaas oferece quatro — um método a mais aqui é superfície que
+ * Cinco métodos porque são cinco coisas que o produto precisa fazer, e não
+ * porque o Asaas oferece cinco — um método a mais aqui é superfície que
  * alguém vai usar antes de haver decisão sobre ela.
  */
 export type ProvedorDePagamento = {
+  criarCliente(novo: NovoCliente): Promise<{ idNoProvedor: string }>;
   criarCobranca(nova: NovaCobranca): Promise<{ idNoProvedor: string }>;
   pixDaCobranca(idNoProvedor: string): Promise<Pix>;
   estadoDaCobranca(idNoProvedor: string): Promise<EstadoNoProvedor>;

@@ -13,9 +13,11 @@ export {
   FalhaDoProvedor,
   type EstadoNoProvedor,
   type NovaCobranca,
+  type NovoCliente,
   type Pix,
   type ProvedorDePagamento,
 } from './porta';
 export { provedorAsaas, estadoDe, type ConfiguracaoDoAsaas } from './asaas';
 export { provedorDeAndaime, type Andaime } from './andaime';
+export { clienteDaConta, provedorDoAmbiente } from './cliente';
 export { tokenConfere, eventoDe, type EventoDePagamento } from './webhook';

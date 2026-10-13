@@ -2,6 +2,7 @@ import {
   FalhaDoProvedor,
   type EstadoNoProvedor,
   type NovaCobranca,
+  type NovoCliente,
   type Pix,
   type ProvedorDePagamento,
 } from './porta';
@@ -22,14 +23,6 @@ export type ConfiguracaoDoAsaas = {
   chave: string;
   /** `https://api.asaas.com/v3` em produção, `.../sandbox/api/v3` no sandbox. */
   base: string;
-  /**
-   * O `customer` do Asaas desta conta.
-   *
-   * Vem de criar o cliente lá no cadastro, com `externalReference` apontando
-   * para o nosso `account_id` (ROADMAP Fase 1). O Asaas não cria cobrança sem
-   * cliente, então quem chama resolve isto antes.
-   */
-  cliente: string;
   /** Injetável para teste. O padrão é o `fetch` do runtime. */
   buscar?: typeof fetch;
 };
@@ -70,11 +63,35 @@ export function provedorAsaas(configuracao: ConfiguracaoDoAsaas): ProvedorDePaga
   }
 
   return {
+    async criarCliente(novo: NovoCliente) {
+      const json = await chamar('/customers', {
+        method: 'POST',
+        corpo: {
+          name: novo.nome,
+          cpfCnpj: novo.cpfCnpj,
+          email: novo.email,
+          ...(novo.telefone === undefined ? {} : { mobilePhone: celularDoAsaas(novo.telefone) }),
+          externalReference: novo.referenciaExterna,
+          /*
+            Sem os avisos do Asaas. O PIX chega pela conversa, em três
+            mensagens (RF-62); um e-mail e um SMS do gateway com a mesma
+            cobrança soam como cobrança em dobro para quem recebe.
+          */
+          notificationDisabled: true,
+        },
+      });
+
+      const id = (json as { id?: string }).id;
+      if (id === undefined) throw new FalhaDoProvedor(200, JSON.stringify(json));
+
+      return { idNoProvedor: id };
+    },
+
     async criarCobranca(nova: NovaCobranca) {
       const json = await chamar('/payments', {
         method: 'POST',
         corpo: {
-          customer: configuracao.cliente,
+          customer: nova.cliente,
           billingType: 'PIX',
           value: emReais(nova.valor),
           dueDate: emDataSimples(nova.vence),
@@ -125,6 +142,17 @@ export function provedorAsaas(configuracao: ConfiguracaoDoAsaas): ProvedorDePaga
       await chamar(`/payments/${idNoProvedor}/refund`, { method: 'POST' });
     },
   };
+}
+
+/**
+ * O celular como o Asaas quer: DDD e número, sem o 55.
+ *
+ * O nosso é E.164 (`+5531999990000`). O Asaas valida `mobilePhone` como
+ * telefone brasileiro e recusa o código do país na frente.
+ */
+function celularDoAsaas(telefone: string): string {
+  const digitos = telefone.replace(/\D/g, '');
+  return digitos.startsWith('55') && digitos.length > 11 ? digitos.slice(2) : digitos;
 }
 
 /**

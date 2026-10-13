@@ -32,7 +32,6 @@ function fetchDeTeste(respostas: { status?: number; corpo: unknown }[]) {
 const configuracao = (buscar: typeof fetch) => ({
   chave: 'chave_de_teste',
   base: 'https://api.asaas.com/v3',
-  cliente: 'cus_123',
   buscar,
 });
 
@@ -47,6 +46,7 @@ describe('a borda de centavos para reais', () => {
     const { buscar, chamadas } = fetchDeTeste([{ corpo: { id: 'pay_1' } }]);
 
     await provedorAsaas(configuracao(buscar)).criarCobranca({
+      cliente: 'cus_123',
       valor: 51000,
       vence: new Date('2026-10-06T12:30:00.000Z'),
       descricao: 'Taxa de gestão — Padaria Souza',
@@ -62,6 +62,7 @@ describe('a borda de centavos para reais', () => {
     // 7 centavos e R$ 1.234,56 são onde a divisão por 100 costuma produzir
     // 0.07000000000000001 e o provedor recusar o corpo.
     await provedorAsaas(configuracao(buscar)).criarCobranca({
+      cliente: 'cus_123',
       valor: 7,
       vence: new Date('2026-10-06T12:30:00.000Z'),
       descricao: 'x',
@@ -75,6 +76,7 @@ describe('a borda de centavos para reais', () => {
     const { buscar, chamadas } = fetchDeTeste([{ corpo: { id: 'pay_1' } }]);
 
     await provedorAsaas(configuracao(buscar)).criarCobranca({
+      cliente: 'cus_123',
       valor: 100,
       vence: new Date('2026-10-06T12:30:00.000Z'),
       descricao: 'Taxa de gestão — Padaria Souza',
@@ -85,6 +87,57 @@ describe('a borda de centavos para reais', () => {
     expect(corpo.externalReference).toBe('ref_do_nosso_lado');
     expect(corpo.billingType).toBe('PIX');
     expect(corpo.dueDate).toBe('2026-10-06');
+  });
+});
+
+describe('o cliente da conta', () => {
+  const novo = {
+    nome: 'Marcos Souza',
+    cpfCnpj: '12345678901',
+    email: 'm@souza.com.br',
+    telefone: '+5531999990000',
+    referenciaExterna: 'conta_1',
+  };
+
+  it('cria com nome, documento e a nossa conta como referência', async () => {
+    const { buscar, chamadas } = fetchDeTeste([{ corpo: { id: 'cus_9' } }]);
+
+    const { idNoProvedor } = await provedorAsaas(configuracao(buscar)).criarCliente(novo);
+
+    expect(idNoProvedor).toBe('cus_9');
+    expect(chamadas[0]?.url).toBe('https://api.asaas.com/v3/customers');
+    expect(chamadas[0]?.corpo).toMatchObject({
+      name: 'Marcos Souza',
+      cpfCnpj: '12345678901',
+      email: 'm@souza.com.br',
+      externalReference: 'conta_1',
+    });
+  });
+
+  it('o celular vai sem o 55, como o Asaas aceita', async () => {
+    const { buscar, chamadas } = fetchDeTeste([{ corpo: { id: 'cus_9' } }]);
+    await provedorAsaas(configuracao(buscar)).criarCliente(novo);
+    expect((chamadas[0]?.corpo as { mobilePhone: string }).mobilePhone).toBe('31999990000');
+  });
+
+  it('os avisos do Asaas ficam desligados: o PIX chega pela conversa', async () => {
+    const { buscar, chamadas } = fetchDeTeste([{ corpo: { id: 'cus_9' } }]);
+    await provedorAsaas(configuracao(buscar)).criarCliente(novo);
+    expect((chamadas[0]?.corpo as { notificationDisabled: boolean }).notificationDisabled).toBe(
+      true,
+    );
+  });
+
+  it('a cobrança vai no nome do cliente da conta', async () => {
+    const { buscar, chamadas } = fetchDeTeste([{ corpo: { id: 'pay_1' } }]);
+    await provedorAsaas(configuracao(buscar)).criarCobranca({
+      cliente: 'cus_da_conta',
+      valor: 100,
+      vence: new Date('2026-10-06T12:30:00.000Z'),
+      descricao: 'x',
+      referenciaExterna: 'ref_1',
+    });
+    expect((chamadas[0]?.corpo as { customer: string }).customer).toBe('cus_da_conta');
   });
 });
 
@@ -136,6 +189,7 @@ describe('a recusa do provedor', () => {
 
     await expect(
       provedorAsaas(configuracao(buscar)).criarCobranca({
+        cliente: 'cus_123',
         valor: 100,
         vence: new Date(),
         descricao: 'x',
@@ -150,6 +204,7 @@ describe('o andaime', () => {
     const { provedor, declararPago } = provedorDeAndaime();
 
     const { idNoProvedor } = await provedor.criarCobranca({
+      cliente: 'cus_123',
       valor: 51000,
       vence: new Date(),
       descricao: 'x',
@@ -172,6 +227,7 @@ describe('o andaime', () => {
   it('o payload é deliberadamente impagável', async () => {
     const { provedor } = provedorDeAndaime();
     const { idNoProvedor } = await provedor.criarCobranca({
+      cliente: 'cus_123',
       valor: 100,
       vence: new Date(),
       descricao: 'x',
@@ -193,6 +249,7 @@ describe('o QR do andaime', () => {
   it('decodifica para um PNG de verdade', async () => {
     const { provedor } = provedorDeAndaime();
     const { idNoProvedor } = await provedor.criarCobranca({
+      cliente: 'cus_123',
       valor: 100,
       vence: new Date(),
       descricao: 'x',
@@ -221,6 +278,7 @@ describe('o id do andaime atravessa reinício', () => {
     const criar = async () => {
       const { provedor } = provedorDeAndaime();
       const { idNoProvedor } = await provedor.criarCobranca({
+        cliente: 'cus_123',
         valor: 100,
         vence: new Date(),
         descricao: 'x',
