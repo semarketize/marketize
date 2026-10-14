@@ -22,11 +22,24 @@ import { NextResponse } from 'next/server';
  * `NextResponse.redirect` recusa endereço relativo, por isso a resposta é
  * montada à mão — com `NextResponse`, para o Next continuar aplicando os
  * cookies gravados pela rota (a sessão, o `state` da Meta).
+ *
+ * **Os dois cabeçalhos a mais não são sobre o destino — são sobre a URL de
+ * onde se saiu.** Toda rota que chama isto chegou aqui por um link de uso
+ * único (`/entrar/[codigo]`, `/entrar/revisor-meta/[token]`): a própria URL
+ * da requisição carrega a credencial. Sem `Referrer-Policy`, se a página de
+ * destino carregasse qualquer recurso de outro domínio, o navegador mandaria
+ * essa URL completa no cabeçalho `Referer` dele. Sem `Cache-Control`, um
+ * proxy no caminho — a Hostinger serve atrás de CDN — poderia guardar a
+ * resposta e servi-la de novo para outra requisição no mesmo caminho.
  */
 export function redirecionarPara(caminho: string): NextResponse {
   return new NextResponse(null, {
     status: 307,
-    headers: { Location: caminhoInterno(caminho) },
+    headers: {
+      Location: caminhoInterno(caminho),
+      'Referrer-Policy': 'no-referrer',
+      'Cache-Control': 'no-store',
+    },
   });
 }
 
