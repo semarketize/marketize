@@ -31,11 +31,50 @@ export type Acao =
   | 'usuario.bloqueado'
   | 'usuario.desbloqueado'
   | 'sessao.iniciada'
-  | 'sessao.recusada';
+  | 'sessao.recusada'
+  // Fase 3 — campanha na conversa (0007). Já era gravada antes de estar aqui:
+  // `definirControlesDaConta` inseria a string à mão, e o vocabulário fechado
+  // mentia sobre ser fechado.
+  | 'controles_da_conta.alterados'
+  // Operação (0010) — o painel do gestor ganha escrita.
+  //
+  // Toda ação de operador aparece aqui, e é isso que torna a trilha
+  // responsável pela pergunta "quem mexeu nesta conta?". As de `sistema` são
+  // as que acontecem sem ninguém: a exceção que o worker abre e a conversa
+  // que volta ao agente pelo prazo.
+  | 'excecao.aberta'
+  | 'operador.resolveu_excecao'
+  | 'operador.dispensou_excecao'
+  | 'operador.assumiu_conversa'
+  | 'operador.devolveu_conversa'
+  | 'atendimento.devolvido_por_prazo'
+  | 'operador.mandou_mensagem'
+  | 'operador.listou_fila'
+  | 'operador.pausou_escrita_global'
+  | 'operador.retomou_escrita_global'
+  | 'operador.reenviou_codigo'
+  | 'operador.destravou_entrada'
+  | 'operador.corrigiu_cadastro'
+  | 'operador.pausou_campanha'
+  | 'operador.retomou_campanha'
+  | 'operador.cancelou_proposta'
+  | 'operador.estornou_taxa'
+  | 'operador.lancou_credito'
+  | 'operador.confirmou_pagamento'
+  | 'operador.anonimizou_conta';
 
 /** O que sofreu a ação. Serializa como `account:uuid`, formato estável para busca. */
 export type Alvo =
-  { tipo: 'account'; id: string } | { tipo: 'user'; id: string } | { tipo: 'sessao'; id: string };
+  | { tipo: 'account'; id: string }
+  | { tipo: 'user'; id: string }
+  | { tipo: 'sessao'; id: string }
+  | { tipo: 'excecao'; id: string }
+  | { tipo: 'contato'; id: string }
+  | { tipo: 'campanha'; id: string }
+  | { tipo: 'cobranca'; id: string }
+  | { tipo: 'credito'; id: string }
+  /** O que não pertence a conta nenhuma: o interruptor geral. */
+  | { tipo: 'plataforma'; id: 'global' };
 
 export type EventoDeAuditoria = {
   ator: Ator;

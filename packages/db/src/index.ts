@@ -19,3 +19,4 @@ export * from './operadores';
 export * from './agente';
 export * from './codigos';
 export * from './campanhas';
+export * from './operacao';
