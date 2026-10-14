@@ -150,21 +150,21 @@ describe('a resposta do OpenRouter', () => {
 describe('o modelo de cada tarefa', () => {
   it('padrão: modelo barato na conversa, grande no plano, cada um com reserva', () => {
     expect(modelosDaTarefa('conversa', {})).toEqual([
-      'anthropic/claude-haiku-5.5',
       'openai/gpt-6-luna',
+      'google/gemini-2.5-flash-lite',
     ]);
     expect(modelosDaTarefa('estrategista', {})[0]).toBe('anthropic/claude-opus-5.5');
   });
 
   it('a variável troca o principal e mantém a reserva', () => {
     expect(modelosDaTarefa('conversa', { MODELO_CONVERSA: 'anthropic/claude-sonnet-5.5' })).toEqual(
-      ['anthropic/claude-sonnet-5.5', 'openai/gpt-6-luna'],
+      ['anthropic/claude-sonnet-5.5', 'google/gemini-2.5-flash-lite'],
     );
   });
 
   it('principal igual à reserva não se repete na lista', () => {
-    expect(modelosDaTarefa('conversa', { MODELO_CONVERSA: 'openai/gpt-6-luna' })).toEqual([
-      'openai/gpt-6-luna',
-    ]);
+    expect(
+      modelosDaTarefa('conversa', { MODELO_CONVERSA: 'google/gemini-2.5-flash-lite' }),
+    ).toEqual(['google/gemini-2.5-flash-lite']);
   });
 });

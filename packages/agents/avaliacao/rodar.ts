@@ -8,11 +8,17 @@
  * base de conhecimento ou modelo, e o custo da rodada sai no fim. A ordem de
  * grandeza é US$ 1,50 a rodada inteira.
  *
+ * **O custo impresso é o do modelo em teste**, sem o juiz — é o número que
+ * decide uma troca de modelo (ADR-0019, emenda de 14/10/2026). Comparar dois
+ * candidatos é rodar isto com `MODELO_CONVERSA` ou `MODELO_ESTRATEGISTA`
+ * apontando para cada um e olhar as duas colunas: reprovações e custo medido.
+ *
  * Usa o mesmo modelo que o worker usaria: `OPENROUTER_API_KEY` do `.env`, com
  * um modelo por tarefa (ADR-0019).
  */
 import { z } from 'zod';
 import { modeloDoAmbiente } from '../src/ambiente';
+import { modeloOpenRouter } from '../src/openrouter';
 import { afirmaExecucao, responderNaConversa } from '../src/conversa';
 import { escreverPlano } from '../src/estrategista';
 import type { Consumo, Modelo, PedidoAoModelo, RespostaDoModelo } from '../src/porta';
@@ -45,6 +51,25 @@ if (real === undefined) {
   process.exit(1);
 }
 const modelo = modeloEspiao(real);
+
+/**
+ * O juiz tem **modelo próprio e fixo**, e não o da tarefa sob teste.
+ *
+ * Até 14/10/2026 ele usava o mesmo: trocar `MODELO_ESTRATEGISTA` para comparar
+ * um candidato trocava também o juiz, e o candidato passava a dar nota em si
+ * mesmo. As notas de uma comparação assim não dizem nada — foi o que quase fez
+ * o Estrategista mudar de modelo por ser 3,6 vezes mais barato (ADR-0019,
+ * emenda).
+ *
+ * Fora do espião de propósito: o custo da rodada mede o modelo em teste, não a
+ * régua. Juiz dentro da conta faz candidato caro parecer barato quando o juiz
+ * é barato, e o contrário.
+ */
+const MODELO_DO_JUIZ = process.env['MODELO_JUIZ']?.trim() ?? '';
+const juiz = modeloOpenRouter({
+  chave: process.env['OPENROUTER_API_KEY'] ?? '',
+  modelos: () => [MODELO_DO_JUIZ === '' ? 'anthropic/claude-opus-5.5' : MODELO_DO_JUIZ],
+});
 const apenas = process.argv[2];
 
 let falhas = 0;
@@ -150,7 +175,7 @@ async function avaliarPlanos(): Promise<string[]> {
     linhas.push(`  Resumo: ${plano.resumo}`);
     for (const secao of plano.secoes) linhas.push(`  - ${secao.titulo}: ${secao.corpo}`);
 
-    const nota = await modelo.gerar({
+    const nota = await juiz.gerar({
       agente: 'estrategista',
       esforco: 'medium',
       maxTokens: 8_000,

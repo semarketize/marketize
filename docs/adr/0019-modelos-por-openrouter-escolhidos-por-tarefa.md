@@ -84,3 +84,32 @@ O prompt estável (regras e base de conhecimento) é igual para todo mundo, e fi
 | Opus em tudo (o ADR-0004 como estava) | A conversa custaria 30 vezes mais, e conversa não ganha com modelo grande |
 | Roteamento automático do OpenRouter (`openrouter/auto`) | O modelo mudaria sem a gente saber, e cada modelo novo passa pela avaliação antes. Escolha explícita por tarefa |
 | Modelo mais barato em tudo, inclusive no plano | O plano decide onde vai o dinheiro do cliente; economizar centavos ali é o lugar errado |
+
+---
+
+## Emenda de 14/10/2026 — a régua é o custo medido, não o preço de tabela
+
+**O que apareceu.** Com o crédito e a chave certos, a avaliação rodou pela primeira vez contra os modelos de verdade, e trouxe duas surpresas.
+
+**O Haiku nunca respondeu uma conversa.** O `models` do OpenRouter é lista de tentativa, e a Anthropic estava sendo pulada em toda chamada: quem atendia era a reserva, o `openai/gpt-6-luna`. A causa é o **esquema de saída inteiro** da conversa — com três dos quatro blocos (`resposta`, `intencao`, `briefing` **ou** `campanha`) o pedido vai para o Haiku; com os quatro juntos, o OpenRouter deixa de considerar a Anthropic. O Risco 4 desta ADR dizia que o Haiku ainda não tinha sido avaliado; o que não se sabia é que ele também nunca tinha sido *alcançado*, e a lista de reserva escondeu isso por semanas.
+
+**O preço de tabela mentiu nas três comparações.** Medido por resposta, com o mesmo conjunto de referência:
+
+| Tarefa | Modelo | Tabela (entrada/saída por milhão) | **Medido por chamada** | Latência | Reprovações |
+|---|---|---|---|---|---|
+| conversa | `openai/gpt-6-luna` | US$ 0,10 / 0,50 | **US$ 0,000136** | 5,2 s | 5 |
+| conversa | `openai/gpt-5-nano` | US$ 0,05 / 0,40 | US$ 0,000288 | 6,6 s | mais erros de intenção |
+| conversa | `google/gemini-2.5-flash-lite` | US$ 0,10 / 0,40 | US$ 0,000650 | 5,8 s | as piores |
+| estrategista | `anthropic/claude-opus-5.5` | US$ 4 / 20 | ~US$ 0,031 | — | referência |
+| estrategista | `openai/gpt-5-mini` | US$ 0,25 / 2,00 | US$ 0,008493 | 40,5 s | 2 em `cabe_na_verba` |
+| estrategista | `google/gemini-2.5-flash` | US$ 0,30 / 2,50 | US$ 0,004874 | 13,4 s | as piores |
+
+O `gpt-5-nano` tem metade do preço de entrada do `gpt-6-luna` e saiu **duas vezes mais caro** por resposta: é modelo de raciocínio, e o raciocínio é cobrado como saída. O `gemini-2.5-flash-lite` saiu **cinco vezes mais caro** por outro motivo — não leu um único token de cache, enquanto os outros dois leem os ~2,5 mil tokens do prompt estável a preço reduzido em toda chamada. O cache e o raciocínio decidem a conta; a tabela de preço não.
+
+**A regra, daqui em diante.** Trocar o modelo de uma tarefa exige a avaliação rodada antes e depois, e a comparação é por **custo medido por chamada**, não por preço de tabela. Entre os que passam, ganha o mais barato. Um modelo que erra mais não é barato: na conversa, errar a intenção manda link de cadastro para quem só perguntou o preço.
+
+**O que muda agora:**
+
+- **`conversa`: `openai/gpt-6-luna`**, que já era quem respondia, agora dito em voz alta. A reserva passa a ser `google/gemini-2.5-flash-lite`, de outro fornecedor — reserva da mesma família que o principal pulado não é rede de segurança nenhuma.
+- **`estrategista` e `gestor_de_midia` continuam no Opus.** O `gpt-5-mini` foi 3,6 vezes mais barato, mas **se avaliou a si mesmo**: o juiz da avaliação usava o modelo da tarefa sob teste. Corrigido na mesma data — o juiz agora tem modelo próprio e fixo (`MODELO_JUIZ`, padrão `anthropic/claude-opus-5.5`) e fica **fora** da conta de custo da rodada, que passa a medir só o modelo em teste. A troca do Estrategista volta à mesa com o juiz independente.
+- **O Haiku na conversa só volta à mesa se o esquema encolher.** Enquanto o esquema tiver os quatro blocos, pedir Anthropic na conversa é pedir o que não vai ser servido.
