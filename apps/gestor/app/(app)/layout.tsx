@@ -5,6 +5,7 @@ import { lerSessao, sessaoBloqueada } from '../_dados/sessao';
 import { Menu } from './Menu';
 import { BarraDeDesenvolvimento } from '../_dev/AlternadorDeEstado';
 import { contas } from '../_dados/contas';
+import { interruptorGeral } from '../_dados/controles';
 import { quantasAbertas } from '../_dados/excecoes';
 
 /**
@@ -37,18 +38,30 @@ export default async function LayoutDoApp({ children }: { children: ReactNode })
   // medir o comprimento dela faria a mesma consulta da `/` duas vezes por
   // navegação — e, pior, gravaria duas leituras na auditoria para uma pessoa
   // que só trocou de tela.
-  const [CARTEIRA, abertas] = await Promise.all([contas(), quantasAbertas()]);
+  const [CARTEIRA, abertas, interruptor] = await Promise.all([
+    contas(),
+    quantasAbertas(),
+    interruptorGeral(),
+  ]);
 
   const nomesDasContas = Object.fromEntries(CARTEIRA.map((c) => [c.id, c.nome]));
 
   return (
-    <Menu abertas={abertas} nomesDasContas={nomesDasContas}>
-      {/*
-        A pilha de avisos envolve o conteúdo: o editor de cursos confirma cada
-        salvamento por toast, e é o §4 pedindo continuidade de verbo —
-        "Publicar" precisa terminar em "Publicado" em algum lugar.
-      */}
-      <ProvedorDeAvisos>
+    /*
+      A pilha de avisos envolve **a moldura**, e não só o conteúdo.
+      
+      Era por dentro do `Menu`, e com isso a própria moldura ficava acima do
+      provedor: o `KillSwitch` mora no rodapé da barra e não tinha como
+      anunciar o que acabou de fazer — `useAvisos` ali estourava em tempo de
+      execução, coisa que o `tsc` não vê. O §4 pede continuidade de verbo, e o
+      controle que para a plataforma inteira é o último que pode agir calado.
+    */
+    <ProvedorDeAvisos>
+      <Menu
+        abertas={abertas}
+        nomesDasContas={nomesDasContas}
+        interrompido={interruptor.escritaPausada}
+      >
         {/*
           `Suspense` porque o alternador lê a URL com `useSearchParams`, e sem
           a fronteira o Next é obrigado a renderizar a árvore inteira sob
@@ -59,7 +72,7 @@ export default async function LayoutDoApp({ children }: { children: ReactNode })
         </Suspense>
 
         {children}
-      </ProvedorDeAvisos>
-    </Menu>
+      </Menu>
+    </ProvedorDeAvisos>
   );
 }

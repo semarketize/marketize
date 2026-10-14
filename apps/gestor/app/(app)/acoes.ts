@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { avaliar } from '@marketize/core/autonomia';
+import { alternarInterruptor } from '../_dados/controles';
 import { fechar, operadorDaSessao } from '../_dados/excecoes';
 
 export type ResultadoDoFechamento =
@@ -54,4 +55,46 @@ export async function fecharExcecaoDaFila({
 
   revalidatePath('/');
   return { tipo: 'fechada' };
+}
+
+export type ResultadoDoInterruptor =
+  | { tipo: 'alternado'; pausada: boolean }
+  | { tipo: 'recusada'; porque: string }
+  | { tipo: 'sem_sessao' };
+
+/**
+ * Para ou religa a escrita em Ads de **todas** as contas.
+ *
+ * **Pausar é de qualquer operador; religar pede `admin`.** A assimetria é o
+ * ponto: quem está com o celular na mão numa emergência precisa conseguir
+ * parar, e quem religa a escrita de toda a plataforma está decidindo que a
+ * emergência acabou. Errar para o lado de parar é de graça.
+ */
+export async function alternarEscritaGlobal({
+  pausada,
+  motivo,
+}: {
+  pausada: boolean;
+  motivo: string;
+}): Promise<ResultadoDoInterruptor> {
+  const operador = await operadorDaSessao();
+  if (operador === undefined) return { tipo: 'sem_sessao' };
+
+  const decisao = avaliar({
+    acao: pausada ? 'pausar_escrita_global' : 'retomar_escrita_global',
+    origem: 'operador',
+    papel: operador.papel,
+    motivo,
+    // O interruptor não se segura a si mesmo: ler o estado atual aqui só para
+    // decidir se pode mexer nele seria o laço que impede soltá-lo depois de
+    // travado.
+    controles: { escritaPausadaNaConta: false, escritaPausadaNaPlataforma: false },
+  });
+  if (!decisao.pode) return { tipo: 'recusada', porque: decisao.explicacao };
+
+  if (!(await alternarInterruptor({ pausada, motivo }))) return { tipo: 'sem_sessao' };
+
+  // A moldura inteira mostra o estado, então revalida a raiz do grupo.
+  revalidatePath('/', 'layout');
+  return { tipo: 'alternado', pausada };
 }

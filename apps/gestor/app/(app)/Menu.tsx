@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { alternarEscritaGlobal } from './acoes';
 import { useState, type ReactNode } from 'react';
-import { KillSwitch, Moldura, type GrupoDeMenu } from '@marketize/ui';
+import { AreaDeTexto, KillSwitch, Moldura, useAvisos, type GrupoDeMenu } from '@marketize/ui';
 import {
   AtividadeDeAgente,
   Campanhas,
@@ -133,6 +134,7 @@ export function Menu({
   children,
   abertas,
   nomesDasContas,
+  interrompido,
 }: {
   children: ReactNode;
   /** Quantas exceções esperam decisão — o contador da Supervisão. */
@@ -147,9 +149,20 @@ export function Menu({
    * foi aberta.
    */
   nomesDasContas: Record<string, string>;
+  /**
+   * O estado real do interruptor, lido do banco pelo layout.
+   *
+   * Era `useState(false)`: o painel dizia "Ativa" em toda recarga,
+   * independentemente do que estivesse valendo, e o botão não escrevia em
+   * lugar nenhum. Num controle de emergência, mostrar o estado errado é pior
+   * que não mostrar estado nenhum.
+   */
+  interrompido: boolean;
 }) {
   const caminho = usePathname();
-  const [interrompido, setInterrompido] = useState(false);
+  const [motivo, setMotivo] = useState('');
+  const [trabalhando, setTrabalhando] = useState(false);
+  const avisar = useAvisos();
 
   const id = contaAberta(caminho);
   const nome = id === undefined ? undefined : nomesDasContas[id];
@@ -159,6 +172,32 @@ export function Menu({
   // sidebar nomeando um cliente que não existe.
   const grupos =
     id === undefined || nome === undefined ? gruposGlobais(abertas) : gruposDaConta(id, nome);
+
+  async function alternar(proximo: boolean) {
+    if (trabalhando) return;
+    setTrabalhando(true);
+    try {
+      const resultado = await alternarEscritaGlobal({ pausada: proximo, motivo });
+      if (resultado.tipo === 'alternado') {
+        setMotivo('');
+        avisar({
+          tom: proximo ? 'atencao' : 'sucesso',
+          mensagem: proximo ? 'Escrita interrompida' : 'Escrita retomada',
+          detalhe: proximo
+            ? 'Nenhum agente altera campanha até alguém retomar.'
+            : 'Os agentes voltam a agir dentro da política.',
+        });
+        return;
+      }
+      avisar({
+        tom: 'atencao',
+        mensagem: 'Não deu para mexer no interruptor',
+        ...(resultado.tipo === 'recusada' ? { detalhe: resultado.porque } : {}),
+      });
+    } finally {
+      setTrabalhando(false);
+    }
+  }
 
   return (
     <Moldura
@@ -186,8 +225,26 @@ export function Menu({
           // ainda é global, e dizer "em todas as contas" é o que impede o
           // operador de achar que está parando só aquela.
           alvo="em todas as contas"
-          onAlternar={setInterrompido}
-        />
+          onAlternar={(proximo) => void alternar(proximo)}
+        >
+          {/*
+            **O motivo é pedido no instante da decisão**, e não depois: é o que
+            o próximo operador lê antes de religar, e ninguém reconstrói três
+            dias depois o que viu na tela. Vai dentro da confirmação porque é
+            ali que a pessoa já parou para pensar.
+          */}
+          <AreaDeTexto
+            rotulo="O que você viu"
+            apoio="Fica na auditoria, e é o que a próxima pessoa lê antes de religar."
+            required
+            rows={2}
+            value={motivo}
+            onChange={(evento) => {
+              setMotivo(evento.target.value);
+            }}
+            placeholder="O agente subiu campanha errada em duas contas seguidas."
+          />
+        </KillSwitch>
       }
     >
       {children}

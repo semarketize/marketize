@@ -383,6 +383,7 @@ beforeEach(async () => {
   await conexao`insert into accounts (id, nome) values (${CONTA}, 'Padaria Souza')`;
   await conexao`insert into usuarios_contas (user_id, account_id) values (${USUARIO}, ${CONTA})`;
   await conexao`insert into contatos (telefone, user_id) values (${`+${TELEFONE}`}, ${USUARIO})`;
+  await conexao`update controles_globais set escrita_pausada = false, motivo = null`;
 });
 
 const escritas = () => chamadasMeta.filter((c) => c.metodo === 'POST');
@@ -827,5 +828,52 @@ describe('o que trava a campanha chega ao operador', () => {
     const abertas = await conexao`select vezes from excecoes where tipo = 'escrita_pausada'`;
     expect(abertas).toHaveLength(1);
     expect(abertas[0]?.['vezes']).toBe(2);
+  });
+});
+
+describe('o interruptor geral do painel', () => {
+  /**
+   * **O KillSwitch do painel para o worker de verdade.**
+   *
+   * Até aqui a pausa geral era `ESCRITA_EM_ADS` lida no boot, e o botão do
+   * painel era `useState` — mostrava "Interrompida" até a primeira recarga e
+   * não parava nada. O que este teste prende é o laço inteiro: a linha que o
+   * painel escreve é a linha que o worker lê, **por pedido**, sem reiniciar
+   * processo nenhum.
+   */
+  it('com a plataforma pausada, o SIM não sobe nada — mesmo com a conta liberada', async () => {
+    await conectar();
+    await isentar();
+    await chegarAProposta();
+    enviadas = [];
+    await conexao`update controles_globais set escrita_pausada = true, motivo = 'teste'`;
+
+    await webhook()(post('SIM'));
+
+    expect(escritas()).toHaveLength(0);
+    expect(enviadas[0]).toContain('pausada');
+    const abertas = await conexao`select tipo from excecoes where estado = 'aberta'`;
+    expect(abertas.map((l) => l['tipo'])).toContain('escrita_pausada');
+  });
+
+  /**
+   * O worker lê a tabela a cada pedido. Soltar o interruptor volta a liberar
+   * sem reiniciar nada — que é o que separa um controle de emergência de um
+   * deploy.
+   */
+  it('soltar o interruptor volta a liberar, sem reiniciar o worker', async () => {
+    await conectar();
+    await isentar();
+    await chegarAProposta();
+    await conexao`update controles_globais set escrita_pausada = true`;
+
+    const manipular = webhook();
+    await manipular(post('SIM'));
+    expect(escritas()).toHaveLength(0);
+
+    await conexao`update controles_globais set escrita_pausada = false`;
+    await manipular(post('SIM'));
+
+    expect(escritas().length).toBeGreaterThan(0);
   });
 });

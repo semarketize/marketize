@@ -37,6 +37,8 @@ import {
   concluirCampanha,
   confirmarCobrancaDeZero,
   controlesDaContaDe,
+  controlesGlobaisAtuais,
+  type Controles,
   criarPedidoComCobranca,
   definirEstadoDaCampanha,
   estadoDoCiclo,
@@ -111,6 +113,36 @@ export type ContextoDaCampanha = {
   linkDoPortal: (destino: '/ativar/conectar') => Promise<string>;
   pagamento?: PagamentoNaConversa | undefined;
 };
+
+/**
+ * A escrita está liberada para esta conta?
+ *
+ * Três interruptores, e os três precisam estar soltos:
+ *
+ *   1. `ESCRITA_EM_ADS` no ambiente — a trava de implantação, lida no boot;
+ *   2. `controles_globais.escrita_pausada` — **o KillSwitch do painel**, lido
+ *      do banco a cada pedido, que é o que o torna um controle de emergência
+ *      em vez de um deploy: trocar variável na Hostinger e reiniciar o
+ *      processo não é algo que se faça do celular, e o cenário em que alguém
+ *      abre o painel no telefone é justamente a emergência;
+ *   3. `controles_da_conta.escrita_pausada` — a pausa daquela conta.
+ *
+ * Lidos juntos num lugar só porque três checagens espalhadas por três funções
+ * são três lugares para esquecer uma — e a esquecida seria justamente a que
+ * alguém acabou de acionar para parar o estrago.
+ */
+async function escritaLiberada(
+  ctx: Contexto,
+): Promise<{ liberada: boolean; controles: Controles }> {
+  const [controles, globais] = await Promise.all([
+    controlesDaContaDe(ctx.banco, ctx.accountId),
+    controlesGlobaisAtuais(ctx.banco),
+  ]);
+  return {
+    liberada: ctx.meta.escritaLigada && !globais.escritaPausada && !controles.escritaPausada,
+    controles,
+  };
+}
 
 type Contexto = ContextoDaCampanha;
 
@@ -381,8 +413,8 @@ function mesmaCidade(a: string, b: string): boolean {
 export async function executarSim(ctx: Contexto, proposta: PropostaPendente): Promise<void> {
   const especificacao = proposta.especificacao as unknown as EspecificacaoGravada;
 
-  const controles = await controlesDaContaDe(ctx.banco, ctx.accountId);
-  if (!ctx.meta.escritaLigada || controles.escritaPausada) {
+  const { liberada, controles } = await escritaLiberada(ctx);
+  if (!liberada) {
     await excecao.escritaPausada(ctx.banco, {
       accountId: ctx.accountId,
       contatoId: ctx.contatoId,
@@ -732,13 +764,11 @@ export async function subirDepoisDoPagamento(
     );
   }
 
-  const controles = await controlesDaContaDe(ctx.banco, ctx.accountId);
-  const conexao = await conexaoMetaDaConta(ctx.banco, ctx.accountId);
-  if (
-    !ctx.meta.escritaLigada ||
-    controles.escritaPausada ||
-    conexao?.contaDeAnuncioId !== especificacao.contaId
-  ) {
+  const [{ liberada }, conexao] = await Promise.all([
+    escritaLiberada(ctx),
+    conexaoMetaDaConta(ctx.banco, ctx.accountId),
+  ]);
+  if (!liberada || conexao?.contaDeAnuncioId !== especificacao.contaId) {
     await excecao.campanhaFalhou(ctx.banco, {
       accountId: ctx.accountId,
       contatoId: ctx.contatoId,
@@ -976,8 +1006,7 @@ export async function tratarComando(ctx: Contexto, comando: ComandoDeCampanha): 
   }
 
   if (comando.tipo === 'retomar') {
-    const controles = await controlesDaContaDe(ctx.banco, ctx.accountId);
-    if (!ctx.meta.escritaLigada || controles.escritaPausada) {
+    if (!(await escritaLiberada(ctx)).liberada) {
       await excecao.escritaPausada(ctx.banco, {
         accountId: ctx.accountId,
         contatoId: ctx.contatoId,

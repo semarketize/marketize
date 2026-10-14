@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Botao } from './Botao';
 import { Confirmacao } from './Confirmacao';
 import { cn } from '../cn';
@@ -33,6 +33,7 @@ export function KillSwitch({
   interrompido,
   alvo,
   onAlternar,
+  children,
 }: {
   interrompido: boolean;
   /**
@@ -43,6 +44,15 @@ export function KillSwitch({
    */
   alvo: string;
   onAlternar: (proximo: boolean) => void;
+  /**
+   * O que entra **dentro** da confirmação, antes do sim.
+   *
+   * Existe para o motivo: toda ação de operador pede um, e o lugar dele é o
+   * instante da decisão — depois, ninguém lembra o que viu na tela. Fica
+   * opcional porque o componente não pode exigir o que nem toda superfície
+   * tem onde guardar; quem passa, passa o campo já ligado ao próprio estado.
+   */
+  children?: ReactNode;
 }) {
   const [confirmando, setConfirmando] = useState(false);
 
@@ -84,7 +94,9 @@ export function KillSwitch({
           setConfirmando(false);
         }}
         aoFechar={() => setConfirmando(false)}
-      />
+      >
+        {children}
+      </Confirmacao>
     </div>
   );
 }
