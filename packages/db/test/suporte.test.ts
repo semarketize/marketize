@@ -226,6 +226,52 @@ describe('corrigir o cadastro', () => {
       }),
     ).rejects.toThrow(/motivo/);
   });
+
+  /**
+   * **Atribuição em massa, que é o buraco que esta função teria sem a lista.**
+   *
+   * `mudanca` vem de uma server action — da rede — e o tipo some em tempo de
+   * execução. Montar o `set` a partir do que chegou faria `papel` promover um
+   * cliente a administrador e `bloqueadoEm` desfazer um bloqueio sem passar
+   * por lugar nenhum. A lista roda sobre as chaves **permitidas**, nunca sobre
+   * as recebidas: filtrar o que chega deixa passar o que ninguém previu;
+   * escolher o que sai, não.
+   */
+  it('chave fora da lista é ignorada, mesmo vindo junto com uma válida', async () => {
+    const forjado = {
+      nome: 'Marcos Souza Filho',
+      papel: 'admin',
+      bloqueadoEm: null,
+      email: undefined,
+    } as unknown as Parameters<typeof corrigirCadastro>[2]['mudanca'];
+
+    await corrigirCadastro(banco, operador, {
+      userId: cliente,
+      mudanca: forjado,
+      motivo: 'conferindo que só o nome passa',
+    });
+
+    const [linha] = await conexao`
+      select nome, papel, bloqueado_em from users where id = ${cliente}`;
+    expect(linha?.['nome']).toBe('Marcos Souza Filho');
+    expect(linha?.['papel']).toBe('cliente');
+
+    const [registro] = await conexao`
+      select metadata from audit_log where action = 'operador.corrigiu_cadastro'`;
+    // A trilha também não registra o que não foi aplicado: dizer que `papel`
+    // mudou seria pior que não dizer nada.
+    expect((registro?.['metadata'] as { campos: string[] }).campos).toEqual(['nome']);
+  });
+
+  it('só espaço em branco não conta como mudança', async () => {
+    expect(
+      await corrigirCadastro(banco, operador, {
+        userId: cliente,
+        mudanca: { nome: '   ' },
+        motivo: 'nada',
+      }),
+    ).toBe(false);
+  });
 });
 
 describe('a conversa', () => {

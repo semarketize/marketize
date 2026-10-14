@@ -156,6 +156,21 @@ export type CorrecaoDeCadastro = {
 };
 
 /**
+ * Os três campos que a correção alcança — **em valor, não só em tipo**.
+ *
+ * O tipo acima some em tempo de execução, e `mudanca` vem de uma server
+ * action, ou seja, da rede. Montar o `set` com `Object.fromEntries` do que
+ * chegou faria qualquer coluna de `users` ser alcançável por um corpo de
+ * requisição forjado: `papel` promoveria um cliente a administrador, e
+ * `bloqueadoEm` desfaria um bloqueio sem passar por `usuario.bloqueado`.
+ *
+ * A lista é a guarda. Ela roda sobre as chaves **permitidas**, nunca sobre as
+ * recebidas — a diferença entre filtrar o que chegou e escolher o que sai é
+ * que a segunda não tem como deixar passar uma chave que ninguém previu.
+ */
+const CAMPOS_CORRIGIVEIS = ['nome', 'email', 'cpfCnpj'] as const;
+
+/**
  * Corrige o cadastro de um cliente.
  *
  * **O cliente não consegue fazer isto sozinho**: o portal manda "fale com a
@@ -183,7 +198,10 @@ export async function corrigirCadastro(
 ): Promise<boolean> {
   if (motivo.trim() === '') throw new Error('corrigir o cadastro exige motivo escrito');
 
-  const campos = Object.entries(mudanca).filter(([, valor]) => valor !== undefined && valor !== '');
+  const campos = CAMPOS_CORRIGIVEIS.flatMap((campo) => {
+    const valor = mudanca[campo];
+    return typeof valor === 'string' && valor.trim() !== '' ? [[campo, valor.trim()] as const] : [];
+  });
   if (campos.length === 0) return false;
 
   return comContexto(banco, { papel: 'sistema', motivo: 'corrigir cadastro' }, async (tx) => {

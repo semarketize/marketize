@@ -141,7 +141,21 @@ export async function corrigirCadastroDaConta({
   const recusa = await conferir('corrigir_cadastro', motivo);
   if (recusa !== undefined) return recusa;
 
-  const mudou = await corrigir({ accountId, mudanca, motivo });
+  // **Remonta o objeto a partir das três chaves conhecidas**, em vez de
+  // repassar o que chegou. O tipo do parâmetro some em tempo de execução, e
+  // isto aqui vem da rede: um corpo forjado com `papel` ou `bloqueadoEm`
+  // alcançaria colunas de `users` que nenhuma tela edita. `corrigirCadastro`
+  // tem a mesma lista do outro lado, e as duas são de propósito — esta
+  // recusa na borda, aquela recusa no banco.
+  const mudou = await corrigir({
+    accountId,
+    mudanca: {
+      ...(typeof mudanca.nome === 'string' ? { nome: mudanca.nome } : {}),
+      ...(typeof mudanca.email === 'string' ? { email: mudanca.email } : {}),
+      ...(typeof mudanca.cpfCnpj === 'string' ? { cpfCnpj: mudanca.cpfCnpj } : {}),
+    },
+    motivo,
+  });
   if (!mudou) return { tipo: 'nada_mudou' };
   revalidatePath(`/contas/${accountId}/conversa`);
   return { tipo: 'corrigido' };
