@@ -1,18 +1,8 @@
-import {
-  Alerta,
-  CabecalhoDePagina,
-  Card,
-  Miniatura,
-  NadaPendente,
-  SecaoDePagina,
-  Selo,
-  Tabela,
-  TituloDeCard,
-  type ColunaDeTabela,
-} from '@marketize/ui';
-import { type Campanha, type MetricasPorPeriodo } from '@marketize/core/dominio';
-import { metricasPorPeriodo } from '../../../../_dados/campanhas';
+import Link from 'next/link';
+import { CabecalhoDePagina, SecaoDePagina, elo } from '@marketize/ui';
 import { carregarConta } from '../dados';
+import { painelDaConta } from '../../../../_dados/intervencao';
+import { ListaDeCampanhas, type CampanhaNaTela } from './ListaDeCampanhas';
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { conta } = await carregarConta(params);
@@ -20,118 +10,49 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 }
 
 /**
- * As campanhas da conta, com o teto de gasto à vista.
+ * As campanhas da conta — e, diferente do portal do cliente, com o erro da
+ * Meta à vista e um interruptor que chama a plataforma de verdade.
  *
- * **Sem interruptor de pausar nesta tela, ao contrário do app cliente.** Lá a
- * pessoa pausa a própria campanha e o desfazer do toast é rede suficiente.
- * Aqui quem age é um operador sobre a verba de outra pessoa, e o invariante
- * manda registrar em `audit_log` — ação de um clique, sem confirmação e sem
- * registro visível, é o caminho mais curto para alguém pausar a campanha da
- * conta errada. A intervenção real entra na Fase 9, por solicitação com
- * autor e motivo.
+ * Era fixture, e o comentário do arquivo anterior dizia que "a intervenção
+ * real entra na Fase 9". É esta.
  */
-function colunasCom(metricas: MetricasPorPeriodo): Array<ColunaDeTabela<Campanha>> {
-  return [
-    {
-      chave: 'campanha',
-      rotulo: 'Campanha',
-      fixa: true,
-      celula: (c) => (
-        <div className="flex items-center gap-3">
-          <span className="w-10 shrink-0">
-            <Miniatura src={c.criativo} alt={`Criativo de ${c.nome}`} proporcao="quadrado" />
-          </span>
-          <span className="min-w-0">
-            <span className="block truncate font-medium text-ink">{c.nome}</span>
-            <span className="block truncate text-micro text-muted">anúncios {c.plataforma}</span>
-          </span>
-        </div>
-      ),
-    },
-    {
-      chave: 'estado',
-      rotulo: 'Status',
-      celula: (c) =>
-        c.estado === 'ativa' ? (
-          <Selo tom="aprovado">Ativo</Selo>
-        ) : c.estado === 'pausada' ? (
-          <Selo tom="neutro">Pausada</Selo>
-        ) : (
-          <Selo tom="pendente">Em revisão</Selo>
-        ),
-    },
-    {
-      chave: 'origem',
-      rotulo: 'Origem',
-      secundaria: true,
-      celula: (c) =>
-        c.criadaPorAgente ? (
-          <Selo tom="automatico">Agente</Selo>
-        ) : (
-          <Selo tom="neutro">Cliente</Selo>
-        ),
-    },
-    { chave: 'verba', rotulo: 'Verba', numerica: true, celula: (c) => c.verba },
-    {
-      chave: 'gasto',
-      rotulo: 'Gasto (30 dias)',
-      numerica: true,
-      celula: (c) => metricas['30dias'][c.id]?.gasto ?? '—',
-    },
-  ];
-}
-
 export default async function CampanhasDaConta({ params }: { params: Promise<{ id: string }> }) {
-  const [{ conta, campanhas }, metricas] = await Promise.all([
-    carregarConta(params),
-    metricasPorPeriodo(),
-  ]);
-  const COLUNAS = colunasCom(metricas);
+  const { conta } = await carregarConta(params);
+  const painel = await painelDaConta(conta.id);
+
+  const campanhas: CampanhaNaTela[] = (painel?.campanhas ?? []).map((c) => ({
+    id: c.id,
+    estado: c.estado,
+    idNaMeta: c.idNaMeta,
+    verbaEmReais: (c.verbaTotalCentavos / 100).toLocaleString('pt-BR', {
+      style: 'currency',
+      currency: 'BRL',
+    }),
+    periodo: `${data(c.inicio)} a ${data(c.termino)}`,
+    erro: c.erro,
+  }));
 
   return (
     <div className="flex flex-col gap-10">
       <CabecalhoDePagina
         titulo="Campanhas"
-        descricao={`Tudo que está ou esteve no ar na conta de ${conta.nome}.`}
+        descricao={`O que ${conta.nome} tem na Meta, com o que deu errado e o que dá para fazer.`}
+        acao={
+          <Link href={`/contas/${conta.id}`} className={elo}>
+            Voltar à visão geral
+          </Link>
+        }
       />
 
       <SecaoDePagina
-        titulo="Teto de gasto"
-        descricao="Verificado antes de qualquer escrita na plataforma de anúncios, inclusive a do agente."
+        titulo="Na conta de anúncio"
+        descricao="Da mais recente para a mais antiga. Pausar e retomar vão para a Meta antes de constar aqui."
       >
-        <Card className="flex flex-wrap items-baseline justify-between gap-4">
-          <div className="max-w-[62ch]">
-            <TituloDeCard como="h3">{conta.verbaMensal} no ciclo</TituloDeCard>
-            <p className="mt-1 text-apoio text-muted">
-              O teto é do cliente sobre o sistema inteiro (RF-34). Alterá-lo é solicitação com autor
-              e motivo, não um campo editável aqui.
-            </p>
-          </div>
-        </Card>
+        <ListaDeCampanhas accountId={conta.id} nomeDaConta={conta.nome} campanhas={campanhas} />
       </SecaoDePagina>
-
-      <SecaoDePagina titulo="Lista">
-        <Tabela
-          rotulo={`Campanhas de ${conta.nome}`}
-          colunas={COLUNAS}
-          itens={campanhas}
-          chaveDe={(c) => c.id}
-          vazio={
-            <NadaPendente
-              titulo="Nenhuma campanha ainda"
-              descricao="Esta conta não chegou a colocar nada no ar. A visão geral mostra em que ponto da ativação ela parou."
-            />
-          }
-        />
-      </SecaoDePagina>
-
-      {campanhas.some((c) => c.criadaPorAgente) ? (
-        <Alerta tom="informacao">
-          Campanhas marcadas como <strong className="font-medium">Agente</strong> foram criadas
-          dentro do envelope do ADR-0006 e consomem verba que o cliente já declarou e pagou — elas
-          nunca geram cobrança nova.
-        </Alerta>
-      ) : null}
     </div>
   );
 }
+
+const data = (quando: Date) =>
+  quando.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });

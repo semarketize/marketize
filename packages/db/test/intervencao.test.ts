@@ -17,6 +17,7 @@ import {
   confirmarPagamentoAMao,
   lancarCredito,
   propostaPendenteParaOperador,
+  anonimizarConta,
   registrarEstadoDaCampanha,
   registrarEstorno,
   DIAS_PARA_AVISAR_DO_TOKEN,
@@ -422,5 +423,112 @@ describe('a conexão com a Meta', () => {
   it('token que não vence não aparece na lista', async () => {
     await conectar(null);
     expect(await conexoesVencendo(banco)).toHaveLength(0);
+  });
+});
+
+describe('anonimizar a conta (LGPD)', () => {
+  async function comConversa() {
+    await conexao`
+      insert into conversa_mensagens (contato_id, papel, texto)
+      values (${contato}, 'pessoa', 'Meu CPF é 123.456.789-01 e moro na rua tal'),
+             (${contato}, 'agente', 'Anotado!')`;
+  }
+
+  /**
+   * **Anonimiza, não apaga.** A conta sustenta cobranças pagas, campanhas que
+   * existiram e linhas de `audit_log` — registros que a lei manda guardar e
+   * que um `delete` em cascata levaria junto.
+   */
+  it('tira o dado pessoal e mantém o que a lei manda guardar', async () => {
+    await comConversa();
+    const cobranca = await umaCobranca('paga');
+
+    const resultado = await anonimizarConta(banco, admin, {
+      accountId: conta,
+      motivo: 'pedido de exclusão por /exclusao-de-dados',
+    });
+
+    expect(resultado).toMatchObject({ usuarios: 1, falas: 2, contatos: 1 });
+
+    const [pessoa] = await conexao`
+      select nome, email, cpf_cnpj, bloqueado_em from users where id = ${cliente}`;
+    expect(pessoa?.['nome']).toBe('Dado removido a pedido');
+    expect(pessoa?.['email']).toContain('@exclusao.invalid');
+    // Marcador e não nulo: `cliente_tem_documento` exige documento em todo
+    // cliente, e anular quebraria o invariante do ADR-0014.
+    expect(pessoa?.['cpf_cnpj']).toBe('removido');
+    expect(pessoa?.['bloqueado_em']).not.toBeNull();
+
+    // A conversa é texto livre, e é onde o dado que ninguém previu acaba
+    // parando: ela sai inteira.
+    expect(await conexao`select 1 from conversa_mensagens`).toHaveLength(0);
+
+    // A cobrança paga fica — é registro fiscal, não dado pessoal.
+    const [sobrou] = await conexao`select estado from cobrancas where id = ${cobranca}`;
+    expect(sobrou?.['estado']).toBe('paga');
+  });
+
+  /**
+   * O telefone vira opaco em vez de nulo: a coluna é `unique` e `not null`, e
+   * duas contas anonimizadas precisam continuar sendo duas.
+   */
+  it('o telefone fica opaco e continua único', async () => {
+    await anonimizarConta(banco, admin, { accountId: conta, motivo: 'pedido' });
+    const [c] = await conexao`select telefone, nome_do_perfil from contatos where id = ${contato}`;
+    expect(c?.['telefone']).not.toContain('5531999998888');
+    expect(c?.['nome_do_perfil']).toBeNull();
+  });
+
+  /** Conta anonimizada que continua respondendo é conta que alguém vai tentar usar. */
+  it('a conta fica bloqueada', async () => {
+    await anonimizarConta(banco, admin, { accountId: conta, motivo: 'pedido' });
+    const [a] = await conexao`select bloqueada_em from accounts where id = ${conta}`;
+    expect(a?.['bloqueada_em']).not.toBeNull();
+  });
+
+  /**
+   * O `audit_log` guarda quem fez o quê, não quem a pessoa é — e é a prova de
+   * que a exclusão aconteceu. Apagá-lo seria apagar o cumprimento junto com o
+   * dado.
+   */
+  it('a trilha fica, e registra o que foi removido', async () => {
+    await comConversa();
+    await anonimizarConta(banco, admin, { accountId: conta, motivo: 'pedido por e-mail' });
+
+    const [registro] = await conexao`
+      select actor_id, account_id, metadata from audit_log
+      where action = 'operador.anonimizou_conta'`;
+    expect(registro?.['actor_id']).toBe(admin.id);
+    expect(registro?.['account_id']).toBe(conta);
+    expect(registro?.['metadata']).toMatchObject({ falas: 2, usuarios: 1 });
+  });
+
+  it('só admin anonimiza, e o motivo é obrigatório', async () => {
+    await expect(
+      anonimizarConta(banco, operador, { accountId: conta, motivo: 'tentando' }),
+    ).rejects.toThrow(/administrador/);
+    await expect(anonimizarConta(banco, admin, { accountId: conta, motivo: '  ' })).rejects.toThrow(
+      /motivo/,
+    );
+  });
+
+  it('conta sem ninguém devolve indefinido em vez de fingir que fez', async () => {
+    expect(
+      await anonimizarConta(banco, admin, { accountId: outra, motivo: 'pedido' }),
+    ).toBeUndefined();
+  });
+
+  /** Não alcança a conta vizinha: o escopo é o vínculo, não o id solto. */
+  it('não toca em quem não é da conta', async () => {
+    const vizinho = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+    await conexao`
+      insert into users (id, papel, nome, email, cpf_cnpj)
+      values (${vizinho}, 'cliente', 'Outra Pessoa', 'outra@exemplo.com', '99988877766')`;
+    await conexao`insert into usuarios_contas (user_id, account_id) values (${vizinho}, ${outra})`;
+
+    await anonimizarConta(banco, admin, { accountId: conta, motivo: 'pedido' });
+
+    const [intacto] = await conexao`select nome from users where id = ${vizinho}`;
+    expect(intacto?.['nome']).toBe('Outra Pessoa');
   });
 });

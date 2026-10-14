@@ -1,6 +1,9 @@
 import Link from 'next/link';
 import { CabecalhoDePagina, Card, Metrica, SecaoDePagina, TituloDeCard, elo } from '@marketize/ui';
 import { carregarConta } from './dados';
+import { painelDaConta } from '../../../_dados/intervencao';
+import { operadorDaSessao } from '../../../_dados/excecoes';
+import { PainelDeIntervencao } from './PainelDeIntervencao';
 import { ROTULO_DO_ESTADO } from '../estado-da-conta';
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -19,6 +22,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
  */
 export default async function VisaoGeralDaConta({ params }: { params: Promise<{ id: string }> }) {
   const { conta, campanhas, solicitacoes, atividade } = await carregarConta(params);
+  const [painel, operador] = await Promise.all([painelDaConta(conta.id), operadorDaSessao()]);
 
   const ativas = campanhas.filter((c) => c.estado === 'ativa').length;
   const pendentes = solicitacoes.filter((s) => s.estado === 'pendente').length;
@@ -77,6 +81,23 @@ export default async function VisaoGeralDaConta({ params }: { params: Promise<{ 
           </div>
         </Card>
       </SecaoDePagina>
+
+      {/*
+        A intervenção vem depois do estado, e não antes: quem abre a conta
+        precisa primeiro entender onde ela está, e só então agir. Pôr os botões
+        no topo convidaria a agir sem ler.
+      */}
+      <PainelDeIntervencao
+        accountId={conta.id}
+        nomeDaConta={conta.nome}
+        ehAdmin={operador?.papel === 'admin'}
+        {...(painel?.conexao === undefined ? {} : { conexao: painel.conexao })}
+        {...(painel?.propostaPendente === undefined
+          ? {}
+          : { propostaPendente: { resumo: painel.propostaPendente.resumo } })}
+        {...(painel?.cobrancaAberta === undefined ? {} : { cobrancaAberta: painel.cobrancaAberta })}
+        {...(painel?.ciclo === undefined ? {} : { ciclo: painel.ciclo })}
+      />
     </div>
   );
 }

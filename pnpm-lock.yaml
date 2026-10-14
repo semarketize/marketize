@@ -104,6 +104,9 @@ importers:
 
   apps/gestor:
     dependencies:
+      '@marketize/ads':
+        specifier: workspace:*
+        version: link:../../packages/ads
       '@marketize/auth':
         specifier: workspace:*
         version: link:../../packages/auth

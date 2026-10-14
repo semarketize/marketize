@@ -1,4 +1,4 @@
-import { and, desc, eq, isNotNull, lte, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, lte, sql } from 'drizzle-orm';
 import type { Ator } from '@marketize/core/audit';
 import { auditoriaEm } from './audit/auditoria-em-postgres';
 import type { Banco } from './client';
@@ -6,11 +6,16 @@ import { comContexto } from './contexto';
 import type { Operador } from './acesso-operador';
 import { competenciaDe, validadeDoCredito } from './pagamento';
 import {
+  accounts,
   campanhas,
   cobrancas,
   conexoesMeta,
+  contatos,
+  conversaMensagens,
   creditosDeVerba,
   propostasDeCampanha,
+  users,
+  usuariosContas,
 } from './schema/index';
 
 /**
@@ -482,4 +487,144 @@ export async function conexoesVencendo(
         diasAteVencer: Math.floor((l.tokenExpiraEm.getTime() - agora.getTime()) / 86_400_000),
       }));
   });
+}
+
+// ---------------------------------------------------------------------------
+// LGPD — o direito de exclusão
+// ---------------------------------------------------------------------------
+
+export type ResultadoDaAnonimizacao = {
+  /** Quantos usuários tiveram os dados pessoais substituídos. */
+  usuarios: number;
+  /** Quantas falas da conversa foram apagadas. */
+  falas: number;
+  /** Quantos números de telefone foram embaralhados. */
+  contatos: number;
+};
+
+/**
+ * Anonimiza uma conta — o direito de exclusão da LGPD, cumprível pelo painel.
+ *
+ * `/exclusao-de-dados` promete 15 dias e diz, corretamente, que o atendimento é
+ * manual: **não existia exclusão automática no produto**. Fazer à mão num banco
+ * com RLS, contas ligadas e conversa versionada é exatamente onde se apaga o
+ * que não devia, ou se esquece de apagar o que devia.
+ *
+ * **Anonimiza, não apaga, e a diferença é deliberada.** A conta sustenta
+ * cobranças pagas, campanhas que existiram e linhas de `audit_log` —
+ * registros fiscais e de operação que a lei manda guardar, e que um `delete`
+ * em cascata levaria junto. O que sai é o dado pessoal:
+ *
+ *   - nome, e-mail e CPF/CNPJ viram marcadores sem conteúdo;
+ *   - o telefone vira um valor opaco, mantendo a unicidade que a tabela exige;
+ *   - a conversa inteira é apagada — ela é texto livre da pessoa, e é onde o
+ *     dado pessoal que ninguém previu acaba parando;
+ *   - a conta é **bloqueada**, porque conta anonimizada que continua
+ *     respondendo é uma conta que alguém vai tentar usar.
+ *
+ * O `audit_log` fica. Ele guarda quem fez o quê, não quem a pessoa é, e é o
+ * registro de que a exclusão aconteceu — apagá-lo seria apagar a prova do
+ * cumprimento junto com o dado.
+ */
+export async function anonimizarConta(
+  banco: Banco,
+  operador: Operador,
+  { accountId, motivo }: { accountId: string; motivo: string },
+): Promise<ResultadoDaAnonimizacao | undefined> {
+  exigirAdmin(operador, 'anonimizar a conta');
+  if (motivo.trim() === '') throw new Error('anonimizar exige motivo escrito');
+
+  return comContexto(banco, { papel: 'sistema', motivo: 'anonimizar conta' }, async (tx) => {
+    const vinculos = await tx
+      .select({ userId: usuariosContas.userId })
+      .from(usuariosContas)
+      .where(eq(usuariosContas.accountId, accountId));
+
+    if (vinculos.length === 0) return undefined;
+    const ids = vinculos.map((v) => v.userId);
+
+    const contatosDaConta = await tx
+      .select({ id: contatos.id })
+      .from(contatos)
+      .where(inArray(contatos.userId, ids));
+    const idsDeContato = contatosDaConta.map((c) => c.id);
+
+    // A conversa primeiro: ela é texto livre, e é onde o dado pessoal que
+    // ninguém previu acaba parando.
+    const falas =
+      idsDeContato.length === 0
+        ? []
+        : await tx
+            .delete(conversaMensagens)
+            .where(inArray(conversaMensagens.contatoId, idsDeContato))
+            .returning({ id: conversaMensagens.id });
+
+    // O telefone vira opaco em vez de nulo: a coluna é `unique` e `not null`,
+    // e dois contatos anonimizados precisam continuar sendo dois.
+    for (const id of idsDeContato) {
+      await tx
+        .update(contatos)
+        .set({ telefone: telefoneOpaco(id), nomeDoPerfil: null })
+        .where(eq(contatos.id, id));
+    }
+
+    const usuarios = await tx
+      .update(users)
+      .set({
+        nome: 'Dado removido a pedido',
+        // O e-mail é `unique`: precisa continuar distinto por usuário.
+        email: sql`'removido+' || ${users.id} || '@exclusao.invalid'`,
+        // **Marcador, não nulo.** `cliente_tem_documento` (0002) exige que todo
+        // `users` com papel `cliente` tenha documento: é o invariante do
+        // ADR-0014 de que "um `users` existir já é o cadastro completo", e não
+        // há estado intermediário. Anular aqui quebraria isso em silêncio — e
+        // o banco recusa, que é o certo. O marcador tira o dado e mantém a
+        // linha íntegra.
+        cpfCnpj: 'removido',
+        bloqueadoEm: new Date(),
+      })
+      .where(and(inArray(users.id, ids), eq(users.papel, 'cliente')))
+      .returning({ id: users.id });
+
+    // Conta anonimizada que continua respondendo é conta que alguém vai tentar
+    // usar — e não há mais a quem responder.
+    await tx.update(accounts).set({ bloqueadaEm: new Date() }).where(eq(accounts.id, accountId));
+
+    await auditoriaEm(tx).registrar({
+      ator: comoAtor(operador),
+      acao: 'operador.anonimizou_conta',
+      alvo: { tipo: 'account', id: accountId },
+      accountId,
+      metadata: {
+        motivo: motivo.trim(),
+        usuarios: usuarios.length,
+        falas: falas.length,
+        contatos: idsDeContato.length,
+      },
+    });
+
+    return { usuarios: usuarios.length, falas: falas.length, contatos: idsDeContato.length };
+  });
+}
+
+/**
+ * Um telefone que passa no formato e **não pode ser de ninguém**.
+ *
+ * A coluna é `not null` e `unique`, com `check (telefone ~ '^\\+[1-9][0-9]{7,14}$')`
+ * — então nulo não serve, string vazia não serve, e dois contatos anonimizados
+ * precisam continuar sendo dois. Apagar a linha também não serve: ela é
+ * referenciada por propostas, que são referenciadas por campanhas.
+ *
+ * `+999` é código de país **não atribuído** pela ITU: o valor é sintaticamente
+ * válido e, por construção, não alcança nenhum telefone do mundo. Os onze
+ * dígitos vêm do próprio id, então o resultado é estável — reanonimizar a
+ * mesma conta não produz um valor novo a cada vez.
+ *
+ * Colisão é teoricamente possível e o `unique` a pega: falhar alto é o
+ * desfecho certo, porque dois contatos com o mesmo número opaco seriam dois
+ * registros que ninguém consegue separar depois.
+ */
+function telefoneOpaco(id: string): string {
+  const numero = BigInt(`0x${id.replaceAll('-', '')}`) % 100_000_000_000n;
+  return `+999${numero.toString().padStart(11, '0')}`;
 }
