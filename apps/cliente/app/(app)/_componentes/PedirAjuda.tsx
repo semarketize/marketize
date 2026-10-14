@@ -18,6 +18,7 @@ import {
   type VarianteDeBotao,
 } from '@marketize/ui';
 import { Aprovado, Suporte } from '@marketize/ui/icones';
+import { enviarPedidoDeAjuda } from './acoes';
 
 /**
  * Pedir ajuda — o único caminho para abrir uma solicitação (RF-10, §5).
@@ -310,7 +311,7 @@ const INTERPRETACOES: Record<string, Interpretacao> = {
   },
 };
 
-type Etapa = 'pedindo' | 'confirmando' | 'feito' | 'enfileirado';
+type Etapa = 'pedindo' | 'confirmando' | 'feito' | 'enfileirado' | 'nao_enviou';
 
 function ModalDeAjuda({
   contexto,
@@ -326,6 +327,19 @@ function ModalDeAjuda({
   const [trabalhando, setTrabalhando] = useState(false);
   const avisar = useAvisos();
 
+  /**
+   * A identidade deste pedido, criada quando o modal abre.
+   *
+   * **É ela que impede o pedido duplicado sem juntar pedidos diferentes.**
+   * Clicar duas vezes manda a mesma identidade e o banco conta mais uma vez;
+   * abrir o modal de novo cria outra, e assunto novo é pedido novo. Dedupar
+   * por tipo faria o segundo pedido da pessoa desaparecer com o texto dele.
+   *
+   * No inicializador do `useState`, não no corpo: no corpo ela mudaria a cada
+   * redesenho, e um clique depois de um redesenho viraria pedido duplicado.
+   */
+  const [pedidoId] = useState(() => crypto.randomUUID());
+
   const interpretacao = INTERPRETACOES[tipo];
 
   /**
@@ -336,10 +350,35 @@ function ModalDeAjuda({
    */
   const interpretar = () => {
     setTrabalhando(true);
-    window.setTimeout(() => {
-      setTrabalhando(false);
-      setEtapa(interpretacao === undefined ? 'enfileirado' : 'confirmando');
-    }, 700);
+
+    // Tipo mapeado segue para a confirmação do diff, que é interface e não
+    // rede — por isso este caminho continua local.
+    if (interpretacao !== undefined) {
+      window.setTimeout(() => {
+        setTrabalhando(false);
+        setEtapa('confirmando');
+      }, 700);
+      return;
+    }
+
+    // **O nível 3 agora sai da máquina.** Era `setTimeout` e "Pedido enviado"
+    // sem nada ter sido enviado: não existia tabela de solicitações, e este
+    // mesmo modal é o escape humano do gargalo dos 40% (§7 do fluxo).
+    void enviarPedidoDeAjuda({
+      pedidoId,
+      classificacao: tipo,
+      descricao,
+      ...(contexto.sobre === undefined ? {} : { sobre: contexto.sobre }),
+      ...(anexos.length === 0 ? {} : { anexos: anexos.length }),
+    })
+      .then((resultado) => {
+        setTrabalhando(false);
+        setEtapa(resultado.tipo === 'aberto' ? 'enfileirado' : 'nao_enviou');
+      })
+      .catch(() => {
+        setTrabalhando(false);
+        setEtapa('nao_enviou');
+      });
   };
 
   const executar = () => {
@@ -354,6 +393,43 @@ function ModalDeAjuda({
     aoFechar();
     avisar({ tom: 'informacao', mensagem: 'Desfeito', detalhe: 'A campanha voltou como estava.' });
   };
+
+  /* ── O pedido não saiu ────────────────────────────────────────────── */
+  if (etapa === 'nao_enviou') {
+    return (
+      <Modal
+        aberto
+        titulo="Não consegui enviar"
+        aoFechar={aoFechar}
+        tamanho="sm"
+        acoes={
+          <>
+            <Botao variante="primaria" onClick={interpretar} carregando={trabalhando}>
+              Tentar de novo
+            </Botao>
+            <Botao variante="secundaria" onClick={aoFechar}>
+              Fechar
+            </Botao>
+          </>
+        }
+      >
+        {/*
+          **Dizer que falhou, e não "Pedido enviado".** A tela antiga celebrava
+          sempre, porque nada era enviado de verdade e não havia como falhar.
+          Agora há — e quem acha que pediu ajuda e não pediu fica esperando uma
+          resposta que nunca vem, que é pior do que saber na hora.
+        */}
+        <div className="flex flex-col gap-2">
+          <p className="text-corpo text-ink">
+            O seu pedido não chegou até a gente. O texto continua aqui — tente de novo.
+          </p>
+          <p className="text-apoio text-muted">
+            Se continuar assim, fale com o agente no WhatsApp: por lá ele chega.
+          </p>
+        </div>
+      </Modal>
+    );
+  }
 
   /* ── Nível 3: virou pedido para gente ─────────────────────────────── */
   if (etapa === 'enfileirado') {

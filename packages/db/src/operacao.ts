@@ -13,6 +13,16 @@ import {
   type TipoDeExcecao,
 } from './schema/index';
 
+// Reexportados porque fazem parte do contrato deste módulo: `NovaExcecao.tipo`
+// é um `TipoDeExcecao`, e quem monta uma exceção precisa do tipo sem ter de
+// alcançar o namespace `schema`.
+export {
+  TIPOS_DE_EXCECAO,
+  type EstadoDaExcecao,
+  type SeveridadeDaExcecao,
+  type TipoDeExcecao,
+} from './schema/index';
+
 /**
  * A operação: a caixa de entrada, o interruptor geral e o atendimento humano
  * (migration 0010).
