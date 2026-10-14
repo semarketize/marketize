@@ -18,6 +18,7 @@ export type {
   Criativo,
   Curso,
   EntradaDeAtividade,
+  Excecao,
   EntradaDeAuditoria,
   EstadoDaCampanha,
   EstadoDaConta,

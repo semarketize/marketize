@@ -82,6 +82,33 @@ export type Notificacao = {
   destino?: { href: string; rotulo: string };
 };
 
+/**
+ * Um item da caixa de entrada da operação (migration 0010).
+ *
+ * **Não é a mesma coisa que `Solicitacao`**, e por isso tem tipo próprio. A
+ * `Solicitacao` nasceu como o pedido que o cliente escreve; isto é o que o
+ * ADR-0010 §7 manda sobrar para o operador depois que os níveis 1 e 2 fazem o
+ * trabalho — baixa confiança, erro de plataforma, teto estourado, conta
+ * suspensa, pedido sem ação mapeada. A maioria não tem autor humano nenhum.
+ *
+ * `contaId` é **nulo** para quem conversou com o agente e ainda não se
+ * cadastrou (ADR-0014) — e é justamente quem mais pede para falar com gente.
+ */
+export type Excecao = {
+  id: string;
+  tipo: string;
+  severidade: 'alta' | 'media' | 'baixa';
+  resumo: string;
+  detalhe: Record<string, unknown>;
+  /** Nulo para contato que ainda não é cliente. */
+  contaId: string | null;
+  contatoId: string | null;
+  /** Quantas vezes a mesma situação se repetiu. 1 é "aconteceu uma vez". */
+  vezes: number;
+  abertaEm: string;
+  idadeEmHoras: number;
+};
+
 export type Solicitacao = {
   id: string;
   contaId: string;

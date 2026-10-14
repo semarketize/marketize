@@ -26,7 +26,14 @@ export function FormularioDeEntrada() {
     if (estado.estado !== 'dentro') return;
     // `replace` e não `push`: voltar para a tela de entrada já logado não é
     // um passo que alguém queira refazer.
-    router.replace(estado.precisaTrocarSenha ? '/?trocar-senha=1' : '/');
+    //
+    // **Quem está com a senha de provisionamento vai direto para `/perfil`.**
+    // Antes ia para `/?trocar-senha=1`, e nada no app lia esse parâmetro: o
+    // trabalho de descobrir que `trocadaEm` é nulo acabava na barra de
+    // endereço, e a pessoa seguia com a senha que alguém escolheu por ela. Um
+    // aviso na home seria pior que o destino — banner sem ação é banner que se
+    // aprende a ignorar.
+    router.replace(estado.precisaTrocarSenha ? '/perfil' : '/');
   }, [estado, router]);
 
   return (

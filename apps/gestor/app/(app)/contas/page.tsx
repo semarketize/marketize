@@ -28,7 +28,10 @@ const COLUNAS: Array<ColunaDeTabela<Conta>> = [
     chave: 'conta',
     rotulo: 'Conta',
     celula: (conta) => (
-      <Link href="/contas" className="group flex items-center gap-3 rounded-campo foco-visivel">
+      <Link
+        href={`/contas/${conta.id}`}
+        className="group flex items-center gap-3 rounded-campo foco-visivel"
+      >
         <Avatar nome={conta.nome} tamanho="sm" />
         <span className="min-w-0">
           <span className="block truncate font-medium text-ink group-hover:text-signal-700">

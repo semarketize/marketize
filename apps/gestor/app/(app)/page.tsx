@@ -2,24 +2,20 @@ import Link from 'next/link';
 import {
   Alerta,
   AreaCarregando,
-  Avatar,
   Botao,
   CabecalhoDePagina,
-  Card,
   Esqueleto,
-  Icone,
   Metrica,
   NadaPendente,
   SecaoDePagina,
-  Selo,
   elo,
 } from '@marketize/ui';
-import { Prazo, Ver } from '@marketize/ui/icones';
 import { atividade } from '../_dados/atividade';
 import { contasPorId } from '../_dados/contas';
-import { solicitacoes } from '../_dados/solicitacoes';
-import { type Conta, type Solicitacao } from '@marketize/core/dominio';
+import { excecoes } from '../_dados/excecoes';
 import { LinhaDeAtividade } from './atividade/LinhaDeAtividade';
+import { CartaoDeExcecao } from './CartaoDeExcecao';
+import { idadeLegivel } from './idade';
 import { lerEstado, type PropsDePagina } from '../_dev/estado';
 
 export const metadata = { title: 'Supervisão · Gestor' };
@@ -48,16 +44,12 @@ export const metadata = { title: 'Supervisão · Gestor' };
  * é quem está mais perto de furá-la. Ordenar pela mais recente faria a tela
  * mostrar o que acabou de chegar e esconder o que já está atrasado.
  */
-function filaDe(todas: Solicitacao[]): Solicitacao[] {
-  return todas
-    .filter((s) => s.estado === 'pendente')
-    .sort((a, b) => b.idadeEmHoras - a.idadeEmHoras);
-}
-
-function idadeLegivel(horas: number): string {
-  if (horas < 24) return `${horas}h`;
-  return `${Math.floor(horas / 24)}d`;
-}
+/**
+ * A fila já vem pronta do banco: só as abertas, da mais antiga para a mais
+ * nova, por `order by` e índice. Reordenar aqui seria reordenar duas vezes — e
+ * ordenar em memória o que o banco já ordenou é o lugar onde uma paginação
+ * futura passa a mentir.
+ */
 
 export default async function Fila({ searchParams }: PropsDePagina) {
   const estado = lerEstado(await searchParams);
@@ -66,9 +58,8 @@ export default async function Fila({ searchParams }: PropsDePagina) {
   if (estado === 'erro') return <FilaComErro />;
   if (estado === 'vazio') return <FilaVazia />;
 
-  const [TODAS, ACOES, CONTAS] = await Promise.all([solicitacoes(), atividade(), contasPorId()]);
+  const [ABERTAS, ACOES, CONTAS] = await Promise.all([excecoes(), atividade(), contasPorId()]);
 
-  const ABERTAS = filaDe(TODAS);
   const maisAntiga = ABERTAS[0];
   const bloqueadas = ACOES.filter((a) => a.desfecho === 'bloqueada').length;
 
@@ -112,8 +103,8 @@ export default async function Fila({ searchParams }: PropsDePagina) {
       >
         {ABERTAS.length > 0 ? (
           <div className="flex flex-col gap-4">
-            {ABERTAS.map((solicitacao) => (
-              <CardDeDecisao key={solicitacao.id} solicitacao={solicitacao} contas={CONTAS} />
+            {ABERTAS.map((excecao) => (
+              <CartaoDeExcecao key={excecao.id} excecao={excecao} contas={CONTAS} />
             ))}
           </div>
         ) : (
@@ -146,70 +137,6 @@ export default async function Fila({ searchParams }: PropsDePagina) {
         </div>
       </SecaoDePagina>
     </div>
-  );
-}
-
-/**
- * O `DecisionCard` do §7 — a coisa marcante da tela (§3, Von Restorff).
- *
- * A ação destrutiva ("Recusar") fica separada da construtiva por um vão, não
- * adjacente: o §3 (Fitts) proíbe vizinhança entre destrutiva e primária, e
- * quem está com pressa clica no que pesa mais.
- */
-function CardDeDecisao({
-  solicitacao,
-  contas,
-}: {
-  solicitacao: Solicitacao;
-  contas: ReadonlyMap<string, Conta>;
-}) {
-  const conta = contas.get(solicitacao.contaId);
-  const atrasada = solicitacao.idadeEmHoras > 4;
-
-  return (
-    <Card className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <Avatar nome={conta?.nome ?? 'Conta'} tamanho="sm" />
-        <div className="min-w-0">
-          <p className="truncate text-corpo font-medium text-ink">{conta?.nome}</p>
-          <p className="truncate text-micro text-muted">
-            {conta?.segmento} · {conta?.cidade}
-          </p>
-        </div>
-
-        <div className="ml-auto flex items-center gap-3">
-          {atrasada ? (
-            <Selo tom="rejeitado">Fora da promessa</Selo>
-          ) : (
-            <Selo tom="pendente">Dentro do prazo</Selo>
-          )}
-          <span className="inline-flex items-center gap-1.5 text-apoio text-muted tabular-nums">
-            <Icone de={Prazo} tamanho="inline" />
-            {idadeLegivel(solicitacao.idadeEmHoras)}
-          </span>
-        </div>
-      </div>
-
-      <div className="border-l-2 border-line pl-4">
-        <p className="text-micro font-medium text-muted">{solicitacao.tipo}</p>
-        <p className="mt-1 max-w-[68ch] text-corpo text-ink">{solicitacao.descricao}</p>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-3">
-        <Botao variante="primaria">Aprovar</Botao>
-        <Link href="/contas" className={elo}>
-          <span className="inline-flex items-center gap-1.5">
-            <Icone de={Ver} tamanho="acao" />
-            Abrir a conta
-          </span>
-        </Link>
-
-        {/* O vão empurra a destrutiva para longe da primária (§3, Fitts). */}
-        <div className="ml-auto">
-          <Botao variante="perigo">Recusar</Botao>
-        </div>
-      </div>
-    </Card>
   );
 }
 

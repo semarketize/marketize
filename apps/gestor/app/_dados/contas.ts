@@ -1,24 +1,36 @@
 import 'server-only';
 
-import { CONTAS } from '@marketize/fixtures';
-import type { Conta } from '@marketize/core/dominio';
+import type { Conta, EstadoDaConta } from '@marketize/core/dominio';
+import { carteira, type ContaNaCarteira } from '@marketize/db';
+import { banco } from './banco';
+import { operadorDaSessao } from './excecoes';
 
 /**
- * A carteira inteira.
+ * A carteira inteira, do banco.
  *
  * É aqui que o gestor difere do cliente de forma mais visível: lá uma função
- * de conta devolve **a** conta da sessão; aqui devolve todas. Quando o banco
- * chegar, esta é a consulta que roda com o papel `operador` — e por isso não
- * dá para reaproveitar o módulo do outro app: a diferença não é de formato, é
- * de quem pode ver o quê.
+ * de conta devolve **a** conta da sessão; aqui devolve todas. A consulta mora
+ * em `@marketize/db` — ela lê dado de toda conta do produto, e esse é o
+ * caminho que precisa estar coberto por teste contra Postgres real. Aqui só se
+ * traduz para o que a tela desenha.
+ *
+ * `listarContas`, por dentro, grava a leitura em `audit_log` na mesma
+ * transação. É o que faz os seis textos de tela sobre auditoria deixarem de
+ * ser promessa.
  */
+
+/** O vazio honesto. Em produção a tela mostra isto, nunca o exemplo. */
+const SEM_DADO = '—';
+
 export async function contas(): Promise<Conta[]> {
-  return CONTAS;
+  const operador = await operadorDaSessao();
+  if (operador === undefined) return [];
+  return (await carteira(banco(), operador)).map(paraTela);
 }
 
 /** `undefined` para id inexistente. Quem chama decide entre 404 e outra saída. */
 export async function conta(id: string): Promise<Conta | undefined> {
-  return CONTAS.find((c) => c.id === id);
+  return (await contas()).find((c) => c.id === id);
 }
 
 /**
@@ -31,4 +43,40 @@ export async function conta(id: string): Promise<Conta | undefined> {
  */
 export async function contasPorId(): Promise<Map<string, Conta>> {
   return new Map((await contas()).map((c) => [c.id, c]));
+}
+
+/**
+ * A jornada do banco para o estado que a tela conhece.
+ *
+ * `bloqueada` ganha de tudo: uma conta suspensa que rodou campanha ontem não é
+ * "ativa" para quem opera — é a primeira coisa a resolver, e mostrá-la como
+ * ativa esconderia justamente o que precisa de atenção.
+ */
+const ESTADO_DA_JORNADA = {
+  cadastrada: 'cadastrada',
+  contexto_completo: 'contexto_completo',
+  plano_pronto: 'plano_estrategico_pronto',
+  ativando: 'ativando',
+  ativa: 'ativa',
+} as const satisfies Record<ContaNaCarteira['jornada'], EstadoDaConta>;
+
+function paraTela(linha: ContaNaCarteira): Conta {
+  return {
+    id: linha.id,
+    nome: linha.nome,
+    segmento: linha.segmento ?? SEM_DADO,
+    cidade: linha.ondeFica ?? SEM_DADO,
+    estado: ESTADO_DA_JORNADA[linha.jornada],
+    verbaMensal: linha.verbaMensalEmReais === null ? SEM_DADO : emReais(linha.verbaMensalEmReais),
+    // A taxa depende do ciclo de cobrança, que entra com as telas de dinheiro.
+    // Enquanto não entra, a coluna diz que não sabe em vez de inventar um
+    // número — valor errado sobre taxa é pior que coluna vazia.
+    feeAplicado: SEM_DADO,
+    faixaDeFee: SEM_DADO,
+    desde: linha.criadaEm.toISOString(),
+  };
+}
+
+function emReais(valor: number): string {
+  return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }

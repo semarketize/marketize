@@ -5,7 +5,7 @@ import { lerSessao, sessaoBloqueada } from '../_dados/sessao';
 import { Menu } from './Menu';
 import { BarraDeDesenvolvimento } from '../_dev/AlternadorDeEstado';
 import { contas } from '../_dados/contas';
-import { solicitacoes } from '../_dados/solicitacoes';
+import { quantasAbertas } from '../_dados/excecoes';
 
 /**
  * **O portão da sessão mora aqui, no layout do grupo** — T0.13.
@@ -33,10 +33,13 @@ export default async function LayoutDoApp({ children }: { children: ReactNode })
   // O menu é cliente — ele lê o caminho atual —, então quem busca é o layout.
   // Buscar aqui é uma vez por sessão de navegação: o layout do grupo não
   // remonta ao trocar de rota.
-  const [CARTEIRA, PEDIDOS] = await Promise.all([contas(), solicitacoes()]);
+  // **O contador conta, e não lista.** Trazer a fila inteira aqui só para
+  // medir o comprimento dela faria a mesma consulta da `/` duas vezes por
+  // navegação — e, pior, gravaria duas leituras na auditoria para uma pessoa
+  // que só trocou de tela.
+  const [CARTEIRA, abertas] = await Promise.all([contas(), quantasAbertas()]);
 
   const nomesDasContas = Object.fromEntries(CARTEIRA.map((c) => [c.id, c.nome]));
-  const abertas = PEDIDOS.filter((s) => s.estado === 'pendente').length;
 
   return (
     <Menu abertas={abertas} nomesDasContas={nomesDasContas}>

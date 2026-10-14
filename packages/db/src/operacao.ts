@@ -188,6 +188,30 @@ export async function filaDeExcecoes(
   });
 }
 
+/**
+ * Quantas estão abertas. **Não audita, e a diferença importa.**
+ *
+ * O invariante manda registrar todo acesso de operador a dado de cliente, e
+ * `filaDeExcecoes` registra — o resumo de uma exceção nomeia a conta. Um
+ * número não nomeia ninguém: ele não diz de quem é, nem o quê, nem quanto. É
+ * o que o menu precisa para mostrar o contador, e é chamado em **toda**
+ * navegação do painel; auditá-lo encheria a trilha de linhas que não
+ * respondem "quem viu o dado de quem" — que é a pergunta que ela existe para
+ * responder.
+ *
+ * Separada de `filaDeExcecoes` por isso, e não por desempenho: fosse só custo,
+ * um `cache()` do React resolveria sem mexer na semântica da auditoria.
+ */
+export async function contarExcecoesAbertas(banco: Banco, operador: Operador): Promise<number> {
+  return comContexto(banco, { papel: operador.papel, userId: operador.id }, async (tx) => {
+    const [linha] = await tx
+      .select({ quantas: sql<number>`count(*)::int` })
+      .from(excecoes)
+      .where(eq(excecoes.estado, 'aberta'));
+    return linha?.quantas ?? 0;
+  });
+}
+
 function paraItem(linha: typeof excecoes.$inferSelect): ItemDaFila {
   return {
     id: linha.id,
