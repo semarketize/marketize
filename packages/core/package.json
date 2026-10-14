@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./audit": "./src/audit/index.ts",
+    "./autonomia": "./src/autonomia/index.ts",
     "./briefing": "./src/briefing/index.ts",
     "./campanha": "./src/campanha/index.ts",
     "./cobranca": "./src/cobranca/index.ts",
