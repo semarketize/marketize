@@ -141,7 +141,7 @@ export function criarAtendimento(banco: Banco, env: NodeJS.ProcessEnv = process.
           },
         });
 
-  return async function atender(requisicao: Request): Promise<Response> {
+  async function responder(requisicao: Request): Promise<Response> {
     const { pathname } = new URL(requisicao.url);
 
     if (pathname === '/saude') return new Response('ok', { status: 200 });
@@ -181,6 +181,10 @@ export function criarAtendimento(banco: Banco, env: NodeJS.ProcessEnv = process.
     }
 
     return new Response('não encontrado', { status: 404 });
+  }
+
+  return async function atender(requisicao: Request): Promise<Response> {
+    return comCabecalhosFixos(await responder(requisicao));
   };
 }
 
@@ -222,6 +226,30 @@ function cobrancaNaConversa(env: NodeJS.ProcessEnv): PagamentoNaConversa | undef
     return undefined;
   }
   return { provedor };
+}
+
+/**
+ * Os dois cabeçalhos que fazem sentido aqui, em toda resposta.
+ *
+ * O worker não devolve HTML nem página que o navegador renderize, então
+ * `X-Frame-Options` e `Referrer-Policy` não têm o que proteger — eles entram
+ * pelos `next.config.ts` do cliente e do gestor, onde há página. Sobram os
+ * dois que valem para resposta de texto: `nosniff`, para o navegador não
+ * adivinhar o tipo do corpo, e HSTS, porque a Meta e o Asaas entregam aqui
+ * por HTTPS e não há motivo para aceitar menos.
+ *
+ * Preserva o que a porta já definiu: o `Content-Type` do `Response.json` e o
+ * que o webhook do WhatsApp devolve continuam intactos.
+ */
+function comCabecalhosFixos(resposta: Response): Response {
+  const cabecalhos = new Headers(resposta.headers);
+  cabecalhos.set('Strict-Transport-Security', 'max-age=31536000');
+  cabecalhos.set('X-Content-Type-Options', 'nosniff');
+  return new Response(resposta.body, {
+    status: resposta.status,
+    statusText: resposta.statusText,
+    headers: cabecalhos,
+  });
 }
 
 /** Sem corpo explicativo: quem bate numa porta desligada não precisa saber qual variável falta. */

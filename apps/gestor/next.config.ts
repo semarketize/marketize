@@ -44,6 +44,49 @@ const config: NextConfig = {
   // não conhecer o framework. Religar exige tipar a injeção.
   typedRoutes: false,
 
+  /*
+    No gestor estes cabeçalhos são a única camada: o aditamento do ADR-0001
+    registra que o WAF da Cloudflare não ficou na frente dele.
+  */
+
+  /**
+   * O que o servidor diz ao navegador sobre como tratar estas páginas.
+   *
+   * **Não havia nenhum destes cabeçalhos, e nenhuma varredura cobra isso.** A
+   * da hospedagem olha versão de pacote; cabeçalho de resposta não entra na
+   * lista dela. Os quatro valem para toda rota.
+   *
+   * `Strict-Transport-Security` vai sem `includeSubDomains` e sem `preload` de
+   * propósito: o domínio tem irmãos fora deste app, e `preload` é entrada em
+   * lista embutida no navegador — não se desfaz com um deploy.
+   *
+   * `Referrer-Policy: no-referrer` repete o valor que `redirecionarPara` já
+   * aplica nas rotas que levam credencial na própria URL. Escolher aqui um
+   * valor mais frouxo para o resto deixaria a precedência entre config e rota
+   * decidir se aquelas duas continuam protegidas; repetir o mesmo valor tira a
+   * pergunta do caminho.
+   *
+   * **CSP não entra aqui.** O App Router injeta script inline, então
+   * `script-src` restritivo exige nonce por requisição — e nonce exige
+   * middleware, que este app não tem. Meio CSP custa o mesmo e protege menos
+   * do que parece.
+   */
+  poweredByHeader: false,
+
+  async headers() {
+    return [
+      {
+        source: '/:caminho*',
+        headers: [
+          { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'Referrer-Policy', value: 'no-referrer' },
+        ],
+      },
+    ];
+  },
+
   // O indicador de dev do Next nasce no canto inferior esquerdo, que é onde
   // o card de usuário do cliente e o KillSwitch do gestor moram — os dois
   // elementos de moldura que precisam estar sempre legíveis. Movido para o
