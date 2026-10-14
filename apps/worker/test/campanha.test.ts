@@ -357,6 +357,9 @@ beforeEach(async () => {
   modelo = modeloFalso();
   andaime = provedorDeAndaime();
   for (const tabela of [
+    'excecoes',
+    'atendimento_humano',
+    'audit_log',
     'campanhas',
     'cobrancas',
     'pedidos_de_campanha',
@@ -752,5 +755,77 @@ describe('pausar, retomar e ver resultados pela conversa (B9, B10)', () => {
     await webhook({ comModelo: false })(post('pausar'));
     expect(enviadas[0]).toContain('Não há campanha no ar na *Padaria Souza*');
     expect(chamadasMeta).toHaveLength(0);
+  });
+});
+
+describe('o que trava a campanha chega ao operador', () => {
+  /**
+   * Cada um destes desfechos já dizia ao cliente "a equipe já foi avisada", e
+   * ninguém era avisado. O que se prova aqui é o par: a frase que ele lê **e**
+   * a linha que aparece na fila.
+   */
+  const fila = async () =>
+    (await conexao`select tipo, severidade, detalhe from excecoes where estado = 'aberta'`) as unknown as {
+      tipo: string;
+      severidade: string;
+      detalhe: Record<string, unknown>;
+    }[];
+
+  it('interruptor desligado: a pessoa ouve "pausada" e a fila ganha o item', async () => {
+    await conectar();
+    await isentar();
+    await chegarAProposta();
+    enviadas = [];
+
+    await webhook({ escritaLigada: false })(post('SIM'));
+
+    expect(enviadas[0]).toContain('pausada');
+    const abertas = await fila();
+    expect(abertas).toHaveLength(1);
+    expect(abertas[0]).toMatchObject({ tipo: 'escrita_pausada' });
+    expect(abertas[0]?.detalhe).toMatchObject({ pedido: 'criar' });
+  });
+
+  it('conta não isenta sem cobrança ligada: a fila diz que alguém quer pagar', async () => {
+    await conectar();
+    await chegarAProposta();
+    enviadas = [];
+
+    await webhook()(post('sim'));
+
+    expect(enviadas[0]).toContain('cobrança da taxa');
+    const abertas = await fila();
+    expect(abertas[0]).toMatchObject({ tipo: 'cobranca_desligada', severidade: 'alta' });
+  });
+
+  it('falha no meio da subida: a fila ganha o erro da Meta, com a campanha', async () => {
+    await conectar();
+    await isentar();
+    await chegarAProposta();
+    enviadas = [];
+    falharEm = 'adsets';
+
+    await webhook()(post('SIM'));
+
+    expect(enviadas.at(-1)).toContain('nada foi ligado nem gasto');
+    const abertas = await fila();
+    expect(abertas[0]).toMatchObject({ tipo: 'campanha_falhou', severidade: 'alta' });
+    expect(String(abertas[0]?.detalhe['erro'])).toContain('Invalid parameter');
+    expect(abertas[0]?.detalhe['campanhaId']).toBeDefined();
+  });
+
+  /** Insistir não multiplica a fila: o SIM repetido é a mesma situação. */
+  it('dois SIM com o interruptor desligado são uma linha só', async () => {
+    await conectar();
+    await isentar();
+    await chegarAProposta();
+
+    const manipular = webhook({ escritaLigada: false });
+    await manipular(post('SIM'));
+    await manipular(post('SIM'));
+
+    const abertas = await conexao`select vezes from excecoes where tipo = 'escrita_pausada'`;
+    expect(abertas).toHaveLength(1);
+    expect(abertas[0]?.['vezes']).toBe(2);
   });
 });

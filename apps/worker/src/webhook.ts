@@ -7,6 +7,7 @@ import {
   type MensagemRecebida,
 } from '@marketize/whatsapp';
 import {
+  atendimentoAbertoDoContato,
   concluirPlano,
   criarLink,
   falasDaPessoaDesde,
@@ -46,6 +47,7 @@ import {
   type PagamentoNaConversa,
 } from './campanha';
 import { decidirResposta, type EstadoDeQuemFala } from './conversa';
+import * as excecao from './excecoes';
 import { filaPorChave } from './fila';
 
 export type Configuracao = {
@@ -210,6 +212,25 @@ async function responder(
   const enviar = (texto: string) =>
     enviarTexto(deps.configuracao.envio, { para: mensagem.telefone, texto });
 
+  // **Atendimento humano cala o agente, e cala antes de tudo.**
+  //
+  // Antes do SIM, antes dos comandos e antes do modelo — e isso é deliberado.
+  // Um operador assume a conversa justamente quando algo deu errado, e subir
+  // campanha automaticamente no meio disso é o risco que ele assumiu a
+  // conversa para evitar. A fala da pessoa fica gravada, então ela aparece na
+  // tela de quem está atendendo; o que não acontece é resposta de máquina por
+  // cima da de gente.
+  //
+  // Esta leitura também é o que devolve a conversa ao agente quando o prazo de
+  // 24 horas passa — não há cron no projeto, então o prazo é avaliado aqui.
+  const atendimento = await atendimentoAbertoDoContato(deps.banco, contatoId);
+  if (atendimento !== undefined) {
+    if (mensagem.tipo === 'texto') {
+      await registrarFala(deps.banco, { contatoId, papel: 'pessoa', texto: mensagem.texto });
+    }
+    return;
+  }
+
   const bloqueado = quem.situacao === 'cliente' && quem.bloqueado;
 
   // O SIM a uma proposta pendente sobe a campanha — **antes** do modelo, e
@@ -298,13 +319,22 @@ async function responderComAndaime(
     contatoId,
     enviar,
   }: { mensagem: MensagemRecebida; quem: QuemFalou; contatoId: string; enviar: Envio },
+  /**
+   * Falso quando a pergunta já foi gravada.
+   *
+   * O modelo que falha **no meio** da conversa cai aqui depois de a pergunta
+   * ter ido para o histórico, e gravá-la de novo poria a mesma fala duas vezes
+   * na tela de quem for atender. O caminho do teto de mensagens, ao contrário,
+   * chega antes de gravar — e precisa que se grave.
+   */
+  { gravarAPergunta = true }: { gravarAPergunta?: boolean } = {},
 ): Promise<void> {
   const resposta = decidirResposta({ estado: estadoDe(quem), mensagem });
   if (resposta.tipo === 'silencio') return;
 
   // O histórico guarda o andaime também: quando o modelo voltar, ele precisa
   // saber o que a pessoa já ouviu.
-  if (mensagem.tipo === 'texto') {
+  if (gravarAPergunta && mensagem.tipo === 'texto') {
     await registrarFala(deps.banco, { contatoId, papel: 'pessoa', texto: mensagem.texto });
   }
   await enviar(resposta.texto);
@@ -313,6 +343,45 @@ async function responderComAndaime(
   if (resposta.tipo === 'convite_de_cadastro') {
     await enviarLinkDeCadastro(deps, contatoId, enviar);
   }
+
+  // **As duas frases que prometem gente.** Até aqui elas diziam "a equipe já
+  // foi avisada" e ninguém era avisado. As outras três não prometem ninguém —
+  // a apresentação, o tipo que não sei ler e o áudio pedem que a pessoa
+  // escreva, e isso ela resolve sozinha.
+  if (resposta.tipo === 'texto') {
+    const dono = donoDaExcecao(quem, contatoId);
+    if (resposta.motivo === 'conta_suspensa') {
+      await excecao.contaSuspensa(deps.banco, { ...dono, nome: nomeDe(quem) });
+    } else if (resposta.motivo === 'sem_modelo') {
+      await excecao.agenteSemModelo(deps.banco, {
+        ...dono,
+        nome: nomeDe(quem),
+        ehCliente: quem.situacao === 'cliente',
+      });
+    }
+  }
+}
+
+/**
+ * De quem é a exceção.
+ *
+ * O contato vai sempre; a conta, só quando ele é cliente de um negócio só.
+ * Com dois negócios não dá para dizer qual — e nomear a conta errada numa fila
+ * de operação é o erro que o ADR-0002 chama de mais caro do produto. A fila
+ * aguenta exceção sem conta: é o caso de quem ainda não se cadastrou.
+ */
+function donoDaExcecao(
+  quem: QuemFalou,
+  contatoId: string,
+): { contatoId: string; accountId?: string | undefined } {
+  const conta =
+    quem.situacao === 'cliente' && quem.contas.length === 1 ? quem.contas[0] : undefined;
+  return { contatoId, ...(conta === undefined ? {} : { accountId: conta }) };
+}
+
+function nomeDe(quem: QuemFalou): string | null {
+  if (quem.situacao === 'desconhecido') return null;
+  return quem.situacao === 'contato' ? quem.nomeDoPerfil : quem.nome;
 }
 
 /**
@@ -404,11 +473,12 @@ async function responderComAgente(
         resposta.detalhe === undefined ? '' : `: ${resposta.detalhe}`
       }`,
     );
-    const fixa = decidirResposta({ estado: estadoDe(quem), mensagem: entrada.mensagem });
-    if (fixa.tipo === 'silencio') return;
-    await enviar(fixa.texto);
-    await registrarFala(deps.banco, { contatoId, papel: 'agente', texto: fixa.texto });
-    if (fixa.tipo === 'convite_de_cadastro') await enviarLinkDeCadastro(deps, contatoId, enviar);
+    // **Chama o andaime em vez de repeti-lo.** Esta linha era uma cópia do
+    // corpo de `responderComAndaime`, e a cópia foi exatamente o que deixou a
+    // exceção de "modelo não respondeu" de fora deste caminho: o aviso ao
+    // operador entrou num lado e não no outro. A pergunta já está no
+    // histórico, por isso `gravarAPergunta: false`.
+    await responderComAndaime(deps, entrada, { gravarAPergunta: false });
     return;
   }
 
@@ -421,9 +491,24 @@ async function responderComAgente(
   });
 
   if (resposta.intencao === 'falar_com_pessoa') {
-    // Sem fila de atendimento humano ainda: a linha de log é o aviso, e tem
-    // uma marca fácil de procurar.
-    console.warn(`[agente:pediu-pessoa] o contato ${contatoId} pediu para falar com a equipe.`);
+    // O prompt faz o agente responder que "a equipe acompanha as conversas e
+    // responde por aqui mesmo". Agora acompanha: a exceção entra na fila com
+    // o que a pessoa escreveu, e alguém pode assumir a conversa.
+    await excecao.pediuPessoa(deps.banco, {
+      ...donoDaExcecao(quem, contatoId),
+      nome: nomeDe(quem),
+      mensagem: texto,
+    });
+  }
+
+  // O modelo disse ter subido, pausado ou cobrado algo. A resposta já foi
+  // mandada de propósito — segurá-la por uma palavra deixaria a pessoa sem
+  // resposta —, mas ela acabou de ler que algo aconteceu e nada aconteceu.
+  if (resposta.afirmouExecucao) {
+    await excecao.agenteAfirmouExecucao(deps.banco, {
+      ...donoDaExcecao(quem, contatoId),
+      texto: resposta.texto,
+    });
   }
 
   // O portão do RF-59, no código: quem não se cadastrou não age.
@@ -525,6 +610,14 @@ async function escreverEEnviarPlano(
       consumo: resultado.consumo === undefined ? undefined : consumoDe(resultado.consumo),
     });
     console.error(`[agente:estrategista] o plano não saiu (${resultado.motivo})`);
+    // `falharPlano` grava o estado e o cliente ouve "me peça de novo". Se ele
+    // não pedir, ninguém sabia que o plano dele nunca saiu.
+    await excecao.planoFalhou(deps.banco, {
+      accountId: pedido.accountId,
+      contatoId: pedido.contatoId,
+      negocio: pedido.nomeDoNegocio,
+      motivo: resultado.motivo,
+    });
     const aviso =
       'Tive um problema para escrever o seu plano agora. Me peça de novo daqui a pouco, que eu tento outra vez.';
     await pedido.enviar(aviso);

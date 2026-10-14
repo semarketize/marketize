@@ -59,6 +59,7 @@ import {
 } from '@marketize/db';
 import { clienteDaConta, type ProvedorDePagamento } from '@marketize/pagamento';
 import { enviarImagem, enviarTexto, type ConfiguracaoDeEnvio } from '@marketize/whatsapp';
+import * as excecao from './excecoes';
 
 /**
  * A campanha pedida na conversa — ADR-0020, emenda.
@@ -247,6 +248,7 @@ export async function tratarPedido(ctx: Contexto, pedido: PedidoDeCampanha): Pro
 
   const taxa = await taxaDaProposta(ctx, avaliado.valores.verbaTotalEmCentavos);
   if (taxa === 'negociado') {
+    await avisarTaxaNegociada(ctx, avaliado.valores.verbaTotalEmCentavos);
     await dizer(ctx, NEGOCIADO);
     return;
   }
@@ -381,9 +383,12 @@ export async function executarSim(ctx: Contexto, proposta: PropostaPendente): Pr
 
   const controles = await controlesDaContaDe(ctx.banco, ctx.accountId);
   if (!ctx.meta.escritaLigada || controles.escritaPausada) {
-    console.warn(
-      `[campanha:pausada] SIM recebido com a escrita desligada (conta ${ctx.accountId}).`,
-    );
+    await excecao.escritaPausada(ctx.banco, {
+      accountId: ctx.accountId,
+      contatoId: ctx.contatoId,
+      negocio: ctx.nomeDoNegocio,
+      oQuePediu: 'criar',
+    });
     await dizer(
       ctx,
       'A criação de campanhas está pausada agora. A equipe já foi avisada e te chama por aqui.',
@@ -402,7 +407,11 @@ export async function executarSim(ctx: Contexto, proposta: PropostaPendente): Pr
 
   if (!controles.isentaDeTaxa) {
     if (ctx.pagamento === undefined) {
-      console.warn(`[campanha:sem-cobranca] SIM de conta não isenta (conta ${ctx.accountId}).`);
+      await excecao.cobrancaDesligada(ctx.banco, {
+        accountId: ctx.accountId,
+        contatoId: ctx.contatoId,
+        negocio: ctx.nomeDoNegocio,
+      });
       await dizer(
         ctx,
         'Antes de subir, falta a cobrança da taxa de gestão — e ela ainda não está ligada por aqui. A equipe já foi avisada e te chama para concluir.',
@@ -436,6 +445,20 @@ export async function executarSim(ctx: Contexto, proposta: PropostaPendente): Pr
 
 const NEGOCIADO =
   'Acima de R$ 1.000.000 no mês a taxa de gestão é negociada caso a caso. A equipe já foi avisada e te chama por aqui.';
+
+/**
+ * A frase do negociado aparece em dois caminhos — ao montar a proposta e ao
+ * cobrar —, e os dois prometem a equipe. Uma função só, para a exceção não
+ * depender de alguém lembrar nos dois lugares.
+ */
+async function avisarTaxaNegociada(ctx: Contexto, verbaEmCentavos: number): Promise<void> {
+  await excecao.taxaNegociada(ctx.banco, {
+    accountId: ctx.accountId,
+    contatoId: ctx.contatoId,
+    negocio: ctx.nomeDoNegocio,
+    verbaEmCentavos,
+  });
+}
 
 const FALHA_NO_PIX =
   'Não consegui gerar o PIX agora, e nada foi cobrado. Me mande *SIM* de novo daqui a alguns minutos.';
@@ -513,6 +536,7 @@ async function cobrarAntesDeSubir(
 
   if (resultado.tipo === 'negociado') {
     await liberar();
+    await avisarTaxaNegociada(ctx, verba);
     await dizer(ctx, NEGOCIADO);
     return;
   }
@@ -539,6 +563,11 @@ async function cobrarAntesDeSubir(
     }
     if (cliente === undefined) {
       await liberar();
+      await excecao.cadastroIncompleto(ctx.banco, {
+        accountId: ctx.accountId,
+        contatoId: ctx.contatoId,
+        negocio: ctx.nomeDoNegocio,
+      });
       await dizer(
         ctx,
         'Para gerar o PIX da taxa, falta o CPF ou CNPJ no seu cadastro. A equipe já foi avisada e te ajuda a completar.',
@@ -710,9 +739,12 @@ export async function subirDepoisDoPagamento(
     controles.escritaPausada ||
     conexao?.contaDeAnuncioId !== especificacao.contaId
   ) {
-    console.warn(
-      `[campanha:nao-subiu-apos-pagamento] conta ${ctx.accountId}, cobrança ${cobranca.id}`,
-    );
+    await excecao.campanhaFalhou(ctx.banco, {
+      accountId: ctx.accountId,
+      contatoId: ctx.contatoId,
+      negocio: ctx.nomeDoNegocio,
+      erro: 'pagamento confirmado e a campanha não subiu: escrita pausada ou conta de anúncio trocada',
+    });
     const devolucao = await devolver();
     await dizer(
       ctx,
@@ -761,6 +793,17 @@ async function devolverTaxa(
         `[pagamento:reembolso-falhou] cobrança ${cobranca.id} (${cobranca.idNoProvedor}), conta ${ctx.accountId}: devolver à mão`,
         erro,
       );
+      // A frase abaixo promete a equipe, e é a única promessa deste arquivo
+      // sobre dinheiro que já saiu da conta de alguém. Sem a exceção, "devolver
+      // à mão" significava que alguém precisaria estar lendo o log na hora.
+      await excecao.taxaADevolver(ctx.banco, {
+        accountId: ctx.accountId,
+        contatoId: ctx.contatoId,
+        negocio: ctx.nomeDoNegocio,
+        cobrancaId: cobranca.id,
+        valorEmCentavos: cobranca.valor,
+        porque: erro instanceof Error ? erro.message : String(erro),
+      });
       return `A equipe vai devolver os ${emReais(cobranca.valor)} da taxa e te avisa por aqui.`;
     }
   }
@@ -819,9 +862,42 @@ async function subirNaMeta(
       estado: 'falhou',
       erro: detalhe.slice(0, 2000),
     });
+    await avisarFalhaDaSubida(ctx, erro, detalhe, campanhaId);
     const devolucao = aoFalhar === undefined ? '' : await aoFalhar();
     await dizer(ctx, [mensagemDeFalha(erro), devolucao].filter((t) => t !== '').join(' '));
   }
+}
+
+/**
+ * A exceção da falha, classificada como a mensagem ao cliente já classifica.
+ *
+ * Três desfechos diferentes, e a fila precisa distingui-los porque a ação do
+ * operador é outra em cada um: teto que não confere é a trava do ADR-0009
+ * funcionando e pede conferência na Meta; token recusado pede reconexão com o
+ * cliente; o resto pede leitura do erro. Uma exceção genérica deixaria as três
+ * com a mesma cara na fila.
+ */
+async function avisarFalhaDaSubida(
+  ctx: Contexto,
+  erro: unknown,
+  detalhe: string,
+  campanhaId: string,
+): Promise<void> {
+  const dono = {
+    accountId: ctx.accountId,
+    contatoId: ctx.contatoId,
+    negocio: ctx.nomeDoNegocio,
+  };
+
+  if (erro instanceof TetoNaoConfere) {
+    await excecao.tetoNaoConfere(ctx.banco, { ...dono, detalhe: { erro: detalhe, campanhaId } });
+    return;
+  }
+  if (erro instanceof ErroDaMeta && erro.tipo === 'token') {
+    await excecao.tokenVencido(ctx.banco, dono);
+    return;
+  }
+  await excecao.campanhaFalhou(ctx.banco, { ...dono, erro: detalhe, campanhaId });
 }
 
 /** A falha dita para o dono do negócio: o que aconteceu e o que fazer, sem o código da Meta. */
@@ -902,6 +978,12 @@ export async function tratarComando(ctx: Contexto, comando: ComandoDeCampanha): 
   if (comando.tipo === 'retomar') {
     const controles = await controlesDaContaDe(ctx.banco, ctx.accountId);
     if (!ctx.meta.escritaLigada || controles.escritaPausada) {
+      await excecao.escritaPausada(ctx.banco, {
+        accountId: ctx.accountId,
+        contatoId: ctx.contatoId,
+        negocio: ctx.nomeDoNegocio,
+        oQuePediu: 'alterar',
+      });
       await dizer(
         ctx,
         'As alterações de campanha estão pausadas agora. A equipe já foi avisada e te chama por aqui.',

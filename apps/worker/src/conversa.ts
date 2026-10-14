@@ -12,8 +12,25 @@ export type EstadoDeQuemFala =
   /** Cadastrado, com seus negócios. */
   | { tipo: 'cliente'; nome: string; bloqueado: boolean; contas: string[] };
 
+/**
+ * Qual frase fixa disparou.
+ *
+ * Existe porque duas destas são **promessas de socorro humano** — a conta
+ * suspensa diz "alguém da equipe já foi avisado", e a falta de modelo diz "a
+ * equipe foi avisada e volta com você". Até a migration 0010 não havia a quem
+ * avisar, e o worker não tinha como distinguir uma frase da outra depois de
+ * `decidirResposta` devolver só o texto: comparar o texto da resposta com a
+ * constante seria amarrar o aviso à redação da frase.
+ *
+ * Obrigatório no ramo `texto` de propósito. Frase fixa nova passa a ter de
+ * declarar o que é, e o compilador pergunta — que é como se decide, na hora de
+ * escrever a frase, se ela promete gente.
+ */
+export type MotivoDaFraseFixa =
+  'apresentacao' | 'conta_suspensa' | 'tipo_que_nao_leio' | 'audio' | 'sem_modelo';
+
 export type Resposta =
-  | { tipo: 'texto'; texto: string }
+  | { tipo: 'texto'; texto: string; motivo: MotivoDaFraseFixa }
   /** Texto mais um link de cadastro, que o worker gera e encaixa. */
   | { tipo: 'convite_de_cadastro'; texto: string }
   /** Nada a responder. Status de entrega, por exemplo. */
@@ -105,20 +122,20 @@ export function decidirResposta({
     if (mensagem.tipo === 'texto' && parecePedidoDeAcao(mensagem.texto)) {
       return { tipo: 'convite_de_cadastro', texto: `${APRESENTACAO_CURTA}\n\n${CONVITE}` };
     }
-    return { tipo: 'texto', texto: APRESENTACAO };
+    return { tipo: 'texto', texto: APRESENTACAO, motivo: 'apresentacao' };
   }
 
   // Antes de qualquer outra coisa: conta suspensa não conversa.
   if (estado.tipo === 'cliente' && estado.bloqueado) {
-    return { tipo: 'texto', texto: BLOQUEADO };
+    return { tipo: 'texto', texto: BLOQUEADO, motivo: 'conta_suspensa' };
   }
 
   if (mensagem.tipo === 'outro') {
-    return { tipo: 'texto', texto: NAO_SEI_LER };
+    return { tipo: 'texto', texto: NAO_SEI_LER, motivo: 'tipo_que_nao_leio' };
   }
 
   if (mensagem.tipo === 'audio') {
-    return { tipo: 'texto', texto: comSaudacao(nomeDe(estado), NAO_OUVE_AUDIO) };
+    return { tipo: 'texto', texto: comSaudacao(nomeDe(estado), NAO_OUVE_AUDIO), motivo: 'audio' };
   }
 
   // O portão do RF-59: conversa é livre, agir exige cadastro.
@@ -126,10 +143,14 @@ export function decidirResposta({
     const pediuAcao = mensagem.tipo === 'texto' && parecePedidoDeAcao(mensagem.texto);
     if (pediuAcao) return { tipo: 'convite_de_cadastro', texto: CONVITE };
 
-    return { tipo: 'texto', texto: comSaudacao(estado.nome, AINDA_SEM_AGENTE) };
+    return {
+      tipo: 'texto',
+      texto: comSaudacao(estado.nome, AINDA_SEM_AGENTE),
+      motivo: 'sem_modelo',
+    };
   }
 
-  return { tipo: 'texto', texto: comSaudacao(estado.nome, AINDA_SEM_AGENTE) };
+  return { tipo: 'texto', texto: comSaudacao(estado.nome, AINDA_SEM_AGENTE), motivo: 'sem_modelo' };
 }
 
 function nomeDe(estado: EstadoDeQuemFala): string | null {

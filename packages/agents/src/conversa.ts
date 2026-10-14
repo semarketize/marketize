@@ -71,6 +71,16 @@ export type RespostaDaConversa =
       briefing: Briefing;
       /** A campanha como a conversa já combinou. Quem confere as regras é o código. */
       campanha: PedidoDeCampanha;
+      /**
+       * O modelo escreveu que executou algo — "subi", "pausei", "cobrei".
+       *
+       * A resposta **vai mesmo assim** (ver `afirmaExecucao`): o falso positivo
+       * é comum demais para segurar a mensagem e deixar a pessoa sem resposta.
+       * Mas quem chamou precisa saber, porque o cliente acabou de ler que algo
+       * aconteceu e nada aconteceu — e é ele quem vai cobrar o resultado.
+       * Antes disto a detecção morria num `console.warn`.
+       */
+      afirmouExecucao: boolean;
       consumo: Consumo;
     }
   | { tipo: 'falhou'; motivo: MotivoDaFalha; consumo?: Consumo; detalhe?: string };
@@ -339,7 +349,8 @@ export async function responderNaConversa(
   if (texto !== original.trim()) {
     console.warn('[agente:conversa] o modelo escreveu um link, e ele foi removido.');
   }
-  if (afirmaExecucao(texto)) {
+  const afirmouExecucao = afirmaExecucao(texto);
+  if (afirmouExecucao) {
     console.warn(`[agente:conversa] possível afirmação de execução: ${JSON.stringify(texto)}`);
   }
 
@@ -358,6 +369,7 @@ export async function responderNaConversa(
     intencao: gerado.saida.intencao,
     briefing: paraBriefing(gerado.saida.briefing),
     campanha: paraPedido(gerado.saida.campanha),
+    afirmouExecucao,
     consumo: gerado.consumo,
   };
 }
