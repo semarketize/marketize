@@ -51,7 +51,7 @@ Todo o resto. Em especial, porque são as que mais aparecem:
 
 ## 2. Antes de enviar — nesta ordem
 
-1. **A página de exclusão de dados no ar.** Ela está pronta no código (`/exclusao-de-dados`) e entra no ar com o próximo envio para o GitHub.
+1. ~~**A página de exclusão de dados no ar.**~~ Feito: `https://app.semarketize.com/exclusao-de-dados` responde 200 (conferido em 14/10/2026).
 2. **Trocar o endereço de exclusão no painel.** Hoje ele aponta para `/privacidade`. Troque para `https://app.semarketize.com/exclusao-de-dados` (**Configurações do app** → **Básico** → **URL das instruções de exclusão de dados**). A política e os termos já apontam para o domínio certo.
 3. **Verificar o e-mail de contato** do app (`semarketize@gmail.com`): o painel mostra que ainda não está verificado. Há um aviso em **Configurações do app** → **Básico** com o link para verificar.
 4. **A primeira campanha real** (L4 do `tasks/todo.md`). A Meta exige que cada permissão tenha sido **usada** pelo app nos últimos dias — o passo que o painel chama de *teste de API* só fica verde depois disso. Conectar a sua conta, escolher o post e subir a campanha usa as seis.
@@ -72,7 +72,7 @@ Eu faço os passos 2, 6 e o preenchimento do 7 pelo seu Chrome, com você olhand
 | # | O que mostrar | Cartão em inglês |
 |---|---|---|
 | 1 | O WhatsApp: você escreve "quero anunciar" para o agente, e ele responde mandando o link para conectar | *Marketize is an AI marketing agency for local businesses. The client talks to our agent on WhatsApp and is sent a link to connect their Meta ad account.* |
-| 2 | O link abre `app.semarketize.com/ativar/conectar`, e você clica em **Conectar com o Facebook** | *The client opens our portal and clicks "Connect with Facebook".* |
+| 2 | O link abre `app.semarketize.com/ativar/conectar`, e você clica em **Conectar com a Meta** | *The client opens our portal and clicks "Conectar com a Meta" (Connect with Meta).* |
 | 3 | A janela da Meta mostrando as permissões pedidas — **pare uns segundos aqui** | *Facebook Login asks for ads_management, ads_read, business_management, pages_show_list, pages_read_engagement and instagram_basic.* |
 | 4 | De volta ao portal: a escolha da conta de anúncios e da Página | *business_management and ads_management list the ad accounts the client owns; pages_show_list lists their Pages so they choose which one advertises.* |
 | 5 | A tela mostrando o Instagram ligado à Página | *pages_read_engagement reads the Page location and the linked Instagram account.* |
@@ -118,13 +118,78 @@ O formulário de cada permissão pede **como o app usa** a permissão. Cole o te
 
 ---
 
-## 5. Instruções para quem analisa (cole no campo de instruções de teste)
+## 5. A tela "Instruções para o analista" — os quatro campos
 
-> Marketize is used through WhatsApp: the business owner talks to our agent, and the agent sends links to our portal (https://app.semarketize.com) when a web step is needed, such as connecting the Meta ad account. Signing in to the portal uses a one-time code sent to the owner's WhatsApp number, so the screencast shows the complete flow end to end: the chat, the Facebook Login dialog with the requested permissions, choosing the ad account and Page, choosing an Instagram post, the proposal and the owner's confirmation, the campaign created in Ads Manager, the results question and the pause command. Nothing is written to the ad account without the owner's explicit confirmation. Privacy policy: https://app.semarketize.com/privacidade — Data deletion instructions: https://app.semarketize.com/exclusao-de-dados
+Os textos vão **em inglês**: quem analisa pode não ler português. Em todos, `<TOKEN>` é o valor de `REVISOR_TOKEN` — nunca escreva o valor aqui, ele mora no `.env` e na Hostinger.
 
-> **Se o revisor pedir acesso para testar:** ele não recebe o código do WhatsApp, e é por isso que o vídeo mostra tudo. Se mesmo assim pedirem, me avise antes de responder — a saída segura é uma conta de demonstração com entrada própria, que eu construo; não dê o código de uma conta de verdade.
+**Antes de colar, a porta do revisor precisa estar de pé** (seção 5.5). Link que não abre é a recusa mais comum e mais evitável que existe.
+
+### `instructions-web-2` — como acessar o app
+
+> **How to access the app — no username or password needed**
+>
+> Marketize is a marketing-agency service for small local businesses in Brazil (restaurants, clinics, shops, barbershops). The owner talks to our AI agent on WhatsApp, and the agent sends links to our web portal (https://app.semarketize.com) whenever a step needs a browser — connecting the Meta ad account is one of those steps. The portal has no password: clients sign in with a one-time code sent to their WhatsApp number, valid for 15 minutes. Since that code would expire long before you reach it, we built a permanent entrance for App Review:
+>
+> **https://app.semarketize.com/entrar/revisor-meta/<TOKEN>**
+>
+> Opening that URL signs you in as a demo business and takes you straight to the screen that connects a Meta ad account. It does not expire and will stay active for at least one year from this submission.
+>
+> The interface is in Brazilian Portuguese. The labels you will need: **"Conectar com a Meta"** = Connect with Meta · **"Qual conta e qual Página usar?"** = Which ad account and which Page to use? · **"Salvar"** = Save · **"Conta conectada"** = Account connected.
+>
+> **Step by step**
+>
+> 1. Open the URL above. You land on "Conectar a conta de anúncios" (Connect the ad account), which explains the permissions before asking for them.
+> 2. Click the blue button **"Conectar com a Meta"**. Facebook Login opens asking for exactly six permissions: `ads_management`, `ads_read`, `business_management`, `pages_show_list`, `pages_read_engagement`, `instagram_basic`. Please leave all of them checked — if the dialog comes back with boxes unchecked, the next screen tells the user so in Portuguese ("a Meta não liberou o acesso à conta de anúncios") and the flow stops there by design.
+> 3. You return to the same portal screen, and the app immediately makes the two reads it needs:
+>     - `GET /me/adaccounts?fields=id,name,currency,account_status` — **ads_management**, **ads_read** and **business_management**: lists the ad accounts the owner can advertise with. `business_management` is what makes accounts owned by a business portfolio appear, instead of only personal ones.
+>     - `GET /me/accounts?fields=id,name,instagram_business_account{id,username},location` — **pages_show_list** lists the owner's Pages; **pages_read_engagement** reads the chosen Page's location (we target the ads around the business address) and the Instagram business account linked to it.
+> 4. If the account has more than one ad account or Page, the screen "Qual conta e qual Página usar?" appears: pick one of each and click "Salvar". The screen then shows "Conta conectada: <ad account>, com a Página <page>" together with the linked Instagram handle — that confirmation is the result of the two calls above.
+> 5. **instagram_basic in use:** with the Page chosen, the agent lists the business's own recent Instagram posts — `GET /{instagram-business-account-id}/media?fields=id,caption,media_type,media_url,permalink,timestamp` — and the owner picks one by number in the chat. The chosen post becomes the ad creative (`source_instagram_media_id`), so the ad keeps the likes and comments the post already has. We never publish, comment or send messages.
+> 6. **ads_management writes and ads_read:** creating the campaign, ad set, creative and ad, reading the results, and pausing or resuming also happen in the chat, after the owner replies "SIM" (YES) to a written proposal that states the budget. The attached screencast shows the whole sequence in a real ad account: the proposal, the confirmation, the campaign live in Ads Manager, the question "como estão meus anúncios?" ("how are my ads doing?") answered with real insights, and "PAUSAR" (PAUSE) pausing the campaign.
+>
+> **Why part of the flow is on WhatsApp.** Our product is the agent in the conversation; the portal exists only for the steps that need a browser. We cannot hand over access to a client's WhatsApp number, so every chat step is in the screencast, recorded end to end against a real ad account with a real campaign of R$ 15.
+>
+> **What the app never does.** Nothing is created, changed or paused in the ad account without an explicit written confirmation from the owner. Every campaign is created with a lifetime budget equal to the amount the owner approved, and the app reads that budget back from the API before activating anything. The ad account and its payment method stay with the client — we never move or hold their ad spend.
+>
+> Privacy policy: https://app.semarketize.com/privacidade · Data deletion: https://app.semarketize.com/exclusao-de-dados · Contact: semarketize@gmail.com
+
+### `accesscode-web-1` — credenciais de teste
+
+> No payment or subscription is needed to use the app or to connect a Meta ad account. Our management fee is charged only when the owner approves a campaign, and the demo account below is fee-exempt, so no payment step appears anywhere in your test.
+>
+> The portal has no username or password — clients sign in with a one-time code sent to their WhatsApp number. For App Review we built a permanent entrance instead, because that code lives 15 minutes:
+>
+> **https://app.semarketize.com/entrar/revisor-meta/<TOKEN>**
+>
+> Nothing to type: opening the URL signs you in as the demo business and lands on the ad-account connection screen. It never expires and stays active for at least one year from this submission. If it ever stops working, email semarketize@gmail.com and we answer within one business day.
+
+### `accesscode-web-2` — códigos de cortesia da loja de apps
+
+> Not applicable: Marketize is a web app, not a store app. There is nothing to download, purchase or subscribe to.
+
+### `geo-web-5` — restrição geográfica
+
+> No geo-blocking and no geofencing: https://app.semarketize.com and the reviewer URL above are reachable from any country. The service is sold to local businesses in Brazil, so the interface, the agent and support are in Brazilian Portuguese and the fee is charged in BRL, but nothing in the app restricts access by location.
+
+### `documents-web-1` — documentação de apoio
+
+Anexe o vídeo da seção 3 (`.mov` ou `.mp4`, até 2 GB). O mesmo arquivo vai também no formulário de cada uma das seis permissões.
 
 ---
+
+## 5.5 A porta do revisor — o que precisa estar de pé antes
+
+Conferido em 14/10/2026: a rota `/entrar/revisor-meta/[token]` **já está no ar**, mas a porta está **desligada** — `REVISOR_TOKEN` e `REVISOR_TELEFONE` não existem nas variáveis da Hostinger, e sem as duas a função falha fechada. Três passos, nesta ordem:
+
+1. **Semear a conta de demonstração**, do computador, contra o mesmo banco:
+   `pnpm --filter @marketize/db semear-revisor-meta --telefone "+5500000000001" --nome "Marketize Demonstração" --email "revisor@semarketize.com" --empresa "Padaria Demonstração"`
+2. **Isentar a conta da taxa**, para o revisor nunca esbarrar no PIX:
+   `pnpm --filter @marketize/db isentar-conta --email "revisor@semarketize.com" --motivo "conta da análise do app da Meta"`
+3. **Pôr as duas variáveis na Hostinger** (site `app.semarketize.com`), com o mesmo telefone do passo 1, e reiniciar. O token é **hexadecimal** (`openssl rand -hex 24`): base64 produz barra, e barra parte o endereço em dois.
+
+Confira abrindo o link num navegador anônimo: ele tem de cair em `/ativar/conectar` já logado. Com um token errado, a resposta é a mesma de porta desligada — `/entrar?erro=inexistente` — então o teste do link certo é o único que diz alguma coisa.
+
+**Depois da análise, apague as duas variáveis.** Sem elas não sobra porta, só código que para de fazer nada.
 
 ## 6. O questionário de uso de dados
 
@@ -162,8 +227,10 @@ A campanha de teste é o que faz o passo *teste de API* de cada permissão ficar
 
 **O que precisa estar pronto antes** (conferido em 13/10):
 
-- [ ] **Crédito no OpenRouter.** A conta da chave que está no `.env` e na Hostinger mostra **US$ 0** de crédito e **nenhum limite de gasto**. Sem crédito, o agente responde com frases prontas e não monta a proposta. Ponha o crédito **na mesma conta da chave** (US$ 10 sobram para o teste) e um limite de US$ 15 na chave.
-- [ ] **O segredo do app de login na Hostinger** (`META_LOGIN_APP_SECRET`, no site `app.semarketize.com`) — guia, Parte 2.5. Sem ele, o botão "Conectar com o Facebook" diz que a conexão não está ligada.
+- [x] **Crédito no OpenRouter.** US$ 10 na conta, em 14/10/2026 — e a chave trocada: a que estava no `.env` era de **provisionamento**, que administra chaves mas não faz inferência (`401 User not found` em toda chamada). A nova, `marketize-agente-producao`, tem limite de US$ 15 e já está no `.env`. Falta levá-la ao worker (guia, Parte 10.1).
+- [x] **O agente responde.** Avaliação rodada contra o modelo real: 24 casos de conversa e 6 planos do Estrategista, US$ 0,38 a rodada.
+- [x] **O segredo do app de login na Hostinger** (`META_LOGIN_APP_SECRET`, no site `app.semarketize.com`): conferido em 14/10/2026, está lá.
+- [ ] **A porta do revisor ligada** (seção 5.5): conta semeada, isenta, e as duas variáveis na Hostinger.
 - [x] **A conta isenta:** "Decor Colors", pelo número 75 99201-0016. Isenta não paga taxa, mas **a verba dos anúncios é de verdade**, no cartão da sua conta de anúncios.
 
 **A campanha:** objetivo **mensagens**, **R$ 15 por dia, por 1 dia** — o mínimo que a Meta aceita para esse objetivo. No fim do vídeo você manda **PAUSAR**, e o gasto real fica perto de zero.

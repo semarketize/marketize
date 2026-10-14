@@ -56,7 +56,7 @@ O OpenRouter é a "tomada" por onde o agente fala com a inteligência artificial
 2. **Colocar crédito.** Depois de entrar, clique na **sua foto**, no canto superior direito. No menu que abre, clique em **Credits** (Créditos). Clique no botão **Add Credits** (Adicionar créditos), escreva **20** (são US$ 20, uns R$ 110) e pague com o cartão. O OpenRouter cobra cerca de 5,5% de taxa. US$ 20 dá para meses de beta.
 3. **Deixar a recarga automática desligada.** Na mesma tela de Credits, procure **Auto Top-Up** (recarga automática). Se estiver ligada, desligue. Assim o gasto nunca passa do que você colocou.
 4. **Proibir que guardem as conversas dos clientes.** Clique na sua foto → **Settings** (Configurações) → procure a seção **Privacy** (Privacidade). Desligue toda opção que fale em *training* (treinar) ou *logging* (guardar) — por exemplo *"Enable training and logging"*. O código já pede isso em toda chamada; aqui é a segunda trava.
-5. **Criar a chave.** Clique na sua foto → **Keys** (Chaves) → botão **Create Key** (Criar chave). Na janelinha que abre:
+5. **Criar a chave — a certa, não a de provisionamento.** Clique na sua foto → **Keys** (Chaves) → botão **Create Key** (Criar chave). Na mesma página existe uma segunda lista, **Provisioning API Keys**, logo abaixo. **Não é essa.** As duas começam com `sk-or-v1-` e são indistinguíveis ao olho, mas a de provisionamento só serve para administrar chaves: usada pelo agente, o OpenRouter responde `401 User not found` em toda mensagem, e o WhatsApp cai nas frases prontas sem dizer por quê. Foi o que aconteceu em 14/10/2026. Na janelinha que abre:
    - **Name** (nome): escreva `marketize-producao`.
    - **Credit limit** (limite de crédito): escreva `15`. É uma trava: se algo der errado, a chave para sozinha depois de US$ 15.
    - Clique em **Create** (Criar).
@@ -317,3 +317,32 @@ Na ordem, com a sua conta de anúncio de verdade e **verba mínima** (R$ 10 por 
 - [ ] Perguntar "como estão meus anúncios?". O agente responde com os números.
 
 **Me mande print de qualquer passo que não fizer o que está escrito.**
+
+---
+
+## Parte 10 — As variáveis que faltam na Hostinger (10 minutos)
+
+Estas duas eu não consigo pôr no lugar: a API da Hostinger só sabe **substituir o conjunto inteiro** de variáveis de um site, o que exigiria eu reescrever também as nove que já estão lá — e um erro em qualquer uma derruba o site. Pelo painel você acrescenta uma de cada vez, sem tocar nas outras. É mais seguro assim.
+
+**O caminho, igual para os dois sites:** entre na [Hostinger](https://hpanel.hostinger.com) → **Sites** → clique no site → no menu da esquerda, **Node.js** → aba **Variáveis de ambiente** → botão **Adicionar variável**.
+
+### 10.1 No site `worker.semarketize.com` — a chave nova do OpenRouter
+
+A que está lá é a de provisionamento, que não faz o agente pensar (Parte 1, passo 5). A nova já está no seu `.env`.
+
+1. No VS Code, abra o `.env` e procure a linha que começa com `OPENROUTER_API_KEY=`. Copie **tudo o que vem depois do `=`**, da primeira letra à última.
+2. Na Hostinger, no site `worker.semarketize.com`, procure `OPENROUTER_API_KEY` na lista. Clique no lápis (editar), apague o valor antigo, cole o novo e salve.
+3. Clique em **Implantar** (ou **Rebuild**) para o worker subir com a chave nova.
+
+### 10.2 No site `app.semarketize.com` — a porta do revisor da Meta
+
+Duas variáveis novas, que só existem enquanto a análise do app durar (`docs/analise-do-app-da-meta.md`, seção 5.5). Os valores estão no seu `.env`, no bloco "Porta do revisor da Meta".
+
+| Nome | Valor |
+|---|---|
+| `REVISOR_TOKEN` | o que está no `.env`, depois do `=` |
+| `REVISOR_TELEFONE` | `+5500000000001` |
+
+Depois de salvar as duas, clique em **Implantar**. Para conferir, abra num navegador anônimo o endereço `app.semarketize.com/entrar/revisor-meta/` seguido do token: tem de abrir a tela **Conectar a conta de anúncios** já logado, sem pedir código. Se cair na tela de entrar, alguma das duas variáveis saiu diferente do `.env` — um espaço a mais no começo ou no fim é o erro comum.
+
+**Quando a análise terminar, apague as duas.** Sem elas a porta deixa de existir.
