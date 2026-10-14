@@ -205,6 +205,22 @@ export async function cancelarProposta(
 // ---------------------------------------------------------------------------
 
 /**
+ * **As três funções de dinheiro conferem o papel por dentro.**
+ *
+ * O motor já recusa na borda, e isto é a segunda tranca — pelo mesmo
+ * argumento do invariante do ADR-0006 em `packages/core/src/autonomia`: uma
+ * guarda que só existe num lugar é uma guarda que o próximo chamador esquece.
+ * Pior que esquecer é a **assimetria**: `confirmarPagamentoAMao` conferia e as
+ * outras duas não, e quem lesse o módulo não teria como saber quais se
+ * protegem sozinhas.
+ */
+function exigirAdmin(operador: Operador, oQue: string): void {
+  if (operador.papel !== 'admin') {
+    throw new Error(`${oQue} exige papel de administrador`);
+  }
+}
+
+/**
  * Lança verba sem taxa na conta.
  *
  * O crédito é **por ciclo de origem** e único nele (`um_credito_por_ciclo`),
@@ -225,6 +241,7 @@ export async function lancarCredito(
     agora = new Date(),
   }: { accountId: string; valorEmCentavos: number; motivo: string; agora?: Date },
 ): Promise<boolean> {
+  exigirAdmin(operador, 'lançar crédito');
   if (motivo.trim() === '') throw new Error('lançar crédito exige motivo escrito');
   if (!Number.isInteger(valorEmCentavos) || valorEmCentavos <= 0) {
     throw new Error('o crédito tem de ser um valor inteiro de centavos, maior que zero');
@@ -287,10 +304,8 @@ export async function confirmarPagamentoAMao(
   operador: Operador,
   { cobrancaId, accountId, motivo }: { cobrancaId: string; accountId: string; motivo: string },
 ): Promise<boolean> {
+  exigirAdmin(operador, 'confirmar pagamento à mão');
   if (motivo.trim() === '') throw new Error('confirmar pagamento à mão exige motivo escrito');
-  if (operador.papel !== 'admin') {
-    throw new Error('confirmar pagamento à mão exige papel de administrador');
-  }
 
   return comContexto(banco, { papel: 'sistema', motivo: 'confirmação manual' }, async (tx) => {
     const [linha] = await tx
@@ -334,6 +349,7 @@ export async function registrarEstorno(
   operador: Operador,
   { cobrancaId, accountId, motivo }: { cobrancaId: string; accountId: string; motivo: string },
 ): Promise<boolean> {
+  exigirAdmin(operador, 'estornar');
   if (motivo.trim() === '') throw new Error('estornar exige motivo escrito');
 
   return comContexto(banco, { papel: 'sistema', motivo: 'estorno pelo painel' }, async (tx) => {

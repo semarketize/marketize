@@ -38,6 +38,7 @@ import {
   confirmarCobrancaDeZero,
   controlesDaContaDe,
   controlesGlobaisAtuais,
+  DIAS_PARA_AVISAR_DO_TOKEN,
   type Controles,
   criarPedidoComCobranca,
   definirEstadoDaCampanha,
@@ -184,15 +185,53 @@ export function montarContexto(dados: {
 const POSTS_NA_LISTA = 5;
 
 /** O que o modelo precisa saber da campanha deste negócio. */
+/**
+ * Abre exceção quando o acesso à Meta está perto de vencer, ou já venceu.
+ *
+ * A chave do `token_vencendo` inclui o dia do vencimento, então renovar e
+ * vencer de novo depois abre item novo em vez de reabrir o antigo.
+ */
+async function avisarSeOTokenEstaVencendo(
+  banco: Banco,
+  accountId: string,
+  negocio: string,
+  conexao: ConexaoMeta | undefined,
+): Promise<void> {
+  const expiraEm = conexao?.tokenExpiraEm;
+  if (expiraEm === undefined || expiraEm === null) return;
+
+  const diasQueFaltam = Math.floor((expiraEm.getTime() - Date.now()) / 86_400_000);
+  if (diasQueFaltam > DIAS_PARA_AVISAR_DO_TOKEN) return;
+
+  if (diasQueFaltam < 0) {
+    await excecao.tokenVencido(banco, { accountId, negocio });
+    return;
+  }
+  await excecao.tokenVencendo(banco, { accountId, negocio, expiraEm, diasQueFaltam });
+}
+
 export async function campanhaNaConversa(
   banco: Banco,
   accountId: string,
+  /** Para nomear a conta no aviso de token vencendo. Sem ele, o aviso diz "a conta". */
+  nomeDoNegocio = 'conta',
 ): Promise<CampanhaNaConversa> {
   const [conexao, pendente, noAr] = await Promise.all([
     conexaoMetaDaConta(banco, accountId),
     propostaPendente(banco, accountId),
     campanhasNoAr(banco, accountId),
   ]);
+
+  // **O aviso do token vive aqui porque não existe agendador no projeto.**
+  //
+  // O token da Meta é de 60 dias e `estender()` nunca é chamado
+  // (`tasks/todo.md:291`). Quando vence, a campanha para de veicular e a tela
+  // do cliente continua dizendo "Conectada" — o primeiro sinal seria ele
+  // reclamando que o anúncio sumiu. Esta função roda a cada conversa de conta
+  // conectada, então é o caminho mais frequente que o produto tem; a exceção é
+  // idempotente por chave e não enche a fila repetindo.
+  await avisarSeOTokenEstaVencendo(banco, accountId, nomeDoNegocio, conexao);
+
   return {
     conexao: situacaoDa(conexao),
     instagram: conexao?.instagramUsuario ?? null,
@@ -964,6 +1003,18 @@ const RESULTADO_POR_OBJETIVO: Record<CampanhaGravada['objetivo'], string> = {
  * desligado — parar de gastar é o que o interruptor protege; retomar não.
  */
 export async function tratarComando(ctx: Contexto, comando: ComandoDeCampanha): Promise<void> {
+  // **O comando também avisa do token**, e não só a conversa com o modelo.
+  // Quem manda RESULTADOS ou PAUSAR é justamente quem tem campanha no ar — ou
+  // seja, quem mais depende do token estar vivo. Sem isto, um cliente que só
+  // usasse comandos nunca dispararia o aviso, e é o perfil que mais perde
+  // quando ele vence.
+  await avisarSeOTokenEstaVencendo(
+    ctx.banco,
+    ctx.accountId,
+    ctx.nomeDoNegocio,
+    await conexaoMetaDaConta(ctx.banco, ctx.accountId),
+  );
+
   const todas = await campanhasDaConta(
     ctx.banco,
     { papel: 'sistema', motivo: 'campanhas para o comando da conversa' },

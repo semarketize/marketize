@@ -256,6 +256,41 @@ describe('o crédito de verba', () => {
   });
 });
 
+/**
+ * **As três funções de dinheiro conferem o papel por dentro**, e não só no
+ * motor. É a segunda tranca, pelo mesmo argumento do invariante do ADR-0006:
+ * guarda que só existe num lugar é guarda que o próximo chamador esquece.
+ *
+ * A assimetria era pior que a ausência — `confirmarPagamentoAMao` conferia e as
+ * outras duas não, e quem lesse o módulo não teria como saber quais se
+ * protegem sozinhas.
+ */
+describe('dinheiro exige admin, nas três', () => {
+  it('operador comum não lança crédito', async () => {
+    await expect(
+      lancarCredito(banco, operador, {
+        accountId: conta,
+        valorEmCentavos: 1000,
+        motivo: 'tentando',
+      }),
+    ).rejects.toThrow(/administrador/);
+  });
+
+  it('operador comum não estorna', async () => {
+    const id = await umaCobranca('paga');
+    await expect(
+      registrarEstorno(banco, operador, { cobrancaId: id, accountId: conta, motivo: 'tentando' }),
+    ).rejects.toThrow(/administrador/);
+  });
+
+  /** A conferência vem **antes** da do motivo: papel errado não ganha dica. */
+  it('o papel é conferido antes do motivo', async () => {
+    await expect(
+      lancarCredito(banco, operador, { accountId: conta, valorEmCentavos: 1000, motivo: '' }),
+    ).rejects.toThrow(/administrador/);
+  });
+});
+
 describe('confirmar pagamento à mão', () => {
   /**
    * **Fura a confirmação pelo webhook, e é por isso a função mais vigiada.** O

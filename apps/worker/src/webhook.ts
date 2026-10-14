@@ -458,7 +458,7 @@ async function responderComAgente(
   // ligada — é o que o impede de prometer campanha para quem não conectou.
   const campanha =
     deps.meta !== undefined && negocios.length === 1 && negocios[0] !== undefined
-      ? await campanhaNaConversa(deps.banco, negocios[0].accountId)
+      ? await campanhaNaConversa(deps.banco, negocios[0].accountId, negocios[0].nome)
       : undefined;
 
   const resposta = await responderNaConversa(modelo, {

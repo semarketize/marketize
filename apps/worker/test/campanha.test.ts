@@ -877,3 +877,65 @@ describe('o interruptor geral do painel', () => {
     expect(escritas().length).toBeGreaterThan(0);
   });
 });
+
+describe('o token da Meta vencendo', () => {
+  /**
+   * **O incêndio com data marcada.** O token é de 60 dias, `estender()` existe
+   * em `packages/ads` e nunca é chamado: quando vence, a campanha para de
+   * veicular e a tela do cliente continua dizendo "Conectada". Sem este aviso,
+   * o primeiro sinal é o cliente reclamando que o anúncio sumiu.
+   *
+   * O aviso mora no caminho da conversa porque **não há agendador no
+   * projeto** — é o caminho mais frequente que o produto tem.
+   */
+  it('conversa de conta com token perto de vencer abre exceção', async () => {
+    await conectar();
+    await conexao`update conexoes_meta set token_expira_em = now() + interval '3 days'`;
+    modelo.responder(proposta({ ...PEDIDO, post: 1 }, 'Vamos lá.'));
+
+    await webhook()(post('e aí, como estão meus anúncios?'));
+
+    const [aberta] = await conexao`
+      select tipo, severidade, detalhe, resumo from excecoes where estado = 'aberta'`;
+    expect(aberta?.['tipo']).toBe('token_vencendo');
+    expect(aberta?.['resumo']).toContain('Padaria Souza');
+    expect((aberta?.['detalhe'] as { diasQueFaltam: number }).diasQueFaltam).toBe(2);
+  });
+
+  it('token já vencido abre a exceção grave, não a de aviso', async () => {
+    await conectar();
+    await conexao`update conexoes_meta set token_expira_em = now() - interval '1 day'`;
+    modelo.responder(proposta({ ...PEDIDO, post: 1 }, 'Vamos lá.'));
+
+    await webhook()(post('oi'));
+
+    const [aberta] = await conexao`select tipo, severidade from excecoes where estado = 'aberta'`;
+    expect(aberta).toMatchObject({ tipo: 'token_vencido', severidade: 'alta' });
+  });
+
+  it('token longe de vencer não enche a fila', async () => {
+    await conectar();
+    await conexao`update conexoes_meta set token_expira_em = now() + interval '45 days'`;
+    modelo.responder(proposta({ ...PEDIDO, post: 1 }, 'Vamos lá.'));
+
+    await webhook()(post('oi'));
+
+    const abertas = await conexao`select 1 from excecoes where tipo like 'token%'`;
+    expect(abertas).toHaveLength(0);
+  });
+
+  /** Conversar dez vezes com o token vencendo é um item na fila, não dez. */
+  it('conversar de novo não duplica o aviso', async () => {
+    await conectar();
+    await conexao`update conexoes_meta set token_expira_em = now() + interval '3 days'`;
+    const manipular = webhook();
+    modelo.responder(proposta({ ...PEDIDO, post: 1 }, 'Oi.'));
+    modelo.responder(proposta({ ...PEDIDO, post: 1 }, 'Oi de novo.'));
+
+    await manipular(post('oi'));
+    await manipular(post('oi de novo'));
+
+    const abertas = await conexao`select vezes from excecoes where tipo = 'token_vencendo'`;
+    expect(abertas).toHaveLength(1);
+  });
+});
