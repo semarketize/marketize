@@ -54,6 +54,7 @@ export type Acao =
   | 'operador.retomou_escrita_global'
   | 'operador.reenviou_codigo'
   | 'operador.destravou_entrada'
+  | 'operador.leu_conversa'
   | 'operador.corrigiu_cadastro'
   | 'operador.pausou_campanha'
   | 'operador.retomou_campanha'

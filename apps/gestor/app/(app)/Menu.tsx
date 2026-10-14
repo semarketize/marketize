@@ -8,6 +8,7 @@ import { AreaDeTexto, KillSwitch, Moldura, useAvisos, type GrupoDeMenu } from '@
 import {
   AtividadeDeAgente,
   Campanhas,
+  Conversa,
   Auditoria,
   Autonomia,
   Cursos,
@@ -107,6 +108,11 @@ function gruposDaConta(id: string, nome: string): GrupoDeMenu[] {
       titulo: nome,
       itens: [
         { rotulo: 'Visão geral', href: raiz, icone: Visao },
+        // **Logo depois da visão geral, e antes de campanhas.** É a tela de
+        // suporte: quem abre uma conta no painel quase sempre abriu porque
+        // alguém travou, e o que essa pessoa escreveu é a primeira coisa a
+        // ler.
+        { rotulo: 'Conversa', href: `${raiz}/conversa`, icone: Conversa },
         { rotulo: 'Campanhas', href: `${raiz}/campanhas`, icone: Campanhas },
         { rotulo: 'Solicitações', href: `${raiz}/solicitacoes`, icone: Solicitacoes },
         { rotulo: 'Contexto', href: `${raiz}/contexto`, icone: Negocio },

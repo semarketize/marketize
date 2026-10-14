@@ -126,6 +126,12 @@ export {
   // Suporte. Interrogação em círculo — o glifo que o público já lê como
   // "ajuda" em qualquer produto, e é essa a razão de não inventar outro.
   CircleHelp as Suporte,
+
+  // A conversa do cliente com o agente, no painel. **Dois balões, e não um**:
+  // `MessageSquareText` já é `Solicitacoes`, e dois itens de menu com o mesmo
+  // glifo é um menu onde o olho erra o alvo. Dois balões também dizem o que a
+  // tela é — uma troca, não um pedido.
+  MessagesSquare as Conversa,
 } from 'lucide-react';
 
 export type { LucideIcon } from 'lucide-react';

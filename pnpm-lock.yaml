@@ -119,6 +119,9 @@ importers:
       '@marketize/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@marketize/whatsapp':
+        specifier: workspace:*
+        version: link:../../packages/whatsapp
       next:
         specifier: ^15.5.27
         version: 15.5.27(@types/node@24.13.4)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
