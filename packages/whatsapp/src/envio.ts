@@ -31,6 +31,47 @@ export class FalhaDeEnvio extends Error {
 }
 
 /**
+ * Marca a mensagem como lida e põe o "digitando…" na tela da pessoa.
+ *
+ * **As duas coisas no mesmo pedido, porque a Meta exige assim:** o indicador
+ * de digitação só aparece junto do recibo de leitura. É por isso que esta
+ * função faz as duas e não tem como separar.
+ *
+ * O ponto não é cosmético. O agente leva uns cinco segundos para responder, e
+ * cinco segundos de tela parada no WhatsApp é indistinguível de mensagem que
+ * não chegou — a pessoa reenvia, e o reenvio é outra chamada paga. Os dois
+ * tiques azuis e o "digitando…" são o que transforma espera em espera
+ * explicada.
+ *
+ * **Nunca derruba o atendimento.** Quem chama trata a falha como aviso: um
+ * recibo que não foi é um incômodo; uma resposta que não foi é o produto.
+ *
+ * O indicador vence sozinho em cerca de 25 segundos, ou quando a resposta
+ * chega — o que vier antes. Não há como desligá-lo à mão, e não precisa.
+ */
+export async function marcarComoLida(
+  configuracao: ConfiguracaoDeEnvio,
+  { mensagemId }: { mensagemId: string },
+): Promise<void> {
+  const buscar = configuracao.buscar ?? fetch;
+
+  const resposta = await buscar(enderecoDeMensagens(configuracao), {
+    method: 'POST',
+    headers: cabecalhos(configuracao),
+    body: JSON.stringify({
+      messaging_product: 'whatsapp',
+      status: 'read',
+      message_id: mensagemId,
+      typing_indicator: { type: 'text' },
+    }),
+  });
+
+  // A resposta aqui é `{"success": true}`, sem `messages` — por isso não
+  // passa por `postar`, que existe para envios que devolvem id.
+  if (!resposta.ok) throw new FalhaDeEnvio(resposta.status, await resposta.text());
+}
+
+/**
  * Manda uma mensagem de texto e devolve o id que a Meta atribuiu.
  *
  * **Uma mensagem por chamada, de propósito.** O PIX vai em três mensagens
@@ -171,23 +212,29 @@ export type CodigoEnviado = {
 };
 
 /** Uma chamada ao `/messages`: o id que a Meta atribuiu e o número que ela reconheceu. */
+/** O mesmo endereço para todo envio: `/{phoneNumberId}/messages`. */
+function enderecoDeMensagens(configuracao: ConfiguracaoDeEnvio): string {
+  return `https://graph.facebook.com/${configuracao.versao}/${configuracao.phoneNumberId}/messages`;
+}
+
+function cabecalhos(configuracao: ConfiguracaoDeEnvio): Record<string, string> {
+  return {
+    Authorization: `Bearer ${configuracao.token}`,
+    'Content-Type': 'application/json',
+  };
+}
+
 async function postar(
   configuracao: ConfiguracaoDeEnvio,
   corpoDoEnvio: object,
 ): Promise<{ id: string; waId: string | undefined }> {
   const buscar = configuracao.buscar ?? fetch;
 
-  const resposta = await buscar(
-    `https://graph.facebook.com/${configuracao.versao}/${configuracao.phoneNumberId}/messages`,
-    {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${configuracao.token}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(corpoDoEnvio),
-    },
-  );
+  const resposta = await buscar(enderecoDeMensagens(configuracao), {
+    method: 'POST',
+    headers: cabecalhos(configuracao),
+    body: JSON.stringify(corpoDoEnvio),
+  });
 
   const corpo = await resposta.text();
   if (!resposta.ok) throw new FalhaDeEnvio(resposta.status, corpo);

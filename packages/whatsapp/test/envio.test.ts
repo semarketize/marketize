@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { enviarCodigoDeVerificacao, enviarImagem, enviarTexto, FalhaDeEnvio } from '../src/envio';
+import {
+  enviarCodigoDeVerificacao,
+  enviarImagem,
+  enviarTexto,
+  FalhaDeEnvio,
+  marcarComoLida,
+} from '../src/envio';
 
 const CONFIGURACAO = {
   phoneNumberId: '106540352242922',
@@ -197,5 +203,51 @@ describe('envio de imagem', () => {
       ),
     ).rejects.toBeInstanceOf(FalhaDeEnvio);
     expect(buscar).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('recibo de leitura', () => {
+  it('marca como lida e pede o "digitando…" no mesmo pedido', async () => {
+    const buscar = vi.fn().mockResolvedValue(respostaDe({ success: true }));
+
+    await marcarComoLida(
+      { ...CONFIGURACAO, buscar: buscar as unknown as typeof fetch },
+      { mensagemId: 'wamid.RECEBIDA' },
+    );
+
+    const [url, opcoes] = buscar.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('https://graph.facebook.com/v23.0/106540352242922/messages');
+    // Os dois juntos porque a Meta não mostra o indicador sem o recibo.
+    expect(JSON.parse(opcoes.body as string)).toEqual({
+      messaging_product: 'whatsapp',
+      status: 'read',
+      message_id: 'wamid.RECEBIDA',
+      typing_indicator: { type: 'text' },
+    });
+  });
+
+  it('a resposta não traz id de mensagem, e isso não é falha', async () => {
+    // `{"success": true}` passaria batido por `postar`, que exige `messages[0].id`.
+    const buscar = vi.fn().mockResolvedValue(respostaDe({ success: true }));
+
+    await expect(
+      marcarComoLida(
+        { ...CONFIGURACAO, buscar: buscar as unknown as typeof fetch },
+        { mensagemId: 'wamid.X' },
+      ),
+    ).resolves.toBeUndefined();
+  });
+
+  it('recusa da Meta vira FalhaDeEnvio, para quem chama decidir', async () => {
+    const buscar = vi
+      .fn()
+      .mockResolvedValue(respostaDe({ error: { message: 'id inválido' } }, 400));
+
+    await expect(
+      marcarComoLida(
+        { ...CONFIGURACAO, buscar: buscar as unknown as typeof fetch },
+        { mensagemId: 'wamid.VELHA' },
+      ),
+    ).rejects.toBeInstanceOf(FalhaDeEnvio);
   });
 });

@@ -13,6 +13,7 @@ export {
   enviarCodigoDeVerificacao,
   enviarImagem,
   enviarTexto,
+  marcarComoLida,
   FalhaDeEnvio,
   type CodigoEnviado,
   type ConfiguracaoDeEnvio,

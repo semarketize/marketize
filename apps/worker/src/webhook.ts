@@ -1,6 +1,7 @@
 import {
   assinaturaConfere,
   enviarTexto,
+  marcarComoLida,
   mensagensDe,
   responderVerificacao,
   type ConfiguracaoDeEnvio,
@@ -172,6 +173,25 @@ export function criarWebhook(deps: Dependencias) {
 async function atender(deps: Dependencias, mensagem: MensagemRecebida): Promise<void> {
   const { nova } = await deps.registrarMensagem(mensagem.id);
   if (!nova) return;
+
+  // **Os dois tiques azuis e o "digitando…", antes de qualquer trabalho.**
+  //
+  // Vem aqui, e não depois de resolver quem é, porque tudo o que vem a seguir
+  // custa tempo: uma consulta ao banco, às vezes cinco segundos de modelo. A
+  // pessoa não tem como saber se a mensagem chegou, e tela parada no WhatsApp
+  // é indistinguível de mensagem perdida — ela reenvia, e o reenvio é outra
+  // chamada paga.
+  //
+  // Depois da idempotência de propósito: reentrega da Meta não deve repintar
+  // o indicador de uma conversa que já foi atendida.
+  //
+  // E o `catch` não é zelo: recibo que falha é incômodo, resposta que não vai
+  // é o produto. O aviso fica no log, o atendimento segue.
+  await marcarComoLida(deps.configuracao.envio, { mensagemId: mensagem.id }).catch(
+    (erro: unknown) => {
+      console.warn('[worker] não consegui marcar a mensagem como lida', erro);
+    },
+  );
 
   // Camada 1 do ADR-0014 §6: a conta vem do número, nunca da conversa.
   const quem = await quemE(deps.banco, mensagem.telefone);

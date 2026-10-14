@@ -28,14 +28,22 @@ let diretorio: string | undefined;
 let conexao: Conexao;
 let banco: Banco;
 let enviadas: { para: string; texto: string }[];
+/** Os ids marcados como lidos — o tique azul mais o "digitando…". */
+let lidas: string[];
 let manipular: (requisicao: Request) => Promise<Response>;
 
 function buscarDublê(): typeof fetch {
   return (async (_url: string, opcoes: RequestInit) => {
     const corpo = JSON.parse(opcoes.body as string) as {
       to: string;
+      status?: string;
+      message_id?: string;
       text: { body: string };
     };
+    if (corpo.status === 'read') {
+      lidas.push(corpo.message_id ?? '');
+      return new Response(JSON.stringify({ success: true }), { status: 200 });
+    }
     enviadas.push({ para: corpo.to, texto: corpo.text.body });
     return new Response(
       JSON.stringify({ messages: [{ id: `wamid.${String(enviadas.length)}` }] }),
@@ -137,6 +145,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   enviadas = [];
+  lidas = [];
   await conexao`delete from whatsapp_mensagens`;
   await conexao`delete from links_magicos`;
   await conexao`delete from contatos`;
@@ -189,6 +198,28 @@ describe('assinatura', () => {
 
     expect(resposta.status).toBe(200);
     expect(enviadas).toHaveLength(0);
+  });
+});
+
+describe('recibo de leitura', () => {
+  it('marca a mensagem como lida antes de responder', async () => {
+    const corpo = entrega(textoDe('5531999998888', 'oi', 'wamid.DAPESSOA'));
+
+    await manipular(post(corpo));
+
+    // O id da mensagem que chegou, não o da resposta: é a mensagem da pessoa
+    // que ganha o tique azul.
+    expect(lidas).toEqual(['wamid.DAPESSOA']);
+    expect(enviadas).toHaveLength(1);
+  });
+
+  it('reentrega da Meta não repinta o tique de quem já foi atendido', async () => {
+    const corpo = entrega(textoDe('5531999998888', 'oi', 'wamid.REPETIDA'));
+
+    await manipular(post(corpo));
+    await manipular(post(corpo));
+
+    expect(lidas).toEqual(['wamid.REPETIDA']);
   });
 });
 

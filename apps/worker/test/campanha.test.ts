@@ -87,9 +87,14 @@ function whatsappDublê(): typeof fetch {
     if (url.endsWith('/media')) return new Response(JSON.stringify({ id: 'media_1' }));
     const corpo = JSON.parse(opcoes.body as string) as {
       type: string;
+      status?: string;
       text?: { body: string };
       image?: { id: string; caption?: string };
     };
+    // O recibo de leitura vai para o mesmo endereço e não é mensagem: a Meta
+    // responde `{"success": true}`, sem id. Contá-lo aqui empurraria o índice
+    // de toda asserção em um.
+    if (corpo.status === 'read') return new Response(JSON.stringify({ success: true }));
     enviadas.push(
       corpo.type === 'image'
         ? `[imagem ${corpo.image?.id ?? ''}] ${corpo.image?.caption ?? ''}`
