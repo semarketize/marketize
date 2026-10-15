@@ -394,10 +394,13 @@ Em produção, as telas sem dado real mostram o estado vazio, nunca o exemplo (1
 
 - [x] **L9 — Remover o login com o Google** — feito em 13/10/2026 (`98ec6e3`)
 - [x] **L10 — Remover a Anthropic direto** — feito em 13/10/2026 (`a2c0c29`): adaptador, SDK e o desvio de `ambiente.ts` saíram. *Falta o Marco:* tirar `ANTHROPIC_API_KEY` da lista do worker na Hostinger (hoje é ignorada)
+> **Sobre o interruptor da L11, atualizado em 15/10/2026:** no **painel do gestor** ele já chama a Meta de verdade (`/contas/[id]/campanhas`), com a ordem certa — plataforma primeiro, banco depois. No **portal do cliente** ele continua só mudando a tela, e a armadilha abaixo segue valendo inteira para lá.
+
 - [ ] **L11 — `/anuncios` lendo a tabela `campanhas`.** Já existe o que ela precisa: `campanhasDaConta` (banco, pela RLS), `metricasDaCampanha` e `estadoNaMeta` (Meta), `pausar`/`retomar`. Faltam a tela e duas armadilhas achadas em 13/10: o **interruptor de pausar da lista e do detalhe só muda a tela** (não chama a Meta) — com campanha real, ligá-lo a uma ação de verdade antes de mostrar; e **a decisão do modal "Subir campanha"** (ADR-0020, registro de 13/10, item 9 — recomendação: só mandar o pedido para a conversa, onde a cobrança acontece). Hoje nada disso aparece em produção: a tela mostra o estado vazio
 - [~] **L12 — Cobranças e pagamento reais** — *o cálculo do portal já lê o ciclo do banco* (13/10; antes usava o `CICLO_DEMO`). Faltam as telas: `_dados/cobrancas.ts` (histórico e memória de cálculo) e `cicloAtual()`/`verbaSemTaxa()` em `_dados/campanhas.ts`, que ainda devolvem o exemplo — trocar por `estadoDoCiclo`
 - [ ] **L13 — Negócio e criativos reais** (`_dados/negocio.ts`, `_dados/criativos.ts`): o negócio ainda tira marca, ofertas e perfil do exemplo, e a galeria do ADR-0012 é toda fixture
-- [ ] **L14 — Solicitações, notificações e atividade** (`_dados/solicitacoes.ts`, `notificacoes.ts`, `atividade.ts`). Menos urgente: o pedido acontece na conversa, e a tela é histórico
+- [~] **L14 — Solicitações, notificações e atividade** — *o canal existe desde 15/10/2026.* O pedido de ajuda do portal abre exceção de verdade (`_dados/suporte.ts`) e chega à `/` do gestor; o que falta é o **histórico do lado do cliente** (`_dados/solicitacoes.ts` ainda é fixture) e a tela da conta no painel (P2 do ponto de retomada de 15/10). `notificacoes.ts` e `atividade.ts` seguem fixture
+- [ ] **L14b — Solicitações, notificações e atividade** (`_dados/solicitacoes.ts`, `notificacoes.ts`, `atividade.ts`). Menos urgente: o pedido acontece na conversa, e a tela é histórico
 - [ ] **L15 — A sessão renova** (T0.25). Hoje vale 30 dias cravados, e quem usa todo dia é derrubado no 31º. Não bloqueia; incomoda
 - Fora do lançamento: `cursos` e `planos` (área de membros, Fase 10, e o upsell da Q7)
 - A T0.26 (link novo para ação sensível) continua sem bloquear: não existe tela de desconectar a conta de anúncio nem de alterar cobrança. Passa a bloquear no dia em que uma delas nascer
@@ -425,3 +428,128 @@ Em produção, as telas sem dado real mostram o estado vazio, nunca o exemplo (1
 2. **Código, nesta ordem:** L9 e L10 (limpeza curta) → L4, assim que houver crédito → L1 com L12 → L8 com L11
 3. **Antes do primeiro cliente pagante:** L7, L6 publicada, L16, L17 e L18
 4. **Logo depois de abrir:** L13, L14, L15, L19, L20, L21 e L22
+
+---
+
+## Ponto de retomada — 15/10/2026: o painel do gestor (ler antes de continuar)
+
+Escrito para ser lido por quem chega sem o contexto da sessão que fez isto.
+**Tudo abaixo está em `origin/fase-3/agente-com-ia`**, do commit `cbe9877` ao
+`7cf5918`. Portões verdes: typecheck 12/12, lint, format, e os 10 pacotes de
+teste.
+
+### O que mudou, e por quê
+
+O painel do gestor era **uma casca de interface com login real**: dos 12
+módulos de `apps/gestor/app/_dados/`, só quatro tocavam o banco, e os quatro
+eram de autenticação. "Aprovar", "Recusar" e o `KillSwitch` eram botões sem
+handler. Enquanto isso, o produto prometia socorro humano em **quinze lugares**
+— dez frases fixas do worker dizendo "a equipe já foi avisada", o prompt do
+modelo, o modal de ajuda do portal e o "pedir que a equipe conecte" — e não
+existia canal nenhum: a promessa virava `console.warn`.
+
+Agora existe. Em ordem de dependência:
+
+| Onde | O quê |
+|---|---|
+| `packages/core/src/autonomia/` | O motor do ADR-0010 com a **terceira origem** (`operador`). Não é o motor completo da Fase 7 |
+| migration `0010_operacao.sql` | `excecoes`, `controles_globais`, `atendimento_humano` |
+| migration `0011_exclusao_de_dados.sql` | um grant: `delete on conversa_mensagens to marketize_sistema` |
+| `packages/db/src/operacao.ts` | caixa de entrada, interruptor geral, atendimento humano |
+| `packages/db/src/suporte.ts` | destravar entrada, corrigir cadastro, ler e responder conversa |
+| `packages/db/src/intervencao.ts` | campanha, dinheiro, conexão com a Meta, anonimização |
+| `packages/db/src/carteira.ts` | a carteira do painel, derivada — nunca de coluna de estado |
+| `apps/worker/src/excecoes.ts` | o catálogo das quinze situações, com as chaves num lugar só |
+| `apps/gestor/app/(app)/` | a `/` real, a conversa, as campanhas, o painel de intervenção |
+
+### Cinco decisões que **não** devem ser re-derivadas
+
+1. **Toda escrita de operador exige motivo escrito**, e o motor recusa sem ele.
+   Dinheiro e irreversível exigem `admin` — conferido em **duas** camadas, no
+   motor e dentro de `packages/db` (`exigirAdmin`). A assimetria entre as duas
+   foi um achado de segurança; não a reintroduza.
+2. **Escrita e `audit_log` na mesma transação, sempre.** O padrão é
+   `definirControlesDaConta`. Se a auditoria falha, a escrita volta atrás.
+3. **Leitura que compõe a mesma tela não audita de novo.** `operador.leu_conta`
+   cobre a tela da conta; o enriquecimento (carteira, diagnóstico de entrada)
+   não grava linha própria, senão a trilha afoga em ruído e deixa de responder
+   "quem viu o dado de quem". O contador do menu conta em vez de listar pelo
+   mesmo motivo.
+4. **Funções de suporte rodam como `sistema` com o operador auditado**, e isso é
+   *mais* seguro que dar grant ao operador: `links_magicos` é tabela de
+   credencial, e nenhum papel de cliente ou operador tem grant ali. A porta é a
+   função, que devolve diagnóstico e nunca o segredo.
+5. **A Meta antes do banco.** Pausar grava `pausada` só depois de a plataforma
+   aceitar. Gravar antes faria o painel dizer que a campanha parou enquanto ela
+   continua gastando.
+
+### O que falta — as quatro pendências
+
+Em ordem de valor. Nenhuma depende da outra.
+
+- [ ] **P1 — `/auditoria` com dado real.** É a tela mais irônica do painel:
+  passamos o trabalho todo fazendo a trilha ser verdade, e a tela que a mostra
+  lê `@marketize/fixtures`. O dado está em `audit_log`, o operador já tem
+  `select` nela desde a 0001, e o tipo `EntradaDeAuditoria` existe em
+  `packages/core/src/dominio/tipos.ts`. Faltam: uma função em
+  `packages/db` (com filtro por conta, ator e período), e trocar
+  `apps/gestor/app/_dados/auditoria.ts`. **Atenção:** a trilha nunca é filtrada
+  por quem olha — um operador que não visse as próprias ações teria onde
+  esconder uma (`_dados/README-fontes.md`)
+
+- [ ] **P2 — `/contas/[id]/solicitacoes` com as exceções daquela conta.** Hoje é
+  fixture, e deveria ser o histórico de exceções — abertas e fechadas — com a
+  devolutiva ao lado. `filaDeExcecoes` já existe e traz só as abertas; falta uma
+  variante por conta que inclua as fechadas. A tela já está desenhada como
+  linha do tempo, que é a forma certa
+
+- [ ] **P3 — `/atividade` dos agentes com dado real.** O mais caro dos quatro, e
+  o único que precisa de dado que **não existe**: não há tabela de ações de
+  agente. Hoje `conversa_mensagens` guarda o consumo de tokens, e
+  `packages/db/src/agente.ts:30` **descarta** `milissegundos` e `custoEmDolar`
+  que a porta do modelo já carrega. Uma tabela `chamadas_ao_modelo` resolveria
+  custo por conta, latência e taxa de erro de uma vez. Decidir antes se vale
+  agora ou depois do lançamento
+
+- [ ] **P4 — Aplicar as migrations 0010 e 0011 em produção.** `pnpm db:migrate`
+  contra o Supabase. **Só o Marco manda fazer** — é escrita em produção.
+  Conferido em 14/10: produção está na 0009, com 22 tabelas. Até isso acontecer
+  o painel em produção continua como estava, e qualquer deploy do gestor
+  quebraria ao procurar `excecoes`
+
+### Armadilhas que já custaram tempo — não repita
+
+- **`sql` cru com parâmetro `Date` não liga pelo driver.** Pegou três vezes, e
+  sempre em tempo de execução: o `tsc` não vê. Use os operadores do Drizzle
+  (`gt`, `lte`, `inArray`)
+- **`conexao.json(...)` em teste não liga.** Use literal `'{"a":1}'::jsonb`
+- **Função exportada de módulo `'use client'` não pode ser chamada do
+  servidor.** O `tsc` passa e o erro só aparece no navegador. Formatação pura
+  vai para módulo neutro — foi o caso de `idadeLegivel`
+- **`ProvedorDeAvisos` tem de envolver a moldura, não só o conteúdo**, senão o
+  `KillSwitch` não consegue avisar o que fez
+- **O banco tem três `check` que defendem o desenho** e que vão recusar o
+  atalho: `paga_tem_data` (cobrança paga precisa de `pago_em`),
+  `cliente_tem_documento` (cliente sem CPF/CNPJ não existe — ADR-0014) e
+  `telefone_em_e164`. Os três estão certos; o código é que estava errado
+- **`git add -u` arrasta trabalho de outra sessão.** Há duas frentes commitando
+  nesta branch. Encene arquivo por arquivo
+
+### O ambiente, como ficou
+
+- `pnpm dev:completo` sobe portal (`3000`), painel (`3001`) e Postgres local
+  persistente em `.dev/banco`, na porta `54330`. As migrations 0010 e 0011 já
+  estão aplicadas **lá**
+- Operador de desenvolvimento provisionado: credencial em
+  `.dev/operador-de-desenvolvimento.txt` (pasta ignorada pelo git). Papel
+  `admin`, que é o necessário para as ações de dinheiro
+- O banco local tem duas exceções de teste abertas e uma conversa semeada na
+  Padaria Souza. São dado de desenvolvimento; `--limpar` zera
+
+### Como esta casa verifica
+
+Teste que nunca falhou não está verificado. **Toda guarda nova é provocada**:
+quebra-se a guarda, confirma-se que o teste *certo* cai, restaura-se. Foram 30
+provocações nesta sessão, e duas delas acharam furos reais que a leitura do
+código não acharia. As telas do app cliente e do gestor se verificam **em
+navegador contra o Postgres local** — nenhum dos dois apps tem suíte de testes.
