@@ -2,9 +2,11 @@ import 'server-only';
 
 import type { Excecao } from '@marketize/core/dominio';
 import {
+  atendimentosAbertos,
   contarExcecoesAbertas,
   fecharExcecao,
   filaDeExcecoes,
+  type AtendimentoNaFila,
   type ItemDaFila,
   type Operador,
 } from '@marketize/db';
@@ -95,4 +97,19 @@ function paraTela(item: ItemDaFila, agora: number): Excecao {
     abertaEm: item.abertaEm.toISOString(),
     idadeEmHoras: Math.max(0, Math.floor((agora - item.abertaEm.getTime()) / 3_600_000)),
   };
+}
+
+/**
+ * As conversas que alguém da equipe assumiu e ainda não devolveu.
+ *
+ * **Fica na `/` porque esquecer de devolver é o modo de falha esperado.** O
+ * agente está calado para aquele contato enquanto isto existe — ou seja, o
+ * cliente está sem ninguém: nem a máquina, nem a pessoa que assumiu. Até aqui
+ * só dava para ver entrando na conta daquele cliente, e quem não soubesse em
+ * qual conta procurar não tinha como descobrir.
+ */
+export async function atendimentos(): Promise<AtendimentoNaFila[]> {
+  const operador = await operadorDaSessao();
+  if (operador === undefined) return [];
+  return atendimentosAbertos(banco(), operador);
 }

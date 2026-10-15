@@ -14,6 +14,7 @@ import { comContexto } from '../src/contexto';
 import {
   abrirExcecao,
   assumirAtendimento,
+  atendimentosAbertos,
   atendimentoAbertoDoContato,
   controlesGlobaisAtuais,
   definirPausaGlobal,
@@ -527,6 +528,53 @@ describe('o atendimento humano', () => {
     const trilha = await conexao`
       select count(*)::int as n from audit_log where action = 'atendimento.devolvido_por_prazo'`;
     expect(trilha[0]?.['n']).toBe(1);
+  });
+
+  /**
+   * **A lista que a `/` do gestor mostra.** Até ela existir, o atendimento só
+   * aparecia entrando na conta daquele cliente — e quem não soubesse em qual
+   * conta procurar não tinha como descobrir que alguém assumiu e esqueceu. O
+   * agente fica calado enquanto isso: o cliente fica sem a máquina e sem a
+   * pessoa.
+   */
+  it('a lista de abertos traz quem assumiu, o motivo e o prazo', async () => {
+    await assumirAtendimento(banco, operador, {
+      contatoId: contatoA,
+      accountId: contaA,
+      motivo: 'cliente travado na conexão',
+    });
+
+    const abertos = await atendimentosAbertos(banco, operador);
+    expect(abertos).toHaveLength(1);
+    expect(abertos[0]).toMatchObject({
+      contatoId: contatoA,
+      accountId: contaA,
+      operadorId: operador.id,
+      operador: 'Ana',
+      motivo: 'cliente travado na conexão',
+    });
+  });
+
+  it('devolvido sai da lista', async () => {
+    await assumirAtendimento(banco, operador, { contatoId: contatoA, motivo: 'atendendo' });
+    await devolverAtendimento(banco, operador, { contatoId: contatoA });
+    expect(await atendimentosAbertos(banco, operador)).toHaveLength(0);
+  });
+
+  /**
+   * O vencido não aparece porque o agente **já voltou** a responder: quem
+   * devolve de fato é a leitura por contato, no caminho do webhook. Listá-lo
+   * aqui mostraria um problema que não existe mais, e mandaria alguém devolver
+   * o que já foi devolvido.
+   */
+  it('o vencido não aparece, porque o agente já voltou', async () => {
+    const ontem = new Date(Date.now() - 30 * 3_600_000);
+    await assumirAtendimento(banco, operador, {
+      contatoId: contatoA,
+      motivo: 'esqueci de devolver',
+      agora: ontem,
+    });
+    expect(await atendimentosAbertos(banco, operador)).toHaveLength(0);
   });
 
   it('atendimento de um contato não cala a conversa de outro', async () => {

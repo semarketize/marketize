@@ -2,17 +2,20 @@ import Link from 'next/link';
 import {
   Alerta,
   AreaCarregando,
+  Avatar,
   Botao,
   CabecalhoDePagina,
+  Card,
   Esqueleto,
   Metrica,
   NadaPendente,
   SecaoDePagina,
+  Selo,
   elo,
 } from '@marketize/ui';
 import { atividade } from '../_dados/atividade';
 import { contasPorId } from '../_dados/contas';
-import { excecoes } from '../_dados/excecoes';
+import { atendimentos, excecoes } from '../_dados/excecoes';
 import { LinhaDeAtividade } from './atividade/LinhaDeAtividade';
 import { CartaoDeExcecao } from './CartaoDeExcecao';
 import { idadeLegivel } from './idade';
@@ -58,10 +61,14 @@ export default async function Fila({ searchParams }: PropsDePagina) {
   if (estado === 'erro') return <FilaComErro />;
   if (estado === 'vazio') return <FilaVazia />;
 
-  const [ABERTAS, ACOES, CONTAS] = await Promise.all([excecoes(), atividade(), contasPorId()]);
+  const [ABERTAS, ATENDENDO, ACOES, CONTAS] = await Promise.all([
+    excecoes(),
+    atendimentos(),
+    atividade(),
+    contasPorId(),
+  ]);
 
   const maisAntiga = ABERTAS[0];
-  const bloqueadas = ACOES.filter((a) => a.desfecho === 'bloqueada').length;
 
   return (
     <div className="flex flex-col gap-10">
@@ -90,12 +97,69 @@ export default async function Fila({ searchParams }: PropsDePagina) {
           valor={String(ACOES.length)}
           apoio="ações nas últimas 24 horas"
         />
+        {/*
+          **Troca "Recusadas pela política" por "Em atendimento humano"** no
+          terceiro lugar. A política recusando é informação de tendência, e vive
+          bem na tela de atividade; conversa parada na mão de alguém tem
+          **cliente esperando do outro lado**, e o agente está calado para ele.
+          O que cobra vem antes do que descreve.
+        */}
         <Metrica
-          rotulo="Recusadas pela política"
-          valor={String(bloqueadas)}
-          apoio={bloqueadas > 0 ? 'viraram sugestão ou exceção' : 'nenhuma'}
+          rotulo="Em atendimento humano"
+          valor={String(ATENDENDO.length)}
+          apoio={
+            ATENDENDO.length > 0
+              ? 'o agente está calado nessas conversas'
+              : 'nenhuma conversa assumida'
+          }
         />
       </section>
+
+      {/*
+        **Antes da fila, não depois.** Quem assumiu uma conversa tirou o agente
+        dela: enquanto ninguém devolve, aquele cliente está sem a máquina e sem
+        a pessoa. É a única coisa na tela onde alguém já está esperando por
+        nome, e esquecer de devolver é o modo de falha esperado — tanto que o
+        prazo de 24 horas existe para cobri-lo.
+
+        Some quando não há nenhuma: seção vazia permanente ensina a ignorar a
+        seção.
+      */}
+      {ATENDENDO.length > 0 ? (
+        <SecaoDePagina
+          titulo="Conversas que você assumiu"
+          descricao="O agente não responde estes contatos até alguém devolver. Volta sozinho em 24 horas."
+        >
+          <div className="flex flex-col gap-3">
+            {ATENDENDO.map((atendimento) => {
+              const conta =
+                atendimento.accountId === null ? undefined : CONTAS.get(atendimento.accountId);
+              return (
+                <Card key={atendimento.id} className="flex flex-wrap items-center gap-4">
+                  <Avatar nome={conta?.nome ?? 'Sem conta'} tamanho="sm" />
+                  <div className="min-w-0">
+                    <p className="truncate text-corpo font-medium text-ink">
+                      {conta?.nome ?? 'Quem ainda não se cadastrou'}
+                    </p>
+                    <p className="truncate text-micro text-muted">
+                      {atendimento.operador} assumiu há{' '}
+                      {idadeLegivel(horasDesde(atendimento.assumidoEm))} · {atendimento.motivo}
+                    </p>
+                  </div>
+                  <div className="ml-auto flex items-center gap-3">
+                    <Selo tom="pendente">Agente calado</Selo>
+                    {atendimento.accountId === null ? null : (
+                      <Link href={`/contas/${atendimento.accountId}/conversa`} className={elo}>
+                        Abrir a conversa
+                      </Link>
+                    )}
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+        </SecaoDePagina>
+      ) : null}
 
       <SecaoDePagina
         titulo="Precisa de você"
@@ -219,4 +283,9 @@ function FilaComErro() {
       </div>
     </div>
   );
+}
+
+/** Horas inteiras desde um instante, para a mesma régua de idade da fila. */
+function horasDesde(quando: Date): number {
+  return Math.max(0, Math.floor((Date.now() - quando.getTime()) / 3_600_000));
 }

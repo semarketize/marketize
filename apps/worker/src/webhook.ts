@@ -518,6 +518,7 @@ async function responderComAgente(
       ...donoDaExcecao(quem, contatoId),
       nome: nomeDe(quem),
       mensagem: texto,
+      telefone: entrada.mensagem.telefone,
     });
   }
 

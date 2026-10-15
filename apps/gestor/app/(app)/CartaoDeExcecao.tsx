@@ -120,6 +120,16 @@ export function CartaoDeExcecao({
             {detalheLegivel(excecao.detalhe)}
           </p>
         ) : null}
+        {/*
+          O número só vem no detalhe de quem **não tem conta** — e é justamente
+          quem não tem tela de conversa no painel. Mostrá-lo aqui é o que torna
+          o "responda pelo WhatsApp" uma instrução e não um conselho.
+        */}
+        {typeof excecao.detalhe['telefone'] === 'string' ? (
+          <p className="mt-2 text-apoio text-ink tabular-nums">
+            WhatsApp {excecao.detalhe['telefone']}
+          </p>
+        ) : null}
       </div>
 
       {/*
@@ -154,14 +164,30 @@ export function CartaoDeExcecao({
         >
           Resolvi
         </Botao>
+        {/*
+          **Leva à conversa, não à visão geral da conta.** O cartão diz que
+          alguém precisa de gente; o lugar onde se responde é a conversa, e
+          mandar para a visão geral obrigava a mais um clique para chegar
+          exatamente onde a ação está. A visão geral continua a um clique dali,
+          pelo menu da conta.
+        */}
         {excecao.contaId !== null ? (
-          <Link href={`/contas/${excecao.contaId}`} className={elo}>
+          <Link href={`/contas/${excecao.contaId}/conversa`} className={elo}>
             <span className="inline-flex items-center gap-1.5">
               <Icone de={Ver} tamanho="acao" />
-              Abrir a conta
+              Abrir a conversa
             </span>
           </Link>
-        ) : null}
+        ) : (
+          /*
+            Contato que ainda não se cadastrou **não tem conta**, e por isso não
+            tem tela. Dizer isso é melhor que não mostrar link nenhum e deixar o
+            operador procurando: o caminho existe, e é o WhatsApp.
+          */
+          <span className="text-apoio text-muted">
+            Sem conta ainda — responda pelo WhatsApp do número no detalhe.
+          </span>
+        )}
 
         {/* O vão empurra a destrutiva para longe da primária (§3, Fitts). */}
         <div className={cn('ml-auto')}>

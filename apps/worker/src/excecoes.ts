@@ -98,14 +98,21 @@ export async function agenteSemModelo(
  */
 export async function pediuPessoa(
   banco: Banco,
-  dono: Dono & { nome: string | null; mensagem: string },
+  dono: Dono & { nome: string | null; mensagem: string; telefone: string },
 ): Promise<void> {
   await registrar(banco, {
     chave: `pediu_pessoa:${chaveDoDono(dono)}`,
     tipo: 'pediu_pessoa',
     severidade: 'alta',
     resumo: `${dono.nome ?? 'Alguém'} pediu para falar com a equipe`,
-    detalhe: { mensagem: dono.mensagem },
+    detalhe: {
+      mensagem: dono.mensagem,
+      // **O número só entra quando não há conta**, e é por necessidade: sem
+      // conta não há tela de conversa no painel, e o WhatsApp é o único
+      // caminho de volta. Com conta, o painel chega pela conversa e guardar o
+      // número aqui seria copiar dado pessoal para um lugar a mais sem ganho.
+      ...(dono.accountId === undefined ? { telefone: dono.telefone } : {}),
+    },
     accountId: dono.accountId,
     contatoId: dono.contatoId,
   });

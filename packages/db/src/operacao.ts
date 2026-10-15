@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, lte, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, isNull, lte, sql } from 'drizzle-orm';
 import type { Ator } from '@marketize/core/audit';
 import { auditoriaEm } from './audit/auditoria-em-postgres';
 import type { Banco } from './client';
@@ -8,6 +8,7 @@ import {
   atendimentoHumano,
   excecoes,
   controlesGlobais,
+  users,
   type EstadoDaExcecao,
   type SeveridadeDaExcecao,
   type TipoDeExcecao,
@@ -481,6 +482,68 @@ export async function assumirAtendimento(
     });
 
     return linha;
+  });
+}
+
+export type AtendimentoNaFila = {
+  id: string;
+  contatoId: string;
+  accountId: string | null;
+  operadorId: string;
+  operador: string;
+  motivo: string;
+  assumidoEm: Date;
+  devolveEm: Date;
+};
+
+/**
+ * Todos os atendimentos abertos, de toda a carteira.
+ *
+ * **Existe porque esquecer de devolver é o modo de falha esperado**, e até
+ * aqui não havia onde ver que isso aconteceu: o atendimento só aparecia
+ * entrando na conta daquele cliente, e quem não soubesse em qual conta
+ * procurar não tinha como descobrir. O agente fica calado para aquele contato
+ * enquanto isso — ou seja, o cliente fica sem ninguém: nem a máquina, nem a
+ * pessoa que esqueceu.
+ *
+ * As vencidas não aparecem: `atendimentoAbertoDoContato` as devolve na
+ * leitura, e listar aqui o que já voltou ao agente seria mostrar um problema
+ * que não existe mais.
+ */
+export async function atendimentosAbertos(
+  banco: Banco,
+  operador: Operador,
+  agora: Date = new Date(),
+): Promise<AtendimentoNaFila[]> {
+  return comContexto(banco, { papel: operador.papel, userId: operador.id }, async (tx) => {
+    const linhas = await tx
+      .select({
+        id: atendimentoHumano.id,
+        contatoId: atendimentoHumano.contatoId,
+        accountId: atendimentoHumano.accountId,
+        operadorId: atendimentoHumano.operadorId,
+        operador: users.nome,
+        motivo: atendimentoHumano.motivo,
+        assumidoEm: atendimentoHumano.assumidoEm,
+        devolveEm: atendimentoHumano.devolveEm,
+      })
+      .from(atendimentoHumano)
+      .innerJoin(users, eq(users.id, atendimentoHumano.operadorId))
+      .where(
+        and(
+          isNull(atendimentoHumano.devolvidoEm),
+          // O prazo já passou quer dizer que o agente voltou: quem devolve de
+          // fato é a leitura por contato, no caminho do webhook.
+          //
+          // Operador do Drizzle e não `sql` cru: com `sql` o driver recebe o
+          // `Date` e não sabe ligá-lo no parâmetro — já me pegou três vezes
+          // neste trabalho, sempre em tempo de execução e nunca no `tsc`.
+          gt(atendimentoHumano.devolveEm, agora),
+        ),
+      )
+      .orderBy(asc(atendimentoHumano.assumidoEm));
+
+    return linhas;
   });
 }
 
