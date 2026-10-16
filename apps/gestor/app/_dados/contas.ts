@@ -87,8 +87,26 @@ function paraTela(linha: ContaNaCarteira): Conta {
     // número — valor errado sobre taxa é pior que coluna vazia.
     feeAplicado: SEM_DADO,
     faixaDeFee: SEM_DADO,
-    desde: linha.criadaEm.toISOString(),
+    desde: emData(linha.criadaEm),
   };
+}
+
+/**
+ * A data como a tela a escreve — `12/03/2026`, o formato das fixtures que esta
+ * coluna substituiu.
+ *
+ * `Conta.desde` é `string` já formatada, e o ISO cru estava vazando para o
+ * cabeçalho da conta: "cliente desde 2026-10-06T16:32:54.381Z". Fuso fixado
+ * porque a Hostinger roda em UTC, e uma conta criada às 21h de São Paulo
+ * apareceria como do dia seguinte.
+ */
+function emData(quando: Date): string {
+  return quando.toLocaleDateString('pt-BR', {
+    timeZone: 'America/Sao_Paulo',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
 }
 
 function emReais(valor: number): string {

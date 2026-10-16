@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, isNull, lte, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, isNull, lte, sql } from 'drizzle-orm';
 import type { Ator } from '@marketize/core/audit';
 import { auditoriaEm } from './audit/auditoria-em-postgres';
 import type { Banco } from './client';
@@ -203,13 +203,83 @@ export async function filaDeExcecoes(
  * Separada de `filaDeExcecoes` por isso, e não por desempenho: fosse só custo,
  * um `cache()` do React resolveria sem mexer na semântica da auditoria.
  */
-export async function contarExcecoesAbertas(banco: Banco, operador: Operador): Promise<number> {
+export async function contarExcecoesAbertas(
+  banco: Banco,
+  operador: Operador,
+  { accountId }: { accountId?: string | undefined } = {},
+): Promise<number> {
   return comContexto(banco, { papel: operador.papel, userId: operador.id }, async (tx) => {
     const [linha] = await tx
       .select({ quantas: sql<number>`count(*)::int` })
       .from(excecoes)
-      .where(eq(excecoes.estado, 'aberta'));
+      .where(
+        accountId === undefined
+          ? eq(excecoes.estado, 'aberta')
+          : and(eq(excecoes.estado, 'aberta'), eq(excecoes.accountId, accountId)),
+      );
     return linha?.quantas ?? 0;
+  });
+}
+
+export type ExcecaoNoHistorico = ItemDaFila & {
+  /** O que a equipe respondeu ao fechar. Nulo enquanto está aberta. */
+  devolutiva: string | null;
+  resolvidaEm: Date | null;
+  resolvidaPor: string | null;
+  /** O nome de quem fechou. Nulo quando essa pessoa já não tem linha em `users`. */
+  fechadaPorNome: string | null;
+};
+
+/**
+ * O histórico de exceções de **uma** conta — abertas e fechadas.
+ *
+ * `filaDeExcecoes` responde "o que eu atendo agora" e por isso traz só as
+ * abertas, de toda a carteira, da mais antiga para a mais nova. Esta responde
+ * "o que já aconteceu com este cliente", e as duas diferenças saem daí: as
+ * fechadas entram, e a ordem inverte — num histórico, o que interessa primeiro
+ * é o que acabou de acontecer.
+ *
+ * **Audita, com ação própria.** Mesmo argumento de `operador.leu_conversa`: o
+ * `detalhe` de uma exceção carrega o que o cliente escreveu, e isso é dado de
+ * cliente dos mais sensíveis. Não é a moldura da tela, é o conteúdo dela.
+ *
+ * `leftJoin` em quem fechou, e não `innerJoin`: **enquanto a exceção está
+ * aberta, `resolvida_por` é nulo** — o `check excecao_fechada_tem_quando` só
+ * exige a coluna depois de fechada. Com junção interna, o histórico perderia
+ * exatamente as abertas, que são as que o cliente ainda está esperando.
+ */
+export async function historicoDeExcecoes(
+  banco: Banco,
+  operador: Operador,
+  { accountId, limite = 100 }: { accountId: string; limite?: number },
+): Promise<ExcecaoNoHistorico[]> {
+  return comContexto(banco, { papel: operador.papel, userId: operador.id }, async (tx) => {
+    const linhas = await tx
+      .select({ excecao: excecoes, fechadaPorNome: users.nome })
+      .from(excecoes)
+      .leftJoin(users, eq(users.id, excecoes.resolvidaPor))
+      .where(eq(excecoes.accountId, accountId))
+      .orderBy(desc(excecoes.abertaEm), desc(excecoes.id))
+      .limit(limite);
+
+    await auditoriaEm(tx).registrar({
+      ator: comoAtor(operador),
+      acao: 'operador.leu_excecoes_da_conta',
+      alvo: { tipo: 'account', id: accountId },
+      accountId,
+      metadata: {
+        quantidade: linhas.length,
+        abertas: linhas.filter((l) => l.excecao.estado === 'aberta').length,
+      },
+    });
+
+    return linhas.map((linha) => ({
+      ...paraItem(linha.excecao),
+      devolutiva: linha.excecao.devolutiva,
+      resolvidaEm: linha.excecao.resolvidaEm,
+      resolvidaPor: linha.excecao.resolvidaPor,
+      fechadaPorNome: linha.fechadaPorNome,
+    }));
   });
 }
 

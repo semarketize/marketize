@@ -7,6 +7,7 @@ import { Prazo, Ver } from '@marketize/ui/icones';
 import type { Conta, Excecao } from '@marketize/core/dominio';
 import { fecharExcecaoDaFila } from './acoes';
 import { idadeLegivel } from './idade';
+import { rotuloDoTipo } from './tipo-de-excecao';
 
 /**
  * Um item da caixa de entrada, com o que o operador precisa para decidir sem
@@ -107,7 +108,7 @@ export function CartaoDeExcecao({
 
       <div className="border-l-2 border-line pl-4">
         <p className="text-micro font-medium text-muted">
-          {ROTULO_DO_TIPO[excecao.tipo] ?? excecao.tipo}
+          {rotuloDoTipo(excecao.tipo)}
           {/*
             `vezes` é informação de prioridade, não enfeite: a mesma falha
             batendo onze vezes é outra conversa que a mesma falha batendo uma.
@@ -204,34 +205,6 @@ export function CartaoDeExcecao({
     </Card>
   );
 }
-
-/**
- * O tipo em linguagem de quem opera, não de quem escreveu a migration.
- *
- * Lista aberta de propósito: tipo novo cai no `??` e aparece com o nome
- * técnico, feio mas visível. Um mapa fechado faria a exceção **sumir** da tela
- * no dia em que alguém acrescentasse um tipo e esquecesse daqui — e sumir é o
- * único desfecho que uma caixa de entrada não pode ter.
- */
-const ROTULO_DO_TIPO: Record<string, string> = {
-  pediu_pessoa: 'Pediu para falar com alguém',
-  conta_suspensa: 'Escreveu com a conta suspensa',
-  agente_sem_modelo: 'O agente está nas frases fixas',
-  agente_afirmou_execucao: 'O agente disse ter feito algo que não fez',
-  escrita_pausada: 'Barrado pelo interruptor',
-  cobranca_desligada: 'Quer pagar e a cobrança não está ligada',
-  taxa_negociada: 'Verba acima de R$ 1 milhão',
-  cadastro_incompleto: 'Falta CPF ou CNPJ',
-  campanha_falhou: 'A campanha não subiu',
-  teto_nao_confere: 'A Meta gravou outro orçamento',
-  taxa_a_devolver: 'Taxa para devolver à mão',
-  plano_falhou: 'O plano estratégico não saiu',
-  token_vencendo: 'O acesso à Meta está vencendo',
-  token_vencido: 'O acesso à Meta venceu',
-  pedido_de_ajuda: 'Pedido de ajuda pelo portal',
-  conexao_travada: 'Travou na conexão com a Meta',
-  anotacao: 'Anotação da equipe',
-};
 
 /**
  * A linha de contexto, quando há uma que caiba.

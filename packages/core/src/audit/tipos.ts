@@ -70,7 +70,11 @@ export type Acao =
   // da auditoria a única leitura de dado de cliente sem rastro — e
   // justamente a que um operador consultaria antes de decidir o que
   // esconder.
-  | 'operador.leu_trilha';
+  | 'operador.leu_trilha'
+  // O histórico de exceções de uma conta. Linha própria pelo mesmo motivo de
+  // `operador.leu_conversa`: o `detalhe` de uma exceção carrega o que o
+  // cliente escreveu, e ler isso é um acesso, não a moldura da tela.
+  | 'operador.leu_excecoes_da_conta';
 
 /** O que sofreu a ação. Serializa como `account:uuid`, formato estável para busca. */
 export type Alvo =

@@ -109,6 +109,24 @@ export type Excecao = {
   idadeEmHoras: number;
 };
 
+/**
+ * Uma exceção no **histórico de uma conta** — aberta ou fechada.
+ *
+ * A `Excecao` acima é o item da caixa de entrada, e por isso não tem estado:
+ * ali tudo está aberto. Aqui o estado é o que a linha do tempo desenha, e a
+ * devolutiva vem junto do pedido — "por que isso foi recusado" é a pergunta
+ * que traz o operador a esta tela, e a resposta a dois cliques de distância
+ * vira uma ligação para o suporte.
+ */
+export type ExcecaoNoHistorico = Excecao & {
+  estado: 'aberta' | 'resolvida' | 'dispensada';
+  /** O que a equipe respondeu. Só existe depois de fechada — o banco exige. */
+  devolutiva?: string;
+  fechadaEm?: string;
+  /** Quem fechou, por extenso. Ausente enquanto está aberta. */
+  fechadaPor?: string;
+};
+
 export type Solicitacao = {
   id: string;
   contaId: string;

@@ -19,6 +19,7 @@ export type {
   Curso,
   EntradaDeAtividade,
   Excecao,
+  ExcecaoNoHistorico,
   EntradaDeAuditoria,
   EstadoDaCampanha,
   EstadoDaConta,

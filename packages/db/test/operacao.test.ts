@@ -16,11 +16,13 @@ import {
   assumirAtendimento,
   atendimentosAbertos,
   atendimentoAbertoDoContato,
+  contarExcecoesAbertas,
   controlesGlobaisAtuais,
   definirPausaGlobal,
   devolverAtendimento,
   fecharExcecao,
   filaDeExcecoes,
+  historicoDeExcecoes,
   PRAZO_DO_ATENDIMENTO_EM_HORAS,
 } from '../src/operacao';
 import type { Operador } from '../src/acesso-operador';
@@ -621,5 +623,157 @@ describe('a trilha é só de escrita', () => {
     expect(linhas[0]?.['n']).toBe(0);
 
     await conexao`alter table audit_log drop constraint auditoria_quebrada`;
+  });
+});
+
+/**
+ * O histórico de exceções de uma conta — a aba de solicitações do painel.
+ *
+ * A fila responde "o que eu atendo agora"; isto responde "o que já aconteceu
+ * com este cliente". As provocações atacam as três diferenças: as fechadas
+ * entrarem, a ordem inverter, e o recorte por conta não vazar.
+ */
+describe('o histórico de exceções de uma conta', () => {
+  async function abrir(chave: string, resumo: string, accountId: string): Promise<{ id: string }> {
+    return abrirExcecao(banco, { chave, tipo: 'pedido_de_ajuda', resumo, accountId });
+  }
+
+  it('traz as fechadas junto com as abertas, com a devolutiva e quem respondeu', async () => {
+    const aberta = await abrir('viva', 'ainda esperando', contaA);
+    const fechada = await abrir('morta', 'já resolvido', contaA);
+    await fecharExcecao(banco, operador, {
+      excecaoId: fechada.id,
+      como: 'resolvida',
+      devolutiva: 'liguei e reconectei a conta',
+    });
+
+    const historico = await historicoDeExcecoes(banco, operador, { accountId: contaA });
+
+    expect(historico).toHaveLength(2);
+    const porId = new Map(historico.map((e) => [e.id, e]));
+    expect(porId.get(aberta.id)).toMatchObject({ estado: 'aberta', devolutiva: null });
+    expect(porId.get(fechada.id)).toMatchObject({
+      estado: 'resolvida',
+      devolutiva: 'liguei e reconectei a conta',
+      resolvidaPor: operador.id,
+      // O nome, e não só o id: a tela diz "respondido por Ana", não por um uuid.
+      fechadaPorNome: 'Ana',
+    });
+    expect(porId.get(fechada.id)?.resolvidaEm).toBeInstanceOf(Date);
+  });
+
+  /**
+   * A ordem é o oposto da fila, e de propósito: num histórico o que interessa
+   * primeiro é o que acabou de acontecer. Na fila é o contrário — quem espera
+   * há mais tempo está mais perto de furar a promessa.
+   */
+  it('vem da mais recente para a mais antiga, ao contrário da fila', async () => {
+    const velha = await abrir('velha', 'de cinco horas atrás', contaA);
+    await conexao`update excecoes set aberta_em = now() - interval '5 hours' where id = ${velha.id}`;
+    const nova = await abrir('nova', 'de agora', contaA);
+
+    const historico = await historicoDeExcecoes(banco, operador, { accountId: contaA });
+    expect(historico.map((e) => e.id)).toEqual([nova.id, velha.id]);
+
+    // E a fila continua na ordem dela.
+    const fila = await filaDeExcecoes(banco, operador);
+    expect(fila.map((i) => i.id)).toEqual([velha.id, nova.id]);
+  });
+
+  it('não traz a exceção de outra conta', async () => {
+    await abrir('da-a', 'da Padaria', contaA);
+    await abrir('da-b', 'da Clínica', contaB);
+
+    const historico = await historicoDeExcecoes(banco, operador, { accountId: contaA });
+    expect(historico.map((e) => e.resumo)).toEqual(['da Padaria']);
+  });
+
+  it('a leitura entra na trilha, nomeando a conta e quantas estavam abertas', async () => {
+    await abrir('viva', 'ainda esperando', contaA);
+    const fechada = await abrir('morta', 'resolvido', contaA);
+    await fecharExcecao(banco, operador, {
+      excecaoId: fechada.id,
+      como: 'dispensada',
+      devolutiva: 'não era nada',
+    });
+
+    await historicoDeExcecoes(banco, operador, { accountId: contaA });
+
+    const [registro] = await conexao`
+      select account_id, target, actor_id, metadata from audit_log
+      where action = 'operador.leu_excecoes_da_conta'`;
+    expect(registro?.['account_id']).toBe(contaA);
+    expect(registro?.['target']).toBe(`account:${contaA}`);
+    expect(registro?.['actor_id']).toBe(operador.id);
+    expect(registro?.['metadata']).toMatchObject({ quantidade: 2, abertas: 1 });
+  });
+
+  /**
+   * O `check excecao_fechada_tem_quando` só exige `resolvida_por` depois de
+   * fechada, então **toda exceção aberta tem a coluna nula**. Com junção
+   * interna em `users`, o histórico perderia justamente as abertas — as que o
+   * cliente ainda está esperando.
+   *
+   * (A outra leitura do `leftJoin`, "operador excluído do `users`", não existe:
+   * a chave estrangeira de `resolvida_por` é `no action`, então o banco recusa
+   * apagar quem fechou alguma coisa. Tentar simular isso foi o que encontrou o
+   * quarto `check` da tabela.)
+   */
+  it('a aberta aparece mesmo sem ninguém em quem fechou', async () => {
+    const aberta = await abrir('viva', 'ainda esperando', contaA);
+
+    const historico = await historicoDeExcecoes(banco, operador, { accountId: contaA });
+    expect(historico.map((e) => e.id)).toEqual([aberta.id]);
+    expect(historico[0]).toMatchObject({
+      estado: 'aberta',
+      resolvidaPor: null,
+      fechadaPorNome: null,
+      resolvidaEm: null,
+    });
+  });
+
+  it('o limite corta, e o que sobra são as mais recentes', async () => {
+    const velha = await abrir('v', 'velha', contaA);
+    await conexao`update excecoes set aberta_em = now() - interval '5 hours' where id = ${velha.id}`;
+    const nova = await abrir('n', 'nova', contaA);
+
+    const historico = await historicoDeExcecoes(banco, operador, {
+      accountId: contaA,
+      limite: 1,
+    });
+    expect(historico.map((e) => e.id)).toEqual([nova.id]);
+  });
+
+  /**
+   * O contador existe separado da lista pelo mesmo motivo de
+   * `contarExcecoesAbertas` global: um número não nomeia ninguém, e a visão
+   * geral da conta o desenha em toda abertura.
+   */
+  it('contar as abertas de uma conta não deixa rastro, e não conta as da outra', async () => {
+    await abrir('a1', 'uma', contaA);
+    const fechada = await abrir('a2', 'outra', contaA);
+    await fecharExcecao(banco, operador, {
+      excecaoId: fechada.id,
+      como: 'resolvida',
+      devolutiva: 'feito',
+    });
+    await abrir('b1', 'da outra conta', contaB);
+    await conexao`delete from audit_log`;
+
+    expect(await contarExcecoesAbertas(banco, operador, { accountId: contaA })).toBe(1);
+    expect(await contarExcecoesAbertas(banco, operador, { accountId: contaB })).toBe(1);
+    // Sem recorte continua contando a carteira inteira.
+    expect(await contarExcecoesAbertas(banco, operador)).toBe(2);
+
+    const [contagem] = await conexao`select count(*)::int as n from audit_log`;
+    expect(contagem?.['n']).toBe(0);
+  });
+
+  it('o cliente não lê o histórico da própria conta por aqui', async () => {
+    await abrir('a1', 'uma', contaA);
+    const erro = await recusaDoBanco(
+      comContexto(banco, comoClienteA, async (tx) => tx.select().from(excecoes)),
+    );
+    expect(erro.code).toBe(PRIVILEGIO_INSUFICIENTE);
   });
 });
