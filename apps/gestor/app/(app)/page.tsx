@@ -13,7 +13,7 @@ import {
   Selo,
   elo,
 } from '@marketize/ui';
-import { atividade } from '../_dados/atividade';
+import { atividade, inicioDaJanelaDaHome } from '../_dados/atividade';
 import { contasPorId } from '../_dados/contas';
 import { atendimentos, excecoes } from '../_dados/excecoes';
 import { LinhaDeAtividade } from './atividade/LinhaDeAtividade';
@@ -54,6 +54,16 @@ export const metadata = { title: 'Supervisão · Gestor' };
  * futura passa a mentir.
  */
 
+/**
+ * O teto da lista da home.
+ *
+ * A `/` é supervisão, não histórico: ela responde "está tudo normal?" e o
+ * histórico inteiro mora em `/atividade`, a um clique. Cinquenta é folga
+ * confortável para o número das 24 horas continuar verdadeiro na operação de
+ * hoje sem a home virar uma rolagem.
+ */
+const LIMITE_DA_HOME = 50;
+
 export default async function Fila({ searchParams }: PropsDePagina) {
   const estado = lerEstado(await searchParams);
 
@@ -64,7 +74,12 @@ export default async function Fila({ searchParams }: PropsDePagina) {
   const [ABERTAS, ATENDENDO, ACOES, CONTAS] = await Promise.all([
     excecoes(),
     atendimentos(),
-    atividade(),
+    // **A janela que o número promete.** O texto do cartão diz "nas últimas
+    // 24 horas" desde que a tela existe, e com fixture isso era decoração; com
+    // o banco, trazer tudo faria o número mentir. O teto está aí porque a
+    // lista desenha um cartão por linha: sem ele, um dia movimentado vira uma
+    // home de cinquenta cartões.
+    atividade({ desde: inicioDaJanelaDaHome(), limite: LIMITE_DA_HOME }),
     contasPorId(),
   ]);
 

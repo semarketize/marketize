@@ -1,6 +1,14 @@
 import Link from 'next/link';
-import { Avatar, Card, Icone, Selo, elo } from '@marketize/ui';
-import { Automatico, Pendente, Rejeitado } from '@marketize/ui/icones';
+import { Avatar, Card, Icone, Selo, elo, type TomDeSelo } from '@marketize/ui';
+import {
+  Atencao,
+  Automatico,
+  Informacao,
+  Pendente,
+  Prazo,
+  Rejeitado,
+  type LucideIcon,
+} from '@marketize/ui/icones';
 import { type Conta, type EntradaDeAtividade } from '@marketize/core/dominio';
 
 /**
@@ -27,10 +35,40 @@ import { type Conta, type EntradaDeAtividade } from '@marketize/core/dominio';
   Aqui é sempre o cliente: o que espera operador não aparece nesta lista, vai
   para "Precisa de você".
 */
+/*
+  **Seis desfechos, e `sem_efeito` é o que não pode ser dobrado em `falhou`.**
+
+  Os dois "não aconteceram", e aí termina a semelhança: "o cliente rejeitou o
+  plano" é o produto funcionando, "a campanha não subiu" é alguém ter de
+  olhar. Juntá-los faria a tela parecer cheia de erro num dia em que só houve
+  cliente pensando — e o operador aprenderia a ignorar o vermelho, que é como
+  um painel de supervisão morre.
+*/
 const DESFECHO = {
   executada: { icone: Automatico, tom: 'automatico' as const, texto: 'Executada automaticamente' },
+  em_curso: { icone: Prazo, tom: 'pendente' as const, texto: 'Acontecendo agora' },
   aguardando: { icone: Pendente, tom: 'pendente' as const, texto: 'Aguardando o cliente' },
+  sem_efeito: { icone: Informacao, tom: 'neutro' as const, texto: 'Não virou nada' },
+  falhou: { icone: Atencao, tom: 'rejeitado' as const, texto: 'Não deu certo' },
   bloqueada: { icone: Rejeitado, tom: 'rejeitado' as const, texto: 'Não executa sozinha' },
+} satisfies Record<
+  EntradaDeAtividade['desfecho'],
+  { icone: LucideIcon; tom: TomDeSelo; texto: string }
+>;
+
+/**
+ * A cor do ícone, pareada com o tom do selo.
+ *
+ * Mapa e não `if` encadeado: com seis desfechos a cadeia passou de três
+ * braços, e é aí que um deles começa a ficar sem cor no dia em que alguém
+ * acrescenta o sétimo.
+ */
+const COR_DO_ICONE: Record<TomDeSelo, string> = {
+  automatico: 'text-signal-600',
+  pendente: 'text-pendente',
+  aprovado: 'text-aprovado',
+  rejeitado: 'text-rejeitado',
+  neutro: 'text-muted',
 };
 
 export function LinhaDeAtividade({
@@ -62,17 +100,7 @@ export function LinhaDeAtividade({
   return (
     <Card className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">
-        <Icone
-          de={icone}
-          tamanho="destaque"
-          className={
-            tom === 'automatico'
-              ? 'text-signal-600'
-              : tom === 'pendente'
-                ? 'text-pendente'
-                : 'text-rejeitado'
-          }
-        />
+        <Icone de={icone} tamanho="destaque" className={COR_DO_ICONE[tom]} />
 
         <div className="min-w-0">
           <p className="text-titulo-de-card font-medium text-ink">{entrada.acao}</p>

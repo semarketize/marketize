@@ -18,6 +18,7 @@ export type {
   Criativo,
   Curso,
   EntradaDeAtividade,
+  DesfechoDaIntencao,
   Excecao,
   ExcecaoNoHistorico,
   EntradaDeAuditoria,

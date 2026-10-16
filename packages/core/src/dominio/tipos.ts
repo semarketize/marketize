@@ -148,6 +148,23 @@ export type Criativo = {
   imagem: string;
 };
 
+/**
+ * O que aconteceu com a intenção que o agente emitiu.
+ *
+ * **Seis, e cada um leva o operador a uma coisa diferente.** A tentação é
+ * juntar `sem_efeito` com `falhou` — os dois "não aconteceram" —, e é
+ * exatamente a junção que não se pode fazer: "o cliente disse não" é o
+ * produto funcionando, "o agente errou" é alguém ter de olhar. Com um
+ * desfecho só, a tela pareceria cheia de erro num dia em que só houve
+ * cliente pensando.
+ *
+ * `bloqueada` é a política recusando por iniciativa do agente (ADR-0010).
+ * Fica no tipo porque a Fase 7/8 a preenche — hoje o worker ainda não chama
+ * o motor de autonomia, e a tela diz isso em vez de fingir.
+ */
+export type DesfechoDaIntencao =
+  'executada' | 'em_curso' | 'aguardando' | 'sem_efeito' | 'falhou' | 'bloqueada';
+
 export type EntradaDeAtividade = {
   id: string;
   contaId: string;
@@ -155,7 +172,7 @@ export type EntradaDeAtividade = {
   acao: string;
   detalhe: string;
   quando: string;
-  desfecho: 'executada' | 'aguardando' | 'bloqueada';
+  desfecho: DesfechoDaIntencao;
 };
 
 export type EntradaDeAuditoria = {

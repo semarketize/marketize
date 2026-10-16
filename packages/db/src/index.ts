@@ -22,5 +22,6 @@ export * from './campanhas';
 export * from './operacao';
 export * from './carteira';
 export * from './trilha';
+export * from './atividade';
 export * from './suporte';
 export * from './intervencao';

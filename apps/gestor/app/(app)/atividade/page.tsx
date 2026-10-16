@@ -24,6 +24,8 @@ export default async function Atividade({ searchParams }: PropsDePagina) {
 
   const [ATIVIDADE, CONTAS] = await Promise.all([atividade(), contasPorId()]);
 
+  if (ATIVIDADE.length === 0) return <AtividadeVazia />;
+
   return (
     <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-10">
       <CabecalhoDePagina
@@ -36,13 +38,36 @@ export default async function Atividade({ searchParams }: PropsDePagina) {
         }
       />
 
-      <SecaoDePagina titulo="Últimas 24 horas" descricao="Da mais recente para a mais antiga.">
+      {/*
+        **Era "Últimas 24 horas" e a lista não era de 24 horas.** O recorte
+        de um dia é o da `/`, onde a pergunta é "está tudo normal agora"; aqui
+        a pergunta é "o que já aconteceu", e cortar o histórico em um dia
+        esconderia justamente o que se vem investigar.
+      */}
+      <SecaoDePagina titulo="Histórico" descricao="Da mais recente para a mais antiga.">
         <div className="flex flex-col gap-4">
           {ATIVIDADE.map((entrada) => (
             <LinhaDeAtividade key={entrada.id} entrada={entrada} contas={CONTAS} />
           ))}
         </div>
       </SecaoDePagina>
+
+      {/*
+        **O desfecho que falta, dito em vez de escondido.** `bloqueada` é a
+        política recusando ação por iniciativa do agente (ADR-0010), e o worker
+        ainda não chama o motor de autonomia — nada aqui foi barrado porque
+        nada passa pelo motor ainda. Uma tela que mostrasse zero bloqueios sem
+        explicar faria o operador concluir que a política está funcionando.
+      */}
+      <p className="max-w-[68ch] text-apoio text-muted">
+        Nenhuma linha aparece como <em>não executa sozinha</em> ainda: o motor de autonomia decide
+        ações de operador, e o agente ainda não passa por ele. Enquanto isso, o que o agente não
+        pode fazer sozinho ele não tenta — a política vive em{' '}
+        <Link href="/autonomia" className={elo}>
+          Autonomia
+        </Link>
+        .
+      </p>
     </div>
   );
 }
