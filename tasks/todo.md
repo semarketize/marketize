@@ -483,39 +483,87 @@ Agora existe. Em ordem de dependência:
    aceitar. Gravar antes faria o painel dizer que a campanha parou enquanto ela
    continua gastando.
 
-### O que falta — as quatro pendências
+### O que falta — **só a P4** (atualizado em 16/10)
 
-Em ordem de valor. Nenhuma depende da outra.
+P1, P2 e P3 estão em `origin/fase-3/agente-com-ia`, de `8b0612c` a `5cb8204`.
+Portões verdes: typecheck 12/12, lint, format, e os 10 pacotes de teste.
 
-- [ ] **P1 — `/auditoria` com dado real.** É a tela mais irônica do painel:
-  passamos o trabalho todo fazendo a trilha ser verdade, e a tela que a mostra
-  lê `@marketize/fixtures`. O dado está em `audit_log`, o operador já tem
-  `select` nela desde a 0001, e o tipo `EntradaDeAuditoria` existe em
-  `packages/core/src/dominio/tipos.ts`. Faltam: uma função em
-  `packages/db` (com filtro por conta, ator e período), e trocar
-  `apps/gestor/app/_dados/auditoria.ts`. **Atenção:** a trilha nunca é filtrada
-  por quem olha — um operador que não visse as próprias ações teria onde
-  esconder uma (`_dados/README-fontes.md`)
+- [x] **P1 — `/auditoria` com dado real.** Feito em 16/10 (`8b0612c`).
+  `packages/db/src/trilha.ts`, com filtro por conta, ator e período; a tela
+  ganhou barra de filtros por link, em componente de servidor. **Ler a trilha
+  é evento da trilha** (`operador.leu_trilha`), e a tela diz isso ao pé
 
-- [ ] **P2 — `/contas/[id]/solicitacoes` com as exceções daquela conta.** Hoje é
-  fixture, e deveria ser o histórico de exceções — abertas e fechadas — com a
-  devolutiva ao lado. `filaDeExcecoes` já existe e traz só as abertas; falta uma
-  variante por conta que inclua as fechadas. A tela já está desenhada como
-  linha do tempo, que é a forma certa
+- [x] **P2 — `/contas/[id]/solicitacoes` com as exceções daquela conta.** Feito
+  em 16/10 (`a6073ef`). `historicoDeExcecoes` em `operacao.ts`, e a tela deixou
+  de desenhar `Solicitacao`: os verbos agora são os da fila ("Resolvida", "Não
+  era nada"), porque não se aprova uma falha de plataforma
 
-- [ ] **P3 — `/atividade` dos agentes com dado real.** O mais caro dos quatro, e
-  o único que precisa de dado que **não existe**: não há tabela de ações de
-  agente. Hoje `conversa_mensagens` guarda o consumo de tokens, e
-  `packages/db/src/agente.ts:30` **descarta** `milissegundos` e `custoEmDolar`
-  que a porta do modelo já carrega. Uma tabela `chamadas_ao_modelo` resolveria
-  custo por conta, latência e taxa de erro de uma vez. Decidir antes se vale
-  agora ou depois do lançamento
+- [x] **P3 — `/atividade` dos agentes com dado real.** Feito em 16/10
+  (`5cb8204`), **sem tabela nova** — ver a decisão abaixo
 
 - [ ] **P4 — Aplicar as migrations 0010 e 0011 em produção.** `pnpm db:migrate`
   contra o Supabase. **Só o Marco manda fazer** — é escrita em produção.
   Conferido em 14/10: produção está na 0009, com 22 tabelas. Até isso acontecer
   o painel em produção continua como estava, e qualquer deploy do gestor
-  quebraria ao procurar `excecoes`
+  quebraria ao procurar `excecoes`. **Nada de P1 a P3 acrescentou migration**,
+  então a fila continua sendo 0010 e 0011
+
+### A decisão de `chamadas_ao_modelo` (16/10) — não re-derive
+
+A pergunta não era "vale a tabela agora?". Era **"a P3 é a tela ou é o
+custo?"**, e são coisas diferentes:
+
+- **Uma chamada ao modelo não é uma intenção.** O agente de conversa chama o
+  modelo em toda mensagem e quase nunca emite ação nenhuma. `/atividade` está
+  desenhada sobre intenção com desfecho; uma tabela de chamadas daria custo,
+  latência e taxa de erro — útil, e outra tela
+- **A intenção já está gravada**, em `planos_estrategicos`,
+  `propostas_de_campanha` com `campanhas`, e nas `excecoes` de tipo `agente_*`.
+  `atividadeDosAgentes` deriva dali. Tabela nova seria uma quarta cópia de
+  estado para manter em dia
+- **`chamadas_ao_modelo` fica para depois do lançamento.** O custo por conta não
+  tem consumidor com 1–5 clientes, e sai por SQL das colunas de token que
+  `conversa_mensagens` e `planos_estrategicos` já têm. O que se perde ao adiar é
+  o histórico de latência e custo deste período: `packages/db/src/agente.ts`
+  continua descartando `milissegundos` e `custoEmDolar`. **A versão barata disso
+  é duas colunas anuláveis nessas duas tabelas** — não uma tabela nova
+
+### O que P1–P3 descobriram, e vale saber antes de mexer
+
+- **`bloqueada` não tem fonte, e nenhuma tabela conserta.** O worker **não
+  chama** `avaliar()` de `@marketize/core/autonomia` — o `avaliarPedido` que ele
+  usa (`apps/worker/src/campanha.ts:277`) confere especificação de campanha, não
+  política. O motor só é chamado em três lugares, todos no app gestor, todos
+  para ação de operador. Até a Fase 7/8 pôr o motor no caminho do agente, o
+  desfecho fica vazio — e `/atividade` diz isso em vez de fingir
+
+- **`operador.listou_contas` é metade da trilha, e é decisão sua.** O layout do
+  gestor chama `contas()` em toda navegação para montar o seletor do menu, e
+  `listarContas` audita. Resultado: uma linha "Abriu a carteira · Todas as
+  contas" por página aberta. O `cache()` do React já juntou as duplicatas da
+  mesma requisição, e o resto é a pergunta de desenho: **a leitura da moldura é
+  um acesso?** Se não for, o caminho é `listarContas` deixar de auditar e as
+  telas auditarem por si — mas isso contraria o que está escrito em
+  `carteira.ts` e em `layout.tsx`, então não mexi
+
+- **O banco tem mais `check` do que o ponto de retomada listava.** Além dos
+  três já registrados: `excecao_fechada_tem_quando` (fechada exige
+  `resolvida_por` e `resolvida_em`, o que torna o operador com exceção fechada
+  **impossível de apagar** — a FK é `no action`), `plano_pronto_tem_conteudo`
+  (plano fora de `escrevendo`/`falhou` exige `resumo` **e** `secoes`) e o índice
+  `propostas_uma_pendente_por_conta`. Os três estão certos; foram os testes que
+  tentaram estados que o produto não alcança
+
+- **`carregarConta` não busca mais os cinco conjuntos.** Cada aba busca o que
+  mostra. Com fixture o eager-load era de graça; com banco, abrir a aba de
+  conversa gravava que alguém abriu a trilha da conta. **Trilha que registra
+  leitura que não houve é pior que trilha incompleta** — ela afirma o falso
+
+- **Guarda que não cai sozinha numa provocação é guarda dobrada.** Aconteceu
+  três vezes: o par `isNotNull` no SQL mais o estreitamento de tipo em
+  JavaScript. Onde o par era observável, o teste foi reescrito para separá-los
+  (`e a linha sem conta não ocupa vaga do limite`); onde não era, ficou
+  comentado no código para ninguém apagar "a redundância"
 
 ### Armadilhas que já custaram tempo — não repita
 
