@@ -62,7 +62,15 @@ export type Acao =
   | 'operador.estornou_taxa'
   | 'operador.lancou_credito'
   | 'operador.confirmou_pagamento'
-  | 'operador.anonimizou_conta';
+  | 'operador.anonimizou_conta'
+  // A trilha lida é evento da trilha.
+  //
+  // Ler o `audit_log` é o acesso mais amplo que existe no painel: uma tela só
+  // que nomeia toda conta que alguém da equipe tocou. Deixá-la de fora faria
+  // da auditoria a única leitura de dado de cliente sem rastro — e
+  // justamente a que um operador consultaria antes de decidir o que
+  // esconder.
+  | 'operador.leu_trilha';
 
 /** O que sofreu a ação. Serializa como `account:uuid`, formato estável para busca. */
 export type Alvo =

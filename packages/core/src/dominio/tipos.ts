@@ -142,7 +142,17 @@ export type EntradaDeAtividade = {
 
 export type EntradaDeAuditoria = {
   id: string;
+  /** Quem agiu, por extenso. "Sistema" no que acontece sem ninguém. */
   operador: string;
+  /**
+   * O papel de quem agiu, quando houve pessoa.
+   *
+   * Ausente no que o sistema fez sozinho — a exceção que o worker abre, a
+   * conversa que o prazo devolve. Existe porque a trilha guarda ação de
+   * cliente junto com ação de equipe, e uma linha de cliente lida como se
+   * fosse da equipe é a leitura errada mais fácil de fazer nesta tela.
+   */
+  papel?: 'cliente' | 'operador' | 'admin';
   acao: string;
   /** O que foi tocado, por extenso: "Padaria Souza · Ajuste de verba". */
   alvo: string;

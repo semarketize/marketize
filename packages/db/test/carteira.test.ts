@@ -8,7 +8,7 @@
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { criarBanco, criarConexao, type Banco, type Conexao } from '../src/client';
-import { carteira } from '../src/carteira';
+import { carteira, nomesDasContas } from '../src/carteira';
 import { gravarBriefing as gravarBriefingReal, iniciarPlano } from '../src/agente';
 import { BRIEFING_VAZIO } from '@marketize/core/briefing';
 import type { Operador } from '../src/acesso-operador';
@@ -218,5 +218,41 @@ describe('a leitura deixa rastro', () => {
     await carteira(banco, operador);
     const [contagem] = await conexao`select count(*)::int as n from audit_log`;
     expect(contagem?.['n']).toBe(1);
+  });
+});
+
+/**
+ * `nomesDasContas` existe para a trilha de auditoria pôr nome nas linhas sem
+ * fingir um acesso que não houve. O que importa provar é justamente o que ela
+ * **não** faz.
+ */
+describe('nomear contas de uma lista', () => {
+  it('devolve só os ids pedidos, e ignora o que não existe', async () => {
+    const inexistente = '99999999-9999-4999-8999-999999999999';
+    const nomes = await nomesDasContas(banco, [padaria, clinica, inexistente]);
+
+    expect(nomes.get(padaria)).toBe('Padaria Souza');
+    expect(nomes.get(clinica)).toBe('Clínica Bom Sorriso');
+    expect(nomes.has(inexistente)).toBe(false);
+
+    // `novata` existe no banco e **não** foi pedida. A afirmação é sobre o
+    // alcance: isto roda como `sistema`, e o que o mantém honesto é devolver
+    // só o que a leitura auditada já tinha trazido.
+    expect([...nomes.keys()].sort()).toEqual([padaria, clinica].sort());
+  });
+
+  it('não deixa rastro — enriquecer a lista não é um acesso novo', async () => {
+    await nomesDasContas(banco, [padaria, clinica]);
+
+    // Com `carteira()` no lugar disto, abrir a tela de auditoria gravaria
+    // `operador.listou_contas` — uma linha afirmando um acesso que não houve.
+    const [contagem] = await conexao`select count(*)::int as n from audit_log`;
+    expect(contagem?.['n']).toBe(0);
+  });
+
+  // O atalho da lista vazia poupa uma transação e **não** é observável daqui:
+  // `inArray(id, [])` já devolveria vazio. O que se afirma é o resultado.
+  it('lista vazia devolve mapa vazio', async () => {
+    expect(await nomesDasContas(banco, [])).toEqual(new Map());
   });
 });

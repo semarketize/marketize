@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { cache } from 'react';
+
 import type { Conta, EstadoDaConta } from '@marketize/core/dominio';
 import { carteira, type ContaNaCarteira } from '@marketize/db';
 import { banco } from './banco';
@@ -22,11 +24,23 @@ import { operadorDaSessao } from './excecoes';
 /** O vazio honesto. Em produção a tela mostra isto, nunca o exemplo. */
 const SEM_DADO = '—';
 
-export async function contas(): Promise<Conta[]> {
+/**
+ * **Uma leitura de carteira por requisição**, pelo `cache()` do React.
+ *
+ * Não é só economia de consulta: `listarContas` grava `operador.listou_contas`
+ * na mesma transação, e uma aba de conta chama isto por dois caminhos (quem
+ * resolve "qual conta é" e quem nomeia a conta de cada linha). Sem o `cache()`
+ * abrir uma aba deixa duas linhas idênticas na trilha, e duas linhas para o
+ * mesmo acesso não respondem nada além do que a primeira já respondeu.
+ *
+ * Por requisição, nunca entre requisições: o `cache()` do React morre com o
+ * render, então nenhum operador vê a carteira que o outro leu.
+ */
+export const contas = cache(async (): Promise<Conta[]> => {
   const operador = await operadorDaSessao();
   if (operador === undefined) return [];
   return (await carteira(banco(), operador)).map(paraTela);
-}
+});
 
 /** `undefined` para id inexistente. Quem chama decide entre 404 e outra saída. */
 export async function conta(id: string): Promise<Conta | undefined> {

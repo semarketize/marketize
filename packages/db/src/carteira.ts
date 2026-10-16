@@ -2,7 +2,13 @@ import { inArray, sql } from 'drizzle-orm';
 import type { Banco } from './client';
 import { comContexto } from './contexto';
 import { listarContas, type Operador } from './acesso-operador';
-import { campanhas, conexoesMeta, contextosDoNegocio, planosEstrategicos } from './schema/index';
+import {
+  accounts,
+  campanhas,
+  conexoesMeta,
+  contextosDoNegocio,
+  planosEstrategicos,
+} from './schema/index';
 
 /**
  * A carteira como o painel do gestor precisa dela.
@@ -144,4 +150,37 @@ async function jornadasDe(
       }),
     );
   });
+}
+
+/**
+ * Só o nome de cada conta, para quem já leu uma lista e precisa nomeá-la.
+ *
+ * **Roda como `sistema` e não audita**, pelo mesmo motivo de `briefingsDe` e
+ * `jornadasDe` logo acima: não é um acesso novo, é o enriquecimento de uma
+ * lista que a leitura auditada já trouxe. O chamador passa os ids que *aquela*
+ * leitura devolveu — nunca um conjunto que ele escolheu sozinho —, e é isso
+ * que mantém o `sistema` honesto aqui: ele não amplia o alcance de nada.
+ *
+ * Existe porque a alternativa era `carteira()`, e `carteira()` passa por
+ * `listarContas`, que grava `operador.listou_contas`. Usá-la para pôr nome nas
+ * linhas da trilha faria **abrir a auditoria** deixar na trilha uma linha
+ * dizendo que o operador abriu a carteira. Trilha que registra acesso que não
+ * houve é pior que trilha incompleta: ela afirma o falso, e quem investiga
+ * depois não tem como saber qual das duas coisas aconteceu.
+ */
+export async function nomesDasContas(banco: Banco, ids: string[]): Promise<Map<string, string>> {
+  if (ids.length === 0) return new Map();
+
+  return comContexto(
+    banco,
+    { papel: 'sistema', motivo: 'nomear contas de uma lista' },
+    async (tx) => {
+      const linhas = await tx
+        .select({ id: accounts.id, nome: accounts.nome })
+        .from(accounts)
+        .where(inArray(accounts.id, ids));
+
+      return new Map(linhas.map((l) => [l.id, l.nome]));
+    },
+  );
 }

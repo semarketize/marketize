@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { CabecalhoDePagina, NadaPendente, SecaoDePagina, elo } from '@marketize/ui';
 import { carregarConta } from '../dados';
+import { atividadeDaConta } from '../../../../_dados/atividade';
 import { LinhaDeAtividade } from '../../../atividade/LinhaDeAtividade';
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -18,7 +19,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
  * feitas por pessoas diferentes, em momentos diferentes.
  */
 export default async function AtividadeDaConta({ params }: { params: Promise<{ id: string }> }) {
-  const { conta, atividade } = await carregarConta(params);
+  const { conta } = await carregarConta(params);
+  const atividade = await atividadeDaConta(conta.id);
 
   const aguardando = atividade.filter((a) => a.desfecho === 'aguardando').length;
 

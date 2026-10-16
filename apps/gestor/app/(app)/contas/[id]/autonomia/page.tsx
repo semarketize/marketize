@@ -12,6 +12,7 @@ import {
 } from '@marketize/ui';
 import { Seguranca } from '@marketize/ui/icones';
 import { carregarConta } from '../dados';
+import { atividadeDaConta } from '../../../../_dados/atividade';
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { conta } = await carregarConta(params);
@@ -38,7 +39,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
  * explica por que ele não está lá — mesmo arranjo do editor de cursos.
  */
 export default async function AutonomiaDaConta({ params }: { params: Promise<{ id: string }> }) {
-  const { conta, atividade } = await carregarConta(params);
+  const { conta } = await carregarConta(params);
+  const atividade = await atividadeDaConta(conta.id);
 
   const comDryRun = atividade.length > 0;
   const bloqueadas = atividade.filter((a) => a.desfecho === 'bloqueada').length;

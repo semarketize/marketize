@@ -10,6 +10,7 @@ import {
 } from '@marketize/ui';
 import type { Solicitacao } from '@marketize/core/dominio';
 import { carregarConta } from '../dados';
+import { solicitacoesDaConta } from '../../../../_dados/solicitacoes';
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { conta } = await carregarConta(params);
@@ -26,7 +27,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
  * foi recusado.
  */
 export default async function SolicitacoesDaConta({ params }: { params: Promise<{ id: string }> }) {
-  const { conta, solicitacoes } = await carregarConta(params);
+  const { conta } = await carregarConta(params);
+  const solicitacoes = await solicitacoesDaConta(conta.id);
 
   const pendentes = solicitacoes.filter((s) => s.estado === 'pendente');
   const resolvidas = solicitacoes.filter((s) => s.estado !== 'pendente');

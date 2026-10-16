@@ -1,6 +1,9 @@
 import Link from 'next/link';
 import { CabecalhoDePagina, Card, Metrica, SecaoDePagina, TituloDeCard, elo } from '@marketize/ui';
 import { carregarConta } from './dados';
+import { campanhasDaConta } from '../../../_dados/campanhas';
+import { solicitacoesDaConta } from '../../../_dados/solicitacoes';
+import { atividadeDaConta } from '../../../_dados/atividade';
 import { painelDaConta } from '../../../_dados/intervencao';
 import { operadorDaSessao } from '../../../_dados/excecoes';
 import { PainelDeIntervencao } from './PainelDeIntervencao';
@@ -21,7 +24,12 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
  * obriga a procurar.
  */
 export default async function VisaoGeralDaConta({ params }: { params: Promise<{ id: string }> }) {
-  const { conta, campanhas, solicitacoes, atividade } = await carregarConta(params);
+  const { conta } = await carregarConta(params);
+  const [campanhas, solicitacoes, atividade] = await Promise.all([
+    campanhasDaConta(conta.id),
+    solicitacoesDaConta(conta.id),
+    atividadeDaConta(conta.id),
+  ]);
   const [painel, operador] = await Promise.all([painelDaConta(conta.id), operadorDaSessao()]);
 
   const ativas = campanhas.filter((c) => c.estado === 'ativa').length;

@@ -5,13 +5,22 @@ import {
   CabecalhoDePagina,
   Esqueleto,
   NadaPendente,
+  Selo,
   Tabela,
   elo,
   type ColunaDeTabela,
 } from '@marketize/ui';
-import { auditoria } from '../../_dados/auditoria';
+import {
+  atoresDaTrilha,
+  auditoria,
+  ehPeriodo,
+  PERIODO_PADRAO,
+  ROTULO_DO_PERIODO,
+  type PeriodoDaTrilha,
+} from '../../_dados/auditoria';
 import { type EntradaDeAuditoria } from '@marketize/core/dominio';
 import { lerEstado, type PropsDePagina } from '../../_dev/estado';
+import { FiltrosDaTrilha } from './FiltrosDaTrilha';
 
 export const metadata = { title: 'Auditoria · Gestor' };
 
@@ -28,18 +37,47 @@ const COLUNAS: Array<ColunaDeTabela<EntradaDeAuditoria>> = [
     rotulo: 'Quando',
     celula: (e) => <span className="tabular-nums">{e.quando}</span>,
   },
-  { chave: 'operador', rotulo: 'Operador', celula: (e) => e.operador },
+  {
+    chave: 'operador',
+    rotulo: 'Quem',
+    celula: (e) => (
+      <span className="inline-flex items-center gap-2">
+        {e.operador}
+        {/*
+          O papel só aparece quando **não** é a equipe operando. "Operador" em
+          toda linha é rótulo que o olho aprende a pular, e aí o dia em que uma
+          linha é de cliente ela passa junto. Cliente e admin mudam a leitura:
+          um é o dono do negócio agindo na própria conta, o outro é quem pode
+          mexer em dinheiro.
+        */}
+        {e.papel === 'cliente' ? <Selo tom="pendente">Cliente</Selo> : null}
+        {e.papel === 'admin' ? <Selo tom="automatico">Admin</Selo> : null}
+      </span>
+    ),
+  },
   { chave: 'acao', rotulo: 'Ação', celula: (e) => e.acao },
   { chave: 'alvo', rotulo: 'Alvo', secundaria: true, celula: (e) => e.alvo },
 ];
 
 export default async function Auditoria({ searchParams }: PropsDePagina) {
-  const estado = lerEstado(await searchParams);
+  const params = await searchParams;
+  const estado = lerEstado(params);
 
   if (estado === 'carregando') return <AuditoriaCarregando />;
   if (estado === 'erro') return <AuditoriaComErro />;
 
-  const AUDITORIA = await auditoria();
+  const periodo = periodoDe(params);
+  const ator = umValor(params['ator']);
+
+  const [AUDITORIA, ATORES] = await Promise.all([
+    auditoria({ periodo, ator }),
+    atoresDaTrilha(periodo),
+  ]);
+
+  // Filtro apontado para quem não aparece mais no período: a tela diria
+  // "nenhum registro" sem dizer por quê. O nome vem da lista de autores, que
+  // já foi buscada.
+  const nomeDoAtor = ATORES.find((a) => a.id === ator)?.nome;
 
   return (
     <div className="flex flex-col gap-10">
@@ -48,6 +86,8 @@ export default async function Auditoria({ searchParams }: PropsDePagina) {
         descricao="Todo acesso de operador a dado de cliente, sem exceção. O registro é gravado no banco, não na aplicação."
       />
 
+      <FiltrosDaTrilha periodo={periodo} ator={ator} atores={ATORES} />
+
       <Tabela
         rotulo="Registro de auditoria"
         colunas={COLUNAS}
@@ -55,14 +95,58 @@ export default async function Auditoria({ searchParams }: PropsDePagina) {
         chaveDe={(e) => e.id}
         densidade="compacta"
         vazio={
-          <NadaPendente
-            titulo="Nenhum registro ainda"
-            descricao="Assim que um operador abrir a conta de um cliente, a entrada aparece aqui — com quem, o quê e quando."
-          />
+          ator !== undefined ? (
+            <NadaPendente
+              titulo={`Nada de ${nomeDoAtor ?? 'quem você escolheu'} neste período`}
+              descricao="O recorte não achou nada. Abra o período ou volte para todos os autores."
+              saida={
+                <Link href={`/auditoria?periodo=${periodo}`} className={elo}>
+                  Ver todos os autores
+                </Link>
+              }
+            />
+          ) : (
+            <NadaPendente
+              titulo="Nenhum registro no período"
+              descricao="Assim que um operador abrir a conta de um cliente, a entrada aparece aqui — com quem, o quê e quando."
+              {...(periodo === 'tudo'
+                ? {}
+                : {
+                    saida: (
+                      <Link href="/auditoria?periodo=tudo" className={elo}>
+                        Ver o histórico inteiro
+                      </Link>
+                    ),
+                  })}
+            />
+          )
         }
       />
+
+      {/*
+        **A tela diz que ela mesma está na trilha.** Abrir a auditoria é o
+        acesso mais amplo que existe no painel — uma tela só que nomeia toda
+        conta que a equipe tocou — e por isso ela também grava. Dizer isso aqui
+        evita a descoberta desconfortável de achar o próprio nome na lista sem
+        entender de onde veio.
+      */}
+      <p className="max-w-[68ch] text-apoio text-muted">
+        Esta leitura também entra na trilha, com o seu nome, o recorte que você escolheu (
+        {ROTULO_DO_PERIODO[periodo].toLowerCase()}) e quantas linhas vieram. A trilha nunca é
+        filtrada por quem está olhando.
+      </p>
     </div>
   );
+}
+
+function periodoDe(params: Record<string, string | string[] | undefined>): PeriodoDaTrilha {
+  const valor = umValor(params['periodo']);
+  return ehPeriodo(valor) ? valor : PERIODO_PADRAO;
+}
+
+/** O App Router entrega `string | string[]`; `?ator=a&ator=b` vira o primeiro. */
+function umValor(bruto: string | string[] | undefined): string | undefined {
+  return Array.isArray(bruto) ? bruto[0] : bruto;
 }
 
 function AuditoriaCarregando() {
