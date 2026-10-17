@@ -250,6 +250,8 @@ export async function convidarParaEquipe(
   if (nome.trim() === '') throw new Error('o nome é obrigatório');
 
   return comContexto(banco, { papel: 'sistema', motivo: 'convidar para a equipe' }, async (tx) => {
+    await exigirAdminAtivo(tx, operador);
+
     const [existente] = await tx
       .select({ id: users.id, papel: users.papel })
       .from(users)
@@ -311,6 +313,22 @@ export async function definirBloqueioDeMembro(
   if (bloqueado && userId === operador.id) return { tipo: 'nao_pode_a_si' };
 
   return comContexto(banco, { papel: 'sistema', motivo: 'bloqueio de membro' }, async (tx) => {
+    // **A trava vem antes da conferência de quem pede, e a ordem é o que fecha
+    // a corrida.** Dois admins clicando em "tirar o acesso" um do outro ao
+    // mesmo tempo liam, cada um, dois admins ativos, e os dois passavam — a
+    // equipe terminava sem nenhum, com a saída sendo rodar o script de
+    // provisionamento na Hostinger.
+    //
+    // `for update` sobre os admins ativos, **ordenado por id**, serializa os
+    // dois: o segundo espera o primeiro terminar e relê o mundo já com a
+    // mudança dele. A ordem fixa é o que impede os dois de travarem em
+    // sentidos opostos e virarem deadlock.
+    const admins = await travarAdminsAtivos(tx);
+
+    // Só depois da trava: até aqui o papel e o bloqueio de quem pede podiam
+    // mudar debaixo da leitura.
+    await exigirAdminAtivo(tx, operador);
+
     const [alvo] = await tx
       .select({ id: users.id, papel: users.papel, email: users.email })
       .from(users)
@@ -319,12 +337,8 @@ export async function definirBloqueioDeMembro(
 
     if (alvo === undefined) return { tipo: 'nao_encontrado' } as const;
 
-    if (bloqueado && alvo.papel === 'admin') {
-      const [contagem] = await tx
-        .select({ quantos: sql<number>`count(*)::int` })
-        .from(users)
-        .where(and(eq(users.papel, 'admin'), isNull(users.bloqueadoEm)));
-      if ((contagem?.quantos ?? 0) <= 1) return { tipo: 'ultimo_admin' } as const;
+    if (bloqueado && alvo.papel === 'admin' && admins.length <= 1) {
+      return { tipo: 'ultimo_admin' } as const;
     }
 
     await tx
@@ -367,6 +381,58 @@ export async function adminsAtivos(banco: Banco): Promise<number> {
       .where(and(eq(users.papel, 'admin'), isNull(users.bloqueadoEm)));
     return linha?.quantos ?? 0;
   });
+}
+
+/**
+ * Trava os admins ativos para esta transação, em ordem fixa.
+ *
+ * Devolve quem são, porque quem chama precisa contá-los **depois** da trava —
+ * contar antes é contar um mundo que a transação vizinha ainda vai mudar.
+ *
+ * **Nenhum teste desta suíte isola esta trava, e está escrito lá.** O caso que
+ * ela resolve é dois admins bloqueando um ao outro ao mesmo tempo, cada um
+ * atualizando a linha que o outro não travou; encenar isso pede controle sobre
+ * o meio da transação, que `comContexto` não expõe. Não apague achando que é
+ * enfeite por os testes continuarem verdes sem ela.
+ */
+async function travarAdminsAtivos(tx: BancoComContexto): Promise<Array<{ id: string }>> {
+  return (
+    tx
+      .select({ id: users.id })
+      .from(users)
+      .where(and(eq(users.papel, 'admin'), isNull(users.bloqueadoEm)))
+      // A ordem não é estética: dois `for update` pegando as mesmas linhas em
+      // sentidos diferentes é a receita de deadlock.
+      .orderBy(users.id)
+      .for('update')
+  );
+}
+
+/**
+ * Confere, **no banco**, que quem está agindo ainda é admin e ainda tem acesso.
+ *
+ * `exigirAdmin` lê o papel do selo da sessão, e o selo foi emitido antes — ele
+ * prova *quem* é a pessoa, não o que ela ainda pode. Entre o selo e agora ela
+ * pode ter sido bloqueada ou rebaixada a operador, e nos dois casos
+ * `exigirAdmin` continuaria deixando passar.
+ *
+ * Roda dentro da transação da escrita, então a conferência e o efeito são
+ * atômicos: não há janela entre "conferi que ele é admin" e "escrevi".
+ */
+async function exigirAdminAtivo(tx: BancoComContexto, operador: Operador): Promise<void> {
+  const [linha] = await tx
+    .select({ papel: users.papel, bloqueadoEm: users.bloqueadoEm })
+    .from(users)
+    .where(eq(users.id, operador.id))
+    .limit(1);
+
+  // Quem sumiu do banco não age: falha fechado, como `usuarioBloqueado`.
+  if (linha === undefined || linha.bloqueadoEm !== null) {
+    throw new Error('quem pediu não tem mais acesso ao painel');
+  }
+  if (linha.papel !== 'admin') {
+    throw new Error('quem pediu não é mais administrador');
+  }
 }
 
 function comoAtor(operador: Operador): Ator {

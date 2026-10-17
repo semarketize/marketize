@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { cache } from 'react';
 import { cookies } from 'next/headers';
 import { usuarioBloqueado } from '@marketize/db';
 import { banco } from './banco';
@@ -114,7 +115,19 @@ export async function encerrarSessao(): Promise<void> {
  * selo sabe do bloqueio — ele foi emitido antes. Vale mais nesta superfície
  * que no portal: um operador desligado enxerga **todas** as contas até o selo
  * vencer.
+ *
+ * **Conferir isto no layout não bastava, e a diferença é de segurança.** O
+ * layout roda quando uma página é desenhada; **server action não passa por
+ * ele**. Entre ser bloqueado e o selo vencer — um dia —, um operador desligado
+ * podia chamar qualquer ação do painel direto, inclusive as de dinheiro e a de
+ * anonimizar conta. O portão real mora em `operadorDaSessao`, por onde toda
+ * ação e toda leitura passam; isto aqui continua existindo para o layout
+ * mandar quem foi desligado de volta para `/entrar` em vez de mostrar uma tela
+ * vazia.
+ *
+ * `cache()` do React para o layout e a página dividirem uma consulta só por
+ * requisição, em vez de uma por chamador.
  */
-export async function sessaoBloqueada(userId: string): Promise<boolean> {
+export const sessaoBloqueada = cache(async (userId: string): Promise<boolean> => {
   return usuarioBloqueado(banco(), userId);
-}
+});

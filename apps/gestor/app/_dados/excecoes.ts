@@ -11,7 +11,7 @@ import {
   type Operador,
 } from '@marketize/db';
 import { banco } from './banco';
-import { abrirSessao } from './sessao';
+import { abrirSessao, sessaoBloqueada } from './sessao';
 
 /**
  * A caixa de entrada da operação — a `/` do gestor.
@@ -27,10 +27,25 @@ import { abrirSessao } from './sessao';
  * tela.
  */
 
-/** A sessão como o banco a entende. `undefined` quando ela caiu no meio. */
+/**
+ * A sessão como o banco a entende. `undefined` quando ela caiu — ou quando
+ * quem a abriu perdeu o acesso desde então.
+ *
+ * **O bloqueio é conferido aqui, e não só no layout.** O layout roda ao
+ * desenhar uma página; **server action não passa por ele**. Enquanto a
+ * conferência vivia só lá, um operador desligado continuava podendo chamar
+ * qualquer ação do painel direto pelo tempo de vida do selo — um dia —,
+ * inclusive estornar taxa e anonimizar conta. Este é o único caminho pelo qual
+ * toda ação e toda leitura do gestor resolvem quem está agindo, então é o
+ * lugar onde a guarda não tem como ser esquecida pelo próximo chamador.
+ *
+ * O custo é uma consulta por chamada, e o `cache()` de `sessaoBloqueada` a
+ * reduz a uma por requisição.
+ */
 export async function operadorDaSessao(): Promise<Operador | undefined> {
   const sessao = await abrirSessao();
   if (sessao === undefined) return undefined;
+  if (await sessaoBloqueada(sessao.userId)) return undefined;
   return { id: sessao.userId, papel: sessao.papel === 'admin' ? 'admin' : 'operador' };
 }
 

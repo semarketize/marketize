@@ -274,33 +274,108 @@ describe('tirar e devolver acesso', () => {
     expect(linha?.['bloqueado_em']).toBeNull();
   });
 
-  /** E o último admin ativo também não cai, nem pela mão de outro admin. */
-  it('o último admin ativo não é bloqueado', async () => {
+  /**
+   * **A equipe não fica sem admin, e o caso difícil é o simultâneo.**
+   *
+   * Dois admins clicando em "tirar o acesso" um do outro ao mesmo tempo liam,
+   * cada um, dois admins ativos — e os dois passavam. O `for update` sobre os
+   * admins ativos serializa: o segundo espera e relê o mundo com a mudança do
+   * primeiro, onde ele próprio já está sem acesso.
+   */
+  // Roda os dois em paralelo de verdade, mas as transações são curtas demais
+  // para se cruzarem de forma confiável: ele passa com ou sem a trava. Fica
+  // como rede de segurança contra regressão grosseira, não como prova.
+  it('dois admins se bloqueando ao mesmo tempo: só um passa, e sobra admin', async () => {
     await conexao`
-      insert into users (id, papel, nome, email) values
-        (${segundaAdmin.id}, 'admin', 'Clara', 'clara@semarketize.com')`;
+      insert into users (id, papel, nome, email)
+      values (${segundaAdmin.id}, 'admin', 'Clara', 'clara@semarketize.com')`;
     await conexao`
       insert into credenciais_de_operador (user_id, papel, senha_hash)
       values (${segundaAdmin.id}, 'admin', ${HASH})`;
 
-    // Com dois admins, dá para bloquear um.
-    expect(
-      await definirBloqueioDeMembro(banco, segundaAdmin, {
+    const [uma, outra] = await Promise.allSettled([
+      definirBloqueioDeMembro(banco, marco, {
+        userId: segundaAdmin.id,
+        bloqueado: true,
+        motivo: 'desligada hoje',
+      }),
+      definirBloqueioDeMembro(banco, segundaAdmin, {
         userId: marco.id,
         bloqueado: true,
-        motivo,
+        motivo: 'desligado hoje',
       }),
-    ).toEqual({ tipo: 'feito' });
-    expect(await adminsAtivos(banco)).toBe(1);
+    ]);
 
-    // Com um só, não dá — nem por outro admin, nem por ele mesmo.
+    const passaram = [uma, outra].filter(
+      (r) => r.status === 'fulfilled' && r.value.tipo === 'feito',
+    );
+    expect(passaram).toHaveLength(1);
+    // O que realmente importa: sobrou alguém para desbloquear o outro.
+    expect(await adminsAtivos(banco)).toBe(1);
+  });
+
+  /**
+   * A escrita respeita quem já segura as linhas dos admins.
+   *
+   * **Este teste não isola o `for update` de `travarAdminsAtivos`, e vale
+   * dizer por quê:** tirando a trava, o `update` da própria escrita ainda
+   * espera pela transação que segura a linha, e o teste continua passando. Ele
+   * prova o comportamento observável — a escrita não atravessa quem está
+   * segurando —, não a linha de código que o produz.
+   *
+   * O `for update` continua lá pelo caso que nenhum teste desta suíte alcança:
+   * dois admins bloqueando **um ao outro** ao mesmo tempo, em que cada um lê
+   * dois admins ativos e atualiza uma linha que o outro não travou. Encenar
+   * isso pede controle sobre o meio da transação, que `comContexto` não expõe.
+   * Está escrito aqui para ninguém apagar a trava achando que ela é enfeite.
+   */
+  it('e a escrita espera quem já segura as linhas dos admins', async () => {
+    await conexao`
+      insert into users (id, papel, nome, email)
+      values (${segundaAdmin.id}, 'admin', 'Clara', 'clara@semarketize.com')`;
+
+    const demora = (ms: number) =>
+      new Promise<'esperou'>((r) => setTimeout(() => r('esperou'), ms));
+
+    await conexao.begin(async (presa) => {
+      await presa`
+        select id from users
+        where papel = 'admin' and bloqueado_em is null
+        order by id for update`;
+
+      const escrita = definirBloqueioDeMembro(banco, marco, {
+        userId: segundaAdmin.id,
+        bloqueado: true,
+        motivo: 'desligada hoje',
+      });
+
+      const quemVenceu = await Promise.race([escrita.then(() => 'passou' as const), demora(500)]);
+      // Sem o `for update`, a escrita atravessa a trava e devolve antes do prazo.
+      expect(quemVenceu).toBe('esperou');
+
+      // A transação crua sai daqui e solta; a escrita então termina sozinha.
+      void escrita.catch(() => undefined);
+    });
+
+    // E, solta a trava, ela conclui.
+    await new Promise((r) => setTimeout(r, 300));
+    const [clara] = await conexao`select bloqueado_em from users where id = ${segundaAdmin.id}`;
+    expect(clara?.['bloqueado_em']).not.toBeNull();
+  });
+
+  /** E, sequencialmente, o último ativo recusa com a explicação certa. */
+  it('sendo o único admin ativo, bloquear outro admin é recusado', async () => {
+    await conexao`
+      insert into users (id, papel, nome, email, bloqueado_em)
+      values (${segundaAdmin.id}, 'admin', 'Clara', 'clara@semarketize.com', now())`;
+
+    expect(await adminsAtivos(banco)).toBe(1);
     const r = await definirBloqueioDeMembro(banco, marco, {
       userId: segundaAdmin.id,
       bloqueado: true,
-      motivo,
+      motivo: 'reforçando o bloqueio',
     });
     expect(r).toEqual({ tipo: 'ultimo_admin' });
-    expect(await adminsAtivos(banco)).toBe(1);
   });
 
   it('bloquear operador comum não esbarra na regra do último admin', async () => {
@@ -349,6 +424,56 @@ describe('tirar e devolver acesso', () => {
       motivo,
     });
     expect(r).toEqual({ tipo: 'nao_encontrado' });
+  });
+
+  /**
+   * **O selo prova quem é a pessoa, não o que ela ainda pode.**
+   *
+   * `exigirAdmin` lê o papel de dentro do selo da sessão, emitido antes. Entre
+   * o selo e agora a pessoa pode ter sido bloqueada ou rebaixada, e nos dois
+   * casos o selo continuaria dizendo `admin`. Por isso a conferência acontece
+   * de novo no banco, dentro da transação da escrita.
+   */
+  it('admin bloqueado não age mais, mesmo com o selo dizendo admin', async () => {
+    await conexao`update users set bloqueado_em = now() where id = ${marco.id}`;
+
+    await expect(
+      definirBloqueioDeMembro(banco, marco, {
+        userId: ana.id,
+        bloqueado: true,
+        motivo: 'tentando com o selo antigo',
+      }),
+    ).rejects.toThrow(/não tem mais acesso/);
+
+    await expect(
+      convidarParaEquipe(banco, marco, {
+        nome: 'Bruno',
+        email: 'bruno@semarketize.com',
+        papel: 'operador',
+        senhaHash: HASH,
+        motivo: 'tentando com o selo antigo',
+      }),
+    ).rejects.toThrow(/não tem mais acesso/);
+
+    // E nada ficou pela metade.
+    const [alvo] = await conexao`select bloqueado_em from users where id = ${ana.id}`;
+    expect(alvo?.['bloqueado_em']).toBeNull();
+    const [novo] =
+      await conexao`select count(*)::int as n from users where email = 'bruno@semarketize.com'`;
+    expect(novo?.['n']).toBe(0);
+  });
+
+  it('admin rebaixado a operador não age mais, mesmo com o selo dizendo admin', async () => {
+    await conexao`update users set papel = 'operador' where id = ${marco.id}`;
+    await conexao`update credenciais_de_operador set papel = 'operador' where user_id = ${marco.id}`;
+
+    await expect(
+      definirBloqueioDeMembro(banco, marco, {
+        userId: ana.id,
+        bloqueado: true,
+        motivo: 'tentando com o selo antigo',
+      }),
+    ).rejects.toThrow(/não é mais administrador/);
   });
 
   it('o cliente não lê a lista da equipe pelo banco', async () => {
