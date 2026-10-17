@@ -601,3 +601,46 @@ quebra-se a guarda, confirma-se que o teste *certo* cai, restaura-se. Foram 30
 provocações nesta sessão, e duas delas acharam furos reais que a leitura do
 código não acharia. As telas do app cliente e do gestor se verificam **em
 navegador contra o Postgres local** — nenhum dos dois apps tem suíte de testes.
+
+---
+
+## Painel do gestor maduro — plano de 16/10/2026
+
+Plano inteiro em `tasks/plan.md`: contexto, o que reusar, riscos e a verificação
+de ponta a ponta. Aqui fica só a lista, para marcar.
+
+**A frente D — ⌘K, busca em `/contas`, barra de saúde da conta — ficou de fora
+por decisão de escopo.** Não é esquecimento: é o próximo lote.
+
+### Frente A — só dado real
+
+- [ ] **A1** `/usuarios` real: operadores do banco, provisionar, bloquear
+- [ ] **A2** `/contas/[id]/contexto` sobre o briefing que existe (8 campos, versionado)
+- [ ] **A3** Números reais na conta e na carteira — mata `_dados/campanhas.ts`
+- [ ] **A4** Apagar `_dev/` e pôr o portão de lint contra fixtures no gestor
+
+- [ ] ✅ **Checkpoint A** — portões verdes, zero fixture no gestor, 14 rotas em navegador
+
+### Frente B — os controles que a Fase 9 cobra
+
+- [ ] **B1** `/contas/[id]/autonomia` passa a controlar `controles_da_conta`
+- [ ] **B2** `/autonomia` global mostra o estado real
+- [ ] **B3** Bloquear usuário tira o acesso e pausa as campanhas
+
+- [ ] ✅ **Checkpoint B** — os três critérios da Fase 9 conferidos um a um
+
+### Frente C — os jobs que faltam
+
+- [ ] **C1** `/financeiro`: taxa do ciclo, cobranças abertas, créditos a vencer
+- [ ] **C2** Saúde das conexões Meta, antes de o token quebrar a campanha
+- [ ] **C3** Fila filtrável por conta, tipo e idade
+
+- [ ] ✅ **Checkpoint C** — total de `/financeiro` conferido contra SQL
+
+### Frente F — cursos (antecipa a Fase 10)
+
+- [ ] **F1** Migration 0012: `cursos`, `modulos`, `aulas`, `progresso_do_aluno`
+- [ ] **F2** O editor do gestor passa a salvar
+- [ ] **F3** O app do cliente lê o catálogo real
+
+- [ ] ✅ **Checkpoint F** — **a 0012 entra na fila da P4**, que hoje é só 0010 e 0011
