@@ -264,7 +264,8 @@ A causa provável da recusa é o domínio principal não ter site. O mais rápid
    - **URL:** `https://worker.semarketize.com/asaas`
    - **Token de autenticação:** abra o `.env`, copie o valor que está depois de `ASAAS_TOKEN_WEBHOOK=` e cole aqui.
    - **Eventos:** marque os de **cobrança** (pagamento recebido, confirmado e vencido).
-4. Me avise. Eu levo as três linhas para o worker na Hostinger e faço um teste com uma conta que **não** é isenta: proposta, SIM, PIX de mentira pago no painel do sandbox, campanha subindo.
+4. **Ponha as três na Hostinger**, nos sites `worker.semarketize.com` **e** `app.semarketize.com` — `ASAAS_CHAVE`, `ASAAS_BASE` e `ASAAS_TOKEN_WEBHOOK`. O caminho no painel está na Parte 10; eu não consigo fazer isso por você, porque a API da Hostinger só sabe substituir o conjunto inteiro de variáveis de um site.
+5. Me avise quando terminar. Eu faço o teste com uma conta que **não** é isenta: proposta, SIM, PIX de mentira pago no painel do sandbox, campanha subindo — e acompanho pelo banco e pelo log do worker.
 
 ### 6.2 A conta de verdade (quando o teste passar)
 

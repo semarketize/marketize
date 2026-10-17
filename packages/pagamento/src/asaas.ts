@@ -37,8 +37,28 @@ export type ConfiguracaoDoAsaas = {
  */
 const emReais = (centavos: number) => Number((centavos / 100).toFixed(2));
 
-/** `YYYY-MM-DD`, que é o formato que o Asaas espera em `dueDate`. */
-const emDataSimples = (quando: Date) => quando.toISOString().slice(0, 10);
+/**
+ * `YYYY-MM-DD` **no fuso de Brasília**, que é o formato que o Asaas espera em
+ * `dueDate`.
+ *
+ * `toISOString()` devolve a data em UTC, e isso erra o dia inteiro das 21h à
+ * meia-noite: uma cobrança criada às 22h de terça vira vencimento de
+ * quarta-feira. O Asaas recusa com "a data não pode ser posterior à data
+ * atual" nas chamadas que comparam com hoje, e, pior, dá à cobrança um dia a
+ * mais de vida do que o produto prometeu.
+ *
+ * Apareceu no primeiro teste contra o sandbox, às 23h — não nos testes com
+ * dublê, onde a data vem congelada.
+ *
+ * `en-CA` porque é o locale cujo formato numérico já é `YYYY-MM-DD`.
+ */
+const emDataSimples = (quando: Date) =>
+  new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Sao_Paulo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(quando);
 
 export function provedorAsaas(configuracao: ConfiguracaoDoAsaas): ProvedorDePagamento {
   const buscar = configuracao.buscar ?? fetch;

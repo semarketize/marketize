@@ -88,6 +88,23 @@ describe('a borda de centavos para reais', () => {
     expect(corpo.billingType).toBe('PIX');
     expect(corpo.dueDate).toBe('2026-10-06');
   });
+
+  it('o vencimento é o dia de Brasília, não o de Greenwich', async () => {
+    const { buscar, chamadas } = fetchDeTeste([{ corpo: { id: 'pay_1' } }]);
+
+    await provedorAsaas(configuracao(buscar)).criarCobranca({
+      cliente: 'cus_123',
+      valor: 100,
+      // 22h de 6 de outubro em Brasília — já é dia 7 em UTC.
+      vence: new Date('2026-10-07T01:00:00.000Z'),
+      descricao: 'Taxa de gestão — Padaria Souza',
+      referenciaExterna: 'ref',
+    });
+
+    // Com `toISOString()` isto daria 2026-10-07, e o Asaas recusa a data de
+    // amanhã nas chamadas que comparam com hoje.
+    expect((chamadas[0]?.corpo as { dueDate: string }).dueDate).toBe('2026-10-06');
+  });
 });
 
 describe('o cliente da conta', () => {
