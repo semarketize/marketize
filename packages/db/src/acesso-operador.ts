@@ -19,6 +19,26 @@ import { accounts, users, usuariosContas, type Account, type Usuario } from './s
 
 export type Operador = { id: string; papel: 'operador' | 'admin' };
 
+/**
+ * A segunda camada do portão de `admin`.
+ *
+ * O motor de autonomia (`@marketize/core/autonomia`) já decide quem pode o
+ * quê, e esta função **repete a conferência dentro do banco** — dinheiro e
+ * irreversível não dependem de o chamador ter lembrado de perguntar ao motor.
+ * A assimetria entre as duas camadas foi um achado de segurança; não a
+ * reintroduza.
+ *
+ * Mora aqui, ao lado de `Operador`, e não dentro de um módulo: era privada de
+ * `intervencao.ts`, e o segundo módulo que precisasse dela copiaria as três
+ * linhas. Duas cópias de um portão de segurança é como uma delas fica para
+ * trás.
+ */
+export function exigirAdmin(operador: Operador, oQue: string): void {
+  if (operador.papel !== 'admin') {
+    throw new Error(`${oQue} exige papel de administrador`);
+  }
+}
+
 function comoAtor(operador: Operador): Ator {
   return { tipo: 'operador', id: operador.id, papel: operador.papel };
 }

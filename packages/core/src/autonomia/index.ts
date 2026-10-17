@@ -46,6 +46,9 @@ export type Acao =
   | 'resolver_excecao'
   | 'pausar_escrita_global'
   | 'retomar_escrita_global'
+  // Equipe — quem entra no painel
+  | 'dar_acesso_ao_painel'
+  | 'tirar_acesso_ao_painel'
   // Dinheiro e irreversível
   | 'estornar_taxa'
   | 'lancar_credito'
@@ -157,6 +160,15 @@ export const REGRAS: Readonly<Record<Acao, Regra>> = {
   // emergência acabou. Errar para o lado de parar é de graça.
   pausar_escrita_global: { origens: ['operador'], seguraNoInterruptor: false, exigeAdmin: false },
   retomar_escrita_global: { origens: ['operador'], seguraNoInterruptor: false, exigeAdmin: true },
+
+  // --- Equipe ---
+  // **As duas pedem `admin`, e aqui não há a assimetria do interruptor.** Lá,
+  // parar é de graça e religar é decisão; aqui as duas direções movem o mesmo
+  // poder: dar acesso cria alguém que lê todo cliente, e tirar acesso pode
+  // deixar a operação sem quem desbloqueie. O interruptor não segura nenhuma —
+  // plataforma parada é exatamente quando alguém precisa entrar para ajudar.
+  dar_acesso_ao_painel: { origens: ['operador'], seguraNoInterruptor: false, exigeAdmin: true },
+  tirar_acesso_ao_painel: { origens: ['operador'], seguraNoInterruptor: false, exigeAdmin: true },
 
   // --- Dinheiro e irreversível ---
   estornar_taxa: { origens: ['operador'], seguraNoInterruptor: false, exigeAdmin: true },

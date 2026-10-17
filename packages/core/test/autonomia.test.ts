@@ -281,4 +281,38 @@ describe('a tabela de regras não tem buraco', () => {
       expect(regra.origens, acao).toEqual(['operador']);
     }
   });
+
+  /**
+   * **Quem mexe em quem entra no painel é admin, nas duas direções.**
+   *
+   * Dar acesso cria alguém que lê o dado de todo cliente; tirar acesso pode
+   * deixar a operação sem quem desbloqueie os outros. Não vale aqui a
+   * assimetria do interruptor — onde parar é de graça e religar é decisão —,
+   * porque as duas direções movem o mesmo poder.
+   *
+   * Mapa explícito, e não uma varredura: uma lista que se escreve sozinha a
+   * partir de `REGRAS` concordaria com qualquer coisa que `REGRAS` dissesse.
+   */
+  it.each([['dar_acesso_ao_painel' as const], ['tirar_acesso_ao_painel' as const]])(
+    '%s exige admin e não é segurada pelo interruptor',
+    (acao) => {
+      expect(REGRAS[acao].exigeAdmin, acao).toBe(true);
+      // Plataforma parada é exatamente quando alguém precisa entrar para ajudar.
+      expect(REGRAS[acao].seguraNoInterruptor, acao).toBe(false);
+      expect(REGRAS[acao].origens, acao).toEqual(['operador']);
+    },
+  );
+
+  it('e o operador comum é recusado nas duas', () => {
+    for (const acao of ['dar_acesso_ao_painel', 'tirar_acesso_ao_painel'] as const) {
+      const decisao = avaliar({
+        acao,
+        origem: 'operador',
+        papel: 'operador',
+        motivo: 'quero dar acesso ao novo estagiário',
+        controles: { escritaPausadaNaConta: false, escritaPausadaNaPlataforma: false },
+      });
+      expect(decisao.pode, acao).toBe(false);
+    }
+  });
 });

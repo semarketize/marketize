@@ -1,109 +1,66 @@
 import Link from 'next/link';
-import {
-  Alerta,
-  AreaCarregando,
-  Avatar,
-  Botao,
-  CabecalhoDePagina,
-  Esqueleto,
-  Icone,
-  NadaPendente,
-  Selo,
-  Tabela,
-  elo,
-  type ColunaDeTabela,
-} from '@marketize/ui';
-import { Adicionar } from '@marketize/ui/icones';
-import { operadores } from '../../_dados/operadores';
-import { type Operador } from '@marketize/core/dominio';
-import { lerEstado, type PropsDePagina } from '../../_dev/estado';
+import { Alerta, CabecalhoDePagina, NadaPendente, elo } from '@marketize/ui';
+import { pessoasDaEquipe, quantosAdmins } from '../../_dados/operadores';
+import { operadorDaSessao } from '../../_dados/excecoes';
+import { Equipe } from './Equipe';
 
 export const metadata = { title: 'Usuários · Gestor' };
 
-const COLUNAS: Array<ColunaDeTabela<Operador>> = [
-  {
-    chave: 'pessoa',
-    rotulo: 'Pessoa',
-    celula: (operador) => (
-      <span className="flex items-center gap-3">
-        <Avatar nome={operador.nome} tamanho="sm" />
-        <span className="min-w-0">
-          <span className="block truncate font-medium text-ink">{operador.nome}</span>
-          <span className="block truncate text-micro text-muted">{operador.email}</span>
-        </span>
-      </span>
-    ),
-  },
-  {
-    chave: 'papel',
-    rotulo: 'Papel',
-    celula: (o) =>
-      o.papel === 'Administrador' ? (
-        <Selo tom="automatico">Administrador</Selo>
-      ) : (
-        <Selo tom="neutro">Operador</Selo>
-      ),
-  },
-  { chave: 'acesso', rotulo: 'Último acesso', secundaria: true, celula: (o) => o.ultimoAcesso },
-];
+/**
+ * Quem tem acesso ao painel — e as duas ações que faltavam.
+ *
+ * **A lista não é filtrada por papel.** Um operador comum vê quem mais enxerga
+ * a conta dos clientes, e isso é deliberado: esconder a lista não protegeria
+ * nada — quem tem acesso já lê `audit_log` e descobre lá — e tiraria da pessoa
+ * a resposta de "quem mais vê isto?". O que o papel decide é poder **mexer**.
+ *
+ * Sem alternador de estado: vazio, carregando e erro são os reais. A lista
+ * nunca vem vazia de verdade — quem abre esta tela está nela —, e por isso o
+ * vazio aqui significa sessão caída, não equipe sem gente.
+ */
+export default async function Usuarios() {
+  const [pessoas, admins, operador] = await Promise.all([
+    pessoasDaEquipe(),
+    quantosAdmins(),
+    operadorDaSessao(),
+  ]);
 
-export default async function Usuarios({ searchParams }: PropsDePagina) {
-  const estado = lerEstado(await searchParams);
-
-  if (estado === 'carregando') return <UsuariosCarregando />;
-  if (estado === 'erro') return <UsuariosComErro />;
-
-  const OPERADORES = await operadores();
+  if (operador === undefined || pessoas.length === 0) return <SessaoCaiu />;
 
   return (
     <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-10">
       <CabecalhoDePagina
         titulo="Usuários"
-        descricao="Quem tem acesso ao painel de operação. Todo acesso a dado de cliente fica registrado na auditoria."
-        acao={
-          <Botao variante="primaria">
-            <Icone de={Adicionar} tamanho="acao" />
-            Convidar pessoa
-          </Botao>
-        }
+        descricao="Quem tem acesso ao painel de operação. Todo acesso a dado de cliente fica registrado na auditoria — inclusive esta leitura."
       />
 
-      <Tabela
-        rotulo="Usuários do painel"
-        colunas={COLUNAS}
-        itens={estado === 'vazio' ? [] : OPERADORES}
-        chaveDe={(o) => o.id}
-        vazio={
-          <NadaPendente
-            titulo="Nenhum usuário além de você"
-            descricao="Convide quem vai operar a fila. Cada pessoa recebe credencial própria — credencial compartilhada quebra a auditoria."
-          />
-        }
+      <Equipe
+        pessoas={pessoas}
+        ehAdmin={operador.papel === 'admin'}
+        euSou={operador.id}
+        admins={admins}
       />
     </div>
   );
 }
 
-function UsuariosCarregando() {
-  return (
-    <AreaCarregando rotulo="Carregando usuários">
-      <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-8">
-        <Esqueleto className="h-8 w-40" />
-        {[0, 1, 2].map((i) => (
-          <Esqueleto key={i} className="h-(--densidade-confortavel) w-full rounded-campo" />
-        ))}
-      </div>
-    </AreaCarregando>
-  );
-}
-
-function UsuariosComErro() {
+function SessaoCaiu() {
   return (
     <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-6">
       <CabecalhoDePagina titulo="Usuários" />
-      <Alerta tom="erro">Não consegui carregar a lista. Nenhum acesso foi alterado.</Alerta>
+      {/*
+        Lista vazia aqui não é "equipe sem gente" — quem abriu a tela está
+        nela. É sessão que caiu entre o portão do layout e esta consulta.
+      */}
+      <Alerta tom="erro">
+        Não consegui ler a lista. Nenhum acesso foi alterado — se a sua sessão caiu, entre de novo.
+      </Alerta>
+      <NadaPendente
+        titulo="Nada para mostrar"
+        descricao="Se isto continuar depois de entrar de novo, o painel não está alcançando o banco."
+      />
       <Link href="/" className={elo}>
-        Voltar para a fila
+        Voltar para a supervisão
       </Link>
     </div>
   );

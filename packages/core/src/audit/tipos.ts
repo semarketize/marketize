@@ -77,7 +77,10 @@ export type Acao =
   | 'operador.leu_excecoes_da_conta'
   // A atividade dos agentes. Compõe o resumo do plano, o da proposta e o erro
   // da campanha — tudo dado de cliente, e tudo de contas que não são uma só.
-  | 'operador.leu_atividade_dos_agentes';
+  | 'operador.leu_atividade_dos_agentes'
+  // A lista de quem tem acesso ao painel. "Quem viu a lista de quem pode ver
+  // tudo" é precisamente o que uma trilha existe para responder.
+  | 'operador.leu_equipe';
 
 /** O que sofreu a ação. Serializa como `account:uuid`, formato estável para busca. */
 export type Alvo =

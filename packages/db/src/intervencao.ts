@@ -3,7 +3,7 @@ import type { Ator } from '@marketize/core/audit';
 import { auditoriaEm } from './audit/auditoria-em-postgres';
 import type { Banco } from './client';
 import { comContexto } from './contexto';
-import type { Operador } from './acesso-operador';
+import { exigirAdmin, type Operador } from './acesso-operador';
 import { competenciaDe, validadeDoCredito } from './pagamento';
 import {
   accounts,
@@ -219,12 +219,6 @@ export async function cancelarProposta(
  * outras duas não, e quem lesse o módulo não teria como saber quais se
  * protegem sozinhas.
  */
-function exigirAdmin(operador: Operador, oQue: string): void {
-  if (operador.papel !== 'admin') {
-    throw new Error(`${oQue} exige papel de administrador`);
-  }
-}
-
 /**
  * Lança verba sem taxa na conta.
  *
