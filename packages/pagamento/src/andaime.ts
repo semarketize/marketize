@@ -106,6 +106,11 @@ export function provedorDeAndaime(
       return Promise.resolve(estados.get(idNoProvedor) ?? 'aberta');
     },
 
+    cancelar(idNoProvedor: string) {
+      estados.set(idNoProvedor, 'cancelada');
+      return Promise.resolve();
+    },
+
     reembolsar(idNoProvedor: string) {
       estados.set(idNoProvedor, 'cancelada');
       console.warn(`[pagamento] ANDAIME: nada foi devolvido em ${idNoProvedor}.`);

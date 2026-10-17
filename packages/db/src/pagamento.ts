@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { and, asc, desc, eq, gt, isNull, lt, lte, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNull, lt, lte, sql } from 'drizzle-orm';
 import type { Banco } from './client';
 import { comContexto, type BancoComContexto, type ContextoDeRequisicao } from './contexto';
 import {
@@ -503,7 +503,9 @@ export async function marcarLembrada(banco: Banco, cobrancaId: string): Promise<
  * uma cobrança fora do prazo (`podeSerLida`), e isso é independente de o cron
  * ter rodado — a porta não espera pelo agendamento para fechar.
  */
-export async function expirarVencidas(banco: Banco, agora: Date): Promise<number> {
+export type CobrancaExpirada = { id: string; idNoProvedor: string | null };
+
+export async function expirarVencidas(banco: Banco, agora: Date): Promise<CobrancaExpirada[]> {
   return comContexto(
     banco,
     { papel: 'sistema', motivo: 'expirar cobranças vencidas' },
@@ -512,7 +514,14 @@ export async function expirarVencidas(banco: Banco, agora: Date): Promise<number
         .update(cobrancas)
         .set({ estado: 'vencida' })
         .where(and(eq(cobrancas.estado, 'aberta'), lte(cobrancas.venceEm, agora)))
-        .returning({ id: cobrancas.id, pedidoId: cobrancas.pedidoId });
+        .returning({
+          id: cobrancas.id,
+          pedidoId: cobrancas.pedidoId,
+          // Vai junto porque quem chama precisa **matar o QR no provedor**: o
+          // prazo de trinta minutos é nosso, e o código do Asaas continua
+          // pagável por mais de um ano se ninguém cancelar lá.
+          idNoProvedor: cobrancas.idNoProvedor,
+        });
 
       for (const vencida of linhas) {
         const [pedido] = await tx
@@ -533,9 +542,110 @@ export async function expirarVencidas(banco: Banco, agora: Date): Promise<number
         }
       }
 
-      return linhas.length;
+      return linhas.map((linha) => ({ id: linha.id, idNoProvedor: linha.idNoProvedor }));
     },
   );
+}
+
+/**
+ * A cobrança pelo id do provedor, em qualquer estado.
+ *
+ * Existe para o caminho do **pagamento atrasado**: quando `marcarPaga` não
+ * acha cobrança aberta, a pergunta seguinte é "não achou porque já estava
+ * paga, ou porque já tinha vencido?" — e as duas respostas pedem coisas
+ * opostas. A primeira é reentrega e não se faz nada; a segunda é dinheiro que
+ * entrou para uma cobrança que não existe mais, e precisa voltar.
+ */
+export async function lerCobrancaPorProvedor(
+  banco: Banco,
+  idNoProvedor: string,
+): Promise<CobrancaLida | undefined> {
+  return comContexto(
+    banco,
+    { papel: 'sistema', motivo: 'ler cobrança pelo id do provedor' },
+    async (tx) => {
+      const [linha] = await tx
+        .select({
+          c: cobrancas,
+          verbaDeclarada: pedidosDeCampanha.verbaDeclarada,
+          plano: pedidosDeCampanha.plano,
+          negocio: accounts.nome,
+          propostaId: pedidosDeCampanha.propostaId,
+        })
+        .from(cobrancas)
+        .innerJoin(pedidosDeCampanha, eq(pedidosDeCampanha.id, cobrancas.pedidoId))
+        .innerJoin(accounts, eq(accounts.id, cobrancas.accountId))
+        .where(eq(cobrancas.idNoProvedor, idNoProvedor))
+        .limit(1);
+
+      return linha === undefined ? undefined : montar(linha);
+    },
+  );
+}
+
+/**
+ * Marca devolvida a cobrança que recebeu pagamento **fora do prazo**.
+ *
+ * Irmã de `marcarReembolsada`, e as duas precisam existir separadas: aquela
+ * devolve a taxa de uma cobrança **paga** (ADR-0009 §6) e desfaz os créditos
+ * que o pagamento consumiu; esta trata o oposto — dinheiro que chegou para
+ * uma cobrança que já tinha vencido, e que por isso nunca consumiu crédito
+ * nenhum. Juntar as duas num `where` mais largo seria permitir que o caminho
+ * do atraso apagasse um pagamento bom.
+ *
+ * **Só sai de `vencida` ou `cancelada`**, e é esse `where` que torna a função
+ * incapaz de apagar um pagamento legítimo: cobrança `paga` não entra aqui, em
+ * nenhuma ordem de chamada.
+ *
+ * Devolve a cobrança quando **esta chamada** foi a que marcou, como
+ * `marcarPaga` — a mesma segunda camada de idempotência, pela mesma razão: o
+ * aviso ao cliente e a devolução não podem sair duas vezes.
+ */
+export async function devolverPagamentoForaDoPrazo(
+  banco: Banco,
+  idNoProvedor: string,
+): Promise<CobrancaLida | undefined> {
+  return comContexto(
+    banco,
+    { papel: 'sistema', motivo: 'devolver pagamento fora do prazo' },
+    async (tx) => {
+      const [linha] = await tx
+        .update(cobrancas)
+        .set({ estado: 'reembolsada' })
+        .where(
+          and(
+            eq(cobrancas.idNoProvedor, idNoProvedor),
+            inArray(cobrancas.estado, ['vencida', 'cancelada']),
+          ),
+        )
+        .returning({ id: cobrancas.id });
+
+      if (linha === undefined) return undefined;
+      return lerCobrancaNaTransacao(tx, linha.id);
+    },
+  );
+}
+
+/** A mesma leitura de `lerCobrancaPorProvedor`, por id, dentro de uma transação. */
+async function lerCobrancaNaTransacao(
+  tx: Transacao,
+  cobrancaId: string,
+): Promise<CobrancaLida | undefined> {
+  const [linha] = await tx
+    .select({
+      c: cobrancas,
+      verbaDeclarada: pedidosDeCampanha.verbaDeclarada,
+      plano: pedidosDeCampanha.plano,
+      negocio: accounts.nome,
+      propostaId: pedidosDeCampanha.propostaId,
+    })
+    .from(cobrancas)
+    .innerJoin(pedidosDeCampanha, eq(pedidosDeCampanha.id, cobrancas.pedidoId))
+    .innerJoin(accounts, eq(accounts.id, cobrancas.accountId))
+    .where(eq(cobrancas.id, cobrancaId))
+    .limit(1);
+
+  return linha === undefined ? undefined : montar(linha);
 }
 
 /**

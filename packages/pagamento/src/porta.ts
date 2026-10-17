@@ -79,6 +79,19 @@ export type ProvedorDePagamento = {
   pixDaCobranca(idNoProvedor: string): Promise<Pix>;
   estadoDaCobranca(idNoProvedor: string): Promise<EstadoNoProvedor>;
   /**
+   * Mata a cobrança no provedor, e com ela o QR.
+   *
+   * **O sexto método, e ele tem uma decisão atrás.** O comentário acima diz
+   * que método a mais é superfície sem decisão; esta chegou no primeiro teste
+   * contra o sandbox: o QR que o Asaas emite para uma cobrança do dia vale
+   * **mais de um ano** (voltou `expirationDate` de 2027 numa cobrança de
+   * hoje), enquanto o produto promete trinta minutos. Sem cancelar lá, o
+   * prazo de trinta minutos é só nosso: o código continua pagável no banco
+   * depois de a cobrança ter virado `vencida` aqui, e o dinheiro entra para
+   * uma cobrança que não existe mais.
+   */
+  cancelar(idNoProvedor: string): Promise<void>;
+  /**
    * Devolve a taxa integralmente.
    *
    * **Entra na primeira versão, e não quando precisar.** O ADR-0009 §6 dá um

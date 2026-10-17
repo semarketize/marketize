@@ -65,6 +65,11 @@ function cenario(ajustes: Partial<DependenciasDoPagamento> = {}) {
     },
     marcarProcessado: () => Promise.resolve(),
     telefoneDaConta: () => Promise.resolve('+5531999998888'),
+    // O padrão é a reentrega de cobrança já paga: `lerCobranca` acha a
+    // cobrança no estado `paga`, e o caminho do atraso não dispara. Os testes
+    // de pagamento atrasado trocam estas duas.
+    lerCobranca: () => Promise.resolve(cobranca({ estado: 'paga', pagoEm: AGORA })),
+    devolverForaDoPrazo: () => Promise.resolve(undefined),
     agora: () => AGORA,
     ...ajustes,
   };
@@ -198,14 +203,115 @@ describe('o pagamento confirmado', () => {
   });
 });
 
+describe('o pagamento que chega fora do prazo', () => {
+  /*
+    O buraco que isto fecha: o QR do Asaas vale mais de um ano, o nosso prazo
+    é de trinta minutos, e `marcarPaga` só casa com cobrança `aberta`. Antes,
+    o PIX pago no minuto 31 virava silêncio — sem campanha, sem devolução e
+    sem aviso.
+  */
+  const vencida = () => cobranca({ estado: 'vencida', pagoEm: null });
+
+  it('devolve o dinheiro, avisa a pessoa e não sobe campanha', async () => {
+    const estornadas: string[] = [];
+    const { deps, enviadas } = cenario({
+      marcarPaga: () => Promise.resolve(undefined),
+      lerCobranca: () => Promise.resolve(vencida()),
+      devolverForaDoPrazo: () => Promise.resolve(vencida()),
+      reembolsarNoProvedor: (id) => {
+        estornadas.push(id);
+        return Promise.resolve();
+      },
+      aoConfirmarProposta: () => Promise.reject(new Error('não devia subir campanha')),
+    });
+
+    const resposta = await criarWebhookDePagamento(deps)(pedir(pagamentoRecebido()));
+
+    expect(resposta.status).toBe(200);
+    expect(estornadas).toEqual(['pay_1']);
+    expect(enviadas[0]?.texto).toContain('depois dos 30 minutos');
+    expect(enviadas[0]?.texto).toContain('Já pedi a devolução');
+    // Nomeia o negócio, como toda mensagem com dinheiro.
+    expect(enviadas[0]?.texto).toContain('Padaria Souza');
+  });
+
+  it('estorno que falha abre exceção e a mensagem não promete devolução', async () => {
+    const abertas: string[] = [];
+    const { deps, enviadas } = cenario({
+      marcarPaga: () => Promise.resolve(undefined),
+      lerCobranca: () => Promise.resolve(vencida()),
+      devolverForaDoPrazo: () => Promise.resolve(vencida()),
+      reembolsarNoProvedor: () => Promise.reject(new Error('o Asaas recusou')),
+      aoFalharDevolucao: (_cobranca, porque) => {
+        abertas.push(porque);
+        return Promise.resolve();
+      },
+    });
+
+    await criarWebhookDePagamento(deps)(pedir(pagamentoRecebido()));
+
+    expect(abertas).toEqual(['o estorno no provedor falhou']);
+    // Dizer "já devolvi" aqui faria a pessoa parar de procurar o dinheiro
+    // exatamente quando ele precisa ser procurado.
+    expect(enviadas[0]?.texto).not.toContain('Já pedi a devolução');
+    expect(enviadas[0]?.texto).toContain('a equipe já foi avisada');
+  });
+
+  it('cobrança já paga continua sendo reentrega: nada acontece', async () => {
+    const estornadas: string[] = [];
+    const { deps, enviadas } = cenario({
+      marcarPaga: () => Promise.resolve(undefined),
+      lerCobranca: () => Promise.resolve(cobranca({ estado: 'paga', pagoEm: AGORA })),
+      devolverForaDoPrazo: () => Promise.reject(new Error('não devia devolver')),
+      reembolsarNoProvedor: (id) => {
+        estornadas.push(id);
+        return Promise.resolve();
+      },
+    });
+
+    const resposta = await criarWebhookDePagamento(deps)(pedir(pagamentoRecebido()));
+
+    expect(resposta.status).toBe(200);
+    expect(estornadas).toHaveLength(0);
+    expect(enviadas).toHaveLength(0);
+  });
+
+  it('a segunda entrega do mesmo atraso não devolve de novo', async () => {
+    let devolucoes = 0;
+    const estornadas: string[] = [];
+    const { deps } = cenario({
+      marcarPaga: () => Promise.resolve(undefined),
+      lerCobranca: () => Promise.resolve(vencida()),
+      devolverForaDoPrazo: () => {
+        devolucoes += 1;
+        // O `update … where estado in ('vencida','cancelada') … returning` do
+        // banco, simulado: só a primeira chamada marca.
+        return Promise.resolve(devolucoes === 1 ? vencida() : undefined);
+      },
+      reembolsarNoProvedor: (id) => {
+        estornadas.push(id);
+        return Promise.resolve();
+      },
+    });
+
+    const webhook = criarWebhookDePagamento(deps);
+    await webhook(pedir(pagamentoRecebido('evt_1')));
+    await webhook(pedir(pagamentoRecebido('evt_2')));
+
+    expect(estornadas).toEqual(['pay_1']);
+  });
+});
+
 describe('o lembrete do minuto 20', () => {
   function cenarioDeLembrete(pendentes: CobrancaLida[]) {
     const enviadas: { para: string; texto: string }[] = [];
     const marcadas = new Set<string>();
+    const canceladas: string[] = [];
 
     return {
       enviadas,
       marcadas,
+      canceladas,
       deps: {
         envio: {
           phoneNumberId: '1',
@@ -227,7 +333,17 @@ describe('o lembrete do minuto 20', () => {
           marcadas.add(id);
           return Promise.resolve(true);
         },
-        expirarVencidas: () => Promise.resolve(2),
+        expirarVencidas: () =>
+          Promise.resolve([
+            { id: 'cob_1', idNoProvedor: 'pay_1' },
+            // Sem id no provedor: a cobrança nunca chegou ao Asaas, e não há
+            // QR para matar. Pedir cancelamento daria 404.
+            { id: 'cob_2', idNoProvedor: null },
+          ]),
+        cancelarNoProvedor: (id: string) => {
+          canceladas.push(id);
+          return Promise.resolve();
+        },
         telefoneDaConta: () => Promise.resolve('+5531999998888'),
       },
     };
@@ -265,5 +381,20 @@ describe('o lembrete do minuto 20', () => {
 
     expect(enviadas).toHaveLength(0);
     expect(resultado.expiradas).toBe(2);
+  });
+
+  it('a cobrança que vence tem o QR cancelado no provedor', async () => {
+    /*
+      O prazo de trinta minutos só existe do nosso lado: o QR que o Asaas
+      emite para uma cobrança de hoje voltou com validade de mais de um ano no
+      teste contra o sandbox. Sem este cancelamento, "vencida" aqui é um
+      código que continua pagável no banco da pessoa.
+    */
+    const { deps, canceladas } = cenarioDeLembrete([]);
+
+    await rodarLembretes(deps, AGORA);
+
+    // `cob_2` não tem id no provedor — nunca chegou lá, e não há o que matar.
+    expect(canceladas).toEqual(['pay_1']);
   });
 });

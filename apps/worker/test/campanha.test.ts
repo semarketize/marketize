@@ -19,6 +19,8 @@ import {
   escolherAtivosDaMeta,
   gravarConexaoMeta,
   marcarEventoProcessado,
+  devolverPagamentoForaDoPrazo,
+  lerCobrancaPorProvedor,
   marcarPaga,
   propostaPorId,
   registrarEvento,
@@ -235,6 +237,9 @@ function webhookDoAsaas() {
     marcarPaga: (idNoProvedor, pagoEm) => marcarPaga(banco, { idNoProvedor, pagoEm }),
     marcarProcessado: (id) => marcarEventoProcessado(banco, id),
     telefoneDaConta: () => Promise.resolve(`+${TELEFONE}`),
+    lerCobranca: (idNoProvedor) => lerCobrancaPorProvedor(banco, idNoProvedor),
+    devolverForaDoPrazo: (idNoProvedor) => devolverPagamentoForaDoPrazo(banco, idNoProvedor),
+    reembolsarNoProvedor: (id) => andaime.provedor.reembolsar(id),
     aoConfirmarProposta: async (paga) => {
       const proposta = await propostaPorId(banco, paga.propostaId ?? '');
       if (proposta === undefined) return;

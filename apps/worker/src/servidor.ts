@@ -2,7 +2,9 @@ import type { Banco } from '@marketize/db';
 import {
   cobrancasParaLembrar,
   criarLink,
+  devolverPagamentoForaDoPrazo,
   expirarVencidas,
+  lerCobrancaPorProvedor,
   marcarEventoProcessado,
   marcarLembrada,
   marcarPaga,
@@ -15,6 +17,7 @@ import { criarGraph } from '@marketize/ads';
 import { modeloDoAmbiente } from '@marketize/agents';
 import { provedorDoAmbiente, tokenConfere } from '@marketize/pagamento';
 import { criarWebhookDePagamento } from './asaas';
+import * as excecao from './excecoes';
 import {
   montarContexto,
   subirDepoisDoPagamento,
@@ -135,6 +138,19 @@ export function criarAtendimento(banco: Banco, env: NodeJS.ProcessEnv = process.
           marcarPaga: (idNoProvedor, pagoEm) => marcarPaga(banco, { idNoProvedor, pagoEm }),
           marcarProcessado: (idDoEvento) => marcarEventoProcessado(banco, idDoEvento),
           telefoneDaConta: telefone,
+          lerCobranca: (idNoProvedor) => lerCobrancaPorProvedor(banco, idNoProvedor),
+          devolverForaDoPrazo: (idNoProvedor) => devolverPagamentoForaDoPrazo(banco, idNoProvedor),
+          ...(cobranca === undefined
+            ? {}
+            : { reembolsarNoProvedor: (id: string) => cobranca.provedor.reembolsar(id) }),
+          aoFalharDevolucao: (devolvida, porque) =>
+            excecao.taxaADevolver(banco, {
+              accountId: devolvida.accountId,
+              negocio: devolvida.negocio,
+              cobrancaId: devolvida.id,
+              valorEmCentavos: devolvida.valor,
+              porque,
+            }),
           aoConfirmarProposta,
           agendar: (trabalho) => {
             void trabalho;
@@ -173,6 +189,12 @@ export function criarAtendimento(banco: Banco, env: NodeJS.ProcessEnv = process.
           cobrancasParaLembrar: (corte) => cobrancasParaLembrar(banco, { lembrarApos: corte }),
           marcarLembrada: (id) => marcarLembrada(banco, id),
           expirarVencidas: (agora) => expirarVencidas(banco, agora),
+          // **Mata o QR junto com a cobrança.** O prazo de trinta minutos é
+          // nosso; sem esta chamada o código do Asaas segue pagável por mais
+          // de um ano, e o pagamento que entrar depois cai no caminho de
+          // devolução em vez de virar campanha.
+          cancelarNoProvedor:
+            cobranca === undefined ? undefined : (id: string) => cobranca.provedor.cancelar(id),
           telefoneDaConta: telefone,
         },
         new Date(),

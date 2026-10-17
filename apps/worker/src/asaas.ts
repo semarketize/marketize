@@ -47,6 +47,22 @@ export type DependenciasDoPagamento = {
    */
   marcarPaga: (idNoProvedor: string, pagoEm: Date) => Promise<CobrancaLida | undefined>;
   marcarProcessado: (idDoEvento: string) => Promise<void>;
+  /**
+   * A cobrança pelo id do provedor, em qualquer estado — o caminho do
+   * **pagamento atrasado**.
+   *
+   * `marcarPaga` devolver `undefined` tem duas causas opostas, e até hoje as
+   * duas caíam no mesmo silêncio: ou a cobrança já estava paga (reentrega, e
+   * não se faz nada), ou ela já tinha vencido — e aí o dinheiro entrou para
+   * uma cobrança que não existe mais. É esta leitura que separa as duas.
+   */
+  lerCobranca: (idNoProvedor: string) => Promise<CobrancaLida | undefined>;
+  /** Marca devolvida a cobrança vencida que recebeu pagamento. Uma vez só. */
+  devolverForaDoPrazo: (idNoProvedor: string) => Promise<CobrancaLida | undefined>;
+  /** O estorno no provedor. Ausente sem Asaas ligado. */
+  reembolsarNoProvedor?: ((idNoProvedor: string) => Promise<void>) | undefined;
+  /** Abre a exceção quando a devolução automática não dá conta. */
+  aoFalharDevolucao?: ((cobranca: CobrancaLida, porque: string) => Promise<void>) | undefined;
   /** O telefone de quem recebe o aviso daquela conta. */
   telefoneDaConta: (accountId: string) => Promise<string | undefined>;
   /**
@@ -107,9 +123,12 @@ export function criarWebhookDePagamento(deps: DependenciasDoPagamento) {
     if (evento.estado === 'paga') {
       const cobranca = await deps.marcarPaga(evento.idNoProvedor, agora());
 
-      // `undefined` significa que outra entrega já pagou esta cobrança. Sem o
-      // aviso, e sem erro: o estado final é o certo, e é só isso que importa.
-      if (cobranca !== undefined) {
+      // `undefined` tem duas causas, e elas pedem coisas opostas: reentrega
+      // de cobrança já paga (nada a fazer) ou pagamento que chegou depois do
+      // prazo (dinheiro a devolver). `tratarAtrasado` separa as duas.
+      if (cobranca === undefined) {
+        await tratarAtrasado(deps, evento.idNoProvedor);
+      } else {
         if (cobranca.propostaId !== null && deps.aoConfirmarProposta !== undefined) {
           const subida = deps.aoConfirmarProposta(cobranca).catch((erro: unknown) => {
             console.error(
@@ -128,6 +147,92 @@ export function criarWebhookDePagamento(deps: DependenciasDoPagamento) {
     await deps.marcarProcessado(evento.idDoEvento);
     return new Response('ok', { status: 200 });
   };
+}
+
+/**
+ * O PIX chegou depois do prazo: devolve o dinheiro e conta para a pessoa.
+ *
+ * **Por que isto existe.** O QR que o Asaas emite vale mais de um ano, e o
+ * nosso prazo é de trinta minutos. Mesmo com a cobrança cancelada lá — o que
+ * `rodarLembretes` passou a fazer —, sobra a janela entre o minuto 30 e o
+ * cancelamento, e o pagamento que entrar nela encontra uma cobrança `vencida`:
+ * `marcarPaga` não casa com ela, e até hoje isso virava silêncio. A pessoa
+ * pagava e não acontecia nada — sem campanha, sem devolução, sem aviso.
+ *
+ * **A ordem é marcar, depois estornar.** Marcar primeiro é o que impede duas
+ * entregas do mesmo pagamento devolverem duas vezes; o preço é que um estorno
+ * que falhe deixa o banco dizendo "reembolsada" com o dinheiro ainda lá. É
+ * exatamente o caso que `taxa_a_devolver` existe para mostrar, com severidade
+ * alta, em vez de esconder numa linha de log.
+ */
+async function tratarAtrasado(deps: DependenciasDoPagamento, idNoProvedor: string): Promise<void> {
+  const cobranca = await deps.lerCobranca(idNoProvedor);
+
+  // Não é nossa, ou é reentrega de cobrança já paga: o silêncio aqui é o
+  // comportamento certo, e era o único que existia antes.
+  if (cobranca === undefined || cobranca.estado === 'paga') return;
+
+  const devolvida = await deps.devolverForaDoPrazo(idNoProvedor);
+  if (devolvida === undefined) return;
+
+  console.warn(
+    `[pagamento] pagamento fora do prazo na cobrança ${devolvida.id}: devolvendo ${String(devolvida.valor)} centavos`,
+  );
+
+  if (deps.reembolsarNoProvedor === undefined) {
+    await deps.aoFalharDevolucao?.(devolvida, 'o provedor de pagamento não está ligado');
+    await avisarAtraso(deps, devolvida, false);
+    return;
+  }
+
+  try {
+    await deps.reembolsarNoProvedor(idNoProvedor);
+    await avisarAtraso(deps, devolvida, true);
+  } catch (erro) {
+    console.error(`[pagamento] estorno falhou na cobrança ${devolvida.id}`, erro);
+    await deps.aoFalharDevolucao?.(devolvida, 'o estorno no provedor falhou');
+    await avisarAtraso(deps, devolvida, false);
+  }
+}
+
+/**
+ * Conta que o pagamento chegou tarde — e o que fazer para subir a campanha.
+ *
+ * **A mensagem muda conforme a devolução saiu ou não.** Prometer "já
+ * devolvi" quando o estorno falhou é a pior frase possível: a pessoa para de
+ * procurar o dinheiro justamente quando ele precisa ser procurado.
+ */
+async function avisarAtraso(
+  deps: DependenciasDoPagamento,
+  cobranca: CobrancaLida,
+  devolvido: boolean,
+): Promise<void> {
+  const telefone = await deps.telefoneDaConta(cobranca.accountId);
+  if (telefone === undefined) {
+    console.warn(`[pagamento] conta ${cobranca.accountId} sem telefone para avisar do atraso`);
+    return;
+  }
+
+  const valor = (cobranca.valor / 100).toLocaleString('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+    minimumFractionDigits: 2,
+  });
+
+  const sobreODinheiro = devolvido
+    ? `Já pedi a devolução dos ${valor} — costuma voltar para a mesma chave em alguns minutos.`
+    : `Os ${valor} estão comigo e a equipe já foi avisada para devolver hoje.`;
+
+  try {
+    await enviarTexto(deps.configuracao.envio, {
+      para: telefone,
+      texto:
+        `Seu PIX de ${valor} para ${cobranca.negocio} chegou depois dos 30 minutos, e a cobrança já tinha sido cancelada — por isso a campanha não subiu. ` +
+        `${sobreODinheiro}\n\nSe ainda quiser subir, me mande *SIM* de novo que eu gero um PIX novo.`,
+    });
+  } catch (erro) {
+    console.error('[pagamento] o aviso de pagamento fora do prazo não saiu', erro);
+  }
 }
 
 /**

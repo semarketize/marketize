@@ -121,6 +121,21 @@ Hoje ela é o handle que o agente usa para achar a cobrança; na fase do cartão
 | O modal esperar sem consultar | A pessoa ficaria olhando um relógio sem saber se caiu |
 | Cobrar depois de a campanha subir | O ADR-0009 §1 já descartou: cria exposição a inadimplência, que ele levou a zero |
 
+## Emenda de 17/10/2026 — os trinta minutos precisam de duas pernas
+
+**O que o primeiro teste contra o sandbox mostrou.** O QR que o Asaas emite para uma cobrança do dia volta com `expirationDate` de **mais de um ano** — li 2027-10-18 numa cobrança criada hoje. O prazo de trinta minutos desta ADR era, até aqui, só nosso: a cobrança virava `vencida` no nosso banco, a proposta voltava a esperar o SIM, e **o código continuava pagável no aplicativo do banco da pessoa**.
+
+O estrago não era teórico. `marcarPaga` casa com `estado = 'aberta'`, de propósito — é a segunda camada de idempotência do dinheiro. Um PIX pago no minuto 31 não encontrava cobrança aberta, e o webhook seguia como se fosse reentrega: **sem campanha, sem devolução e sem aviso**. A pessoa pagava e nada acontecia.
+
+**A decisão: fechar a porta e tratar quem passar por ela.**
+
+1. **Fechar.** Quando a passada de `rodarLembretes` expira uma cobrança, ela agora **cancela a cobrança no provedor** (`DELETE /payments/{id}`), e o QR morre junto. Por isso `ProvedorDePagamento` ganhou um sexto método, `cancelar` — o primeiro desde que o contrato foi escrito, e com a decisão atrás dele.
+2. **Tratar.** Entre o minuto 30 e o cancelamento existe uma janela, e ela nunca será zero. O webhook passa a distinguir as duas causas de `marcarPaga` devolver `undefined`: cobrança **já paga** (reentrega, nada a fazer, como sempre) e cobrança **vencida ou cancelada** — e aí devolve o dinheiro, avisa a pessoa na conversa e diz como subir a campanha de novo.
+
+**A ordem é marcar, depois estornar**, e o preço está assumido: marcar primeiro é o que impede duas entregas do mesmo pagamento devolverem duas vezes; em troca, um estorno que falhe deixa o banco dizendo `reembolsada` com o dinheiro ainda no provedor. É exatamente o caso que a exceção `taxa_a_devolver` existe para mostrar ao operador, com severidade alta — e a mensagem para o cliente muda junto: prometer "já devolvi" quando o estorno falhou faria a pessoa parar de procurar o dinheiro no momento em que ele precisa ser procurado.
+
+**O que isto ainda depende.** A expiração mora em `rodarLembretes`, que só roda quando alguém chama `/tarefas/lembretes` — e o agendamento ainda não existe (T0.16). Sem ele, nenhuma cobrança expira, o QR de ninguém é cancelado, e o prazo de trinta minutos continua sendo texto na mensagem. **Ligar o cron é pré-requisito de cobrar cliente de verdade**, não um ajuste posterior.
+
 ## Fontes
 
 - [Asaas — PCI DSS: quando sua aplicação entra no escopo](https://docs.asaas.com/docs/pci-dss-1)

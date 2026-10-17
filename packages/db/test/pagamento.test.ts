@@ -16,6 +16,7 @@ import {
   cobrancasParaLembrar,
   criarPedidoComCobranca,
   emCentavos,
+  devolverPagamentoForaDoPrazo,
   expirarVencidas,
   marcarLembrada,
   marcarPaga,
@@ -276,13 +277,52 @@ describe('o lembrete e a expiração', () => {
     await anotarIdDoProvedor(banco, { cobrancaId: paga.cobrancaId, idNoProvedor: 'pay_3' });
     await marcarPaga(banco, { idNoProvedor: 'pay_3', pagoEm: new Date() });
 
-    expect(await expirarVencidas(banco, new Date())).toBe(1);
+    const expiradas = await expirarVencidas(banco, new Date());
+
+    // Devolve as linhas, e não a contagem: quem chama precisa do id no
+    // provedor para matar o QR lá — sem isso o código segue pagável.
+    expect(expiradas).toHaveLength(1);
+    expect(expiradas[0]?.id).toBe(vencida.cobrancaId);
 
     const lidaVencida = await cobrancaPorReferencia(banco, comoSistema, vencida.referenciaPublica);
     const lidaPaga = await cobrancaPorReferencia(banco, comoSistema, paga.referenciaPublica);
 
     expect(lidaVencida?.estado).toBe('vencida');
     expect(lidaPaga?.estado).toBe('paga');
+  });
+});
+
+describe('o pagamento que chega depois do prazo', () => {
+  it('devolve a cobrança vencida, e só na primeira vez', async () => {
+    const criado = await criarPedidoComCobranca(
+      banco,
+      pedidoPadrao({ venceEm: new Date(Date.now() - 60_000) }),
+    );
+    await anotarIdDoProvedor(banco, { cobrancaId: criado.cobrancaId, idNoProvedor: 'pay_tarde' });
+    await expirarVencidas(banco, new Date());
+
+    const primeira = await devolverPagamentoForaDoPrazo(banco, 'pay_tarde');
+    const segunda = await devolverPagamentoForaDoPrazo(banco, 'pay_tarde');
+
+    expect(primeira?.id).toBe(criado.cobrancaId);
+    // A segunda entrega do mesmo pagamento não pode devolver de novo.
+    expect(segunda).toBeUndefined();
+
+    const lida = await cobrancaPorReferencia(banco, comoSistema, criado.referenciaPublica);
+    expect(lida?.estado).toBe('reembolsada');
+  });
+
+  it('não toca na cobrança paga, em nenhuma ordem de chamada', async () => {
+    const criado = await criarPedidoComCobranca(banco, pedidoPadrao());
+    await anotarIdDoProvedor(banco, { cobrancaId: criado.cobrancaId, idNoProvedor: 'pay_boa' });
+    await marcarPaga(banco, { idNoProvedor: 'pay_boa', pagoEm: new Date() });
+
+    // É o `where estado in ('vencida','cancelada')` que torna esta função
+    // incapaz de apagar um pagamento legítimo.
+    expect(await devolverPagamentoForaDoPrazo(banco, 'pay_boa')).toBeUndefined();
+
+    const lida = await cobrancaPorReferencia(banco, comoSistema, criado.referenciaPublica);
+    expect(lida?.estado).toBe('paga');
   });
 });
 

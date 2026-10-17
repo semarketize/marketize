@@ -334,7 +334,7 @@ describe('a proposta e o pagamento', () => {
       pedido({ propostaId: id, venceEm: new Date(Date.now() - 1000) }),
     );
 
-    expect(await expirarVencidas(banco, new Date())).toBe(1);
+    expect(await expirarVencidas(banco, new Date())).toHaveLength(1);
     expect((await propostaPorId(banco, id))?.estado).toBe('pendente');
     const [linha] = await conexao`select estado from pedidos_de_campanha`;
     expect(linha?.['estado']).toBe('cancelado');

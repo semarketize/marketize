@@ -1,6 +1,6 @@
 import { enviarTexto, type ConfiguracaoDeEnvio } from '@marketize/whatsapp';
 import { LEMBRETE_EM_MINUTOS } from '@marketize/core/cobranca';
-import type { CobrancaLida } from '@marketize/db';
+import type { CobrancaExpirada, CobrancaLida } from '@marketize/db';
 
 /**
  * O follow-up do minuto 20 e a expiração do minuto 30 — ADR-0018.
@@ -22,7 +22,18 @@ export type DependenciasDeLembrete = {
   cobrancasParaLembrar: (corte: Date) => Promise<CobrancaLida[]>;
   /** Marca o lembrete mandado. `false` quando outra passada já marcou. */
   marcarLembrada: (cobrancaId: string) => Promise<boolean>;
-  expirarVencidas: (agora: Date) => Promise<number>;
+  /** Devolve as que expiraram nesta passada, para o QU delas morrer no provedor. */
+  expirarVencidas: (agora: Date) => Promise<CobrancaExpirada[]>;
+  /**
+   * Cancela a cobrança no provedor. Ausente sem Asaas ligado.
+   *
+   * **Falha aqui não desfaz a expiração.** A cobrança já está vencida do nosso
+   * lado, e é esse estado que decide o produto; o cancelamento lá é o que
+   * fecha a porta do QR, e um erro nele vira log — a próxima passada não tenta
+   * de novo, porque a cobrança já saiu de `aberta`, então o caso que sobra é
+   * exatamente o que `tratarAtrasado` trata no webhook.
+   */
+  cancelarNoProvedor?: ((idNoProvedor: string) => Promise<void>) | undefined;
   telefoneDaConta: (accountId: string) => Promise<string | undefined>;
 };
 
@@ -79,5 +90,14 @@ export async function rodarLembretes(
 
   const expiradas = await deps.expirarVencidas(agora);
 
-  return { lembradas, expiradas };
+  for (const cobranca of expiradas) {
+    if (cobranca.idNoProvedor === null || deps.cancelarNoProvedor === undefined) continue;
+    try {
+      await deps.cancelarNoProvedor(cobranca.idNoProvedor);
+    } catch (erro) {
+      console.error(`[pagamento] a cobrança ${cobranca.id} venceu, mas o QR não morreu`, erro);
+    }
+  }
+
+  return { lembradas, expiradas: expiradas.length };
 }

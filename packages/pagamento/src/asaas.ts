@@ -153,6 +153,13 @@ export function provedorAsaas(configuracao: ConfiguracaoDoAsaas): ProvedorDePaga
       };
     },
 
+    async cancelar(idNoProvedor: string): Promise<void> {
+      // `DELETE` no Asaas é "remover a cobrança", e é o que invalida o QR.
+      // Cobrança já paga ele recusa — e recusar é o certo: cancelar o que já
+      // foi pago seria apagar o rastro de dinheiro que entrou.
+      await chamar(`/payments/${idNoProvedor}`, { method: 'DELETE' });
+    },
+
     async estadoDaCobranca(idNoProvedor: string): Promise<EstadoNoProvedor> {
       const json = (await chamar(`/payments/${idNoProvedor}`)) as { status?: string };
       return estadoDe(json.status);
