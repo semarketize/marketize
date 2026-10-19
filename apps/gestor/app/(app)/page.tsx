@@ -1,12 +1,8 @@
 import Link from 'next/link';
 import {
-  Alerta,
-  AreaCarregando,
   Avatar,
-  Botao,
   CabecalhoDePagina,
   Card,
-  Esqueleto,
   Metrica,
   NadaPendente,
   SecaoDePagina,
@@ -19,7 +15,6 @@ import { atendimentos, excecoes } from '../_dados/excecoes';
 import { LinhaDeAtividade } from './atividade/LinhaDeAtividade';
 import { CartaoDeExcecao } from './CartaoDeExcecao';
 import { idadeLegivel } from './idade';
-import { lerEstado, type PropsDePagina } from '../_dev/estado';
 
 export const metadata = { title: 'Supervisão · Gestor' };
 
@@ -64,13 +59,7 @@ export const metadata = { title: 'Supervisão · Gestor' };
  */
 const LIMITE_DA_HOME = 50;
 
-export default async function Fila({ searchParams }: PropsDePagina) {
-  const estado = lerEstado(await searchParams);
-
-  if (estado === 'carregando') return <FilaCarregando />;
-  if (estado === 'erro') return <FilaComErro />;
-  if (estado === 'vazio') return <FilaVazia />;
-
+export default async function Fila() {
   const [ABERTAS, ATENDENDO, ACOES, CONTAS] = await Promise.all([
     excecoes(),
     atendimentos(),
@@ -215,87 +204,6 @@ export default async function Fila({ searchParams }: PropsDePagina) {
           ))}
         </div>
       </SecaoDePagina>
-    </div>
-  );
-}
-
-function FilaVazia() {
-  return (
-    <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-8">
-      <CabecalhoDePagina
-        titulo="Supervisão"
-        descricao="O que os agentes estão fazendo na carteira, e o que precisa de você."
-      />
-
-      {/*
-        Nada esperando é boa notícia, e o §4 separa relato de convite: sem
-        caixa, sem ação primária. Dar a isto o mesmo peso de um estado vazio de
-        cliente transformaria "está tudo normal" em "algo faltando".
-
-        E o texto mudou junto com a política: com o ADR-0010, a ausência de
-        exceção deixou de significar "ninguém pediu nada" e passou a significar
-        "os agentes deram conta do que pediram" — que é o desfecho esperado,
-        não a exceção.
-      */}
-      <NadaPendente
-        titulo="Nada esperando decisão"
-        descricao="Os agentes estão dando conta do que os clientes pediram. Só chega aqui o que nenhum deles resolve — baixa confiança, erro de plataforma, teto estourado ou pedido sem ação mapeada."
-        saida={
-          <Link href="/atividade" className={elo}>
-            Ver o que eles fizeram
-          </Link>
-        }
-      />
-    </div>
-  );
-}
-
-function FilaCarregando() {
-  return (
-    <AreaCarregando rotulo="Carregando a fila">
-      <div className="flex flex-col gap-10">
-        <div className="flex flex-col gap-3">
-          <Esqueleto className="h-8 w-24" />
-          <Esqueleto className="h-4 w-96 max-w-full" />
-        </div>
-
-        <div className="grade-de-cartoes">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="flex flex-col gap-2">
-              <Esqueleto className="h-4 w-36" />
-              <Esqueleto className="h-8 w-24" />
-            </div>
-          ))}
-        </div>
-
-        {[0, 1].map((i) => (
-          <Esqueleto key={i} className="h-40 w-full rounded-container" />
-        ))}
-      </div>
-    </AreaCarregando>
-  );
-}
-
-function FilaComErro() {
-  return (
-    <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-6">
-      <CabecalhoDePagina titulo="Supervisão" />
-
-      {/*
-        Erro no painel de operação precisa dizer o que **não** parou: o
-        operador tem de saber se a promessa de 4h ainda está correndo.
-      */}
-      <Alerta tom="erro">
-        Não consegui carregar a fila. As solicitações continuam chegando e o relógio da promessa
-        continua correndo — o que falhou é a leitura desta tela.
-      </Alerta>
-
-      <div className="flex flex-wrap items-center gap-4">
-        <Botao variante="primaria">Tentar de novo</Botao>
-        <Link href="/auditoria" className={elo}>
-          Ver a auditoria
-        </Link>
-      </div>
     </div>
   );
 }

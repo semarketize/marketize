@@ -38,7 +38,7 @@ const config: NextConfig = {
   outputFileTracingRoot: join(__dirname, '../..'),
   // O design system é código-fonte TypeScript no monorepo, não um pacote
   // publicado — o Next precisa compilá-lo junto.
-  transpilePackages: ['@marketize/ui', '@marketize/fixtures'],
+  transpilePackages: ['@marketize/ui'],
   // typedRoutes fica desligado enquanto a Moldura receber `href` como string
   // — ela injeta o Link do Next em vez de importá-lo, para o design system
   // não conhecer o framework. Religar exige tipar a injeção.

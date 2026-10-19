@@ -50,3 +50,33 @@ describe('papelDoAtor', () => {
     expect(papelDoAtor(sistema)).toBeNull();
   });
 });
+
+/**
+ * **Toda ação do vocabulário tem rótulo em pt-BR na tela de auditoria.**
+ *
+ * O mapa da tela é aberto de propósito — ação nova cai no `??` e aparece com o
+ * nome técnico, feio e visível, em vez de sumir. Mas "feio e visível" é a rede
+ * de segurança, não o destino: três ações acrescentadas nesta fase chegaram à
+ * produção da tela como `operador.leu_atividade_dos_agentes`, e ninguém
+ * percebeu até alguém abrir a tela.
+ *
+ * Este teste vive no pacote do vocabulário, e não no app, porque é aqui que a
+ * ação nasce: quem acrescenta uma linha ao tipo é quem precisa ser lembrado.
+ */
+describe('o vocabulário e a tela não se separam', () => {
+  it('toda ação tem rótulo em `apps/gestor/app/_dados/auditoria.ts`', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { join, dirname } = await import('node:path');
+    const { fileURLToPath } = await import('node:url');
+
+    const raiz = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+    const tipos = readFileSync(join(raiz, 'packages/core/src/audit/tipos.ts'), 'utf8');
+    const tela = readFileSync(join(raiz, 'apps/gestor/app/_dados/auditoria.ts'), 'utf8');
+
+    const vocabulario = [...tipos.matchAll(/\| '([a-z_]+\.[a-z_]+)'/g)].map((m) => m[1]);
+    expect(vocabulario.length).toBeGreaterThan(10);
+
+    const semRotulo = vocabulario.filter((acao) => !tela.includes(`'${acao ?? ''}':`));
+    expect(semRotulo, 'ações sem rótulo em pt-BR').toEqual([]);
+  });
+});

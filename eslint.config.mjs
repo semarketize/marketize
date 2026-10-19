@@ -173,6 +173,41 @@ export default tseslint.config(
   },
 
   {
+    // **Nenhum fixture no gestor, nem por `_dados/`.**
+    //
+    // O bloco acima deixa `_dados/` de fora porque lá o fixture era a
+    // implementação que as consultas iriam substituir. No painel isso
+    // terminou: ele opera negócio de verdade, e dado de exemplo numa tela de
+    // operação não é andaime — é mentira sobre a conta de alguém.
+    //
+    // Esta regra é a segunda camada. A primeira é não haver mais import
+    // nenhum; esta impede o próximo de voltar sem querer, no dia em que uma
+    // tela nova precisar de "algo para mostrar enquanto isso".
+    files: ['apps/gestor/app/_dados/**/*.ts'],
+    ignores: [
+      // **Exceção com data de validade.** `/cursos` ainda lê o catálogo de
+      // fixture porque não existe tabela de curso — é a Fase 10, e a tarefa F2
+      // do plano de 16/10 tem como critério de aceite remover esta linha. Se
+      // ela ainda estiver aqui depois da F2, alguém esqueceu.
+      'apps/gestor/app/_dados/cursos.ts',
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@marketize/fixtures', '@marketize/fixtures/*'],
+              message:
+                'O painel do gestor opera negócio real: nenhuma tela dele mostra dado de exemplo. Se falta a consulta, ela é o trabalho — não o fixture.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+
+  {
     // `/estilo` é a exceção, e é uma exceção de propósito.
     //
     // A vitrine existe para avaliar componente contra dado **representativo e

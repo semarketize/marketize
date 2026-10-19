@@ -1,27 +1,12 @@
 import Link from 'next/link';
-import {
-  Alerta,
-  AreaCarregando,
-  CabecalhoDePagina,
-  Esqueleto,
-  NadaPendente,
-  SecaoDePagina,
-  elo,
-} from '@marketize/ui';
+import { CabecalhoDePagina, NadaPendente, SecaoDePagina, elo } from '@marketize/ui';
 import { atividade } from '../../_dados/atividade';
 import { contasPorId } from '../../_dados/contas';
 import { LinhaDeAtividade } from './LinhaDeAtividade';
-import { lerEstado, type PropsDePagina } from '../../_dev/estado';
 
 export const metadata = { title: 'Atividade dos agentes · Gestor' };
 
-export default async function Atividade({ searchParams }: PropsDePagina) {
-  const estado = lerEstado(await searchParams);
-
-  if (estado === 'carregando') return <AtividadeCarregando />;
-  if (estado === 'erro') return <AtividadeComErro />;
-  if (estado === 'vazio') return <AtividadeVazia />;
-
+export default async function Atividade() {
   const [ATIVIDADE, CONTAS] = await Promise.all([atividade(), contasPorId()]);
 
   if (ATIVIDADE.length === 0) return <AtividadeVazia />;
@@ -88,31 +73,6 @@ function AtividadeVazia() {
           </Link>
         }
       />
-    </div>
-  );
-}
-
-function AtividadeCarregando() {
-  return (
-    <AreaCarregando rotulo="Carregando atividade dos agentes">
-      <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-8">
-        <Esqueleto className="h-8 w-72 max-w-full" />
-        {[0, 1, 2].map((i) => (
-          <Esqueleto key={i} className="h-40 w-full rounded-container" />
-        ))}
-      </div>
-    </AreaCarregando>
-  );
-}
-
-function AtividadeComErro() {
-  return (
-    <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-6">
-      <CabecalhoDePagina titulo="Atividade dos agentes" />
-      <Alerta tom="erro">
-        Não consegui carregar o histórico. Os agentes continuam operando sob a política vigente —
-        use o KillSwitch da moldura se precisar interromper.
-      </Alerta>
     </div>
   );
 }

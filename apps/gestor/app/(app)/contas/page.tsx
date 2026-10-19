@@ -1,20 +1,15 @@
 import Link from 'next/link';
 import {
-  Alerta,
-  AreaCarregando,
   Avatar,
   CabecalhoDePagina,
-  Esqueleto,
   Metrica,
   NadaPendente,
   Tabela,
-  elo,
   type ColunaDeTabela,
 } from '@marketize/ui';
 import { contas, resumoDaCarteira } from '../../_dados/contas';
 import { type Conta } from '@marketize/core/dominio';
 import { SeloDaConta } from './estado-da-conta';
-import { lerEstado, type PropsDePagina } from '../../_dev/estado';
 
 export const metadata = { title: 'Contas · Gestor' };
 
@@ -48,12 +43,7 @@ const COLUNAS: Array<ColunaDeTabela<Conta>> = [
   { chave: 'fee', rotulo: 'Fee', numerica: true, celula: (c) => c.feeAplicado },
 ];
 
-export default async function Contas({ searchParams }: PropsDePagina) {
-  const estado = lerEstado(await searchParams);
-
-  if (estado === 'carregando') return <ContasCarregando />;
-  if (estado === 'erro') return <ContasComErro />;
-
+export default async function Contas() {
   // `ativas` passou a sair do resumo: "estado ativa" é jornada derivada, e
   // "com campanha no ar" é o que o cartão promete. Uma conta pode estar em
   // `ativa` com todas as campanhas pausadas.
@@ -66,7 +56,11 @@ export default async function Contas({ searchParams }: PropsDePagina) {
         descricao="Todas as contas de cliente. Abrir uma conta grava na auditoria."
       />
 
-      {estado !== 'vazio' ? (
+      {/*
+        O resumo some com a carteira vazia: quatro cartões de zero não dizem
+        nada e empurram o vazio honesto para fora da primeira tela.
+      */}
+      {RESUMO.contas > 0 ? (
         <section aria-label="Resumo da carteira" className="grade-de-cartoes">
           <Metrica rotulo="Contas" valor={String(RESUMO.contas)} apoio="na carteira" />
           <Metrica rotulo="Ativas" valor={String(RESUMO.ativas)} apoio="com campanha no ar" />
@@ -83,7 +77,7 @@ export default async function Contas({ searchParams }: PropsDePagina) {
       <Tabela
         rotulo="Contas de cliente"
         colunas={COLUNAS}
-        itens={estado === 'vazio' ? [] : CONTAS}
+        itens={CONTAS}
         chaveDe={(c) => c.id}
         vazio={
           <NadaPendente
@@ -92,42 +86,6 @@ export default async function Contas({ searchParams }: PropsDePagina) {
           />
         }
       />
-    </div>
-  );
-}
-
-function ContasCarregando() {
-  return (
-    <AreaCarregando rotulo="Carregando contas">
-      <div className="flex flex-col gap-10">
-        <Esqueleto className="h-8 w-40" />
-        <div className="grade-de-cartoes">
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="flex flex-col gap-2">
-              <Esqueleto className="h-4 w-28" />
-              <Esqueleto className="h-8 w-24" />
-            </div>
-          ))}
-        </div>
-        {/* A forma do resultado: linhas de tabela na altura confortável. */}
-        {[0, 1, 2, 3, 4].map((i) => (
-          <Esqueleto key={i} className="h-(--densidade-confortavel) w-full rounded-campo" />
-        ))}
-      </div>
-    </AreaCarregando>
-  );
-}
-
-function ContasComErro() {
-  return (
-    <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-6">
-      <CabecalhoDePagina titulo="Contas" />
-      <Alerta tom="erro">
-        Não consegui carregar a carteira. Nenhuma conta foi alterada — isto afeta só a leitura.
-      </Alerta>
-      <Link href="/" className={elo}>
-        Voltar para a fila
-      </Link>
     </div>
   );
 }

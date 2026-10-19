@@ -1,9 +1,6 @@
 import Link from 'next/link';
 import {
-  Alerta,
-  AreaCarregando,
   CabecalhoDePagina,
-  Esqueleto,
   NadaPendente,
   Selo,
   Tabela,
@@ -19,7 +16,6 @@ import {
   type PeriodoDaTrilha,
 } from '../../_dados/auditoria';
 import { type EntradaDeAuditoria } from '@marketize/core/dominio';
-import { lerEstado, type PropsDePagina } from '../../_dev/estado';
 import { FiltrosDaTrilha } from './FiltrosDaTrilha';
 
 export const metadata = { title: 'Auditoria · Gestor' };
@@ -59,12 +55,12 @@ const COLUNAS: Array<ColunaDeTabela<EntradaDeAuditoria>> = [
   { chave: 'alvo', rotulo: 'Alvo', secundaria: true, celula: (e) => e.alvo },
 ];
 
-export default async function Auditoria({ searchParams }: PropsDePagina) {
+export default async function Auditoria({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const params = await searchParams;
-  const estado = lerEstado(params);
-
-  if (estado === 'carregando') return <AuditoriaCarregando />;
-  if (estado === 'erro') return <AuditoriaComErro />;
 
   const periodo = periodoDe(params);
   const ator = umValor(params['ator']);
@@ -91,7 +87,7 @@ export default async function Auditoria({ searchParams }: PropsDePagina) {
       <Tabela
         rotulo="Registro de auditoria"
         colunas={COLUNAS}
-        itens={estado === 'vazio' ? [] : AUDITORIA}
+        itens={AUDITORIA}
         chaveDe={(e) => e.id}
         densidade="compacta"
         vazio={
@@ -147,37 +143,4 @@ function periodoDe(params: Record<string, string | string[] | undefined>): Perio
 /** O App Router entrega `string | string[]`; `?ator=a&ator=b` vira o primeiro. */
 function umValor(bruto: string | string[] | undefined): string | undefined {
   return Array.isArray(bruto) ? bruto[0] : bruto;
-}
-
-function AuditoriaCarregando() {
-  return (
-    <AreaCarregando rotulo="Carregando a auditoria">
-      <div className="flex flex-col gap-8">
-        <Esqueleto className="h-8 w-40" />
-        {[0, 1, 2, 3, 4, 5].map((i) => (
-          <Esqueleto key={i} className="h-(--densidade-compacta) w-full rounded-campo" />
-        ))}
-      </div>
-    </AreaCarregando>
-  );
-}
-
-function AuditoriaComErro() {
-  return (
-    <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-6">
-      <CabecalhoDePagina titulo="Auditoria" />
-      {/*
-        Aqui o erro tem peso diferente: auditoria indisponível é um problema de
-        conformidade, não de conveniência. O texto diz que o registro continua
-        sendo gravado — é a informação que a pessoa precisa.
-      */}
-      <Alerta tom="erro">
-        Não consegui carregar o registro. A gravação continua acontecendo no banco — o que falhou é
-        a leitura, e nada foi perdido.
-      </Alerta>
-      <Link href="/" className={elo}>
-        Voltar para a fila
-      </Link>
-    </div>
-  );
 }

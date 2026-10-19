@@ -1,9 +1,8 @@
-import { Suspense, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { redirect } from 'next/navigation';
 import { ProvedorDeAvisos } from '@marketize/ui';
 import { lerSessao, sessaoBloqueada } from '../_dados/sessao';
 import { Menu } from './Menu';
-import { BarraDeDesenvolvimento } from '../_dev/AlternadorDeEstado';
 import { contas } from '../_dados/contas';
 import { interruptorGeral } from '../_dados/controles';
 import { quantasAbertas } from '../_dados/excecoes';
@@ -62,15 +61,6 @@ export default async function LayoutDoApp({ children }: { children: ReactNode })
         nomesDasContas={nomesDasContas}
         interrompido={interruptor.escritaPausada}
       >
-        {/*
-          `Suspense` porque o alternador lê a URL com `useSearchParams`, e sem
-          a fronteira o Next é obrigado a renderizar a árvore inteira sob
-          demanda.
-        */}
-        <Suspense fallback={null}>
-          <BarraDeDesenvolvimento />
-        </Suspense>
-
         {children}
       </Menu>
     </ProvedorDeAvisos>

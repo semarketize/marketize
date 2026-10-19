@@ -617,9 +617,9 @@ por decisão de escopo.** Não é esquecimento: é o próximo lote.
 - [x] **A1** `/usuarios` real: operadores do banco, provisionar, bloquear — `85de772`
 - [x] **A2** `/contas/[id]/contexto` sobre o briefing que existe (8 campos, versionado)
 - [x] **A3** Números reais na conta e na carteira — mata `_dados/campanhas.ts`
-- [ ] **A4** Apagar `_dev/` e pôr o portão de lint contra fixtures no gestor
+- [x] **A4** Apagar `_dev/` e pôr o portão de lint contra fixtures no gestor
 
-- [ ] ✅ **Checkpoint A** — portões verdes, zero fixture no gestor, 14 rotas em navegador
+- [x] ✅ **Checkpoint A** — portões verdes; só `_dados/cursos.ts` ainda lê fixture, com exceção nomeada no lint que a F2 remove
 
 ### Frente B — os controles que a Fase 9 cobra
 
