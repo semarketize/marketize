@@ -284,11 +284,18 @@ describe('a proposta e o SIM', () => {
 });
 
 describe('as campanhas da conta, para a tela e para a conversa', () => {
-  async function subida(accountId = contaA) {
+  async function subida(
+    accountId = contaA,
+    especificacao: Record<string, unknown> = {
+      assunto: 'bolo de pote',
+      objetivo: 'mensagens',
+      postId: 'post_a',
+    },
+  ) {
     const { propostaId } = await gravarProposta(banco, {
       accountId,
       contatoId: contatoA,
-      especificacao: { nome: 'Padaria Souza · bolo', objetivo: 'mensagens', postId: 'post_a' },
+      especificacao,
       resumo: 'r',
     });
     const aceita = await aceitarProposta(banco, {
@@ -311,11 +318,17 @@ describe('as campanhas da conta, para a tela e para a conversa', () => {
     expect(vistas).toHaveLength(1);
     expect(vistas[0]).toMatchObject({
       estado: 'no_ar',
-      nome: 'Padaria Souza · bolo',
+      nome: 'bolo de pote',
       objetivo: 'mensagens',
       idNaMeta: 'camp_1',
       verbaTotalCentavos: 14000,
     });
+  });
+
+  it('proposta anterior a 19/10/2026, que guardava `nome`, continua legível', async () => {
+    await subida(contaA, { nome: 'Padaria Souza · bolo', objetivo: 'mensagens' });
+    const vistas = await campanhasDaConta(banco, comoClienteA, contaA);
+    expect(vistas[0]?.nome).toBe('Padaria Souza · bolo');
   });
 
   it('o cliente não vê a campanha de outra conta, nem pedindo por ela', async () => {

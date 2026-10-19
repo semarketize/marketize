@@ -39,6 +39,7 @@ export {
   type EspecificacaoDaCampanha,
   type Progresso,
 } from './campanha';
+export { MARCA, nomeNaMeta, nomeDoNivel, type DadosDoNome } from './nomenclatura';
 export {
   metricasDaCampanha,
   estadoNaMeta,

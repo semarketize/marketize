@@ -548,6 +548,11 @@ export type CampanhaGravada = {
   termino: Date;
   /** O id da campanha na Meta, quando ela chegou a ser criada lá. */
   idNaMeta: string | undefined;
+  /**
+   * Como a campanha se chama **para o cliente**: só o assunto ("bolo de
+   * pote"). O nome dela na Meta é outro — leva a marca `MKTZE`, o objetivo e
+   * o período, e é montado em `@marketize/ads`, na subida.
+   */
   nome: string;
   objetivo: 'mensagens' | 'alcance' | 'visitas_ao_perfil';
   postId: string | undefined;
@@ -575,7 +580,15 @@ export async function campanhasDaConta(
       .orderBy(desc(campanhas.criadaEm));
 
     return linhas.map(({ c, especificacao }) => {
-      const esp = especificacao as { nome?: string; objetivo?: string; postId?: string };
+      // `nome` é como o campo se chamava antes de 19/10/2026, quando ele
+      // guardava "Padaria Souza · bolo de pote". As propostas daquela época
+      // continuam legíveis por aqui.
+      const esp = especificacao as {
+        assunto?: string;
+        nome?: string;
+        objetivo?: string;
+        postId?: string;
+      };
       const progresso = c.progresso as { campanhaId?: string };
       return {
         id: c.id,
@@ -585,7 +598,7 @@ export async function campanhasDaConta(
         inicio: c.inicio,
         termino: c.termino,
         idNaMeta: progresso.campanhaId,
-        nome: esp.nome ?? 'Campanha',
+        nome: esp.assunto ?? esp.nome ?? 'Campanha',
         objetivo: (esp.objetivo ?? 'mensagens') as CampanhaGravada['objetivo'],
         postId: esp.postId,
         criadaEm: c.criadaEm,

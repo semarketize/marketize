@@ -307,7 +307,12 @@ export async function tratarPedido(ctx: Contexto, pedido: PedidoDeCampanha): Pro
     contaId: conexao.contaDeAnuncioId!,
     paginaId: conexao.paginaId!,
     instagramId: conexao.instagramId!,
-    nome: `${ctx.nomeDoNegocio} · ${avaliado.valores.oQueAnunciar}`.slice(0, 200),
+    // Só o assunto. O nome do negócio sai daqui por dois motivos: na Meta a
+    // campanha já nasce dentro da conta de anúncio *dele*, e na conversa o
+    // negócio é nomeado pela frase que cerca o nome ("a campanha *bolo de
+    // pote* da *Padaria Souza*"). O nome estruturado da Meta é montado por
+    // `nomeNaMeta`, na hora de subir, quando a data de início existe.
+    assunto: avaliado.valores.oQueAnunciar,
     objetivo: avaliado.valores.objetivo as Objetivo,
     verbaTotalEmCentavos: avaliado.valores.verbaTotalEmCentavos,
     idadeMinima: avaliado.valores.idadeMinima,
@@ -650,7 +655,7 @@ async function cobrarAntesDeSubir(
   const criado = await criarPedidoComCobranca(ctx.banco, {
     accountId: ctx.accountId,
     verbaDeclarada: verba,
-    briefing: { origem: 'conversa', campanha: especificacao.nome },
+    briefing: { origem: 'conversa', campanha: especificacao.assunto },
     valor: resultado.aCobrar,
     pontosBase: resultado.pontosBase,
     saldoConsumido: resultado.saldoUsado,
@@ -900,7 +905,7 @@ async function subirNaMeta(
         contaId: especificacao.contaId,
         paginaId: especificacao.paginaId,
         instagramId: especificacao.instagramId,
-        nome: especificacao.nome,
+        assunto: especificacao.assunto,
         objetivo: especificacao.objetivo,
         verbaTotalEmCentavos: especificacao.verbaTotalEmCentavos,
         inicio,

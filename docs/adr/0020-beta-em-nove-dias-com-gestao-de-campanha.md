@@ -186,3 +186,54 @@ A cobrança da taxa, a pausa e os resultados estão construídos e testados com 
 8. **Os resultados são lidos da Meta na hora**, campanha por campanha, pelo id que o SIM gravou — sem varredura da conta. O que conta como resultado de cada objetivo fica a validar na primeira campanha real, como os nomes de `OBJETIVOS`.
 9. **Em aberto, para o Marco:** o "Subir campanha" do portal (`/anuncios`) ainda tem o caminho antigo, que cobra um pedido que nenhum código transforma em campanha. Ele não é alcançável em produção hoje — a tela mostra o estado vazio —, mas precisa de decisão antes de a `/anuncios` ligar dado real: **o modal passa a só mandar o pedido para a conversa** (recomendação: é onde a cobrança agora acontece, e mantém um caminho só para o dinheiro), ou o pedido pago no portal passa a ser consumido pelo SIM.
 10. **Fica para depois:** o aviso de renovação no fim do ciclo (precisa de modelo de mensagem aprovado na Meta, porque sai fora da janela de 24 horas) e o cartão (ADR-0018).
+
+## Emenda — 19/10/2026: a campanha do agente tem nome padronizado na Meta
+
+Pedido do Marco: identificar sem esforço, dentro da conta do cliente, o que foi
+subido pelo nosso agente.
+
+**O nome é a única marca que sobrevive lá.** A campanha nasce na conta de
+anúncio *do cliente*, ao lado do que ele ou uma agência anterior já subiu à mão,
+e a Meta não tem campo de "criado por" — nem a nossa `app_id` aparece na
+listagem. Sem padrão no nome, separar o que é nosso é conferir campanha por
+campanha.
+
+O formato, nos quatro níveis que criamos (campanha, conjunto, criativo,
+anúncio):
+
+```
+MKTZE - ENGAGEMENT | WHATSAPP | 2026-10-14 a 2026-10-31 | bolo de pote
+```
+
+O que ficou decidido no caminho, e por quê:
+
+1. **O nome é montado dentro de `subirCampanha`, não por quem chama.** Um nome
+   que o worker monta e passa é um nome que um caminho novo pode esquecer de
+   montar. A `EspecificacaoDaCampanha` recebe só o **assunto** — "bolo de pote",
+   nas palavras do cliente — e o nome estruturado é derivado ali, no único lugar
+   que fala com a Graph API. Não existe caminho que suba campanha sem a marca.
+2. **O objetivo e o destino saem do mapa `OBJETIVOS`**, não de uma tabela nova:
+   quando o teste contra a conta real (T0.2) corrigir um objetivo, o nome
+   acompanha sozinho. O prefixo `OUTCOME_` é cortado porque é igual nos três e
+   não informa nada. O mapa saiu para `objetivos.ts` — `campanha.ts` e
+   `nomenclatura.ts` precisam dele, e juntos num arquivo se importariam em
+   círculo.
+3. **Alcance diz o que otimiza, porque não manda para lugar nenhum.** O segundo
+   campo é o `destination_type` da Meta (`WHATSAPP`, `INSTAGRAM_PROFILE`); o
+   alcance não tem, e no lugar vai o `optimization_goal` (`REACH`).
+4. **A data é ano-mês-dia, e é a de Brasília.** Ano-mês-dia é a única grafia que
+   ordena certo quando o Gerenciador ordena por nome. O fuso é o mesmo cuidado
+   do PIX: sem ele, campanha criada às 22h nasce com a data de amanhã no nome.
+5. **Este nome não é o que o cliente lê.** Na conversa a campanha se chama só
+   pelo assunto — "a campanha *bolo de pote* da *Padaria Souza*" —, e o nome do
+   negócio **saiu** do nome da campanha: na Meta a conta de anúncio já é o
+   negócio, e na conversa a frase que cerca o nome já o diz. Antes desta emenda
+   o campo guardava "Padaria Souza · bolo de pote", e a conversa dizia "a
+   campanha *Padaria Souza · bolo de pote* da *Padaria Souza*".
+6. **A proposta guarda `assunto`; as de antes guardam `nome`.** A especificação
+   vive em `jsonb`, e as propostas gravadas antes de hoje continuam legíveis —
+   `campanhasDaConta` lê `assunto ?? nome`.
+7. **O assunto é cortado em 60 caracteres, e perde barra e quebra de linha.**
+   Ele vem de texto livre que o modelo extraiu da conversa; um ` | ` ali
+   confundiria o separador dos campos. O nome inteiro nunca passa de 130
+   caracteres.

@@ -1,5 +1,3 @@
-import type { Graph, Parametros } from './graph';
-
 /**
  * Subir uma campanha na conta do cliente — ADR-0020 §6 e §7.
  *
@@ -13,26 +11,11 @@ import type { Graph, Parametros } from './graph';
  * está aqui segue a documentação de 2025–2026; o erro da Meta, quando vier,
  * chega legível em `ErroDaMeta.message`.
  */
-export type Objetivo = 'mensagens' | 'alcance' | 'visitas_ao_perfil';
+import type { Graph, Parametros } from './graph';
+import { nomeDoNivel, nomeNaMeta } from './nomenclatura';
+import { OBJETIVOS, type Objetivo } from './objetivos';
 
-/** O que cada objetivo vira na Meta — num lugar só, para o teste real ajustar um mapa e não a lógica. */
-export const OBJETIVOS: Record<
-  Objetivo,
-  { campanha: string; otimizacao: string; destino?: string; chamada?: object }
-> = {
-  mensagens: {
-    campanha: 'OUTCOME_ENGAGEMENT',
-    otimizacao: 'CONVERSATIONS',
-    destino: 'WHATSAPP',
-    chamada: { type: 'WHATSAPP_MESSAGE', value: { app_destination: 'WHATSAPP' } },
-  },
-  alcance: { campanha: 'OUTCOME_AWARENESS', otimizacao: 'REACH' },
-  visitas_ao_perfil: {
-    campanha: 'OUTCOME_TRAFFIC',
-    otimizacao: 'VISIT_INSTAGRAM_PROFILE',
-    destino: 'INSTAGRAM_PROFILE',
-  },
-};
+export { OBJETIVOS, type Objetivo } from './objetivos';
 
 export type Local =
   | { tipo: 'raio'; latitude: number; longitude: number; raioKm: number }
@@ -49,7 +32,15 @@ export type EspecificacaoDaCampanha = {
   contaId: string;
   paginaId: string;
   instagramId: string;
-  nome: string;
+  /**
+   * Sobre o que é a campanha, nas palavras do cliente ("bolo de pote").
+   *
+   * **Não é o nome que vai para a Meta.** O nome lá é montado por
+   * `nomeNaMeta`, aqui dentro, com a marca `MKTZE`, o objetivo, o destino e o
+   * período — e é montado aqui exatamente para não haver caminho que suba uma
+   * campanha sem a marca.
+   */
+  assunto: string;
   objetivo: Objetivo;
   /**
    * O teto: orçamento total da campanha, nos centavos da moeda da conta. É a
@@ -95,6 +86,7 @@ export async function subirCampanha(
 ): Promise<Progresso> {
   const atual: Progresso = { ...progresso };
   const mapa = OBJETIVOS[espec.objetivo];
+  const nome = nomeNaMeta(espec);
 
   const passo = async (mudanca: Progresso) => {
     Object.assign(atual, mudanca);
@@ -103,7 +95,7 @@ export async function subirCampanha(
 
   if (atual.campanhaId === undefined) {
     const { id } = await graph.escrever<{ id: string }>(`${espec.contaId}/campaigns`, token, {
-      name: espec.nome,
+      name: nome,
       objective: mapa.campanha,
       status: 'PAUSED',
       special_ad_categories: [],
@@ -127,7 +119,7 @@ export async function subirCampanha(
 
   if (atual.conjuntoId === undefined) {
     const { id } = await graph.escrever<{ id: string }>(`${espec.contaId}/adsets`, token, {
-      name: `${espec.nome} · público`,
+      name: nomeDoNivel(nome, 'público'),
       campaign_id: atual.campanhaId,
       status: 'PAUSED',
       billing_event: 'IMPRESSIONS',
@@ -156,14 +148,14 @@ export async function subirCampanha(
     const { id } = await graph.escrever<{ id: string }>(
       `${espec.contaId}/adcreatives`,
       token,
-      criativo(espec, atual.imagemHash),
+      criativo(espec, nome, atual.imagemHash),
     );
     await passo({ criativoId: id });
   }
 
   if (atual.anuncioId === undefined) {
     const { id } = await graph.escrever<{ id: string }>(`${espec.contaId}/ads`, token, {
-      name: `${espec.nome} · anúncio`,
+      name: nomeDoNivel(nome, 'anúncio'),
       adset_id: atual.conjuntoId,
       creative: { creative_id: atual.criativoId },
       status: 'PAUSED',
@@ -227,12 +219,16 @@ function publico(espec: EspecificacaoDaCampanha): Parametros[string] {
   };
 }
 
-function criativo(espec: EspecificacaoDaCampanha, imagemHash: string | undefined): Parametros {
+function criativo(
+  espec: EspecificacaoDaCampanha,
+  nome: string,
+  imagemHash: string | undefined,
+): Parametros {
   const chamada = OBJETIVOS[espec.objetivo].chamada;
 
   if (espec.criativo.tipo === 'post') {
     return {
-      name: `${espec.nome} · criativo`,
+      name: nomeDoNivel(nome, 'criativo'),
       object_id: espec.paginaId,
       instagram_user_id: espec.instagramId,
       source_instagram_media_id: espec.criativo.postId,
@@ -241,7 +237,7 @@ function criativo(espec: EspecificacaoDaCampanha, imagemHash: string | undefined
   }
 
   return {
-    name: `${espec.nome} · criativo`,
+    name: nomeDoNivel(nome, 'criativo'),
     object_story_spec: {
       page_id: espec.paginaId,
       instagram_user_id: espec.instagramId,

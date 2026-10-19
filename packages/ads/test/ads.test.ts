@@ -8,6 +8,7 @@ import {
   type EspecificacaoDaCampanha,
   type Progresso,
 } from '../src/campanha';
+import { nomeNaMeta } from '../src/nomenclatura';
 
 type Chamada = { metodo: string; caminho: string; corpo: Record<string, string> };
 
@@ -36,7 +37,7 @@ const ESPEC: EspecificacaoDaCampanha = {
   contaId: 'act_1',
   paginaId: 'pg1',
   instagramId: 'ig1',
-  nome: 'Padaria Souza · bolo de pote',
+  assunto: 'bolo de pote',
   objetivo: 'mensagens',
   verbaTotalEmCentavos: 30000,
   inicio: new Date('2026-10-14T12:00:00Z'),
@@ -92,6 +93,20 @@ describe('subir a campanha', () => {
     });
     expect(JSON.stringify(chamadas)).not.toContain('instagram_actor_id');
     expect(gravados.length).toBeGreaterThanOrEqual(5);
+  });
+
+  it('os quatro níveis nascem com a marca, e nenhum caminho os nomeia sem ela', async () => {
+    const { graph, chamadas } = metaDeMentira(respostasNormais);
+
+    await subirCampanha(graph, 't', ESPEC, {}, async () => {});
+
+    const nomes = chamadas.filter((c) => c.corpo['name'] !== undefined).map((c) => c.corpo['name']);
+    expect(nomes).toEqual([
+      'MKTZE - ENGAGEMENT | WHATSAPP | 2026-10-14 a 2026-10-31 | bolo de pote',
+      'MKTZE - ENGAGEMENT | WHATSAPP | 2026-10-14 a 2026-10-31 | bolo de pote | público',
+      'MKTZE - ENGAGEMENT | WHATSAPP | 2026-10-14 a 2026-10-31 | bolo de pote | criativo',
+      'MKTZE - ENGAGEMENT | WHATSAPP | 2026-10-14 a 2026-10-31 | bolo de pote | anúncio',
+    ]);
   });
 
   it('retomada depois de cair no meio não cria uma segunda campanha', async () => {
@@ -274,5 +289,51 @@ describe('as métricas e o estado de uma campanha (B9)', () => {
     expect(chamadas).toEqual([
       { metodo: 'POST', caminho: 'camp_1', corpo: { access_token: 't', status: 'ACTIVE' } },
     ]);
+  });
+});
+
+describe('o nome na Meta', () => {
+  const BASE = {
+    objetivo: 'mensagens' as const,
+    inicio: new Date('2026-10-14T12:00:00Z'),
+    termino: new Date('2026-10-31T23:59:00Z'),
+    assunto: 'bolo de pote',
+  };
+
+  it('cada objetivo diz para onde manda, e o alcance diz o que otimiza', () => {
+    expect(nomeNaMeta(BASE)).toBe(
+      'MKTZE - ENGAGEMENT | WHATSAPP | 2026-10-14 a 2026-10-31 | bolo de pote',
+    );
+    expect(nomeNaMeta({ ...BASE, objetivo: 'visitas_ao_perfil' })).toContain(
+      'MKTZE - TRAFFIC | INSTAGRAM_PROFILE |',
+    );
+    expect(nomeNaMeta({ ...BASE, objetivo: 'alcance' })).toContain('MKTZE - AWARENESS | REACH |');
+  });
+
+  it('a data é a de Brasília, não a do UTC', () => {
+    // 02:30 em Londres é 23:30 do dia anterior aqui. Sem o fuso, a campanha
+    // criada à noite nasceria com a data de amanhã no nome.
+    expect(nomeNaMeta({ ...BASE, inicio: new Date('2026-10-15T02:30:00Z') })).toContain(
+      '| 2026-10-14 a ',
+    );
+  });
+
+  it('assunto com quebra de linha, barra e espaço dobrado não quebra os campos', () => {
+    const nome = nomeNaMeta({ ...BASE, assunto: ' bolo\n de  pote | promoção ' });
+    expect(nome.split(' | ')).toHaveLength(4);
+    expect(nome.endsWith('| bolo de pote promoção')).toBe(true);
+  });
+
+  it('assunto comprido é cortado, e o resto do nome continua inteiro', () => {
+    const nome = nomeNaMeta({ ...BASE, assunto: 'a'.repeat(200) });
+    expect(nome.startsWith('MKTZE - ENGAGEMENT | WHATSAPP | 2026-10-14 a 2026-10-31 | ')).toBe(
+      true,
+    );
+    expect(nome.length).toBeLessThanOrEqual(130);
+    expect(nome.endsWith('…')).toBe(true);
+  });
+
+  it('assunto vazio não deixa o nome terminar no separador', () => {
+    expect(nomeNaMeta({ ...BASE, assunto: '   ' }).endsWith('| campanha')).toBe(true);
   });
 });

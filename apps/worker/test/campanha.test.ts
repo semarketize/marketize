@@ -478,6 +478,12 @@ describe('o SIM', () => {
     ]);
     // O teto: orçamento total da campanha igual ao confirmado, lido de volta.
     expect(escritas()[0]?.corpo.get('lifetime_budget')).toBe('14000');
+    // A marca: a campanha nasce na conta do cliente com o nome padronizado, e
+    // o conjunto, o criativo e o anúncio herdam o mesmo nome.
+    expect(escritas()[0]?.corpo.get('name')).toMatch(
+      /^MKTZE - ENGAGEMENT \| WHATSAPP \| \d{4}-\d{2}-\d{2} a \d{4}-\d{2}-\d{2} \| bolo de pote$/,
+    );
+    expect(escritas()[1]?.corpo.get('name')).toContain('MKTZE - ENGAGEMENT');
     expect(chamadasMeta.some((c) => c.metodo === 'GET' && c.caminho === 'camp_1')).toBe(true);
     // O criativo é o post escolhido, com Instagram e Página juntos (ADR-0012).
     const criativo = escritas()[2]?.corpo;
