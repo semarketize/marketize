@@ -256,3 +256,139 @@ describe('nomear contas de uma lista', () => {
     expect(await nomesDasContas(banco, [])).toEqual(new Map());
   });
 });
+
+/**
+ * O dinheiro do ciclo na carteira.
+ *
+ * A lista mostrava `—` em verba e taxa para toda conta, que é placeholder com
+ * outro nome. O que estes testes guardam é que o número venha do mesmo
+ * conjunto de cobranças que `estadoDoCiclo` usa — as duas divergirem seria a
+ * lista contradizendo a conta aberta — e que conta sem movimento mostre zero
+ * de verdade, não o de outra.
+ */
+describe('o ciclo corrente na carteira', () => {
+  const emJaneiro = new Date('2026-01-20T12:00:00Z');
+
+  async function campanhaCom(accountId: string, estado: string): Promise<void> {
+    const [contato] = await conexao<Array<{ id: string }>>`
+      insert into contatos (telefone, nome_do_perfil)
+      values (${'+5531' + String(Math.floor(Math.random() * 900000000) + 100000000)}, 'Teste')
+      returning id`;
+    const [proposta] = await conexao<Array<{ id: string }>>`
+      insert into propostas_de_campanha
+        (account_id, contato_id, especificacao, resumo, estado, expira_em)
+      values (${accountId}, ${contato?.id ?? ''}, '{}'::jsonb, 'Proposta', 'aceita',
+              now() + interval '1 day')
+      returning id`;
+    await conexao`
+      insert into campanhas
+        (account_id, proposta_id, estado, conta_de_anuncio_id, verba_total_centavos,
+         inicio, termino)
+      values (${accountId}, ${proposta?.id ?? ''}, ${estado}, 'act_1', 100000,
+              now(), now() + interval '7 days')`;
+  }
+
+  async function cobrancaPaga(
+    accountId: string,
+    competencia: string,
+    verbaDeclarada: string,
+    taxa: string,
+    saldoConsumido = '0.00',
+  ): Promise<void> {
+    const [pedido] = await conexao<Array<{ id: string }>>`
+      insert into pedidos_de_campanha (account_id, verba_declarada, estado)
+      values (${accountId}, ${verbaDeclarada}, 'pago') returning id`;
+    await conexao`
+      insert into cobrancas
+        (account_id, pedido_id, competencia, estado, valor, saldo_consumido,
+         verba_gerada_no_ciclo, referencia_publica, vence_em, pago_em)
+      values (${accountId}, ${pedido?.id ?? ''}, ${competencia}, 'paga', ${taxa},
+              ${saldoConsumido}, '0.00', ${'ref-' + String(Math.random()).slice(2)}, now() + interval '1 day', now())`;
+  }
+
+  it('soma a verba taxável e a taxa paga, por conta', async () => {
+    await cobrancaPaga(padaria, '2026-01-01', '1000.00', '300.00');
+    await cobrancaPaga(padaria, '2026-01-01', '500.00', '150.00');
+    await cobrancaPaga(clinica, '2026-01-01', '2000.00', '500.00');
+
+    const lida = await carteira(banco, operador, emJaneiro);
+    const porNome = new Map(lida.map((c) => [c.nome, c]));
+
+    expect(porNome.get('Padaria Souza')).toMatchObject({
+      verbaTaxavelNoCicloEmReais: 1500,
+      taxaPagaNoCicloEmReais: 450,
+      competencia: '2026-01-01',
+    });
+    expect(porNome.get('Clínica Bom Sorriso')).toMatchObject({
+      verbaTaxavelNoCicloEmReais: 2000,
+      taxaPagaNoCicloEmReais: 500,
+    });
+  });
+
+  /** Zero é zero de verdade — não o `—` que a fixture punha em toda linha. */
+  it('conta sem movimento no ciclo mostra zero, e não o número de outra', async () => {
+    await cobrancaPaga(padaria, '2026-01-01', '1000.00', '300.00');
+
+    const lida = await carteira(banco, operador, emJaneiro);
+    expect(lida.find((c) => c.nome === 'Loja Nova')).toMatchObject({
+      verbaTaxavelNoCicloEmReais: 0,
+      taxaPagaNoCicloEmReais: 0,
+    });
+  });
+
+  it('o ciclo é o mês de calendário, e o mês passado não entra', async () => {
+    await cobrancaPaga(padaria, '2025-12-01', '9000.00', '2000.00');
+    await cobrancaPaga(padaria, '2026-01-01', '1000.00', '300.00');
+
+    const lida = await carteira(banco, operador, emJaneiro);
+    expect(lida.find((c) => c.nome === 'Padaria Souza')?.verbaTaxavelNoCicloEmReais).toBe(1000);
+  });
+
+  /**
+   * A mesma subtração de `estadoDoCiclo`: o que veio da verba sem taxa não
+   * conta como investimento taxável. As duas divergirem faria a lista
+   * contradizer a conta aberta.
+   */
+  it('o que veio da verba sem taxa não entra na verba taxável', async () => {
+    await cobrancaPaga(padaria, '2026-01-01', '1000.00', '210.00', '300.00');
+
+    const lida = await carteira(banco, operador, emJaneiro);
+    expect(lida.find((c) => c.nome === 'Padaria Souza')?.verbaTaxavelNoCicloEmReais).toBe(700);
+  });
+
+  it('cobrança aberta não conta — só a paga', async () => {
+    const [pedido] = await conexao<Array<{ id: string }>>`
+      insert into pedidos_de_campanha (account_id, verba_declarada, estado)
+      values (${padaria}, '800.00', 'aguardando_pagamento') returning id`;
+    await conexao`
+      insert into cobrancas
+        (account_id, pedido_id, competencia, estado, valor, saldo_consumido,
+         verba_gerada_no_ciclo, referencia_publica, vence_em)
+      values (${padaria}, ${pedido?.id ?? ''}, '2026-01-01', 'aberta', '240.00', '0.00', '0.00',
+              ${'ref-aberta-' + String(Math.random()).slice(2)}, now() + interval '1 day')`;
+
+    const lida = await carteira(banco, operador, emJaneiro);
+    expect(lida.find((c) => c.nome === 'Padaria Souza')?.taxaPagaNoCicloEmReais).toBe(0);
+  });
+
+  it('conta campanhas no ar, e não as que ainda estão subindo', async () => {
+    await campanhaCom(padaria, 'no_ar');
+    await campanhaCom(padaria, 'no_ar');
+    await campanhaCom(padaria, 'subindo');
+    await campanhaCom(clinica, 'pausada');
+
+    const lida = await carteira(banco, operador, emJaneiro);
+    const porNome = new Map(lida.map((c) => [c.nome, c]));
+    expect(porNome.get('Padaria Souza')?.campanhasNoAr).toBe(2);
+    expect(porNome.get('Clínica Bom Sorriso')?.campanhasNoAr).toBe(0);
+  });
+
+  it('e o enriquecimento continua sem gravar linha própria', async () => {
+    await cobrancaPaga(padaria, '2026-01-01', '1000.00', '300.00');
+    await conexao`delete from audit_log`;
+
+    await carteira(banco, operador, emJaneiro);
+    const [contagem] = await conexao`select count(*)::int as n from audit_log`;
+    expect(contagem?.['n']).toBe(1);
+  });
+});

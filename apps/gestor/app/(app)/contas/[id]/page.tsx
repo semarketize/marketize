@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { CabecalhoDePagina, Card, Metrica, SecaoDePagina, TituloDeCard, elo } from '@marketize/ui';
 import { carregarConta } from './dados';
-import { campanhasDaConta } from '../../../_dados/campanhas';
 import { abertasDaConta } from '../../../_dados/solicitacoes';
 import { atividadeDaConta } from '../../../_dados/atividade';
 import { painelDaConta } from '../../../_dados/intervencao';
@@ -25,8 +24,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
  */
 export default async function VisaoGeralDaConta({ params }: { params: Promise<{ id: string }> }) {
   const { conta } = await carregarConta(params);
-  const [campanhas, pendentes, atividade] = await Promise.all([
-    campanhasDaConta(conta.id),
+  const [pendentes, atividade] = await Promise.all([
     // **Conta, não lista.** Trazer o histórico inteiro para medir o
     // comprimento dele gravaria `operador.leu_excecoes_da_conta` — uma leitura
     // do que o cliente escreveu — para quem só olhou um cartão de número.
@@ -35,7 +33,11 @@ export default async function VisaoGeralDaConta({ params }: { params: Promise<{ 
   ]);
   const [painel, operador] = await Promise.all([painelDaConta(conta.id), operadorDaSessao()]);
 
-  const ativas = campanhas.filter((c) => c.estado === 'ativa').length;
+  // **Do mesmo `painelDaConta` que a aba de campanhas usa**, e não de uma
+  // segunda fonte: a visão geral contava campanhas de fixture enquanto a aba
+  // ao lado já lia o banco, e as duas telas discordavam sobre a mesma conta.
+  const campanhas = painel?.campanhas ?? [];
+  const ativas = campanhas.filter((c) => c.estado === 'no_ar').length;
   const aguardando = atividade.filter((a) => a.desfecho === 'aguardando').length;
 
   return (

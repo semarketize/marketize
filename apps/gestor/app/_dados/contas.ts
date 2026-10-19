@@ -2,6 +2,7 @@ import 'server-only';
 
 import { cache } from 'react';
 
+import { faixaDe } from '@marketize/core/taxa';
 import type { Conta, EstadoDaConta } from '@marketize/core/dominio';
 import { carteira, type ContaNaCarteira } from '@marketize/db';
 import { banco } from './banco';
@@ -41,6 +42,71 @@ export const contas = cache(async (): Promise<Conta[]> => {
   if (operador === undefined) return [];
   return (await carteira(banco(), operador)).map(paraTela);
 });
+
+export type ResumoDaCarteira = {
+  contas: number;
+  /** Com ao menos uma campanha no ar agora. */
+  ativas: number;
+  /** Verba taxável declarada no ciclo corrente, somada. Já formatada. */
+  verbaSobGestao: string;
+  /** Taxa de gestão cobrada no ciclo, somada. Já formatada. */
+  feeDoCiclo: string;
+  /** A fração média efetiva — fee sobre verba. `—` quando não houve verba. */
+  feeMedio: string;
+  /** O mês por extenso, para o apoio do cartão. */
+  mes: string;
+};
+
+/**
+ * Os números do topo de `/contas`.
+ *
+ * **Eram dois literais na página**: `R$ 8.550,00` e `R$ 1.653,50`, com o apoio
+ * dizendo "setembro". Ficavam parados enquanto a tabela embaixo mudava — e um
+ * número de dinheiro que não acompanha a lista ao lado é pior que número
+ * nenhum.
+ *
+ * Soma em reais, a partir de `ContaNaCarteira`, e não dos textos já
+ * formatados da tabela: somar `"R$ 1.500,00"` exige desmontar a formatação, e
+ * é onde o centavo se perde.
+ */
+export async function resumoDaCarteira(): Promise<ResumoDaCarteira> {
+  const operador = await operadorDaSessao();
+  if (operador === undefined) return VAZIO;
+
+  const linhas = await carteira(banco(), operador);
+  const verba = linhas.reduce((total, l) => total + l.verbaTaxavelNoCicloEmReais, 0);
+  const fee = linhas.reduce((total, l) => total + l.taxaPagaNoCicloEmReais, 0);
+  const competencia = linhas[0]?.competencia;
+
+  return {
+    contas: linhas.length,
+    ativas: linhas.filter((l) => l.campanhasNoAr > 0).length,
+    verbaSobGestao: verba > 0 ? emReais(verba) : SEM_DADO,
+    feeDoCiclo: fee > 0 ? emReais(fee) : SEM_DADO,
+    // A média efetiva, e não a faixa: com contas em faixas diferentes, nenhuma
+    // faixa descreve a carteira. Zero de verba não tem média — dividir por
+    // zero ali viraria `NaN%` na tela.
+    feeMedio: verba > 0 ? `${((fee / verba) * 100).toFixed(1).replace('.', ',')}% médio` : SEM_DADO,
+    mes: competencia === undefined ? SEM_DADO : mesPorExtenso(competencia),
+  };
+}
+
+const VAZIO: ResumoDaCarteira = {
+  contas: 0,
+  ativas: 0,
+  verbaSobGestao: SEM_DADO,
+  feeDoCiclo: SEM_DADO,
+  feeMedio: SEM_DADO,
+  mes: SEM_DADO,
+};
+
+/** `2026-10-01` vira `outubro`. O ano fica de fora: o cartão é do ciclo corrente. */
+function mesPorExtenso(competencia: string): string {
+  return new Date(`${competencia}T12:00:00-03:00`).toLocaleDateString('pt-BR', {
+    timeZone: 'America/Sao_Paulo',
+    month: 'long',
+  });
+}
 
 /** `undefined` para id inexistente. Quem chama decide entre 404 e outra saída. */
 export async function conta(id: string): Promise<Conta | undefined> {
@@ -82,13 +148,36 @@ function paraTela(linha: ContaNaCarteira): Conta {
     cidade: linha.ondeFica ?? SEM_DADO,
     estado: ESTADO_DA_JORNADA[linha.jornada],
     verbaMensal: linha.verbaMensalEmReais === null ? SEM_DADO : emReais(linha.verbaMensalEmReais),
-    // A taxa depende do ciclo de cobrança, que entra com as telas de dinheiro.
-    // Enquanto não entra, a coluna diz que não sabe em vez de inventar um
-    // número — valor errado sobre taxa é pior que coluna vazia.
-    feeAplicado: SEM_DADO,
-    faixaDeFee: SEM_DADO,
+    // **Estas duas diziam `—` para toda conta**, e placeholder é dado
+    // demonstrativo com outro nome. Agora saem do ciclo corrente: o que foi
+    // cobrado de taxa este mês, e em que faixa o acumulado caiu.
+    //
+    // Conta sem movimento no ciclo continua com `—`, e aí é verdade: não
+    // houve taxa, e a faixa de um acumulado zero não existe.
+    feeAplicado:
+      linha.taxaPagaNoCicloEmReais > 0 ? emReais(linha.taxaPagaNoCicloEmReais) : SEM_DADO,
+    faixaDeFee: faixaPorExtenso(linha.verbaTaxavelNoCicloEmReais),
     desde: emData(linha.criadaEm),
   };
+}
+
+/**
+ * A faixa em que o acumulado do ciclo caiu, por extenso.
+ *
+ * **Pelo acumulado, nunca por uma cobrança isolada** — é o invariante do
+ * ADR-0009, e é o mesmo `faixaDe` que a cobrança usa. Reimplementar a tabela
+ * aqui seria a tela e o cálculo discordando sobre em que faixa o cliente está.
+ *
+ * Acumulado zero não tem faixa: o cliente não investiu nada este mês, e
+ * mostrar "40%" ali anunciaria uma cobrança que não existe. Acima de R$ 1
+ * milhão a tabela não tem percentual publicado — é encaminhamento comercial, e
+ * a tela diz isso em vez de inventar um número.
+ */
+function faixaPorExtenso(acumuladoEmReais: number): string {
+  if (acumuladoEmReais <= 0) return SEM_DADO;
+  const pontosBase = faixaDe(Math.round(acumuladoEmReais * 100));
+  if (pontosBase === undefined) return 'negociada';
+  return `${(pontosBase / 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
 }
 
 /**
