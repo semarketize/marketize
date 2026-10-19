@@ -614,8 +614,8 @@ por decisão de escopo.** Não é esquecimento: é o próximo lote.
 
 ### Frente A — só dado real
 
-- [ ] **A1** `/usuarios` real: operadores do banco, provisionar, bloquear
-- [ ] **A2** `/contas/[id]/contexto` sobre o briefing que existe (8 campos, versionado)
+- [x] **A1** `/usuarios` real: operadores do banco, provisionar, bloquear — `85de772`
+- [x] **A2** `/contas/[id]/contexto` sobre o briefing que existe (8 campos, versionado)
 - [ ] **A3** Números reais na conta e na carteira — mata `_dados/campanhas.ts`
 - [ ] **A4** Apagar `_dev/` e pôr o portão de lint contra fixtures no gestor
 

@@ -80,7 +80,10 @@ export type Acao =
   | 'operador.leu_atividade_dos_agentes'
   // A lista de quem tem acesso ao painel. "Quem viu a lista de quem pode ver
   // tudo" é precisamente o que uma trilha existe para responder.
-  | 'operador.leu_equipe';
+  | 'operador.leu_equipe'
+  // O briefing e o plano de uma conta. É o que o cliente respondeu sobre o
+  // próprio negócio, no texto dele — mesmo peso de `operador.leu_conversa`.
+  | 'operador.leu_contexto_do_negocio';
 
 /** O que sofreu a ação. Serializa como `account:uuid`, formato estável para busca. */
 export type Alvo =
