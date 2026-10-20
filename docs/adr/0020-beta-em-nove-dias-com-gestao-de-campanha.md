@@ -237,3 +237,40 @@ O que ficou decidido no caminho, e por quê:
    Ele vem de texto livre que o modelo extraiu da conversa; um ` | ` ali
    confundiria o separador dos campos. O nome inteiro nunca passa de 130
    caracteres.
+
+## Registro de construção — 20/10/2026: o que o teste real ensinou sobre o público
+
+Duas campanhas foram recusadas pela Meta na conta de teste, as duas com a
+mesma mensagem: *"O raio geográfico selecionado por você não está dentro dos
+limites especificados."* É o primeiro achado do T0.2 que não era nosso erro de
+lógica, mas uma regra da Meta que não estava em nenhum lugar do código.
+
+1. **Os dois jeitos de mirar um lugar têm limites diferentes, e a diferença é
+   grande.** `custom_locations` (latitude e longitude) aceita **1 a 80 km**;
+   `cities` (a chave de uma cidade) aceita **17 a 80 km** — 10 a 50 milhas.
+   Está em parágrafos separados da *Basic Targeting*, e nós tratávamos os dois
+   com a mesma régua de `LIMITES_DA_CAMPANHA` (1 a 50 km, padrão 5).
+2. **O que mudou entre as campanhas que passaram e as que falharam não foi o
+   raio: foi a Página.** As de 14/10 e 17/10 usaram `custom_locations`, porque
+   a Página conectada tinha endereço, e ali 5 km é válido. A Página reconectada
+   em 20/10 não tem endereço, a mira caiu na cidade, e o mesmo 5 km passou a
+   ser ilegal. Uma condição de dado do cliente trocando o caminho do código é
+   exatamente o tipo de bug que teste com dublê não pega — o dublê tinha
+   endereço.
+3. **O piso é aplicado em dois lugares, e cada um tem uma razão diferente.**
+   Em `packages/ads`, dentro da única função que monta o público, para nenhum
+   caminho novo repetir a recusa. E em `localDa`, no worker, **antes do
+   resumo**: a pessoa confirma um texto, e subir 17 km depois de ela ter lido
+   5 entrega um público três vezes maior do que o aprovado. A frase diz o
+   porquê, porque "por que 17?" é a pergunta imediata de quem pediu 5 — e diz
+   também a saída, que é pôr endereço na Página.
+4. **Toda subida que falha no meio deixava lixo na conta do cliente.** A
+   campanha é o primeiro passo e o conjunto vem depois; a recusa do raio
+   deixava uma campanha pausada e vazia no Gerenciador de quem nem soube que
+   ela nasceu — uma por tentativa, duas naquela tarde. Nada gastava, porque
+   tudo nasce `PAUSED`, mas a mensagem de falha promete que nada foi mexido.
+   Agora o `catch` apaga o que nasceu, **e só o que nunca ligou**: com
+   `ligada` no progresso, a campanha está no ar e quem decide o destino dela é
+   o cliente.
+5. **O teto de 50 km de `LIMITES_DA_CAMPANHA` fica como está.** A Meta aceita
+   80, mas 50 é decisão de produto para negócio local, não limite de API.

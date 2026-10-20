@@ -1,7 +1,9 @@
 import {
   ErroDaMeta,
   TetoNaoConfere,
+  apagarCampanha,
   chaveDaCidade,
+  RAIO_MINIMO_DA_CIDADE_KM,
   decifrar,
   metricasDaCampanha,
   pausar,
@@ -422,9 +424,25 @@ async function localDa(
   const token = decifrar(conexao.tokenCifrado, ctx.meta.chaveDosTokens);
   const chave = await chaveDaCidade(ctx.meta.graph, token, valores.cidade);
   if (chave === undefined) return undefined;
+
+  /*
+    Sem endereço na Página, a mira é a cidade — e aí o raio da Meta começa em
+    17 km (`RAIO_MINIMO_DA_CIDADE_KM`). O piso é aplicado **aqui**, antes do
+    resumo, e não só na borda da Meta: a pessoa confirma um texto, e o texto
+    tem de dizer o raio que vai valer. Subir 17 km depois de ela ter lido 5 é
+    entregar um público três vezes maior do que o que ela aprovou.
+
+    E a frase diz o porquê, porque "por que 17?" é a pergunta imediata de
+    quem pediu 5.
+  */
+  const raioKm = Math.max(valores.raioKm, RAIO_MINIMO_DA_CIDADE_KM);
+  const porque =
+    raioKm === valores.raioKm
+      ? ''
+      : ` (${String(RAIO_MINIMO_DA_CIDADE_KM)} km é o menor raio que a Meta aceita em volta de uma cidade; para um raio menor, a sua Página precisa ter endereço)`;
   return {
-    local: { tipo: 'cidade', chave, raioKm: valores.raioKm },
-    descricao: `${valores.cidade} e até ${String(valores.raioKm)} km em volta`,
+    local: { tipo: 'cidade', chave, raioKm },
+    descricao: `${valores.cidade} e até ${String(raioKm)} km em volta${porque}`,
   };
 }
 
@@ -887,6 +905,40 @@ async function devolverTaxa(
     : '';
 }
 
+/**
+ * A campanha que nasceu e não chegou a ligar sai da conta do cliente.
+ *
+ * A subida cria a campanha primeiro e só liga os três níveis no fim, então uma
+ * recusa no conjunto ou no criativo deixava uma campanha pausada e vazia no
+ * Gerenciador de quem nem soube que ela existiu — uma por tentativa. Nada
+ * gastava, mas a frase que a pessoa lê quando falha diz "nada foi ligado nem
+ * gasto", e campanha vazia na conta dela desmente a parte não dita.
+ *
+ * **Só apaga o que nunca ligou.** O estado vem do nosso `progresso`, gravado
+ * passo a passo: com `ligada`, a campanha está no ar e quem decide o destino
+ * dela é o cliente, nunca este `catch`.
+ *
+ * O id apagado continua no `progresso` gravado, de propósito: ele é o registro
+ * do que a gente criou naquela tentativa, e é por ele que se confere no
+ * Gerenciador que a limpeza aconteceu.
+ */
+async function limparOQueNasceu(
+  ctx: Contexto,
+  conexao: ConexaoMeta,
+  progresso: Progresso,
+): Promise<void> {
+  // Só o que nasceu e nunca ligou. Com `ligada`, a campanha está no ar e quem
+  // decide o destino dela é o cliente, nunca este `catch`.
+  if (progresso.campanhaId === undefined || progresso.ligada === true) return;
+  try {
+    const token = decifrar(conexao.tokenCifrado, ctx.meta.chaveDosTokens);
+    await apagarCampanha(ctx.meta.graph, token, progresso.campanhaId);
+  } catch (erro) {
+    // Lixo que fica é incômodo; aviso de falha que não sai é o produto.
+    console.error('[campanha:limpeza] não consegui apagar na Meta', erro);
+  }
+}
+
 /* ─────────────────────────────── A subida ─────────────────────────────── */
 
 async function subirNaMeta(
@@ -896,6 +948,10 @@ async function subirNaMeta(
   campanhaId: string,
   { inicio, termino, aoFalhar }: { inicio: Date; termino: Date; aoFalhar?: () => Promise<string> },
 ): Promise<void> {
+  // O `catch` precisa saber o que já nasceu para poder apagá-lo, e o progresso
+  // só volta de `subirCampanha` quando ela **não** falha. Guardado aqui, ele
+  // sobrevive à exceção.
+  let nasceu: Progresso = {};
   try {
     const token = decifrar(conexao.tokenCifrado, ctx.meta.chaveDosTokens);
     const progresso = await subirCampanha(
@@ -916,7 +972,10 @@ async function subirNaMeta(
         criativo: { tipo: 'post', postId: especificacao.postId },
       },
       {},
-      (atual: Progresso) => registrarProgressoDaCampanha(ctx.banco, campanhaId, atual),
+      (atual: Progresso) => {
+        nasceu = atual;
+        return registrarProgressoDaCampanha(ctx.banco, campanhaId, atual);
+      },
     );
     await concluirCampanha(ctx.banco, { campanhaId, estado: 'no_ar' });
 
@@ -931,6 +990,7 @@ async function subirNaMeta(
   } catch (erro) {
     const detalhe = erro instanceof Error ? erro.message : String(erro);
     console.error(`[campanha:falhou] conta ${ctx.accountId}, campanha ${campanhaId}: ${detalhe}`);
+    await limparOQueNasceu(ctx, conexao, nasceu);
     await concluirCampanha(ctx.banco, {
       campanhaId,
       estado: 'falhou',

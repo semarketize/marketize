@@ -157,6 +157,9 @@ function metaDublê(): typeof fetch {
         ],
       });
     }
+    if (caminho === 'search' && url.searchParams.get('type') === 'adgeolocation') {
+      return json({ data: [{ key: '267730', country_code: 'BR' }] });
+    }
     if (metodo === 'POST' && caminho.endsWith('/campaigns')) return json({ id: 'camp_1' });
     if (metodo === 'GET' && caminho === 'camp_1') {
       return json({ lifetime_budget: '14000' });
@@ -306,6 +309,34 @@ async function conectar() {
   });
 }
 
+/** A mesma conexão, mas com a Página sem endereço — a mira cai na cidade. */
+async function conectarSemEnderecoNaPagina() {
+  await gravarConexaoMeta(banco, {
+    accountId: CONTA,
+    tokenCifrado: cifrar('token-do-cliente', CHAVE),
+    tipoDeToken: 'USER',
+    tokenExpiraEm: undefined,
+    escopos: ['ads_management'],
+    usuarioMetaId: 'u1',
+    opcoes: {
+      contas: [{ id: 'act_111', nome: 'Padaria Souza', moeda: 'BRL', status: 1 }],
+      paginas: [
+        {
+          id: 'pg_1',
+          nome: 'Padaria Souza',
+          instagram: { id: 'ig_1', usuario: 'padariasouza' },
+          local: undefined,
+        },
+      ],
+    },
+  });
+  await escolherAtivosDaMeta(banco, {
+    accountId: CONTA,
+    contaDeAnuncioId: 'act_111',
+    paginaId: 'pg_1',
+  });
+}
+
 /** Com a cobrança ligada: pede a campanha, escolhe o post e deixa a proposta pendente. */
 async function chegarAPropostaComCobranca() {
   modelo.responder(proposta(PEDIDO, 'Vou te mostrar seus posts.'));
@@ -444,6 +475,61 @@ describe('o pedido de campanha', () => {
       verbaTotalEmCentavos: 14000,
       local: { tipo: 'raio', raioKm: 3 },
     });
+  });
+
+  /*
+    Duas campanhas foram recusadas em 20/10/2026 com "o raio geográfico
+    selecionado por você não está dentro dos limites especificados": a Página
+    conectada não tinha endereço, a mira caiu na cidade, e em volta de uma
+    cidade a Meta só aceita de 17 a 80 km. As campanhas de antes passavam
+    porque a Página tinha endereço, e ali 3 km é válido.
+  */
+  it('Página sem endereço: a proposta já diz o raio que a Meta aceita, e por quê', async () => {
+    await conectarSemEnderecoNaPagina();
+    await isentar();
+    await chegarAProposta();
+
+    const resumo = enviadas.at(-1) ?? '';
+    expect(resumo).toContain('17 km em volta');
+    expect(resumo).toContain('a sua Página precisa ter endereço');
+    expect(resumo).not.toContain('3 km em volta');
+  });
+
+  it('subida recusada no meio: a campanha que nasceu sai da conta do cliente', async () => {
+    await conectar();
+    await isentar();
+    await chegarAProposta();
+    // O conjunto é o primeiro passo depois da campanha, e é onde a recusa do
+    // raio aparecia.
+    falharEm = '/adsets';
+    await webhook()(post('SIM'));
+
+    const apagadas = chamadasMeta.filter((c) => c.metodo === 'DELETE');
+    expect(apagadas.map((c) => c.caminho)).toEqual(['camp_1']);
+    const [campanha] = await conexao`select estado from campanhas`;
+    expect(campanha?.['estado']).toBe('falhou');
+  });
+
+  it('campanha que já ligou nunca é apagada por uma falha posterior', async () => {
+    await conectar();
+    await isentar();
+    await chegarAProposta();
+    await webhook()(post('SIM'));
+
+    expect(chamadasMeta.some((c) => c.metodo === 'DELETE')).toBe(false);
+    const [campanha] = await conexao`select estado from campanhas`;
+    expect(campanha?.['estado']).toBe('no_ar');
+  });
+
+  it('Página sem endereço: a Meta recebe a cidade com o raio do piso', async () => {
+    await conectarSemEnderecoNaPagina();
+    await isentar();
+    await chegarAProposta();
+    await webhook()(post('SIM'));
+
+    const conjunto = escritas().find((c) => c.caminho.endsWith('/adsets'));
+    expect(conjunto?.corpo.get('targeting')).toContain('"radius":17');
+    expect(conjunto?.corpo.get('targeting')).toContain('"key":"267730"');
   });
 
   it('abaixo do piso, o sistema explica o mínimo e não grava proposta', async () => {

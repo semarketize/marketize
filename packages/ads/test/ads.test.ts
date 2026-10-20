@@ -9,6 +9,7 @@ import {
   type Progresso,
 } from '../src/campanha';
 import { nomeNaMeta } from '../src/nomenclatura';
+import { RAIO_MINIMO_DA_CIDADE_KM, raioValido } from '../src/campanha';
 import { revogarAcesso } from '../src/oauth';
 
 type Chamada = { metodo: string; caminho: string; corpo: Record<string, string> };
@@ -363,5 +364,40 @@ describe('devolver as permissões', () => {
       name: 'ErroDaMeta',
       tipo: 'token',
     });
+  });
+});
+
+describe('o raio que a Meta aceita', () => {
+  /*
+    Dois jeitos de mirar, dois limites: um ponto de latitude e longitude aceita
+    de 1 a 80 km; a chave de uma cidade, de 17 a 80. Mandar 5 km numa cidade é
+    o que recusou duas campanhas em 20/10/2026.
+  */
+  it('em volta de um endereço, o raio pedido é o raio mandado', () => {
+    const local = { tipo: 'raio' as const, latitude: -12.2, longitude: -38.9, raioKm: 3 };
+    expect(raioValido(local)).toBe(3);
+  });
+
+  it('em volta de uma cidade, sobe para o piso da Meta', () => {
+    expect(raioValido({ tipo: 'cidade', chave: '267730', raioKm: 5 })).toBe(
+      RAIO_MINIMO_DA_CIDADE_KM,
+    );
+    expect(raioValido({ tipo: 'cidade', chave: '267730', raioKm: 40 })).toBe(40);
+  });
+
+  it('o piso chega no público que vai para a Meta, não só na função', async () => {
+    const { graph, chamadas } = metaDeMentira(respostasNormais);
+
+    await subirCampanha(
+      graph,
+      't',
+      { ...ESPEC, local: { tipo: 'cidade', chave: '267730', raioKm: 5 } },
+      {},
+      async () => {},
+    );
+
+    const conjunto = chamadas.find((c) => c.caminho.endsWith('/adsets'));
+    expect(conjunto?.corpo['targeting']).toContain(`"radius":${String(RAIO_MINIMO_DA_CIDADE_KM)}`);
+    expect(conjunto?.corpo['targeting']).toContain('"key":"267730"');
   });
 });

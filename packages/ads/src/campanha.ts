@@ -21,6 +21,31 @@ export type Local =
   | { tipo: 'raio'; latitude: number; longitude: number; raioKm: number }
   | { tipo: 'cidade'; chave: string; raioKm: number };
 
+/**
+ * O raio em volta de uma **cidade** começa em 17 km na Meta.
+ *
+ * Os dois jeitos de mirar um lugar têm limites diferentes, e a documentação os
+ * põe em parágrafos separados: `custom_locations` (um ponto de latitude e
+ * longitude) aceita **1 a 80 km**; `cities` (a chave de uma cidade) aceita
+ * **17 a 80 km** — 10 a 50 milhas.
+ *
+ * Isto custou duas campanhas recusadas em 20/10/2026, com a mensagem "o raio
+ * geográfico selecionado por você não está dentro dos limites especificados".
+ * As campanhas anteriores tinham passado porque a Página do cliente tinha
+ * endereço, e endereço vira `custom_locations`, onde 5 km é válido. Uma Página
+ * sem endereço cai na cidade, e o mesmo 5 km passa a ser ilegal.
+ *
+ * **O piso é aplicado aqui, no único lugar que monta o público**, para nenhum
+ * caminho novo repetir a recusa. Quem monta a proposta aplica o mesmo piso
+ * antes, para o texto que a pessoa confirma dizer o raio verdadeiro.
+ */
+export const RAIO_MINIMO_DA_CIDADE_KM = 17;
+
+/** O raio que a Meta aceita para este jeito de mirar o lugar. */
+export function raioValido(local: Local): number {
+  return local.tipo === 'cidade' ? Math.max(local.raioKm, RAIO_MINIMO_DA_CIDADE_KM) : local.raioKm;
+}
+
 export type Criativo =
   /** Um post que já está no Instagram: o anúncio herda curtidas e comentários (RF-54). */
   | { tipo: 'post'; postId: string }
@@ -175,6 +200,27 @@ export async function subirCampanha(
   return atual;
 }
 
+/**
+ * Apaga uma campanha — só a que nunca chegou a ligar.
+ *
+ * **Existe porque toda subida que falha no meio deixava lixo na conta do
+ * cliente.** A campanha é o primeiro passo, e o conjunto ou o criativo podem
+ * ser recusados depois dela: o que sobrava era uma campanha pausada, vazia, no
+ * Gerenciador de quem nem soube que ela nasceu. Duas tentativas, duas
+ * campanhas. Nada gastava — tudo nasce `PAUSED` —, mas "nada foi alterado na
+ * sua conta" é o que a gente promete quando falha, e sujeira é alteração.
+ *
+ * Quem chama confere que nada foi ligado. Melhor-esforço: apagar o lixo nunca
+ * vale derrubar o aviso da falha.
+ */
+export async function apagarCampanha(
+  graph: Graph,
+  token: string,
+  campanhaId: string,
+): Promise<void> {
+  await graph.apagar(campanhaId, token);
+}
+
 export async function pausar(graph: Graph, token: string, campanhaId: string): Promise<void> {
   await graph.escrever(campanhaId, token, { status: 'PAUSED' });
 }
@@ -205,7 +251,11 @@ function publico(espec: EspecificacaoDaCampanha): Parametros[string] {
         }
       : {
           cities: [
-            { key: espec.local.chave, radius: espec.local.raioKm, distance_unit: 'kilometer' },
+            {
+              key: espec.local.chave,
+              radius: raioValido(espec.local),
+              distance_unit: 'kilometer',
+            },
           ],
         };
 

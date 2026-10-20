@@ -30,7 +30,10 @@ export {
 } from './descoberta';
 export {
   OBJETIVOS,
+  RAIO_MINIMO_DA_CIDADE_KM,
+  raioValido,
   subirCampanha,
+  apagarCampanha,
   pausar,
   retomar,
   TetoNaoConfere,
