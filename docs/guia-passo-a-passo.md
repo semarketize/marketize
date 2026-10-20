@@ -332,12 +332,16 @@ pnpm db:migrate
 
 ---
 
-## Parte 8 — Publicar o que eu fiz (5 minutos)
+## Parte 8 — Publicar o que eu fiz (nada para você fazer)
 
-Quando eu disser "pronto para publicar":
+*Atualizada em 20/10/2026.* **A publicação é automática e você não precisa clicar em nada.** Os três sites estão ligados à branch `main` do GitHub com implantação automática: todo envio para a `main` dispara o build dos três, e em uns dois minutos está no ar.
 
-1. Me peça: **"faz o commit e o push"**. Eu salvo no GitHub com a descrição certa.
-2. Na Hostinger, em cada site (`app`, `gestor`, `worker`) → **Node.js** → **Implantar** (ou **Rebuild**), para a Hostinger pegar a versão nova.
+O que isso quer dizer na prática:
+
+1. Me peça: **"faz o commit e o push"**. Eu salvo no GitHub e envio para a `main`.
+2. Eu acompanho os três builds pela API da Hostinger e te digo quando terminaram, com o número do commit que está no ar.
+
+> **Por que isso já deu confusão.** Eu trabalho numa branch separada (`fase-3/agente-com-ia`), e commit nela **não publica nada** — só o que chega na `main` publica. Em 20/10 havia 19 commits parados na branch, e coisas que pareciam quebradas em produção já estavam consertadas aqui. Quando você pedir publicação, eu levo para a `main` e confiro.
 
 ---
 
@@ -517,3 +521,41 @@ Então ela aparece quando essa branch for para a `main` — o que leva junto tod
 | O passo 2 diz que o papel não existe | O passo 1 não funcionou. Rode ele de novo e me avise. |
 | A página da feira parou de abrir | Me avise na hora. Ela volta tirando a variável `DATABASE_URL` que você acabou de pôr — sem ela a página funciona, só volta a gravar no arquivo. |
 | Fiz um cadastro de teste sem querer | Me avise. **Não existe botão de apagar lead** (foi decisão de desenho: exclusão passa por um caminho que registra quem apagou). Eu removo pelo banco. |
+
+---
+
+## Parte 13 — O agendador do PIX (5 minutos, e é o último pendente do dinheiro)
+
+*Criada em 20/10/2026, quando a chave de produção do Asaas entrou.*
+
+Há uma porta no worker, `/tarefas/lembretes`, que faz três coisas que ninguém mais faz:
+
+- manda o **lembrete do minuto 20**, quando o PIX está perto de vencer;
+- **expira** a cobrança não paga depois de 30 minutos;
+- **mata o QR Code** da cobrança expirada no Asaas.
+
+Essa porta está de pé e protegida (eu conferi: ela responde `401` sem token, que é o certo). **Falta só alguém bater nela de minuto em minuto** — e esse alguém é o agendador da Hostinger. Sem ele, o QR do PIX continua pagável para sempre, muito depois de o prazo ter passado.
+
+> **Por que isso ficou urgente só agora.** Com o sandbox, um PIX pagável para sempre era dinheiro de mentira. Com a chave de produção, é dinheiro de verdade entrando depois do prazo — o caso que o sistema já sabe devolver, mas que é melhor não acontecer.
+
+**O que fazer:**
+
+1. Em [hpanel.hostinger.com](https://hpanel.hostinger.com), vá em **Hospedagem** → o plano → menu **Avançado** → **Tarefas Cron** (*Cron Jobs*).
+2. **Adicionar nova tarefa cron.**
+3. Em **Tipo de comando**, escolha **Comando personalizado** (ou *Custom command*).
+4. Em **Comando**, cole a linha abaixo, trocando `COLE_O_TOKEN_AQUI` pelo valor que está no seu `.env`, na linha `TAREFAS_TOKEN=` (copie o que vem depois do `=`, sem espaços):
+
+```
+curl -fsS -X POST -H "Authorization: Bearer COLE_O_TOKEN_AQUI" https://worker.semarketize.com/tarefas/lembretes
+```
+
+5. Em **Intervalo**, escolha **personalizado** e use: `*/5 * * * *` — a cada cinco minutos. Se o painel só oferecer opções prontas, escolha a de **5 minutos**.
+6. Salve e **me avise**. Eu confiro na próxima cobrança que o lembrete saiu e que a expiração rodou.
+
+**Como saber que deu certo sem esperar um PIX:** o painel mostra a saída da última execução. A nossa porta responde com uma linha curta de `ok`. Se aparecer `token recusado`, o token foi colado errado — é o erro mais comum, e costuma ser um espaço no fim.
+
+| Se aparecer | O que significa |
+|---|---|
+| `token recusado` | O token do comando é diferente do da Hostinger. Copie de novo do `.env`, sem espaços. |
+| `503` ou `indisponível` | A variável `TAREFAS_TOKEN` saiu do site `worker.semarketize.com`. Me avise. |
+| Nada, saída vazia | A tarefa não rodou ainda. Espere cinco minutos. |
