@@ -12,7 +12,20 @@ export type ContextoDeRequisicao =
   | { papel: 'cliente'; accountId: string; userId: string }
   | { papel: 'operador' | 'admin'; userId: string }
   /** Trabalho server-side sem usuário: cadastro, webhook, ingestão. */
-  | { papel: 'sistema'; motivo: string };
+  | { papel: 'sistema'; motivo: string }
+  /**
+   * A página pública de captação — `finc.semarketize.com`.
+   *
+   * **É o papel mais estreito do produto, e isso é o desenho.** Ele não tem
+   * privilégio em tabela nenhuma: tem `execute` em `registrar_lead` e mais
+   * nada (migration 0012). Um servidor de captação comprometido por inteiro
+   * consegue criar lead, e não consegue ler um — nem o que acabou de criar.
+   *
+   * Ele entra aqui, na união fechada, em vez de abrir um caminho paralelo:
+   * o invariante diz que `comContexto()` é o único acesso ao banco, e a
+   * exceção que "quase não conta" é como um invariante morre.
+   */
+  | { papel: 'captura'; origem: string };
 
 /** Mapa fechado. Nome de papel nunca vem de string livre — `set role` não parametriza. */
 const PAPEL_NO_BANCO = {
@@ -20,6 +33,7 @@ const PAPEL_NO_BANCO = {
   operador: 'marketize_operador',
   admin: 'marketize_operador',
   sistema: 'marketize_sistema',
+  captura: 'marketize_captura',
 } as const satisfies Record<ContextoDeRequisicao['papel'], string>;
 
 function claimsDe(contexto: ContextoDeRequisicao): Record<string, string> {
@@ -31,6 +45,8 @@ function claimsDe(contexto: ContextoDeRequisicao): Record<string, string> {
       return { papel: contexto.papel, user_id: contexto.userId };
     case 'sistema':
       return { papel: 'sistema' };
+    case 'captura':
+      return { papel: 'captura', origem: contexto.origem };
   }
 }
 

@@ -14,3 +14,4 @@ export * from './webhook-eventos';
 export * from './agente';
 export * from './campanhas';
 export * from './operacao';
+export * from './leads';

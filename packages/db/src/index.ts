@@ -28,3 +28,4 @@ export * from './briefing-no-painel';
 export * from './atividade';
 export * from './suporte';
 export * from './intervencao';
+export * from './leads';

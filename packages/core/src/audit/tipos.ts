@@ -83,7 +83,22 @@ export type Acao =
   | 'operador.leu_equipe'
   // O briefing e o plano de uma conta. É o que o cliente respondeu sobre o
   // próprio negócio, no texto dele — mesmo peso de `operador.leu_conversa`.
-  | 'operador.leu_contexto_do_negocio';
+  | 'operador.leu_contexto_do_negocio'
+  /**
+   * A captação. Ator nulo porque não houve pessoa da casa: quem agiu foi a
+   * própria página pública, e o `metadata` diz de qual campanha.
+   */
+  | 'lead.capturado'
+  | 'operador.leu_leads'
+  | 'operador.etiquetou_lead'
+  | 'operador.anotou_lead'
+  /**
+   * Lista de pessoas saindo do prédio. É o evento mais sensível do módulo de
+   * marketing, e por isso tem ação própria em vez de entrar como mais uma
+   * leitura: "quem tirou essa lista" é uma pergunta que se responde um ano
+   * depois.
+   */
+  | 'operador.exportou_leads';
 
 /** O que sofreu a ação. Serializa como `account:uuid`, formato estável para busca. */
 export type Alvo =
@@ -95,6 +110,8 @@ export type Alvo =
   | { tipo: 'campanha'; id: string }
   | { tipo: 'cobranca'; id: string }
   | { tipo: 'credito'; id: string }
+  | { tipo: 'lead'; id: string }
+  | { tipo: 'etiqueta'; id: string }
   /** O que não pertence a conta nenhuma: o interruptor geral. */
   | { tipo: 'plataforma'; id: 'global' };
 
