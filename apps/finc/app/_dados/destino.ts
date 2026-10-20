@@ -1,6 +1,7 @@
 import 'server-only';
 
-import { appendFile, mkdir } from 'node:fs/promises';
+import { lstat, mkdir, open } from 'node:fs/promises';
+import { constants } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import type { LeadCapturado } from '@marketize/core/lead';
@@ -80,6 +81,47 @@ function naUltimaHora(agora: number): number {
   return enviosRecentes.length;
 }
 
+/**
+ * A escrita no arquivo, com as três defesas que dado pessoal exige.
+ *
+ * **O caminho é previsível e o diretório pode ser compartilhado.** Sem a
+ * variável de ambiente o arquivo cai no temporário do sistema, num caminho
+ * que qualquer um adivinha — e aí nome e telefone de quem passou na feira
+ * ficariam num arquivo legível por todo mundo na máquina, num diretório onde
+ * outro processo pode ter chegado antes.
+ *
+ *   1. o diretório nasce `0700` e é conferido com `lstat`: se o que está lá
+ *      for um link simbólico, a escrita não acontece. Sem isso, quem criasse
+ *      `…/marketize-leads` apontando para outro lugar receberia os leads de
+ *      bandeja — é o ataque clássico de diretório temporário compartilhado.
+ *   2. o arquivo nasce `0600`: só o dono lê.
+ *   3. `O_NOFOLLOW` recusa abrir o arquivo se ele próprio virou link.
+ *
+ * `mkdir` aplica o modo só no diretório que ele cria, e ainda passa pelo
+ * `umask` do processo — por isso o `lstat` não é redundância, é a conferência
+ * do que de fato ficou lá.
+ */
+async function escrever(caminho: string, linha: string): Promise<void> {
+  const pasta = dirname(caminho);
+  await mkdir(pasta, { recursive: true, mode: 0o700 });
+
+  const info = await lstat(pasta);
+  if (info.isSymbolicLink() || !info.isDirectory()) {
+    throw new Error(`${pasta} não é um diretório de verdade; não vou escrever lead aí.`);
+  }
+
+  const arquivo = await open(
+    caminho,
+    constants.O_WRONLY | constants.O_APPEND | constants.O_CREAT | constants.O_NOFOLLOW,
+    0o600,
+  );
+  try {
+    await arquivo.write(linha, null, 'utf8');
+  } finally {
+    await arquivo.close();
+  }
+}
+
 export type Gravacao = { ok: true; suspeito: boolean } | { ok: false; motivo: 'enxurrada' };
 
 export async function guardar(lead: LeadCapturado): Promise<Gravacao> {
@@ -109,8 +151,7 @@ export async function guardar(lead: LeadCapturado): Promise<Gravacao> {
 
   const caminho = caminhoDoArquivo();
   try {
-    await mkdir(dirname(caminho), { recursive: true });
-    await appendFile(caminho, linha, 'utf8');
+    await escrever(caminho, linha);
     return { ok: true, suspeito };
   } catch (erro) {
     /*
