@@ -13,6 +13,7 @@
     "./conversa": "./src/conversa/index.ts",
     "./documento": "./src/documento/index.ts",
     "./dominio": "./src/dominio/index.ts",
+    "./lead": "./src/lead/index.ts",
     "./taxa": "./src/taxa/index.ts",
     "./telefone": "./src/telefone/index.ts"
   },

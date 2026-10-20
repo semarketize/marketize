@@ -1,0 +1,110 @@
+@import '@marketize/ui/estilos.css';
+
+/* O Tailwind precisa enxergar as classes usadas fora deste app. */
+@source '../../../packages/ui/src';
+
+/* -------------------------------------------------------------------------
+   Campos com 16px no celular.
+
+   O Safari do iPhone dá zoom sozinho em todo campo com letra menor que 16px,
+   no instante do toque — e a página ampliada passa a rolar para o lado. Com
+   16px o zoom não acontece, e o zoom de pinça continua livre para quem precisa
+   enxergar maior. Numa página que vive no celular de estranho, isto não é
+   detalhe: é a diferença entre preencher e desistir.
+   ------------------------------------------------------------------------- */
+@media (max-width: 859px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* -------------------------------------------------------------------------
+   O movimento dos passos.
+
+   **Estas classes são contrato do `Quiz`**, não enfeite deste app: o
+   componente em `@marketize/ui` aplica os quatro nomes abaixo, e um app que
+   não os define renderiza os passos sem transição nenhuma. É o mesmo bloco que
+   existe no `globals.css` do portal.
+
+   Só o que esta página usa entrou — os quadros do código de seis dígitos
+   ficaram de fora, porque aqui não há código a digitar.
+   ------------------------------------------------------------------------- */
+@keyframes passo-entra {
+  from {
+    opacity: 0;
+    transform: translateX(var(--passo-desloca, 24px));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes passo-sai {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(var(--passo-desloca, -24px));
+  }
+}
+@keyframes selo-surge {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes sobe-suave {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.animacao-passo-entra-avancando {
+  --passo-desloca: 28px;
+  animation: passo-entra 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.animacao-passo-entra-voltando {
+  --passo-desloca: -28px;
+  animation: passo-entra 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.animacao-passo-sai-avancando {
+  --passo-desloca: -20px;
+  animation: passo-sai 140ms ease-in both;
+}
+.animacao-passo-sai-voltando {
+  --passo-desloca: 20px;
+  animation: passo-sai 140ms ease-in both;
+}
+.animacao-selo {
+  animation: selo-surge 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.animacao-sobe {
+  animation: sobe-suave 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animacao-passo-entra-avancando,
+  .animacao-passo-entra-voltando,
+  .animacao-passo-sai-avancando,
+  .animacao-passo-sai-voltando,
+  .animacao-selo,
+  .animacao-sobe {
+    animation: none;
+  }
+}

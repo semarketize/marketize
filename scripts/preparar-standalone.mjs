@@ -3,6 +3,7 @@
  *
  *   node scripts/preparar-standalone.mjs cliente
  *   node scripts/preparar-standalone.mjs gestor
+ *   node scripts/preparar-standalone.mjs finc
  *
  * O modo `standalone` do Next copia o servidor e só as dependências que ele
  * usa, mas **não** copia `static` (o JS e o CSS que o navegador baixa) nem
@@ -21,8 +22,10 @@ import { fileURLToPath } from 'node:url';
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
 const app = process.argv[2];
 
-if (app !== 'cliente' && app !== 'gestor') {
-  console.error('Uso: node scripts/preparar-standalone.mjs <cliente|gestor>');
+const APPS = ['cliente', 'gestor', 'finc'];
+
+if (!APPS.includes(app)) {
+  console.error(`Uso: node scripts/preparar-standalone.mjs <${APPS.join('|')}>`);
   process.exit(1);
 }
 

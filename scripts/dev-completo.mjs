@@ -32,6 +32,7 @@ const BANCO = join(RAIZ, '.dev', 'banco');
 const PORTA_DO_BANCO = 54_330;
 const PORTA_DO_CLIENTE = 3000;
 const PORTA_DO_GESTOR = 3001;
+const PORTA_DA_FINC = 3002;
 
 /**
  * Fixo, e só aqui.
@@ -170,12 +171,14 @@ await sql.end();
 
 const cliente = `http://localhost:${PORTA_DO_CLIENTE}`;
 const gestor = `http://localhost:${PORTA_DO_GESTOR}`;
+const finc = `http://localhost:${PORTA_DA_FINC}`;
 
 console.log(`
 ──────────────────────────────────────────────────────────────────────
 
   PORTAL DO CLIENTE     ${cliente}
   PAINEL DO GESTOR      ${gestor}
+  PRÉ-CADASTRO FINC     ${finc}   (página externa, sem banco)
 
   ${
     primeiraVez
@@ -193,7 +196,8 @@ console.log(`
   Os dois são de uso único, como em produção. Rode o script de novo
   para ganhar outros.
 
-  Em toda tela há uma barra no topo com os quatro estados —
+  No portal do cliente há, em toda tela, uma barra no topo com os
+  quatro estados —
   com dados, vazio, carregando e erro. É por ela que se vê o que
   um cliente novo enxerga, sem precisar de outro banco.
 
@@ -213,9 +217,13 @@ const ambiente = {
   // comportamento certo — nenhuma tela depende de a mensagem sair.
   WHATSAPP_PHONE_NUMBER_ID: 'desenvolvimento',
   WHATSAPP_TOKEN: 'desenvolvimento',
+  // A página da feira não toca no banco: o que ela precisa é saber de que
+  // campanha é (em `localhost` o subdomínio não diz) e onde largar o lead.
+  ORIGEM_PADRAO: 'finc',
+  ARQUIVO_DE_LEADS: join(RAIZ, '.dev', 'leads-finc.jsonl'),
 };
 
-for (const pacote of ['@marketize/cliente', '@marketize/gestor']) {
+for (const pacote of ['@marketize/cliente', '@marketize/gestor', '@marketize/finc']) {
   const app = spawn('pnpm', ['--filter', pacote, 'dev'], {
     cwd: RAIZ,
     stdio: 'inherit',

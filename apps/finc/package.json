@@ -1,0 +1,29 @@
+{
+  "name": "@marketize/finc",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file-if-exists=../../.env ./node_modules/next/dist/bin/next dev --port 3002",
+    "build": "node --env-file-if-exists=../../.env ./node_modules/next/dist/bin/next build",
+    "start": "node --env-file-if-exists=../../.env ./node_modules/next/dist/bin/next start --port 3002",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@marketize/core": "workspace:*",
+    "@marketize/ui": "workspace:*",
+    "@marketize/whatsapp": "workspace:*",
+    "next": "^15.5.27",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1",
+    "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.13",
+    "@types/node": "^24.5.2",
+    "@types/react": "^19.1.13",
+    "@types/react-dom": "^19.1.9",
+    "tailwindcss": "^4.1.13",
+    "typescript": "^5.9.2"
+  }
+}

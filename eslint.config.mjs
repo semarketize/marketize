@@ -208,6 +208,54 @@ export default tseslint.config(
   },
 
   {
+    /*
+      **A página da feira não alcança o banco, e o lint é quem garante.**
+
+      `apps/finc` serve `finc.semarketize.com`: página pública, externa ao
+      aplicativo, cuja única função é receber cinco respostas. O isolamento
+      dela foi prometido por desenho — "nenhum espertalhão alcança rota nossa
+      por essa página" — e promessa de desenho que nada confere é promessa até
+      alguém ter pressa.
+
+      Então aqui a regra é mais dura que nos outros dois apps: `@marketize/db`
+      é proibido em **todo** o app, inclusive em `_dados/`. Hoje isso é
+      redundante, porque o `package.json` do app nem declara a dependência —
+      e é justamente por isso que a regra vale: ela torna a adição do banco um
+      ato deliberado, que passa por mexer nesta linha, em vez de um `import`
+      que alguém escreve numa terça à noite.
+
+      Quando o destino do lead virar tabela, esta exceção se abre de propósito
+      e junto do papel estreito que ela exige (`marketize_captura`, sem acesso
+      a conta, conversa, campanha ou cobrança). Não antes, e não sem a linha
+      sendo editada aqui.
+    */
+    files: ['apps/finc/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@marketize/db', '@marketize/db/*'],
+              message:
+                'A página da FINC não fala com o banco. Quando o destino do lead virar tabela, abra esta exceção no eslint.config.mjs junto do papel estreito que ela exige — e não com um import.',
+            },
+            {
+              group: ['@marketize/fixtures', '@marketize/fixtures/*'],
+              message: 'A página da feira recebe gente de verdade: nada nela é dado de exemplo.',
+            },
+            {
+              group: ['@supabase/*'],
+              message:
+                'Nenhum app importa o SDK do Supabase diretamente. Use o port em @marketize/auth (ADR-0001).',
+            },
+          ],
+        },
+      ],
+    },
+  },
+
+  {
     // `/estilo` é a exceção, e é uma exceção de propósito.
     //
     // A vitrine existe para avaliar componente contra dado **representativo e

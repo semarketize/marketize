@@ -21,6 +21,7 @@
     "dev:completo": "node scripts/dev-completo.mjs",
     "implantar:cliente": "npm run build --prefix apps/cliente && node scripts/preparar-standalone.mjs cliente",
     "implantar:gestor": "npm run build --prefix apps/gestor && node scripts/preparar-standalone.mjs gestor",
+    "implantar:finc": "npm run build --prefix apps/finc && node scripts/preparar-standalone.mjs finc",
     "implantar:worker": "npm run build --prefix apps/worker"
   },
   "devDependencies": {

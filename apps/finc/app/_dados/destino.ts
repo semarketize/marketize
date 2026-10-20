@@ -1,0 +1,136 @@
+import 'server-only';
+
+import { appendFile, mkdir } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { tmpdir } from 'node:os';
+import type { LeadCapturado } from '@marketize/core/lead';
+
+/**
+ * Onde o lead cai **enquanto o destino final não está decidido**.
+ *
+ * Uma linha JSON por lead, num arquivo que só cresce. Isto é andaime
+ * declarado, com data de validade: o destino de verdade é uma tabela, e a
+ * decisão sobre ela ficou para depois da feira (combinado com o Marco em
+ * 20/10/2026). O que **não** podia esperar é a página — o QR vai impresso, e
+ * uma página no ar sem lugar para gravar perde todo lead da feira.
+ *
+ * Por que arquivo e não planilha de terceiro: o lead já sai daqui com o
+ * telefone em E.164 e o Instagram em handle nu, que é o formato que a tabela
+ * vai querer. A reprodução do arquivo para o banco é um `for` — não uma
+ * segunda decisão sobre o que é um lead.
+ *
+ * **O formato é JSON Lines de propósito.** Arquivo que só recebe `append` não
+ * corrompe o que já está escrito se o processo morrer no meio da escrita: no
+ * pior caso a última linha fica truncada e a reprodução a descarta. Um array
+ * JSON exigiria reescrever o arquivo inteiro a cada lead, e aí uma queda no
+ * meio levaria tudo.
+ */
+
+/**
+ * O caminho tem que viver **fora da pasta do deploy**.
+ *
+ * O `next build` em modo standalone é recriado a cada publicação, e um arquivo
+ * dentro dele seria apagado junto. Sem a variável, o arquivo vai para o
+ * temporário do sistema — que sobrevive a deploy e a reinício do processo, e
+ * não sobrevive a reinício da máquina. É pior que a variável e muito melhor
+ * que a pasta do build, então é o padrão com um aviso alto no log.
+ */
+function caminhoDoArquivo(): string {
+  const configurado = process.env['ARQUIVO_DE_LEADS'];
+  if (configurado !== undefined && configurado.trim() !== '') return configurado.trim();
+
+  console.warn(
+    '[finc] ARQUIVO_DE_LEADS não está no ambiente. Os leads vão para o temporário do sistema, ' +
+      'que não sobrevive a um reinício da máquina. Defina a variável antes da feira.',
+  );
+  return join(tmpdir(), 'marketize-leads', 'leads.jsonl');
+}
+
+/**
+ * O freio contra robô — e ele **marca antes de recusar**.
+ *
+ * A primeira versão deste módulo recusava o lead acima do teto, e estava
+ * errada: num sábado bom de feira o lead número 401 é uma pessoa de pé no
+ * estande, e devolver "tente mais tarde" para ela é perder exatamente o que a
+ * página existe para capturar. Defesa contra robô que joga lead real fora
+ * custa mais do que o robô.
+ *
+ * Então são dois degraus:
+ *
+ *   - acima de `MARCAR_ACIMA_DE` por hora, o lead **entra marcado**
+ *     (`suspeito: true`). Nada se perde, e um enxurrada fica separável na hora
+ *     de levar o arquivo para a tabela.
+ *   - acima de `RECUSAR_ACIMA_DE`, recusa de verdade. Nessa altura não é mais
+ *     dia bom de feira, é alguém enchendo o disco.
+ *
+ * A contagem é **em memória, neste processo**: reinício zera e dois processos
+ * contam separado. Dito claro para ninguém confundir isto com limite por IP,
+ * que a gente decidiu não ter — guardar IP é guardar dado pessoal, e o teto de
+ * dano aqui é uma lista suja, não um vazamento.
+ */
+const MARCAR_ACIMA_DE = 400;
+const RECUSAR_ACIMA_DE = 5000;
+const UMA_HORA_EM_MS = 60 * 60 * 1000;
+const enviosRecentes: number[] = [];
+
+function naUltimaHora(agora: number): number {
+  while (enviosRecentes.length > 0 && agora - (enviosRecentes[0] ?? 0) > UMA_HORA_EM_MS) {
+    enviosRecentes.shift();
+  }
+  return enviosRecentes.length;
+}
+
+export type Gravacao = { ok: true; suspeito: boolean } | { ok: false; motivo: 'enxurrada' };
+
+export async function guardar(lead: LeadCapturado): Promise<Gravacao> {
+  const agora = Date.now();
+  const naHora = naUltimaHora(agora);
+  if (naHora >= RECUSAR_ACIMA_DE) {
+    console.error(
+      `[finc] ${String(naHora)} envios na última hora: recusando. Alguém está enchendo o disco.`,
+    );
+    return { ok: false, motivo: 'enxurrada' };
+  }
+
+  const suspeito = naHora >= MARCAR_ACIMA_DE;
+  if (suspeito) {
+    console.warn(`[finc] ${String(naHora)} envios na última hora: entrando marcado como suspeito.`);
+  }
+
+  const linha =
+    JSON.stringify({
+      ...lead,
+      consentimentoEm: lead.consentimentoEm.toISOString(),
+      recebidoEm: new Date(agora).toISOString(),
+      ...(suspeito ? { suspeito: true } : {}),
+    }) + '\n';
+
+  enviosRecentes.push(agora);
+
+  const caminho = caminhoDoArquivo();
+  try {
+    await mkdir(dirname(caminho), { recursive: true });
+    await appendFile(caminho, linha, 'utf8');
+    return { ok: true, suspeito };
+  } catch (erro) {
+    /*
+      **A última rede, e ela sabe o próprio custo.**
+
+      Se o arquivo não aceita a escrita, o lead vai para o log do processo, que
+      a Hostinger guarda — porque um lead perdido é alguém que já foi embora da
+      feira e não volta.
+
+      E a pessoa continua vendo a tela de obrigado. Isso é deliberado: do lado
+      dela o envio funcionou, o dado está recuperável, e mostrar erro faria ela
+      ir embora de vez. Quem precisa saber que algo quebrou é quem lê o log, e
+      é para lá que o aviso vai — não para a tela de quem está na feira.
+
+      Isso põe nome e telefone num log, que é onde dado pessoal não deveria
+      estar; por isso só acontece na falha. Quando o destino virar tabela, esta
+      rede sai junto com o arquivo.
+    */
+    console.error('[finc] falhou gravar o lead no arquivo; vai no log para não se perder', erro);
+    console.error('[finc] lead=' + linha.trim());
+    return { ok: true, suspeito };
+  }
+}
