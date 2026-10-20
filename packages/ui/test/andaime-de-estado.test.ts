@@ -26,17 +26,6 @@ async function carregarCom(ambiente: string) {
   return (await import('../../../apps/cliente/app/_dev/estado')) as typeof import('../../../apps/cliente/app/_dev/estado');
 }
 
-/**
- * O gestor tem o próprio andaime, e **não tinha a trava** — a divergência
- * apareceu ao mapear os dois apps. Um `?estado=erro` na URL do painel de
- * operação continuaria sendo lido em produção.
- */
-async function carregarGestorCom(ambiente: string) {
-  vi.stubEnv('NODE_ENV', ambiente);
-  vi.resetModules();
-  return (await import('../../../apps/gestor/app/_dev/estado')) as typeof import('../../../apps/gestor/app/_dev/estado');
-}
-
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.resetModules();
@@ -100,18 +89,16 @@ describe('andaime de estado do app cliente', () => {
     });
   });
 
-  describe('o gestor tem a mesma trava', () => {
-    it('em produção, `?estado=erro` é ignorado', async () => {
-      const { lerEstado } = await carregarGestorCom('production');
+  /*
+    **O gestor era testado aqui, e deixou de ser porque o andaime dele acabou.**
 
-      expect(lerEstado({ estado: 'erro' })).toBe('cheio');
-      expect(lerEstado({ estado: 'vazio' })).toBe('cheio');
-    });
+    Em 19/10/2026 `apps/gestor/app/_dev/` foi apagado: o painel passou a ter
+    `loading.tsx` e `error.tsx` de verdade, e o alternador de estado na URL
+    deixou de existir. O que este bloco protegia — que `?estado=erro` não
+    fosse lido em produção — agora é protegido por não haver nada que leia o
+    parâmetro, mais a regra de lint que proíbe fixture em `apps/gestor`.
 
-    it('fora de produção, o andaime funciona', async () => {
-      const { lerEstado } = await carregarGestorCom('development');
-
-      expect(lerEstado({ estado: 'erro' })).toBe('erro');
-    });
-  });
+    O app do cliente ainda tem o andaime, e por isso a trava dele continua
+    testada acima.
+  */
 });
