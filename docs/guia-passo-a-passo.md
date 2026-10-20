@@ -267,14 +267,54 @@ A causa provável da recusa é o domínio principal não ter site. O mais rápid
 4. **Ponha as três na Hostinger**, nos sites `worker.semarketize.com` **e** `app.semarketize.com` — `ASAAS_CHAVE`, `ASAAS_BASE` e `ASAAS_TOKEN_WEBHOOK`. O caminho no painel está na Parte 10; eu não consigo fazer isso por você, porque a API da Hostinger só sabe substituir o conjunto inteiro de variáveis de um site.
 5. Me avise quando terminar. Eu faço o teste com uma conta que **não** é isenta: proposta, SIM, PIX de mentira pago no painel do sandbox, campanha subindo — e acompanho pelo banco e pelo log do worker.
 
-### 6.2 A conta de verdade (quando o teste passar)
+### 6.2 Virar a chave para produção (20 minutos)
 
-1. Crie a conta em [asaas.com](https://www.asaas.com) com o CNPJ da Marketize e envie os documentos que eles pedirem. A aprovação pode levar um ou dois dias, então comece cedo — dá para fazer em paralelo com o 6.1.
-2. Gere a chave de produção do mesmo jeito (**Integrações** → **Chave de API**) e cadastre o webhook com a mesma URL e **o mesmo token** do `.env`.
-3. No `.env`, troque a chave pela de produção e **apague a linha `ASAAS_BASE=`** — sem ela, o sistema usa o Asaas de verdade.
-4. Na Hostinger, ponha `ASAAS_CHAVE` e `ASAAS_TOKEN_WEBHOOK` nos sites `worker.semarketize.com` e `app.semarketize.com`. Se alguma vez existir a variável `ASAAS_CLIENTE` lá, pode apagar: ela não é mais usada (cada cliente ganha o próprio cadastro no Asaas no primeiro pagamento).
+*Atualizada em 20/10/2026.* O sandbox já passou: proposta, SIM, PIX, campanha subindo. O que falta é trocar a chave — e eu reduzi a sua parte ao mínimo que a Hostinger e o Asaas me deixam.
 
-> **Cuidado:** chave de produção com `ASAAS_BASE` do sandbox não funciona, e chave do sandbox sem `ASAAS_BASE` também não. As duas andam juntas.
+**Passo 1 — a chave de produção (no Asaas, 2 minutos).**
+Entre em [asaas.com](https://www.asaas.com) com a conta do CNPJ já aprovada. Menu **Integrações** → **Chave de API** → **Gerar chave**. Copie.
+
+**Passo 2 — o `.env`, aqui no VS Code (1 minuto).**
+
+1. Abra o arquivo `.env` na raiz do projeto.
+2. Na linha `ASAAS_CHAVE=`, apague a chave antiga e cole a nova.
+3. Encontre a linha `ASAAS_BASE=` e **apague a linha inteira**. Sem ela o sistema usa o Asaas de verdade.
+4. Salve (**Cmd+S**). Não mexa no `ASAAS_TOKEN_WEBHOOK` — ele continua o mesmo nos dois ambientes.
+
+**Passo 3 — o webhook (um comando, 10 segundos).**
+No terminal do VS Code:
+
+```
+pnpm --filter @marketize/pagamento preparar-asaas
+```
+
+Ele confere a chave, diz de quem é a conta, cadastra o webhook com a URL, o token e os cinco eventos certos, e avisa se você trocou chave e base ao contrário. **Não precisa abrir a tela de webhooks do Asaas.** Rodar de novo não duplica nada.
+
+O que você deve ler:
+
+```
+Ambiente: PRODUÇÃO (dinheiro de verdade)
+Conta no Asaas: <o nome da sua empresa>
+Webhook criado (...) em https://worker.semarketize.com/asaas
+```
+
+Se aparecer `Ambiente: sandbox`, a chave que você colou é a de teste — volte ao passo 1.
+
+**Passo 4 — a Hostinger: duas edições, num site só (5 minutos).**
+Em [hpanel.hostinger.com](https://hpanel.hostinger.com) → **Sites** → **worker.semarketize.com** → **Node.js** → **Variáveis de ambiente**:
+
+1. `ASAAS_CHAVE` → cole a chave de produção.
+2. `ASAAS_BASE` → **apague a variável** (o ícone de lixeira na linha dela).
+3. Clique em **Reiniciar** (ou **Restart**) no painel do Node.js.
+
+**Passo 5 — tire o Asaas do portal (2 minutos). Importante.**
+No mesmo painel, agora em **app.semarketize.com** → **Node.js** → **Variáveis de ambiente**, **apague as três**: `ASAAS_CHAVE`, `ASAAS_BASE` e `ASAAS_TOKEN_WEBHOOK`. Depois **Reiniciar**.
+
+> **Por que tirar, se o guia antes dizia para pôr.** O portal tem uma tela antiga de "Subir campanha" que cria uma cobrança e **nenhum código transforma essa cobrança em campanha** (ADR-0020, registro de 13/10, item 9). Com chave de sandbox isso era inofensivo. Com chave de produção, seria dinheiro de verdade entrando sem nada sendo entregue — exatamente o que o ADR-0009 §6 proíbe. Sem a chave, o portal cai no andaime, que não move dinheiro e grita no log. **A cobrança de verdade mora no worker, na conversa, que é onde o PIX e a campanha andam juntos.**
+
+**Passo 6 — me avise.** Eu confiro no banco e no log que a primeira cobrança real nasceu, foi paga e subiu a campanha, e te digo o que vi.
+
+> **A trava que continua valendo:** chave de produção com `ASAAS_BASE` de sandbox não funciona, e chave de sandbox sem `ASAAS_BASE` **cobra gente de verdade**. As duas andam juntas, e o comando do passo 3 recusa as duas combinações erradas antes de qualquer dinheiro se mover.
 
 ---
 
