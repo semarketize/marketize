@@ -8,7 +8,7 @@
  */
 export { assinaturaConfere } from './assinatura';
 export { responderVerificacao } from './verificacao';
-export { mensagensDe, type MensagemRecebida } from './payload';
+export { mensagensDe, avisosDe, type MensagemRecebida, type AvisoDeEntrega } from './payload';
 export {
   enviarCodigoDeVerificacao,
   enviarImagem,

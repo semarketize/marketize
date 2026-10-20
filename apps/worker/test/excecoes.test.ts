@@ -76,11 +76,18 @@ function resposta(texto: string, intencao = 'conversa') {
   };
 }
 
+let enviosFeitos = 0;
+
 function buscarDublê(): typeof fetch {
   return (async (_url: string, opcoes: RequestInit) => {
     const corpo = JSON.parse(opcoes.body as string) as { text?: { body: string } };
     if (corpo.text !== undefined) enviadas.push(corpo.text.body);
-    return new Response(JSON.stringify({ messages: [{ id: 'wamid.1' }] }), { status: 200 });
+    // Id novo a cada envio, como o da Meta: `conversa_mensagens.mensagem_id`
+    // é único, e dublê que repete o id faz o segundo registro estourar.
+    enviosFeitos += 1;
+    return new Response(JSON.stringify({ messages: [{ id: `wamid.${String(enviosFeitos)}` }] }), {
+      status: 200,
+    });
   }) as unknown as typeof fetch;
 }
 

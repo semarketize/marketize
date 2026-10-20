@@ -18,6 +18,7 @@ export const TIPOS_DE_EXCECAO = [
   'conta_suspensa',
   'agente_sem_modelo',
   'agente_afirmou_execucao',
+  'mensagem_nao_chegou',
   'escrita_pausada',
   'cobranca_desligada',
   'taxa_negociada',

@@ -340,3 +340,33 @@ export async function tokenVencido(banco: Banco, dono: Dono & { negocio: string 
     contatoId: dono.contatoId,
   });
 }
+
+/**
+ * Uma mensagem nossa não chegou no telefone da pessoa.
+ *
+ * **O cliente não sabe que perdeu nada.** Para ele a Marketize simplesmente
+ * parou de responder — e a mensagem perdida é, com frequência, justamente a
+ * que destrava o próximo passo: o link de conectar a conta, o código do PIX.
+ *
+ * A chave inclui o código do erro, não só o dono: 131036 num aparelho só e
+ * 131026 de número inválido pedem ações diferentes, e juntá-los na mesma linha
+ * da fila esconderia a segunda. O trecho do texto entra no detalhe porque é o
+ * que diz **qual** mensagem se perdeu, que é a primeira pergunta de quem abre.
+ */
+export async function mensagemNaoChegou(
+  banco: Banco,
+  dono: Dono & { texto: string; codigo: number; motivo: string },
+): Promise<void> {
+  await registrar(banco, {
+    chave: `mensagem_nao_chegou:${chaveDoDono(dono)}:${String(dono.codigo)}`,
+    tipo: 'mensagem_nao_chegou',
+    severidade: 'alta',
+    resumo: `A Meta não entregou uma mensagem nossa (erro ${String(dono.codigo)})`,
+    detalhe: {
+      motivo: dono.motivo,
+      mensagem: dono.texto.slice(0, 300),
+    },
+    accountId: dono.accountId,
+    contatoId: dono.contatoId,
+  });
+}

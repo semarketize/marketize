@@ -2,12 +2,15 @@ import {
   assinaturaConfere,
   enviarTexto,
   marcarComoLida,
+  avisosDe,
   mensagensDe,
   responderVerificacao,
+  type AvisoDeEntrega,
   type ConfiguracaoDeEnvio,
   type MensagemRecebida,
 } from '@marketize/whatsapp';
 import {
+  anotarEntrega,
   atendimentoAbertoDoContato,
   concluirPlano,
   criarLink,
@@ -164,10 +167,56 @@ export function criarWebhook(deps: Dependencias) {
       else deps.agendar(atendimento);
     }
 
+    /*
+      Os avisos de entrega. A mesma entrega pode trazer mensagens e avisos, e
+      por isso as duas listas são lidas do mesmo corpo.
+
+      Na fila por número, junto do atendimento, de propósito: um `failed`
+      chegando ao mesmo tempo que a resposta a uma mensagem nova disputaria a
+      mesma linha do histórico.
+    */
+    for (const aviso of avisosDe(payload)) {
+      const anotacao = enfileirar(aviso.telefone, () => anotar(deps, aviso));
+      if (deps.agendar === undefined) await anotacao;
+      else deps.agendar(anotacao);
+    }
+
     // Sempre 200 depois da assinatura conferida. Erro nosso no meio do
     // atendimento não deve virar reentrega infinita — ele vira log.
     return new Response('ok', { status: 200 });
   };
+}
+
+/**
+ * O aviso de entrega, anotado no histórico — e, se foi falha, na fila.
+ *
+ * **Só `falhou` acorda alguém.** `enviada`, `entregue` e `lida` são o caminho
+ * normal: três avisos por mensagem, e virar exceção cada um seria encher a
+ * fila do operador com boas notícias até ninguém mais olhar para ela. Eles
+ * ficam gravados na linha, onde respondem "chegou?" quando alguém pergunta.
+ *
+ * Aviso que não encontra linha nenhuma é silêncio, não erro: o recibo de
+ * leitura que **a gente** manda, as imagens e tudo o que foi enviado antes de
+ * 20/10/2026 não têm id gravado.
+ */
+async function anotar(deps: Dependencias, aviso: AvisoDeEntrega): Promise<void> {
+  const linha = await anotarEntrega(deps.banco, aviso);
+  if (linha === undefined || aviso.estado !== 'falhou') return;
+
+  const motivo = [aviso.erro?.titulo, aviso.erro?.detalhe]
+    .filter((t) => t !== undefined)
+    .join(' — ');
+  console.error(
+    `[whatsapp:nao-entregue] erro ${String(aviso.erro?.codigo ?? 0)} para o contato ${linha.contatoId}: ${motivo}`,
+  );
+
+  const quem = await quemE(deps.banco, aviso.telefone);
+  await excecao.mensagemNaoChegou(deps.banco, {
+    ...donoDaExcecao(quem, linha.contatoId),
+    texto: linha.texto,
+    codigo: aviso.erro?.codigo ?? 0,
+    motivo,
+  });
 }
 
 async function atender(deps: Dependencias, mensagem: MensagemRecebida): Promise<void> {
@@ -357,8 +406,12 @@ async function responderComAndaime(
   if (gravarAPergunta && mensagem.tipo === 'texto') {
     await registrarFala(deps.banco, { contatoId, papel: 'pessoa', texto: mensagem.texto });
   }
-  await enviar(resposta.texto);
-  await registrarFala(deps.banco, { contatoId, papel: 'agente', texto: resposta.texto });
+  await registrarFala(deps.banco, {
+    contatoId,
+    papel: 'agente',
+    texto: resposta.texto,
+    mensagemId: await enviar(resposta.texto),
+  });
 
   if (resposta.tipo === 'convite_de_cadastro') {
     await enviarLinkDeCadastro(deps, contatoId, enviar);
@@ -416,8 +469,8 @@ async function enviarLinkDeCadastro(
   enviar: Envio,
 ): Promise<void> {
   const { codigo } = await criarLink(deps.banco, { contatoId, finalidade: 'cadastro' });
-  await enviar(`${deps.configuracao.urlDoPortal}/cadastro/${codigo}`);
-  await registrarMarcador(deps, contatoId, 'link de cadastro enviado numa mensagem separada');
+  const id = await enviar(`${deps.configuracao.urlDoPortal}/cadastro/${codigo}`);
+  await registrarMarcador(deps, contatoId, 'link de cadastro enviado numa mensagem separada', id);
 }
 
 /**
@@ -429,8 +482,18 @@ async function enviarLinkDeCadastro(
  * modelo prometeu um link na fala anterior e não vê que ele chegou — e
  * promete de novo.
  */
-async function registrarMarcador(deps: Dependencias, contatoId: string, oQue: string) {
-  await registrarFala(deps.banco, { contatoId, papel: 'agente', texto: `[sistema: ${oQue}]` });
+async function registrarMarcador(
+  deps: Dependencias,
+  contatoId: string,
+  oQue: string,
+  mensagemId?: string,
+) {
+  await registrarFala(deps.banco, {
+    contatoId,
+    papel: 'agente',
+    texto: `[sistema: ${oQue}]`,
+    mensagemId,
+  });
 }
 
 /**
@@ -502,11 +565,12 @@ async function responderComAgente(
     return;
   }
 
-  await enviar(resposta.texto);
+  const idDaResposta = await enviar(resposta.texto);
   await registrarFala(deps.banco, {
     contatoId,
     papel: 'agente',
     texto: resposta.texto,
+    mensagemId: idDaResposta,
     consumo: consumoDe(resposta.consumo),
   });
 

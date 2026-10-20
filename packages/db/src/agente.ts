@@ -48,15 +48,95 @@ export type FalaGravada = { papel: 'pessoa' | 'agente'; texto: string };
 
 export async function registrarFala(
   banco: Banco,
-  fala: FalaGravada & { contatoId: string; consumo?: ConsumoDaChamada | undefined },
+  fala: FalaGravada & {
+    contatoId: string;
+    consumo?: ConsumoDaChamada | undefined;
+    /**
+     * O id que a Meta devolveu no envio, quando foi a gente que mandou.
+     *
+     * Guardá-lo é o que permite o aviso de entrega encontrar esta linha
+     * depois. Sem ele, um `failed` chega com um id que não casa com nada e a
+     * única coisa que a gente sabe é "alguma mensagem para esse número não
+     * chegou" — o que não diz qual, e a que importa é sempre uma específica.
+     */
+    mensagemId?: string | undefined;
+  },
 ): Promise<void> {
   await comContexto(banco, SISTEMA('registrar fala da conversa'), async (tx) => {
     await tx.insert(conversaMensagens).values({
       contatoId: fala.contatoId,
       papel: fala.papel,
       texto: fala.texto,
+      mensagemId: fala.mensagemId ?? null,
+      // O envio já voltou com 200 da Meta: `enviada` é o que se sabe agora.
+      entrega: fala.mensagemId === undefined ? null : 'enviada',
       ...colunasDe(fala.consumo),
     });
+  });
+}
+
+export type EntregaAnotada =
+  | {
+      /** O texto da mensagem que o aviso encontrou, para o log e para a fila. */
+      texto: string;
+      contatoId: string;
+    }
+  | undefined;
+
+/**
+ * Anota o aviso da Meta na linha do histórico que ele descreve.
+ *
+ * Devolve a linha quando encontrou, `undefined` quando não — e não encontrar é
+ * normal: o recibo de leitura que a gente manda, as imagens e as mensagens de
+ * antes de 20/10/2026 não têm id gravado. Quem chama decide o que fazer com o
+ * silêncio; o que ele **não** deve fazer é tratá-lo como erro.
+ *
+ * **Só avança.** `lida` chega depois de `entregue`, mas a Meta não garante a
+ * ordem de entrega dos webhooks, e um `enviada` atrasado sobrescrevendo um
+ * `falhou` apagaria justamente a informação que a gente abriu esta porta para
+ * ter.
+ */
+export async function anotarEntrega(
+  banco: Banco,
+  aviso: {
+    mensagemId: string;
+    estado: 'enviada' | 'entregue' | 'lida' | 'falhou';
+    quando: Date;
+    erro?: { codigo: number; titulo: string; detalhe: string | undefined } | undefined;
+  },
+): Promise<EntregaAnotada> {
+  const ORDEM = { enviada: 1, entregue: 2, lida: 3, falhou: 4 };
+
+  return comContexto(banco, SISTEMA('anotar entrega da mensagem'), async (tx) => {
+    const [linha] = await tx
+      .select({
+        id: conversaMensagens.id,
+        texto: conversaMensagens.texto,
+        contatoId: conversaMensagens.contatoId,
+        entrega: conversaMensagens.entrega,
+      })
+      .from(conversaMensagens)
+      .where(eq(conversaMensagens.mensagemId, aviso.mensagemId))
+      .limit(1);
+    if (linha === undefined) return undefined;
+
+    const atual = linha.entrega === null ? 0 : ORDEM[linha.entrega];
+    if (ORDEM[aviso.estado] <= atual) return undefined;
+
+    await tx
+      .update(conversaMensagens)
+      .set({
+        entrega: aviso.estado,
+        entregaEm: aviso.quando,
+        entregaErroCodigo: aviso.erro?.codigo ?? null,
+        entregaErro:
+          aviso.erro === undefined
+            ? null
+            : [aviso.erro.titulo, aviso.erro.detalhe].filter((t) => t !== undefined).join(' — '),
+      })
+      .where(eq(conversaMensagens.id, linha.id));
+
+    return { texto: linha.texto, contatoId: linha.contatoId };
   });
 }
 

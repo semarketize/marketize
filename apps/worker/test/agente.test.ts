@@ -32,6 +32,19 @@ let diretorio: string | undefined;
 let conexao: Conexao;
 let banco: Banco;
 let enviadas: { para: string; texto: string }[];
+
+/*
+  O id de cada envio, com contador próprio — **não** derivado de
+  `enviadas.length`. Vários testes zeram `enviadas` no meio para simplificar a
+  asserção seguinte, e aí o comprimento volta a 1 e o id se repete. O
+  `mensagem_id` é único no banco desde 20/10/2026, como o da Meta de verdade, e
+  id repetido estoura o registro da fala.
+*/
+let enviosFeitos = 0;
+const idDoEnvio = () => {
+  enviosFeitos += 1;
+  return `wamid.${String(enviosFeitos)}`;
+};
 let modelo: ModeloFalso;
 
 const SEM_BRIEFING = {
@@ -68,12 +81,9 @@ function buscarDublê(): typeof fetch {
   return (async (_url: string, opcoes: RequestInit) => {
     const corpo = JSON.parse(opcoes.body as string) as { to: string; text: { body: string } };
     enviadas.push({ para: corpo.to, texto: corpo.text.body });
-    return new Response(
-      JSON.stringify({ messages: [{ id: `wamid.${String(enviadas.length)}` }] }),
-      {
-        status: 200,
-      },
-    );
+    return new Response(JSON.stringify({ messages: [{ id: idDoEnvio() }] }), {
+      status: 200,
+    });
   }) as unknown as typeof fetch;
 }
 
@@ -170,6 +180,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   enviadas = [];
+  enviosFeitos = 0;
   modelo = modeloFalso();
   await conexao`delete from whatsapp_mensagens`;
   await conexao`delete from links_magicos`;

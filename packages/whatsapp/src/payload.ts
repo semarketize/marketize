@@ -125,3 +125,97 @@ function conteudoDe(
 
   return { tipo: 'outro', tipoOriginal: tipo };
 }
+
+/**
+ * O que a Meta diz de uma mensagem **que a gente mandou**.
+ *
+ * Ela devolve um aviso por etapa — `sent`, `delivered`, `read` — e um
+ * `failed` quando a mensagem não chegou, com código e motivo. Até 20/10/2026
+ * a gente lia só `value.messages`, que são as mensagens que **entram**, e
+ * jogava `value.statuses` no lixo sem abrir.
+ *
+ * **O preço disso apareceu na primeira cliente de fora.** O link para conectar
+ * a conta da Meta não chegou no telefone dela; do nosso lado o registro dizia
+ * "enviado", porque a Meta tinha devolvido 200 e um id. Aceitar não é
+ * entregar, e o aviso que explicava a diferença a gente não tinha lido.
+ */
+export type AvisoDeEntrega = {
+  /** O id que a Meta devolveu quando a gente mandou. É por ele que se casa. */
+  mensagemId: string;
+  estado: 'enviada' | 'entregue' | 'lida' | 'falhou';
+  /** Para quem era, em E.164. */
+  telefone: string;
+  quando: Date;
+  /** Só em `falhou`. O código é o que se procura na tabela de erros da Meta. */
+  erro?: { codigo: number; titulo: string; detalhe: string | undefined } | undefined;
+};
+
+const ESTADOS: Record<string, AvisoDeEntrega['estado']> = {
+  sent: 'enviada',
+  delivered: 'entregue',
+  read: 'lida',
+  failed: 'falhou',
+};
+
+/**
+ * Os avisos de entrega de um payload do webhook.
+ *
+ * Mesma entrega pode trazer mensagens recebidas **e** avisos, então quem chama
+ * lê as duas listas do mesmo corpo. Aviso de estado que a gente não conhece é
+ * ignorado em silêncio: a Meta acrescenta estados, e um estado novo não é
+ * motivo para derrubar o atendimento.
+ */
+export function avisosDe(payload: unknown): AvisoDeEntrega[] {
+  const raiz = objeto(payload);
+  if (raiz === undefined) return [];
+
+  const avisos: AvisoDeEntrega[] = [];
+
+  for (const entrada of lista(raiz['entry'])) {
+    for (const mudanca of lista(objeto(entrada)?.['changes'])) {
+      const valor = objeto(objeto(mudanca)?.['value']);
+      if (valor === undefined) continue;
+
+      for (const bruto of lista(valor['statuses'])) {
+        const s = objeto(bruto);
+        const mensagemId = texto(s?.['id']);
+        const estado = ESTADOS[texto(s?.['status']) ?? ''];
+        const para = texto(s?.['recipient_id']);
+        if (mensagemId === undefined || estado === undefined || para === undefined) continue;
+
+        let telefone: string;
+        try {
+          telefone = paraE164(para);
+        } catch {
+          continue;
+        }
+
+        avisos.push({
+          mensagemId,
+          estado,
+          telefone,
+          quando: new Date(Number(texto(s?.['timestamp']) ?? '0') * 1000),
+          ...(estado === 'falhou' ? { erro: erroDe(s?.['errors']) } : {}),
+        });
+      }
+    }
+  }
+
+  return avisos;
+}
+
+/**
+ * O primeiro erro do aviso. A Meta manda um array, e na prática um item.
+ *
+ * `titulo` entra com um padrão porque é ele que vai para o log e para a fila
+ * do operador: `failed` sem nenhum texto seria um aviso que não ajuda ninguém.
+ */
+function erroDe(bruto: unknown): { codigo: number; titulo: string; detalhe: string | undefined } {
+  const e = objeto(lista(bruto)[0]);
+  const codigo = Number(e?.['code'] ?? 0);
+  return {
+    codigo: Number.isFinite(codigo) ? codigo : 0,
+    titulo: texto(e?.['title']) ?? texto(e?.['message']) ?? 'a Meta não disse o motivo',
+    detalhe: texto(objeto(e?.['error_data'])?.['details']),
+  };
+}

@@ -33,6 +33,16 @@ export const conversaMensagens = pgTable(
       .references(() => contatos.id, { onDelete: 'cascade' }),
     papel: text('papel', { enum: ['pessoa', 'agente'] }).notNull(),
     texto: text('texto').notNull(),
+    /**
+     * O id que a Meta devolveu no envio — a chave para casar o aviso de
+     * entrega com esta linha. Nulo no que a pessoa mandou: não é nosso.
+     */
+    mensagemId: text('mensagem_id'),
+    /** O último aviso da Meta sobre esta mensagem. Nulo = nunca soubemos. */
+    entrega: text('entrega', { enum: ['enviada', 'entregue', 'lida', 'falhou'] }),
+    entregaErroCodigo: integer('entrega_erro_codigo'),
+    entregaErro: text('entrega_erro'),
+    entregaEm: timestamptz('entrega_em'),
     ...consumo,
     criadoEm: timestamptz('criado_em').notNull().defaultNow(),
   },

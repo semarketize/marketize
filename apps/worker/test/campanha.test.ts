@@ -48,6 +48,19 @@ let diretorio: string | undefined;
 let conexao: Conexao;
 let banco: Banco;
 let enviadas: string[];
+
+/*
+  O id de cada envio, com contador próprio — **não** derivado de
+  `enviadas.length`. Vários testes zeram `enviadas` no meio para simplificar a
+  asserção seguinte, e aí o comprimento volta a 1 e o id se repete. O
+  `mensagem_id` é único no banco desde 20/10/2026, como o da Meta de verdade, e
+  id repetido estoura o registro da fala.
+*/
+let enviosFeitos = 0;
+const idDoEnvio = () => {
+  enviosFeitos += 1;
+  return `wamid.${String(enviosFeitos)}`;
+};
 let chamadasMeta: { metodo: string; caminho: string; corpo: URLSearchParams }[];
 let modelo: ModeloFalso;
 let andaime: Andaime;
@@ -107,7 +120,7 @@ function whatsappDublê(): typeof fetch {
         ? `[imagem ${corpo.image?.id ?? ''}] ${corpo.image?.caption ?? ''}`
         : (corpo.text?.body ?? ''),
     );
-    return new Response(JSON.stringify({ messages: [{ id: `wamid.${String(enviadas.length)}` }] }));
+    return new Response(JSON.stringify({ messages: [{ id: idDoEnvio() }] }));
   }) as unknown as typeof fetch;
 }
 
@@ -210,6 +223,72 @@ function post(corpoDaMensagem: string): Request {
                   timestamp: '1759400000',
                   type: 'text',
                   text: { body: corpoDaMensagem },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    ],
+  });
+  return new Request('https://worker.semarketize.com/whatsapp', {
+    method: 'POST',
+    headers: {
+      'x-hub-signature-256': `sha256=${createHmac('sha256', APP_SECRET).update(corpo).digest('hex')}`,
+    },
+    body: corpo,
+  });
+}
+
+/** Uma resposta de conversa, sem intenção de agir: o caminho mais curto. */
+function conversa(texto: string) {
+  return {
+    tipo: 'ok' as const,
+    saida: {
+      resposta: texto,
+      intencao: 'conversa' as const,
+      briefing: SEM_BRIEFING,
+      campanha: PEDIDO,
+    },
+    consumo: CONSUMO_DE_TESTE,
+  };
+}
+
+/** Um aviso de entrega da Meta sobre uma mensagem que a gente mandou. */
+function avisoDeEntrega(
+  mensagemId: string,
+  status: 'sent' | 'delivered' | 'read' | 'failed',
+  erro?: { code: number; title: string; details?: string },
+): Request {
+  const corpo = JSON.stringify({
+    object: 'whatsapp_business_account',
+    entry: [
+      {
+        id: '1',
+        changes: [
+          {
+            field: 'messages',
+            value: {
+              messaging_product: 'whatsapp',
+              statuses: [
+                {
+                  id: mensagemId,
+                  status,
+                  timestamp: '1759400500',
+                  recipient_id: TELEFONE,
+                  ...(erro === undefined
+                    ? {}
+                    : {
+                        errors: [
+                          {
+                            code: erro.code,
+                            title: erro.title,
+                            ...(erro.details === undefined
+                              ? {}
+                              : { error_data: { details: erro.details } }),
+                          },
+                        ],
+                      }),
                 },
               ],
             },
@@ -412,6 +491,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   enviadas = [];
+  enviosFeitos = 0;
   chamadasMeta = [];
   falharEm = undefined;
   recusaDoAdset = undefined;
@@ -1275,5 +1355,106 @@ describe('o cliente escolhe a mira, e a escolha dele ganha do nosso palpite', ()
       ?.corpo.get('targeting');
     expect(alvo).toContain('"advantage_audience":0');
     expect(alvo).toContain('"individual_setting":{"geo":0}');
+  });
+});
+
+/*
+  A primeira cliente de fora não recebeu o link para conectar a conta da Meta.
+  Do nosso lado o registro dizia "enviado", porque a Meta devolveu 200 e um id
+  — e o aviso que explicava a diferença chegava no webhook, em `value.statuses`,
+  que a gente descartava sem abrir.
+*/
+describe('saber se a mensagem chegou', () => {
+  it('a resposta do agente nasce com o id da Meta e o estado "enviada"', async () => {
+    modelo.responder(conversa('Oi! Sou da Marketize.'));
+    await webhook()(post('oi'));
+
+    const [linha] = await conexao`
+      select mensagem_id, entrega from conversa_mensagens
+      where papel = 'agente' order by criado_em desc limit 1`;
+    expect(linha?.['mensagem_id']).toBe('wamid.1');
+    expect(linha?.['entrega']).toBe('enviada');
+  });
+
+  it('entregue e lida avançam na mesma linha', async () => {
+    modelo.responder(conversa('Oi!'));
+    await webhook()(post('oi'));
+
+    await webhook()(avisoDeEntrega('wamid.1', 'delivered'));
+    let [linha] =
+      await conexao`select entrega from conversa_mensagens where mensagem_id = 'wamid.1'`;
+    expect(linha?.['entrega']).toBe('entregue');
+
+    await webhook()(avisoDeEntrega('wamid.1', 'read'));
+    [linha] = await conexao`select entrega from conversa_mensagens where mensagem_id = 'wamid.1'`;
+    expect(linha?.['entrega']).toBe('lida');
+  });
+
+  it('aviso atrasado não apaga o que já se sabe', async () => {
+    modelo.responder(conversa('Oi!'));
+    await webhook()(post('oi'));
+
+    await webhook()(avisoDeEntrega('wamid.1', 'read'));
+    // A Meta não garante a ordem dos webhooks. Um `sent` chegando depois do
+    // `read` não pode fazer a linha voltar no tempo.
+    await webhook()(avisoDeEntrega('wamid.1', 'sent'));
+
+    const [linha] =
+      await conexao`select entrega from conversa_mensagens where mensagem_id = 'wamid.1'`;
+    expect(linha?.['entrega']).toBe('lida');
+  });
+
+  it('a falha grava o motivo na linha e abre exceção para o operador', async () => {
+    modelo.responder(conversa('Vou te mandar o link.'));
+    await webhook()(post('oi'));
+
+    await webhook()(
+      avisoDeEntrega('wamid.1', 'failed', {
+        code: 131036,
+        title: "Message failed to be delivered on at least one of the user's device",
+        details: 'Message payload not found',
+      }),
+    );
+
+    const [linha] = await conexao`
+      select entrega, entrega_erro_codigo, entrega_erro, entrega_em
+      from conversa_mensagens where mensagem_id = 'wamid.1'`;
+    expect(linha?.['entrega']).toBe('falhou');
+    expect(linha?.['entrega_erro_codigo']).toBe(131036);
+    expect(String(linha?.['entrega_erro'])).toContain('Message payload not found');
+    expect(linha?.['entrega_em']).not.toBeNull();
+
+    const [fila] = await conexao`
+      select tipo, severidade, detalhe from excecoes where tipo = 'mensagem_nao_chegou'`;
+    expect(fila?.['severidade']).toBe('alta');
+    // O trecho do texto é o que diz **qual** mensagem se perdeu.
+    expect(JSON.stringify(fila?.['detalhe'])).toContain('Vou te mandar o link');
+  });
+
+  it('só a falha acorda alguém: entregue e lida não enchem a fila', async () => {
+    modelo.responder(conversa('Oi!'));
+    await webhook()(post('oi'));
+    await webhook()(avisoDeEntrega('wamid.1', 'delivered'));
+    await webhook()(avisoDeEntrega('wamid.1', 'read'));
+
+    const fila = await conexao`select 1 from excecoes where tipo = 'mensagem_nao_chegou'`;
+    expect(fila).toHaveLength(0);
+  });
+
+  it('aviso de uma mensagem sem id gravado é silêncio, não erro', async () => {
+    modelo.responder(conversa('Oi!'));
+    await webhook()(post('oi'));
+
+    // O recibo de leitura que **a gente** manda não tem linha no histórico.
+    const resposta = await webhook()(
+      avisoDeEntrega('wamid.desconhecida', 'failed', {
+        code: 131026,
+        title: 'Message undeliverable',
+      }),
+    );
+    expect(resposta.status).toBe(200);
+
+    const fila = await conexao`select 1 from excecoes where tipo = 'mensagem_nao_chegou'`;
+    expect(fila).toHaveLength(0);
   });
 });

@@ -120,8 +120,14 @@ export type ContextoDaCampanha = {
   enviar: Envio;
   /** A imagem para a mesma pessoa — o QR do PIX. */
   enviarImagem: (imagem: Uint8Array, legenda: string) => Promise<void>;
-  /** Registra no histórico o que o sistema mandou — o modelo precisa saber. */
-  registrar: (texto: string) => Promise<void>;
+  /**
+   * Registra no histórico o que o sistema mandou — o modelo precisa saber.
+   *
+   * O `mensagemId` é o que o envio devolveu. Guardá-lo é o que permite o aviso
+   * de entrega da Meta encontrar esta linha depois: sem ele, um `failed`
+   * chega com um id que não casa com nada.
+   */
+  registrar: (texto: string, mensagemId?: string) => Promise<void>;
   /** O link de entrar no portal, já apontando para o destino. */
   linkDoPortal: (destino: '/ativar/conectar') => Promise<string>;
   pagamento?: PagamentoNaConversa | undefined;
@@ -187,8 +193,13 @@ export function montarContexto(dados: {
     enviarImagem: async (imagem, legenda) => {
       await enviarImagem(dados.envio, { para: dados.telefone, imagem, tipo: 'image/png', legenda });
     },
-    registrar: async (texto) => {
-      await registrarFala(dados.banco, { contatoId: dados.contatoId, papel: 'agente', texto });
+    registrar: async (texto, mensagemId) => {
+      await registrarFala(dados.banco, {
+        contatoId: dados.contatoId,
+        papel: 'agente',
+        texto,
+        mensagemId,
+      });
     },
     linkDoPortal: dados.linkDoPortal,
     pagamento: dados.pagamento,
@@ -292,8 +303,10 @@ type EspecificacaoGravada = Omit<EspecificacaoDaCampanha, 'inicio' | 'termino' |
 export async function tratarPedido(ctx: Contexto, pedido: PedidoDeCampanha): Promise<void> {
   const conexao = await conexaoMetaDaConta(ctx.banco, ctx.accountId);
   if (situacaoDa(conexao) !== 'pronta' || conexao === undefined) {
-    await ctx.enviar(await ctx.linkDoPortal('/ativar/conectar'));
-    await ctx.registrar('[sistema: link para conectar a Meta enviado numa mensagem separada]');
+    const id = await ctx.enviar(await ctx.linkDoPortal('/ativar/conectar'));
+    // O marcador leva o id **do link**, não o do texto que o anunciou: é o
+    // link que precisa chegar, e é dele que a gente quer saber se chegou.
+    await ctx.registrar('[sistema: link para conectar a Meta enviado numa mensagem separada]', id);
     return;
   }
 
@@ -377,8 +390,7 @@ export async function tratarPedido(ctx: Contexto, pedido: PedidoDeCampanha): Pro
 }
 
 async function dizer(ctx: Contexto, texto: string): Promise<void> {
-  await ctx.enviar(texto);
-  await ctx.registrar(texto);
+  await ctx.registrar(texto, await ctx.enviar(texto));
 }
 
 function resumirLegenda(legenda: string): string {
@@ -833,8 +845,10 @@ async function mandarCodigoEQr(
   pix: { payload: string; imagemBase64: string },
   valor: number,
 ): Promise<void> {
-  await ctx.enviar(pix.payload);
-  await ctx.registrar('[sistema: código do PIX enviado numa mensagem separada]');
+  // O código do PIX é a mensagem mais cara de se perder: sem ela não há
+  // pagamento, e sem pagamento não há campanha.
+  const id = await ctx.enviar(pix.payload);
+  await ctx.registrar('[sistema: código do PIX enviado numa mensagem separada]', id);
   try {
     await ctx.enviarImagem(
       Buffer.from(pix.imagemBase64, 'base64'),
@@ -1332,8 +1346,10 @@ export async function tratarComando(ctx: Contexto, comando: ComandoDeCampanha): 
 
   const conexao = await conexaoMetaDaConta(ctx.banco, ctx.accountId);
   if (conexao === undefined) {
-    await ctx.enviar(await ctx.linkDoPortal('/ativar/conectar'));
-    await ctx.registrar('[sistema: link para conectar a Meta enviado numa mensagem separada]');
+    const id = await ctx.enviar(await ctx.linkDoPortal('/ativar/conectar'));
+    // O marcador leva o id **do link**, não o do texto que o anunciou: é o
+    // link que precisa chegar, e é dele que a gente quer saber se chegou.
+    await ctx.registrar('[sistema: link para conectar a Meta enviado numa mensagem separada]', id);
     return;
   }
 
@@ -1397,8 +1413,10 @@ async function mostrarResultados(ctx: Contexto, campanhas: CampanhaGravada[]): P
 
   const conexao = await conexaoMetaDaConta(ctx.banco, ctx.accountId);
   if (conexao === undefined) {
-    await ctx.enviar(await ctx.linkDoPortal('/ativar/conectar'));
-    await ctx.registrar('[sistema: link para conectar a Meta enviado numa mensagem separada]');
+    const id = await ctx.enviar(await ctx.linkDoPortal('/ativar/conectar'));
+    // O marcador leva o id **do link**, não o do texto que o anunciou: é o
+    // link que precisa chegar, e é dele que a gente quer saber se chegou.
+    await ctx.registrar('[sistema: link para conectar a Meta enviado numa mensagem separada]', id);
     return;
   }
 

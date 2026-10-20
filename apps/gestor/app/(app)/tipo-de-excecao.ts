@@ -18,6 +18,7 @@ const ROTULO_DO_TIPO: Record<string, string> = {
   conta_suspensa: 'Escreveu com a conta suspensa',
   agente_sem_modelo: 'O agente está nas frases fixas',
   agente_afirmou_execucao: 'O agente disse ter feito algo que não fez',
+  mensagem_nao_chegou: 'A Meta não entregou uma mensagem nossa',
   escrita_pausada: 'Barrado pelo interruptor',
   cobranca_desligada: 'Quer pagar e a cobrança não está ligada',
   taxa_negociada: 'Verba acima de R$ 1 milhão',

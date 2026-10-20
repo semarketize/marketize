@@ -3,6 +3,12 @@ import type { CobrancaLida } from '@marketize/db';
 import { criarWebhookDePagamento, type DependenciasDoPagamento } from '../src/asaas';
 import { rodarLembretes } from '../src/lembretes';
 
+let enviosFeitos = 0;
+const idDoEnvio = () => {
+  enviosFeitos += 1;
+  return `wamid.${String(enviosFeitos)}`;
+};
+
 const TOKEN = 'token-do-painel-do-asaas';
 const AGORA = new Date('2026-10-06T12:30:00.000Z');
 
@@ -47,7 +53,9 @@ function cenario(ajustes: Partial<DependenciasDoPagamento> = {}) {
           return Promise.resolve({
             ok: true,
             status: 200,
-            text: () => Promise.resolve(JSON.stringify({ messages: [{ id: 'wamid.1' }] })),
+            // Id novo a cada envio, como o da Meta: `mensagem_id` é único no
+            // banco, e dublê que repete o id faz o segundo registro estourar.
+            text: () => Promise.resolve(JSON.stringify({ messages: [{ id: idDoEnvio() }] })),
           });
         }) as unknown as typeof fetch,
       },
@@ -323,7 +331,9 @@ describe('o lembrete do minuto 20', () => {
             return Promise.resolve({
               ok: true,
               status: 200,
-              text: () => Promise.resolve(JSON.stringify({ messages: [{ id: 'wamid.1' }] })),
+              // Id novo a cada envio, como o da Meta: `mensagem_id` é único no
+              // banco, e dublê que repete o id faz o segundo registro estourar.
+              text: () => Promise.resolve(JSON.stringify({ messages: [{ id: idDoEnvio() }] })),
             });
           }) as unknown as typeof fetch,
         },
