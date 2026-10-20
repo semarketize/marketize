@@ -4,27 +4,32 @@ import { lstat, mkdir, open } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { registrarLead } from '@marketize/db';
 import type { LeadCapturado } from '@marketize/core/lead';
+import { banco } from './banco';
 
 /**
- * Onde o lead cai **enquanto o destino final não está decidido**.
+ * Onde o lead cai: **no banco, e no arquivo quando o banco não dá**.
  *
- * Uma linha JSON por lead, num arquivo que só cresce. Isto é andaime
- * declarado, com data de validade: o destino de verdade é uma tabela, e a
- * decisão sobre ela ficou para depois da feira (combinado com o Marco em
- * 20/10/2026). O que **não** podia esperar é a página — o QR vai impresso, e
- * uma página no ar sem lugar para gravar perde todo lead da feira.
+ * O destino de verdade é a tabela `leads` (migration 0012), gravada pelo papel
+ * `captura` — que só sabe executar `registrar_lead` e não consegue ler um lead
+ * sequer, nem o que acabou de criar.
  *
- * Por que arquivo e não planilha de terceiro: o lead já sai daqui com o
- * telefone em E.164 e o Instagram em handle nu, que é o formato que a tabela
- * vai querer. A reprodução do arquivo para o banco é um `for` — não uma
- * segunda decisão sobre o que é um lead.
+ * **O arquivo não saiu; ele mudou de posto.** Era o destino enquanto a tabela
+ * não existia; agora é a rede. Um lead é alguém de pé num corredor de feira
+ * que não volta — se o banco estiver fora do ar, se o pooler saturar, se a
+ * variável de ambiente estiver errada, perder a linha é perder a pessoa. O
+ * arquivo custa um `append` e cobre os três casos.
+ *
+ * A reprodução do arquivo para a tabela é `scripts/reproduzir-leads.mjs`: o
+ * lead no arquivo já tem o telefone em E.164 e o Instagram em handle nu, que é
+ * exatamente o que a tabela quer, então a reprodução não re-decide nada sobre
+ * o que é um lead válido.
  *
  * **O formato é JSON Lines de propósito.** Arquivo que só recebe `append` não
- * corrompe o que já está escrito se o processo morrer no meio da escrita: no
- * pior caso a última linha fica truncada e a reprodução a descarta. Um array
- * JSON exigiria reescrever o arquivo inteiro a cada lead, e aí uma queda no
- * meio levaria tudo.
+ * corrompe o que já está escrito se o processo morrer no meio: no pior caso a
+ * última linha fica truncada e a reprodução a descarta. Um array JSON exigiria
+ * reescrever tudo a cada lead, e uma queda levaria o arquivo inteiro.
  */
 
 /**
@@ -176,6 +181,35 @@ export async function guardar(lead: LeadCapturado): Promise<Gravacao> {
     console.warn(`[finc] ${String(naHora)} envios na última hora: entrando marcado como suspeito.`);
   }
 
+  enviosRecentes.push(agora);
+
+  /*
+    **O banco primeiro, e a falha dele não aparece para quem está na feira.**
+
+    Do lado da pessoa o envio funcionou: ela respondeu cinco perguntas e o que
+    ela precisa ver é o obrigado com o caminho para a conversa. Mostrar um erro
+    porque o nosso pooler saturou faria ela guardar o celular e ir embora —
+    perderíamos o lead por um problema que é nosso e que a rede abaixo resolve.
+  */
+  const conexao = banco();
+  if (conexao !== undefined) {
+    try {
+      await registrarLead(conexao, { ...lead, suspeito });
+      return { ok: true, suspeito };
+    } catch (erro) {
+      console.error('[finc] falhou gravar o lead no banco; vai para o arquivo de segurança', erro);
+    }
+  }
+
+  await paraOArquivo(lead, { agora, suspeito });
+  return { ok: true, suspeito };
+}
+
+/** A rede: uma linha JSON por lead, num arquivo que só cresce. */
+async function paraOArquivo(
+  lead: LeadCapturado,
+  { agora, suspeito }: { agora: number; suspeito: boolean },
+): Promise<void> {
   const linha =
     JSON.stringify({
       ...lead,
@@ -184,31 +218,18 @@ export async function guardar(lead: LeadCapturado): Promise<Gravacao> {
       ...(suspeito ? { suspeito: true } : {}),
     }) + '\n';
 
-  enviosRecentes.push(agora);
-
-  const caminho = caminhoDoArquivo();
   try {
-    await escrever(caminho, linha);
-    return { ok: true, suspeito };
+    await escrever(caminhoDoArquivo(), linha);
   } catch (erro) {
     /*
       **A última rede, e ela sabe o próprio custo.**
 
-      Se o arquivo não aceita a escrita, o lead vai para o log do processo, que
-      a Hostinger guarda — porque um lead perdido é alguém que já foi embora da
-      feira e não volta.
-
-      E a pessoa continua vendo a tela de obrigado. Isso é deliberado: do lado
-      dela o envio funcionou, o dado está recuperável, e mostrar erro faria ela
-      ir embora de vez. Quem precisa saber que algo quebrou é quem lê o log, e
-      é para lá que o aviso vai — não para a tela de quem está na feira.
-
-      Isso põe nome e telefone num log, que é onde dado pessoal não deveria
-      estar; por isso só acontece na falha. Quando o destino virar tabela, esta
-      rede sai junto com o arquivo.
+      Banco fora e arquivo fora ao mesmo tempo: o lead vai para o log do
+      processo, que a Hostinger guarda. Isso põe nome e telefone num log, que é
+      onde dado pessoal não deveria estar — por isso só acontece quando os dois
+      destinos falharam, e nunca no caminho normal.
     */
     console.error('[finc] falhou gravar o lead no arquivo; vai no log para não se perder', erro);
     console.error('[finc] lead=' + linha.trim());
-    return { ok: true, suspeito };
   }
 }

@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@marketize/core": "workspace:*",
+    "@marketize/db": "workspace:*",
     "@marketize/ui": "workspace:*",
     "@marketize/whatsapp": "workspace:*",
     "next": "^15.5.27",

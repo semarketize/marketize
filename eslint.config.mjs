@@ -209,27 +209,27 @@ export default tseslint.config(
 
   {
     /*
-      **A página da feira não alcança o banco, e o lint é quem garante.**
+      **A página da feira fala com o banco por uma porta só.**
 
       `apps/finc` serve `finc.semarketize.com`: página pública, externa ao
-      aplicativo, cuja única função é receber cinco respostas. O isolamento
-      dela foi prometido por desenho — "nenhum espertalhão alcança rota nossa
-      por essa página" — e promessa de desenho que nada confere é promessa até
-      alguém ter pressa.
+      aplicativo, cuja única função é receber cinco respostas. Ela grava o lead
+      com o papel `captura`, que não tem privilégio em tabela nenhuma — tem
+      `execute` em `registrar_lead` e mais nada (migration 0012). Um servidor
+      de captação comprometido por inteiro cria lead e não lê um, nem o que
+      acabou de criar.
 
-      Então aqui a regra é mais dura que nos outros dois apps: `@marketize/db`
-      é proibido em **todo** o app, inclusive em `_dados/`. Hoje isso é
-      redundante, porque o `package.json` do app nem declara a dependência —
-      e é justamente por isso que a regra vale: ela torna a adição do banco um
-      ato deliberado, que passa por mexer nesta linha, em vez de um `import`
-      que alguém escreve numa terça à noite.
+      A regra aqui é a mesma dos outros dois apps, e pelo mesmo motivo: o banco
+      entra por `app/_dados/`, onde cada módulo importa `server-only`. Alcançar
+      aquele módulo de um componente de cliente **quebra o build**, e esta
+      regra é a segunda camada.
 
-      Quando o destino do lead virar tabela, esta exceção se abre de propósito
-      e junto do papel estreito que ela exige (`marketize_captura`, sem acesso
-      a conta, conversa, campanha ou cobrança). Não antes, e não sem a linha
-      sendo editada aqui.
+      Até 20/10/2026 `@marketize/db` era proibido em todo o app, inclusive em
+      `_dados/`, porque o destino do lead ainda não existia. A exceção se abriu
+      aqui, de propósito, junto do papel estreito que ela exige — que era o
+      combinado escrito no commit que criou a regra.
     */
     files: ['apps/finc/**/*.{ts,tsx}'],
+    ignores: ['apps/finc/app/_dados/**/*.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -238,7 +238,7 @@ export default tseslint.config(
             {
               group: ['@marketize/db', '@marketize/db/*'],
               message:
-                'A página da FINC não fala com o banco. Quando o destino do lead virar tabela, abra esta exceção no eslint.config.mjs junto do papel estreito que ela exige — e não com um import.',
+                'O banco entra nesta página por `app/_dados/`, e só por lá — com o papel `captura`, que só sabe executar `registrar_lead`. Componente de cliente recebe por prop.',
             },
             {
               group: ['@marketize/fixtures', '@marketize/fixtures/*'],

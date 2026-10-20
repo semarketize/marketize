@@ -107,6 +107,9 @@ importers:
       '@marketize/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@marketize/db':
+        specifier: workspace:*
+        version: link:../../packages/db
       '@marketize/ui':
         specifier: workspace:*
         version: link:../../packages/ui
