@@ -132,6 +132,19 @@ export {
   // glifo é um menu onde o olho erra o alvo. Dois balões também dizem o que a
   // tela é — uma troca, não um pedido.
   MessagesSquare as Conversa,
+
+  // Marketing — o CRM dos leads de captação (20/10/2026).
+  //
+  // `Leads` e não `Contatos`: no domínio deste produto `contatos` já quer
+  // dizer "número que falou com o agente" (ADR-0014), e um ícone chamado
+  // assim no menu apontaria para a coisa errada.
+  //
+  // `Campanhas` seria o megafone — mas ele já é a campanha de anúncio do
+  // cliente, e repetir o glifo faria "minha campanha de mídia" e "a feira de
+  // onde o lead veio" parecerem a mesma coisa na barra lateral.
+  ContactRound as Leads,
+  Tag as Etiqueta,
+  Download as Baixar,
 } from 'lucide-react';
 
 export type { LucideIcon } from 'lucide-react';

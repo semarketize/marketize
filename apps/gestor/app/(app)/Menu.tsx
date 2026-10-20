@@ -19,6 +19,7 @@ import {
   Usuarios,
   Visao,
   Pessoa,
+  Leads,
 } from '@marketize/ui/icones';
 
 /**
@@ -58,6 +59,23 @@ function gruposGlobais(abertas: number): GrupoDeMenu[] {
         { rotulo: 'Contas', href: '/contas', icone: Contas },
         { rotulo: 'Atividade dos agentes', href: '/atividade', icone: AtividadeDeAgente },
       ],
+    },
+    {
+      /*
+        **Marketing é grupo próprio, e não um item dentro de Operação.**
+
+        Operação é o trabalho sobre quem já é cliente: conta, campanha, fila.
+        Marketing é sobre quem ainda não é. Misturar os dois faria "Contas" e
+        "Leads" parecerem a mesma lista com nomes diferentes — e confundir um
+        lead com uma conta de cliente é exatamente o erro a desenhar contra
+        (ADR-0002, o mesmo argumento que faz a identidade da conta ocupar uma
+        coluna inteira em /contas).
+
+        Vem **depois** de Operação porque o que tem prazo atrelado continua em
+        cima: lead não atendido hoje continua lá amanhã; exceção aberta, não.
+      */
+      titulo: 'Marketing',
+      itens: [{ rotulo: 'Leads', href: '/marketing/leads', icone: Leads }],
     },
     {
       titulo: 'Administração',
