@@ -384,3 +384,59 @@ O endereço leva de **2 a 30 minutos** para começar a funcionar. Quando funcion
 **Onde os leads caem hoje.** Num arquivo no servidor, `/home/u255142883/leads/finc.jsonl`, uma linha por pessoa. Isso é provisório e combinado: o destino final (a tabela no banco e o CRM no painel) a gente decide depois da feira, e nenhum lead se perde no caminho — o arquivo já guarda o telefone no formato que o banco vai querer.
 
 **O endereço do QR.** Se o material da feira for impresso com `finc.semarketize.com`, ele só funciona depois do passo acima. Faça o registro **antes** de mandar imprimir, e teste no seu próprio celular.
+
+---
+
+## Parte 12 — Ligar os leads da feira no banco (20 minutos)
+
+Hoje a página `finc.semarketize.com` está no ar e **os leads caem num arquivo no servidor**, não no banco. Ela foi feita assim de propósito: um lead é alguém de pé num corredor de feira que não volta, então a página nunca recusa um cadastro por causa de banco.
+
+Para os leads caírem no banco e aparecerem no painel, faltam quatro coisas. **Três são suas** — a primeira porque mexer em produção é seu, as outras porque envolvem senha.
+
+### 12.1 Aplicar a migration nova
+
+Na fila agora estão **0010, 0011 e 0012**. A 0012 é a dos leads: ela cria as tabelas `leads`, `etiquetas` e `leads_etiquetas`, e cria dois papéis novos de banco.
+
+É o mesmo caminho da Parte 7.
+
+> **Por que são dois papéis novos.** A página da feira é pública: ela roda num servidor que qualquer um alcança pela internet. Se ela usasse a senha de banco dos outros três sites, quem invadisse aquele servidor viraria operador e leria a carteira inteira. Então ela ganhou uma credencial que **só sabe criar lead** — não consegue ler nem o lead que acabou de criar, nem conta, nem conversa, nem cobrança. É o Postgres que recusa, não o nosso código.
+
+### 12.2 Dar uma senha para o papel da captação
+
+A migration cria o papel `marketize_captura_app` **sem senha** — de propósito, porque senha não entra em arquivo que vai para o GitHub.
+
+1. Abra o Supabase → **SQL Editor**.
+2. Gere uma senha forte (o próprio gerenciador de senhas do seu navegador serve; 30 caracteres, sem espaço).
+3. Rode, trocando `SUA_SENHA_AQUI` pela que você gerou:
+
+   ```sql
+   alter role marketize_captura_app with login password 'SUA_SENHA_AQUI';
+   ```
+
+4. **Guarde essa senha no seu gerenciador.** Você vai precisar dela no passo seguinte, e ela não aparece em lugar nenhum depois.
+
+### 12.3 Pôr a conexão no site da feira
+
+Monte a string de conexão igual à `DATABASE_URL` que já existe nos outros sites, trocando **só o usuário e a senha**:
+
+```
+postgresql://marketize_captura_app.SEU_PROJECT_REF:SUA_SENHA@aws-1-sa-east-1.pooler.supabase.com:6543/postgres
+```
+
+O `SEU_PROJECT_REF` e o endereço do servidor são os mesmos da `DATABASE_URL` que está no site `app.semarketize.com` — copie de lá e troque só a parte do usuário e da senha.
+
+Depois: Hostinger → **Sites** → `finc.semarketize.com` → **Node.js** → **Variáveis de ambiente** → **Adicionar variável**, com o nome `DATABASE_URL`. Salve e clique em **Implantar**.
+
+> **Não copie a `DATABASE_URL` dos outros sites para cá.** Aquela é a credencial que enxerga tudo. Pôr ela no servidor público desfaz exatamente a proteção que a 12.1 montou.
+
+**Como saber que funcionou:** abra `finc.semarketize.com` no celular e faça um cadastro de teste com o seu próprio número. Me avise — eu confiro no banco se a linha entrou e apago o teste.
+
+### 12.4 Trazer os leads que ficaram no arquivo
+
+Se alguém se cadastrou entre a página subir e você fazer os passos acima, essas pessoas estão no arquivo e não no banco. **Elas não se perderam.** Me avise quando terminar o 12.3 e eu rodo o script que leva o arquivo para a tabela — repetir é seguro, ninguém duplica.
+
+### 12.5 O CRM no painel
+
+A tela de leads do painel (**Marketing → Leads**) já está pronta e testada, mas o `gestor.semarketize.com` publica a partir da branch `main`, e o código está em `fase-3/agente-com-ia`.
+
+Então ela só aparece quando essa branch for para a `main` — que é a mesma decisão que leva o resto do trabalho das últimas semanas junto. **Me diga quando quiser que eu prepare isso**, porque é hora de olhar o que mais vai junto.
