@@ -1,53 +1,25 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
 import { Botao, Campo, Confirmacao, Modal, useAvisos } from '@marketize/ui';
+import { desconectarDaMeta } from '../../ativar/conectar/acoes';
 
 /**
- * Os dois controles de verdade desta tela — revogar o acesso e mudar o teto.
+ * Revogar o acesso à Meta — o mesmo gesto de `/ativar/conectar`, aqui.
  *
- * Eram botões sem `onClick`: clicavam e nada acontecia. Os dois mexem em
- * dinheiro de anúncio, e são exatamente os que o §4 manda confirmar nomeando
- * o objeto.
+ * **Era um `setTimeout`.** O botão clicava, o toast dizia "acesso revogado",
+ * e nada acontecia: nem na Meta, nem no banco. Quem usava voltava para
+ * `/ativar/conectar` e lia "Conta conectada" — com razão de não acreditar em
+ * nenhuma das duas telas.
  *
- * Sem backend, o efeito é local e o `Aviso` é quem fecha o ciclo — a
- * continuidade de verbo que o §4 pede ("Revogar" → "Revogando" → "Acesso
- * revogado") só termina com o toast.
+ * Agora chama a mesma ação da outra tela, que pausa o que está no ar, devolve
+ * as permissões na Meta e apaga a conexão. Ela termina em `/ativar/conectar`,
+ * de propósito: é lá que fica o botão de conectar de novo, e quem acabou de
+ * desconectar é exatamente quem pode querer reconectar em seguida.
  */
-export function RevogarAcesso({ plataforma }: { plataforma: string }) {
+export function RevogarAcesso({ conta }: { conta: string }) {
   const [perguntando, setPerguntando] = useState(false);
-  const [revogando, setRevogando] = useState(false);
-  const [revogado, setRevogado] = useState(false);
-  const avisar = useAvisos();
-
-  const revogar = () => {
-    setRevogando(true);
-    window.setTimeout(() => {
-      setRevogando(false);
-      setPerguntando(false);
-      setRevogado(true);
-      avisar({
-        tom: 'atencao',
-        mensagem: `Acesso à conta ${plataforma} revogado`,
-        detalhe: 'As campanhas foram pausadas. Nada foi apagado — elas continuam na sua conta.',
-        acao: {
-          rotulo: 'Desfazer',
-          aoAcionar: () => {
-            setRevogado(false);
-            avisar({ tom: 'sucesso', mensagem: `Acesso à conta ${plataforma} restaurado` });
-          },
-        },
-      });
-    }, 600);
-  };
-
-  if (revogado) {
-    return (
-      <Botao tamanho="sm" onClick={() => setRevogado(false)}>
-        Reconectar
-      </Botao>
-    );
-  }
+  const [revogando, iniciar] = useTransition();
 
   return (
     <>
@@ -58,9 +30,13 @@ export function RevogarAcesso({ plataforma }: { plataforma: string }) {
       <Confirmacao
         aberto={perguntando}
         acao="Revogar"
-        objeto={`o acesso à conta ${plataforma}`}
-        descricao="As campanhas que estão no ar serão pausadas na hora, e os agentes param de trabalhar nesta conta. Nada é apagado: tudo continua na sua conta de anúncios, e dá para reconectar depois."
-        aoConfirmar={revogar}
+        objeto={`o acesso à conta ${conta}`}
+        descricao="As campanhas no ar são pausadas antes, para não gastarem sem ninguém acompanhando, e a autorização é devolvida na Meta. Nada é apagado: tudo continua na sua conta de anúncios, e dá para conectar de novo quando quiser."
+        aoConfirmar={() => {
+          iniciar(async () => {
+            await desconectarDaMeta();
+          });
+        }}
         aoFechar={() => setPerguntando(false)}
         carregando={revogando}
       />

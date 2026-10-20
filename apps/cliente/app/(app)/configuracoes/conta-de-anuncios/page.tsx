@@ -13,6 +13,7 @@ import {
 } from '@marketize/ui';
 import { Conexao, Fee } from '@marketize/ui/icones';
 import { MudarOTeto, RevogarAcesso } from './Conexoes';
+import { lerConexao } from '../../../_dados/meta';
 
 export const metadata = { title: 'Conta de anúncios · Marketize' };
 
@@ -29,7 +30,20 @@ export const metadata = { title: 'Conta de anúncios · Marketize' };
  * sugerir que o limite é uma preferência — por isso o texto diz que a escrita
  * é recusada, não que "o agente evita passar".
  */
-export default function ContaDeAnuncios() {
+/** Como o cartão da Meta se apresenta em cada um dos três estados da conexão. */
+const SELO = {
+  ligada: { tom: 'aprovado' as const, rotulo: 'Conectada' },
+  revogada: { tom: 'rejeitado' as const, rotulo: 'Acesso removido' },
+  nenhuma: { tom: 'neutro' as const, rotulo: 'Não conectada' },
+};
+
+export default async function ContaDeAnuncios() {
+  const conexao = await lerConexao();
+  const selo = SELO[conexao.estado];
+  const desde =
+    conexao.resumo === undefined
+      ? undefined
+      : conexao.resumo.conectadaEm.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
   return (
     <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-10">
       <VoltarPara href="/configuracoes/negocio" Link={Link}>
@@ -45,18 +59,49 @@ export default function ContaDeAnuncios() {
         <div className="grid gap-(--grade-gutter) amplo:grid-cols-2">
           <Card className="flex flex-col gap-3">
             <div className="flex items-center gap-3">
-              <Icone de={Conexao} tamanho="destaque" className="text-signal-600" />
+              <Icone
+                de={Conexao}
+                tamanho="destaque"
+                className={conexao.estado === 'ligada' ? 'text-signal-600' : 'text-muted'}
+              />
               <TituloDeCard>Meta</TituloDeCard>
               <div className="ml-auto">
-                <Selo tom="aprovado">Conectada</Selo>
+                <Selo tom={selo.tom}>{selo.rotulo}</Selo>
               </div>
             </div>
-            <p className="text-apoio text-muted">
-              Conta <span className="tabular-nums">act_8842190337</span>, no seu nome. Conectada em
-              12/03/2026.
-            </p>
+
+            {conexao.estado === 'ligada' && conexao.resumo !== undefined ? (
+              <p className="text-apoio text-muted">
+                Conta <strong className="font-medium">{conexao.resumo.contaDeAnuncioNome}</strong>,
+                no seu nome, com a Página{' '}
+                <strong className="font-medium">{conexao.resumo.paginaNome}</strong>
+                {desde === undefined ? '' : `. Conectada em ${desde}`}.
+              </p>
+            ) : null}
+
+            {conexao.estado === 'revogada' ? (
+              <p className="text-apoio text-muted">
+                A Meta não reconhece mais a nossa autorização — ou você nos removeu da sua lista de
+                aplicativos, ou ela venceu. Enquanto estiver assim, o agente não lê resultados nem
+                sobe campanha. O que já está na sua conta de anúncios continua lá.
+              </p>
+            ) : null}
+
+            {conexao.estado === 'nenhuma' ? (
+              <p className="text-apoio text-muted">
+                É a conta onde as campanhas sobem e onde a Meta cobra a sua verba. Ela continua no
+                seu nome, e você nos remove do acesso quando quiser.
+              </p>
+            ) : null}
+
             <div className="mt-1 flex flex-wrap gap-3">
-              <RevogarAcesso plataforma="Meta" />
+              {conexao.estado === 'ligada' ? (
+                <RevogarAcesso conta={conexao.resumo?.contaDeAnuncioNome ?? 'da Meta'} />
+              ) : (
+                <Link href="/ativar/conectar" className={aparenciaDeBotao({ tamanho: 'sm' })}>
+                  {conexao.estado === 'revogada' ? 'Conectar de novo' : 'Conectar a Meta'}
+                </Link>
+              )}
             </div>
           </Card>
 
@@ -72,11 +117,13 @@ export default function ContaDeAnuncios() {
               Amplia o alcance para quem procura por você no buscador. Dá para conectar depois, sem
               mexer no que já está no ar.
             </p>
-            <div className="mt-1">
-              <Link href="/ativar/conectar" className={aparenciaDeBotao({ tamanho: 'sm' })}>
-                Conectar o Google
-              </Link>
-            </div>
+            {/*
+              Era um botão para `/ativar/conectar`, que é a tela da **Meta**:
+              clicar em "Conectar o Google" abria o OAuth do Facebook. O Google
+              é a primeira plataforma pós-lançamento (ADR-0011), e até existir
+              o texto diz isso em vez de oferecer um gesto que não existe.
+            */}
+            <p className="text-micro text-muted">Entra depois do lançamento.</p>
           </Card>
         </div>
       </SecaoDePagina>

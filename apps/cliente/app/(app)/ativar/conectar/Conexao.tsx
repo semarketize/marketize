@@ -134,6 +134,11 @@ export function Conexao({
     desfecho === 'sem_conta' ||
     desfecho === 'recusado' ||
     desfecho === 'falhou';
+
+  const semConexaoViva =
+    desfecho === 'inicio' ||
+    desfecho === 'desconectado' ||
+    (desfecho === 'sucesso' && conectada === undefined);
   const mostrarEscape = tentativas >= 2;
 
   // `sem_pagina` não conta tentativa: a conexão deu certo. Contá-la empurraria
@@ -314,13 +319,21 @@ export function Conexao({
       ) : null}
 
       {/*
-        `sem_pagina` também esconde este botão, e não só `sucesso`: nos dois
-        casos a conexão já foi feita. Deixá-lo à vista ali ofereceria à pessoa
-        exatamente o gesto que não resolve o que falta — e repetir o OAuth não
-        produz Página nenhuma. Quem está nesse estado tem "Já criei, verificar
-        de novo" no cartão acima, que é o botão certo para aquele momento.
+        A regra é uma só: **o botão de conectar aparece sempre que não há
+        conexão viva e nenhum cartão acima já ofereceu o gesto certo.**
+
+        Escrita como lista de desfechos, ela esquecia um. Foi o que aconteceu
+        com `desconectado`: a pessoa desconectava, lia a confirmação e ficava
+        sem caminho de volta na própria tela — só recarregando sem a busca na
+        barra de endereço o botão voltava. Desconectar sem poder reconectar na
+        mesma tela não é uma liberdade, é um beco.
+
+        Os que ficam de fora têm um botão melhor logo acima: `escolher` tem o
+        formulário, `sem_pagina` tem "Já criei, verificar de novo" (repetir o
+        OAuth não produz Página nenhuma), `revogada` tem "Conectar de novo" no
+        cartão dela, e as falhas têm o botão da falha.
       */}
-      {desfecho === 'inicio' || (desfecho === 'sucesso' && conectada === undefined) ? (
+      {semConexaoViva ? (
         <div>
           {/*
             Um link, e não um botão com JavaScript: abrir a Meta é navegar.
