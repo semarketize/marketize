@@ -122,7 +122,18 @@ async function escrever(caminho: string, linha: string): Promise<void> {
     throw new Error(`${pasta} não é um diretório de verdade.`);
   }
   if (!meuEModoFechado(pastaInfo)) {
-    throw new Error(`${pasta} não é meu ou está aberto para outros. Não escrevo lead aí.`);
+    /*
+      Acontece quando `ARQUIVO_DE_LEADS` aponta para dentro de um diretório
+      compartilhado — `/tmp/leads.jsonl`, por exemplo. O arquivo precisa de
+      uma pasta só dele, que nós criamos `0700`; apontar para dentro de uma
+      pasta de todo mundo é pedir para o dado pessoal ficar legível por todo
+      mundo, e por isso a escrita não acontece.
+    */
+    throw new Error(
+      `${pasta} não é meu ou está aberto para outros. ` +
+        'Aponte ARQUIVO_DE_LEADS para um arquivo dentro de uma pasta própria, ' +
+        'como /home/<usuario>/leads/finc.jsonl — e não direto numa pasta compartilhada.',
+    );
   }
 
   // `O_NOFOLLOW` recusa abrir se o próprio arquivo virou link simbólico.
