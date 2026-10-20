@@ -274,3 +274,62 @@ lógica, mas uma regra da Meta que não estava em nenhum lugar do código.
    o cliente.
 5. **O teto de 50 km de `LIMITES_DA_CAMPANHA` fica como está.** A Meta aceita
    80, mas 50 é decisão de produto para negócio local, não limite de API.
+
+## Emenda — 20/10/2026: a recusa da Meta vira conversa, e a mira vem do briefing
+
+Pedido do Marco, depois das duas campanhas recusadas: *"o endereço da Página não
+vale muito, depende da configuração. A gente tem que levar em conta aquilo que
+o cliente quer adicionar na hora de subir a campanha, e o contexto daquele
+negócio, de onde ele fica. E quando der errado, identificar o erro, ver como
+solucionar, e falar para o cliente: do jeito que você pediu não dá, tem que
+fazer tal ajuste, aprovado? Não pode deixar o cliente com 'sua campanha não
+subiu, uma equipe vai entrar em contato'."*
+
+### A mira passa a ter três degraus, e o do meio é novo
+
+1. **O endereço da Página**, quando ela tem um e é da cidade que o cliente
+   acabou de dizer — é o único ponto que a Meta já devolveu geocodificado.
+2. **O que o dono escreveu no briefing** (`ondeFica`: "Centro, Feira de
+   Santana"), como `custom_locations.address_string` para a Meta geocodificar.
+   Vale raio de 1 km e **não depende de configuração nenhuma na Página**, que é
+   exatamente o que não se pode pressupor. O campo sempre existiu com o
+   comentário "o raio de anúncio parte daqui"; só não estava ligado.
+3. **A cidade inteira**, por chave. Último recurso, porque aqui o piso salta
+   para 17 km e o público deixa de ser do bairro.
+
+O degrau 2 só vale quando o briefing fala da **mesma cidade** do pedido. Um
+briefing de Feira de Santana com um pedido para Salvador centraria a campanha
+na cidade errada com o resumo parecendo certo — então, divergindo, manda o que
+ele acabou de dizer.
+
+### Nenhuma recusa termina a conversa
+
+`diagnosticar`, em `packages/core/src/campanha/diagnostico.ts`, lê a frase da
+Meta e escolhe entre quatro destinos. Casa **por assunto, não por código**: os
+códigos da Graph API são quase todos `100` com subcódigos que mudam entre
+versões, e o que vem específico e estável é a frase — em português quando a
+conta é brasileira, então o reconhecimento é nos dois idiomas.
+
+| Destino | Quando | O que acontece |
+|---|---|---|
+| `ajuste` | a gente sabe o que mudar (raio fora do limite, endereço não localizado) | grava **proposta nova** com a especificação corrigida e pede SIM |
+| `me_diga` | sabe o que está errado, mas o valor é escolha de quem paga (verba, qual post) | o agente pergunta, e a conversa monta a proposta por onde já monta |
+| `sua_vez` | é do lado dele na Meta (cartão na conta, permissão na Página) | diz o que fazer e onde, e convida a pedir de novo |
+| `nao_sei` | o resto | **cita a frase da Meta** ao cliente e segue aberto |
+
+Três decisões que sustentam isso:
+
+1. **A contraproposta não é caminho novo.** É a mesma proposta pendente que o
+   SIM já sabe subir, então o conserto não abre uma segunda porta para o
+   dinheiro. A especificação gravada ganhou `cidade` em texto, porque o `local`
+   resolvido — ponto, endereço ou chave — não diz de volta o nome da cidade, e
+   sem ele não há o que procurar na Meta.
+2. **O que mudou aparece antes do SIM, sempre.** Raio maior é público maior.
+   Trocar o público de alguém em silêncio é pior do que a recusa que originou o
+   conserto.
+3. **Recusa que o cliente resolve não vai para a fila do operador.** É o
+   ADR-0010 aplicado à falha: o que o nível 2 resolve não é exceção, e enchendo
+   a fila de "raio fora do limite" ninguém vê o que importa nela. `nao_sei` e
+   `teto_nao_confere` continuam abrindo exceção — o segundo porque é parada de
+   segurança sobre o dinheiro do cliente, e ali a resposta certa é um humano
+   conferir, não o cliente tentar de novo.

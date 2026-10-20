@@ -19,9 +19,11 @@ import {
 import type { CampanhaNaConversa } from '@marketize/agents';
 import {
   avaliarPedido,
+  diagnosticar,
   emReais,
   resumoDaProposta,
   type ComandoDeCampanha,
+  type Diagnostico,
   type PedidoDeCampanha,
   type ValoresDaCampanha,
 } from '@marketize/core/campanha';
@@ -107,6 +109,13 @@ export type ContextoDaCampanha = {
   accountId: string;
   nomeDoNegocio: string;
   contatoId: string;
+  /**
+   * Onde o negócio fica, como o dono escreveu no briefing — "Centro, Feira de
+   * Santana". É a mira preferida da campanha, acima do endereço da Página:
+   * Página depende de uma configuração que o cliente pode nunca ter feito, e o
+   * briefing é o que ele contou de propósito.
+   */
+  ondeFica?: string | undefined;
   enviar: Envio;
   /** A imagem para a mesma pessoa — o QR do PIX. */
   enviarImagem: (imagem: Uint8Array, legenda: string) => Promise<void>;
@@ -162,6 +171,7 @@ export function montarContexto(dados: {
   accountId: string;
   nomeDoNegocio: string;
   contatoId: string;
+  ondeFica?: string | undefined;
   linkDoPortal: (destino: '/ativar/conectar') => Promise<string>;
   pagamento?: PagamentoNaConversa | undefined;
 }): ContextoDaCampanha {
@@ -171,6 +181,7 @@ export function montarContexto(dados: {
     accountId: dados.accountId,
     nomeDoNegocio: dados.nomeDoNegocio,
     contatoId: dados.contatoId,
+    ondeFica: dados.ondeFica,
     enviar: (texto) => enviarTexto(dados.envio, { para: dados.telefone, texto }),
     enviarImagem: async (imagem, legenda) => {
       await enviarImagem(dados.envio, { para: dados.telefone, imagem, tipo: 'image/png', legenda });
@@ -259,6 +270,15 @@ function situacaoDa(conexao: ConexaoMeta | undefined): CampanhaNaConversa['conex
 type EspecificacaoGravada = Omit<EspecificacaoDaCampanha, 'inicio' | 'termino' | 'criativo'> & {
   termino: string;
   postId: string;
+  /**
+   * A cidade que o cliente pediu, em texto.
+   *
+   * O `local` guarda a mira já resolvida — um ponto, um endereço ou uma chave
+   * de cidade — e nenhuma das três diz de volta o nome da cidade. Sem ele, a
+   * contraproposta que precisa mirar a cidade inteira não tem o que procurar
+   * na Meta. Ausente nas propostas gravadas antes de 20/10/2026.
+   */
+  cidade?: string;
 };
 
 /**
@@ -315,6 +335,7 @@ export async function tratarPedido(ctx: Contexto, pedido: PedidoDeCampanha): Pro
     // pote* da *Padaria Souza*"). O nome estruturado da Meta é montado por
     // `nomeNaMeta`, na hora de subir, quando a data de início existe.
     assunto: avaliado.valores.oQueAnunciar,
+    cidade: avaliado.valores.cidade,
     objetivo: avaliado.valores.objetivo as Objetivo,
     verbaTotalEmCentavos: avaliado.valores.verbaTotalEmCentavos,
     idadeMinima: avaliado.valores.idadeMinima,
@@ -400,8 +421,21 @@ async function mostrarPosts(ctx: Contexto, conexao: ConexaoMeta): Promise<void> 
 }
 
 /**
- * Onde o anúncio aparece. Com a cidade da Página, o raio parte do endereço
- * dela; com outra cidade, a Meta procura a chave da cidade pelo nome.
+ * Onde o anúncio aparece — e a ordem aqui é a ordem da confiança.
+ *
+ *  1. **O endereço da Página**, quando ela tem um e é da cidade que o cliente
+ *     acabou de dizer. É o único ponto que a Meta já devolveu geocodificado,
+ *     então é o mais preciso que existe.
+ *  2. **O que o dono escreveu no briefing** ("Centro, Feira de Santana"), como
+ *     endereço para a Meta geocodificar. Vale raio de bairro — 1 km — e não
+ *     depende de configuração nenhuma na Página dele, que é justamente o que
+ *     não se pode pressupor.
+ *  3. **A cidade inteira**, por chave. Último recurso, porque aqui o raio
+ *     mínimo da Meta salta para 17 km e o público deixa de ser do bairro.
+ *
+ * O caminho 2 entrou em 20/10/2026. Antes dele, Página sem endereço caía
+ * direto no 3, e quem pediu 5 km levava uma recusa da Meta — ou, se a gente
+ * tivesse só subido o raio em silêncio, uma cidade inteira sem ter pedido.
  */
 async function localDa(
   ctx: Contexto,
@@ -421,16 +455,24 @@ async function localDa(
     };
   }
 
+  const doBriefing = enderecoDoBriefing(ctx.ondeFica, valores.cidade);
+  if (doBriefing !== undefined) {
+    return {
+      local: { tipo: 'endereco', endereco: doBriefing, raioKm: valores.raioKm },
+      descricao: `até ${String(valores.raioKm)} km de ${doBriefing}`,
+    };
+  }
+
   const token = decifrar(conexao.tokenCifrado, ctx.meta.chaveDosTokens);
   const chave = await chaveDaCidade(ctx.meta.graph, token, valores.cidade);
   if (chave === undefined) return undefined;
 
   /*
-    Sem endereço na Página, a mira é a cidade — e aí o raio da Meta começa em
-    17 km (`RAIO_MINIMO_DA_CIDADE_KM`). O piso é aplicado **aqui**, antes do
-    resumo, e não só na borda da Meta: a pessoa confirma um texto, e o texto
-    tem de dizer o raio que vai valer. Subir 17 km depois de ela ter lido 5 é
-    entregar um público três vezes maior do que o que ela aprovou.
+    Sem endereço na Página e sem briefing, a mira é a cidade — e aí o raio da
+    Meta começa em 17 km (`RAIO_MINIMO_DA_CIDADE_KM`). O piso é aplicado
+    **aqui**, antes do resumo, e não só na borda da Meta: a pessoa confirma um
+    texto, e o texto tem de dizer o raio que vai valer. Subir 17 km depois de
+    ela ter lido 5 é entregar um público três vezes maior do que o aprovado.
 
     E a frase diz o porquê, porque "por que 17?" é a pergunta imediata de
     quem pediu 5.
@@ -439,11 +481,25 @@ async function localDa(
   const porque =
     raioKm === valores.raioKm
       ? ''
-      : ` (${String(RAIO_MINIMO_DA_CIDADE_KM)} km é o menor raio que a Meta aceita em volta de uma cidade; para um raio menor, a sua Página precisa ter endereço)`;
+      : ` (${String(RAIO_MINIMO_DA_CIDADE_KM)} km é o menor raio que a Meta aceita em volta de uma cidade inteira; para um raio menor eu preciso saber o bairro — me diga qual é)`;
   return {
     local: { tipo: 'cidade', chave, raioKm },
     descricao: `${valores.cidade} e até ${String(raioKm)} km em volta${porque}`,
   };
+}
+
+/**
+ * O endereço do briefing, só quando ele fala da mesma cidade do pedido.
+ *
+ * **A guarda não é formalidade.** "Centro, Feira de Santana" no briefing com
+ * um pedido para anunciar em Salvador centraria a campanha na cidade errada —
+ * e o cliente leria "até 5 km de Centro, Feira de Santana" num resumo sobre
+ * Salvador. Quando as duas divergem, quem manda é o que ele acabou de dizer.
+ */
+function enderecoDoBriefing(ondeFica: string | undefined, cidade: string): string | undefined {
+  const limpo = ondeFica?.trim() ?? '';
+  if (limpo === '') return undefined;
+  return limpo.toLowerCase().includes(cidade.trim().toLowerCase()) ? limpo : undefined;
 }
 
 function mesmaCidade(a: string, b: string): boolean {
@@ -996,9 +1052,29 @@ async function subirNaMeta(
       estado: 'falhou',
       erro: detalhe.slice(0, 2000),
     });
-    await avisarFalhaDaSubida(ctx, erro, detalhe, campanhaId);
+    /*
+      O diagnóstico decide três coisas de uma vez: o que o cliente lê, se há
+      contraproposta, e se um humano precisa ser acordado.
+
+      **Recusa que o cliente resolve em duas mensagens não vai para a fila do
+      operador.** É o ADR-0010 aplicado à falha: o que o nível 2 resolve não é
+      exceção, e enchendo a fila de raio fora do limite ninguém vê o que
+      importa nela.
+    */
+    const diagnostico = diagnosticar(detalhe);
+    if (diagnostico.destino === 'nao_sei' || erro instanceof TetoNaoConfere) {
+      await avisarFalhaDaSubida(ctx, erro, detalhe, campanhaId);
+    }
+
     const devolucao = aoFalhar === undefined ? '' : await aoFalhar();
-    await dizer(ctx, [mensagemDeFalha(erro), devolucao].filter((t) => t !== '').join(' '));
+    await dizer(
+      ctx,
+      [mensagemDeFalha(erro, diagnostico), devolucao].filter((t) => t !== '').join(' '),
+    );
+
+    if (diagnostico.destino === 'ajuste') {
+      await oferecerConserto(ctx, conexao, especificacao, diagnostico);
+    }
   }
 }
 
@@ -1034,15 +1110,89 @@ async function avisarFalhaDaSubida(
   await excecao.campanhaFalhou(ctx.banco, { ...dono, erro: detalhe, campanhaId });
 }
 
-/** A falha dita para o dono do negócio: o que aconteceu e o que fazer, sem o código da Meta. */
-function mensagemDeFalha(erro: unknown): string {
+/**
+ * A falha dita para o dono do negócio: o que aconteceu e qual é o próximo passo.
+ *
+ * **Nenhuma saída daqui termina a conversa.** A única que não oferece um
+ * movimento ao cliente é o teto que não confere, e ela é deliberada: é uma
+ * parada de segurança sobre o dinheiro dele, e ali a resposta certa é um
+ * humano conferir na Meta, não o cliente tentar de novo.
+ *
+ * Até 20/10/2026 o caso geral era "a equipe já foi avisada e te chama por
+ * aqui", e a conversa parava. Quem está do outro lado tem uma loja para
+ * encher hoje, não um protocolo aberto.
+ */
+function mensagemDeFalha(erro: unknown, diagnostico: Diagnostico): string {
   if (erro instanceof ErroDaMeta && erro.tipo === 'token') {
     return 'A Meta não aceitou mais o acesso à sua conta — acontece quando a conexão vence ou é removida. Conecte o Facebook de novo pelo portal e me peça a campanha outra vez. Nada foi ligado.';
   }
   if (erro instanceof TetoNaoConfere) {
     return 'A Meta gravou um orçamento diferente do combinado, e por segurança eu parei antes de ligar. Nada foi ligado nem gasto. A equipe já foi avisada.';
   }
-  return 'Não consegui subir a campanha agora, e nada foi ligado nem gasto. A equipe já foi avisada e te chama por aqui.';
+
+  if (diagnostico.destino === 'sua_vez') {
+    return `Não deu para subir: ${diagnostico.porque}. Nada foi ligado nem gasto.\n\nO que resolve: ${diagnostico.oQueFazer}.`;
+  }
+  if (diagnostico.destino === 'me_diga') {
+    return `Não deu para subir: ${diagnostico.porque}. Nada foi ligado nem gasto.\n\n${diagnostico.oQuePedir}.`;
+  }
+  if (diagnostico.destino === 'ajuste') {
+    // O conserto vem na mensagem seguinte, que é a contraproposta. Esta só
+    // conta o que aconteceu, para as duas não brigarem pela mesma frase.
+    return `Do jeito que você pediu a Meta não aceitou: ${diagnostico.porque}. Nada foi ligado nem gasto.`;
+  }
+
+  /*
+    O caso que a gente não sabe ler. Mesmo aqui, duas coisas que antes não
+    existiam: a frase da Meta vai inteira para o cliente, porque ela costuma
+    ser específica e às vezes ele entende na hora o que é; e a conversa segue
+    aberta, porque "me diga o que mudar" é um movimento e "a equipe te chama"
+    não é.
+  */
+  return `Não consegui subir a campanha, e nada foi ligado nem gasto. A Meta recusou com esta mensagem:\n\n_${diagnostico.oQueAMetaDisse}_\n\nEssa eu ainda não sei consertar sozinho. Me diga uma verba, um raio ou um post diferente e eu monto a proposta de novo — ou responda *EQUIPE* que alguém olha isso agora.`;
+}
+
+/**
+ * A contraproposta: o conserto que a gente sabe fazer, posto para aprovação.
+ *
+ * Grava uma proposta nova com a especificação corrigida e pede SIM. **Não é
+ * caminho novo nenhum** — é a mesma proposta pendente que o SIM já sabe subir,
+ * e por isso o conserto não abre uma segunda porta para o dinheiro.
+ *
+ * **O que mudou aparece antes do SIM, sempre.** Raio maior é público maior, e
+ * trocar o público de alguém sem dizer é pior do que a recusa que originou o
+ * conserto.
+ */
+async function oferecerConserto(
+  ctx: Contexto,
+  conexao: ConexaoMeta,
+  especificacao: EspecificacaoGravada,
+  diagnostico: Extract<Diagnostico, { destino: 'ajuste' }>,
+): Promise<void> {
+  // Propostas gravadas antes de 20/10/2026 não guardam a cidade, e sem ela não
+  // há como achar a chave da cidade na Meta. Sem conserto, a mensagem de falha
+  // já disse o que aconteceu.
+  const cidade = especificacao.cidade ?? '';
+  if (cidade === '') return;
+
+  const token = decifrar(conexao.tokenCifrado, ctx.meta.chaveDosTokens);
+  const chave = await chaveDaCidade(ctx.meta.graph, token, cidade);
+  if (chave === undefined) return;
+
+  const corrigida: EspecificacaoGravada = {
+    ...especificacao,
+    local: { tipo: 'cidade', chave, raioKm: diagnostico.remedio.raioKm },
+  };
+
+  const resumo = `Tenho um jeito que a Meta aceita: ${diagnostico.oQueMuda}.\n\nO resto fica igual ao que você aprovou — a mesma verba, o mesmo prazo, o mesmo anúncio. Responda *SIM* para eu subir assim, ou me diga o que prefere mudar.`;
+
+  await gravarProposta(ctx.banco, {
+    accountId: ctx.accountId,
+    contatoId: ctx.contatoId,
+    especificacao: corrigida as unknown as Record<string, unknown>,
+    resumo,
+  });
+  await dizer(ctx, resumo);
 }
 
 function linkDoGerenciador(contaId: string, campanhaId: string | undefined): string {

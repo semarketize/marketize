@@ -693,6 +693,7 @@ function contextoDaCampanha(
     accountId: negocio.accountId,
     nomeDoNegocio: negocio.nome,
     contatoId,
+    ondeFica: negocio.briefing?.dados.ondeFica ?? undefined,
     linkDoPortal: async (destino: '/ativar/conectar') => {
       const { codigo } = await criarLink(deps.banco, { contatoId, finalidade: 'entrar' });
       return `${deps.configuracao.urlDoPortal}/entrar/${codigo}?para=${destino}`;

@@ -324,3 +324,5 @@ export function comandoDeCampanha(texto: string): ComandoDeCampanha | undefined 
 
   return undefined;
 }
+
+export { diagnosticar, type Diagnostico, type Remedio } from './diagnostico';

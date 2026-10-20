@@ -18,7 +18,17 @@ import { OBJETIVOS, type Objetivo } from './objetivos';
 export { OBJETIVOS, type Objetivo } from './objetivos';
 
 export type Local =
+  /** Um ponto exato: o endereço da Página, que a Meta já devolveu geocodificado. */
   | { tipo: 'raio'; latitude: number; longitude: number; raioKm: number }
+  /**
+   * Um endereço escrito, que a Meta geocodifica — "Centro, Feira de Santana".
+   *
+   * É por aqui que entra o que o cliente contou no briefing, e é o que permite
+   * raio de bairro sem depender de a Página dele ter endereço cadastrado. Vale
+   * o mesmo piso de 1 km do ponto exato.
+   */
+  | { tipo: 'endereco'; endereco: string; raioKm: number }
+  /** A cidade inteira, por chave da Meta. É o último recurso: o piso aqui é 17 km. */
   | { tipo: 'cidade'; chave: string; raioKm: number };
 
 /**
@@ -237,27 +247,7 @@ export async function retomar(graph: Graph, token: string, campanhaId: string): 
 }
 
 function publico(espec: EspecificacaoDaCampanha): Parametros[string] {
-  const local =
-    espec.local.tipo === 'raio'
-      ? {
-          custom_locations: [
-            {
-              latitude: espec.local.latitude,
-              longitude: espec.local.longitude,
-              radius: espec.local.raioKm,
-              distance_unit: 'kilometer',
-            },
-          ],
-        }
-      : {
-          cities: [
-            {
-              key: espec.local.chave,
-              radius: raioValido(espec.local),
-              distance_unit: 'kilometer',
-            },
-          ],
-        };
+  const local = geoDe(espec.local);
 
   return {
     age_min: espec.idadeMinima,
@@ -266,6 +256,31 @@ function publico(espec: EspecificacaoDaCampanha): Parametros[string] {
     // Público fixo no que o agente propôs e o cliente confirmou: sem expansão
     // automática da Meta, que trocaria a idade e a região confirmadas.
     targeting_automation: { advantage_audience: 0 },
+  };
+}
+
+function geoDe(local: Local): object {
+  if (local.tipo === 'raio') {
+    return {
+      custom_locations: [
+        {
+          latitude: local.latitude,
+          longitude: local.longitude,
+          radius: local.raioKm,
+          distance_unit: 'kilometer',
+        },
+      ],
+    };
+  }
+  if (local.tipo === 'endereco') {
+    return {
+      custom_locations: [
+        { address_string: local.endereco, radius: local.raioKm, distance_unit: 'kilometer' },
+      ],
+    };
+  }
+  return {
+    cities: [{ key: local.chave, radius: raioValido(local), distance_unit: 'kilometer' }],
   };
 }
 

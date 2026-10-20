@@ -11,12 +11,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import EmbeddedPostgres from 'embedded-postgres';
-import { cifrar, criarGraph } from '@marketize/ads';
+import { cifrar, criarGraph, RAIO_MINIMO_DA_CIDADE_KM } from '@marketize/ads';
 import {
   criarBanco,
   criarConexao,
   definirControlesDaConta,
   escolherAtivosDaMeta,
+  gravarBriefing,
   gravarConexaoMeta,
   marcarEventoProcessado,
   devolverPagamentoForaDoPrazo,
@@ -52,6 +53,8 @@ let modelo: ModeloFalso;
 let andaime: Andaime;
 /** Faz a Graph falhar no caminho que contiver este trecho. */
 let falharEm: string | undefined;
+/** A frase exata com que a Meta recusa o conjunto — é ela que o diagnóstico lê. */
+let recusaDoAdset: string | undefined;
 
 const SEM_BRIEFING = {
   nome_do_negocio: null,
@@ -117,6 +120,11 @@ function metaDublê(): typeof fetch {
     const corpo = new URLSearchParams(typeof opcoes.body === 'string' ? opcoes.body : '');
     chamadasMeta.push({ metodo, caminho, corpo });
 
+    if (recusaDoAdset !== undefined && metodo === 'POST' && caminho.endsWith('/adsets')) {
+      return new Response(JSON.stringify({ error: { message: recusaDoAdset, code: 100 } }), {
+        status: 400,
+      });
+    }
     if (falharEm !== undefined && caminho.includes(falharEm)) {
       return new Response(JSON.stringify({ error: { message: 'Invalid parameter', code: 100 } }), {
         status: 400,
@@ -395,6 +403,7 @@ beforeEach(async () => {
   enviadas = [];
   chamadasMeta = [];
   falharEm = undefined;
+  recusaDoAdset = undefined;
   modelo = modeloFalso();
   andaime = provedorDeAndaime();
   for (const tabela of [
@@ -491,7 +500,7 @@ describe('o pedido de campanha', () => {
 
     const resumo = enviadas.at(-1) ?? '';
     expect(resumo).toContain('17 km em volta');
-    expect(resumo).toContain('a sua Página precisa ter endereço');
+    expect(resumo).toContain('eu preciso saber o bairro');
     expect(resumo).not.toContain('3 km em volta');
   });
 
@@ -1039,5 +1048,149 @@ describe('o token da Meta vencendo', () => {
 
     const abertas = await conexao`select vezes from excecoes where tipo = 'token_vencendo'`;
     expect(abertas).toHaveLength(1);
+  });
+});
+
+/*
+  Marco, em 20/10/2026: "o endereço da Página não vale muito, depende da
+  configuração. A gente tem que levar em conta aquilo que o cliente quer
+  adicionar na hora de subir a campanha, e o contexto daquele negócio, de onde
+  ele fica. E quando der errado, identificar o erro, ver como solucionar, e
+  falar para o cliente: do jeito que você pediu não dá, tem que fazer tal
+  ajuste, aprovado? Não pode deixar o cliente com 'sua campanha não subiu,
+  uma equipe vai entrar em contato'."
+*/
+describe('a mira vem do que o cliente contou, não da configuração da Página', () => {
+  it('Página sem endereço: a mira é o endereço do briefing, e o raio curto vale', async () => {
+    await conectarSemEnderecoNaPagina();
+    await gravarBriefing(banco, {
+      accountId: CONTA,
+      origem: 'conversa',
+      dados: {
+        nomeDoNegocio: 'Padaria Souza',
+        segmento: 'padaria',
+        ondeFica: 'Savassi, Belo Horizonte',
+        raio: '3 km',
+        publico: 'vizinhança',
+        oQueMaisVende: 'bolo de pote',
+        objetivo: 'mais clientes',
+        verbaMensal: 600,
+      },
+    });
+    await isentar();
+    await chegarAProposta();
+
+    // O resumo que a pessoa confirma nomeia o lugar que ela mesma descreveu.
+    expect(enviadas.at(-1)).toContain('até 3 km de Savassi, Belo Horizonte');
+
+    await webhook()(post('SIM'));
+    const conjunto = escritas().find((c) => c.caminho.endsWith('/adsets'));
+    expect(conjunto?.corpo.get('targeting')).toContain(
+      '"address_string":"Savassi, Belo Horizonte"',
+    );
+    expect(conjunto?.corpo.get('targeting')).toContain('"radius":3');
+  });
+
+  it('briefing de outra cidade não desvia a campanha: manda o que ele acabou de dizer', async () => {
+    await conectarSemEnderecoNaPagina();
+    await gravarBriefing(banco, {
+      accountId: CONTA,
+      origem: 'conversa',
+      dados: {
+        nomeDoNegocio: 'Padaria Souza',
+        segmento: 'padaria',
+        ondeFica: 'Centro, Salvador',
+        raio: '3 km',
+        publico: 'vizinhança',
+        oQueMaisVende: 'bolo de pote',
+        objetivo: 'mais clientes',
+        verbaMensal: 600,
+      },
+    });
+    await isentar();
+    await chegarAProposta();
+
+    // O pedido é Belo Horizonte; o briefing diz Salvador. Centrar em Salvador
+    // seria anunciar na cidade errada com o resumo parecendo certo.
+    expect(enviadas.at(-1)).not.toContain('Salvador');
+    expect(enviadas.at(-1)).toContain('Belo Horizonte');
+  });
+});
+
+describe('a recusa da Meta volta como contraproposta', () => {
+  async function recusarCom(mensagem: string) {
+    recusaDoAdset = mensagem;
+    await conectar();
+    await isentar();
+    await chegarAProposta();
+    await webhook()(post('SIM'));
+  }
+
+  it('o que a gente sabe consertar vira proposta nova esperando SIM', async () => {
+    await recusarCom(
+      'O raio geográfico selecionado por você não está dentro dos limites especificados.',
+    );
+
+    const ditas = enviadas.join('\n');
+    expect(ditas).toContain('Do jeito que você pediu a Meta não aceitou');
+    expect(ditas).toContain('Tenho um jeito que a Meta aceita');
+    expect(ditas).toContain(`${String(RAIO_MINIMO_DA_CIDADE_KM)} km`);
+    expect(ditas).not.toContain('equipe');
+
+    // A proposta nova está pendente: o SIM que vier sobe ela, pelo mesmo
+    // caminho de sempre.
+    const [pendente] = await conexao`
+      select especificacao from propostas_de_campanha where estado = 'pendente'`;
+    expect(pendente?.['especificacao']).toMatchObject({
+      local: { tipo: 'cidade', raioKm: RAIO_MINIMO_DA_CIDADE_KM },
+    });
+
+    // E a recusa que o cliente resolve não enche a fila do operador (ADR-0010).
+    const fila = await conexao`select 1 from excecoes where tipo = 'campanha_falhou'`;
+    expect(fila).toHaveLength(0);
+  });
+
+  it('o SIM na contraproposta sobe a campanha', async () => {
+    await recusarCom(
+      'O raio geográfico selecionado por você não está dentro dos limites especificados.',
+    );
+    recusaDoAdset = undefined;
+    enviadas = [];
+
+    await webhook()(post('SIM'));
+
+    expect(enviadas.join('\n')).toContain('está no ar');
+    // A última escrita, não a primeira: a primeira é a que a Meta recusou.
+    const conjunto = escritas()
+      .filter((c) => c.caminho.endsWith('/adsets'))
+      .at(-1);
+    expect(conjunto?.corpo.get('targeting')).toContain(
+      `"radius":${String(RAIO_MINIMO_DA_CIDADE_KM)}`,
+    );
+  });
+
+  it('a verba recusada é pergunta, não beco', async () => {
+    await recusarCom('O orçamento diário é muito baixo para este público.');
+    const ditas = enviadas.join('\n');
+    expect(ditas).toContain('me diga uma verba diária maior');
+    expect(ditas).not.toContain('equipe');
+  });
+
+  it('conta sem forma de pagamento diz onde resolver, e não convoca a equipe', async () => {
+    await recusarCom('There is no valid payment method on this ad account');
+    const ditas = enviadas.join('\n');
+    expect(ditas).toContain('Gerenciador de Anúncios');
+    expect(ditas).not.toContain('a equipe já foi avisada');
+  });
+
+  it('o erro que a gente não sabe ler mostra a frase da Meta e segue aberto', async () => {
+    await recusarCom('Erro novo que ninguém mapeou');
+
+    const ditas = enviadas.join('\n');
+    expect(ditas).toContain('Erro novo que ninguém mapeou');
+    expect(ditas).toContain('Me diga uma verba, um raio ou um post diferente');
+    // Este, sim, acorda um humano: é o único que a gente não sabe resolver.
+    const fila = await conexao`select 1 from excecoes where tipo = 'campanha_falhou'`;
+    expect(fila.length).toBeGreaterThan(0);
   });
 });
