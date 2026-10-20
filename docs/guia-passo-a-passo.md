@@ -387,56 +387,93 @@ O endereço leva de **2 a 30 minutos** para começar a funcionar. Quando funcion
 
 ---
 
-## Parte 12 — Ligar os leads da feira no banco (20 minutos)
+## Parte 12 — Fazer os leads da feira caírem no banco (10 minutos)
 
-Hoje a página `finc.semarketize.com` está no ar e **os leads caem num arquivo no servidor**, não no banco. Ela foi feita assim de propósito: um lead é alguém de pé num corredor de feira que não volta, então a página nunca recusa um cadastro por causa de banco.
+**O que está acontecendo hoje:** a página `finc.semarketize.com` está no ar e funcionando, mas os leads caem num **arquivo** no servidor, não no banco. Por isso eles ainda não aparecem no painel.
 
-Para os leads caírem no banco e aparecerem no painel, faltam quatro coisas. **Três são suas** — a primeira porque mexer em produção é seu, as outras porque envolvem senha.
+Isso foi feito de propósito: um lead é alguém de pé num corredor de feira que não volta, então a página nunca recusa um cadastro por causa de banco. Agora é hora de ligar o banco — e os leads que já estiverem no arquivo **não se perdem**, eu trago todos.
 
-### 12.1 Aplicar a migration nova
+São três passos. Os dois primeiros são um comando cada, no terminal do VS Code.
 
-Na fila agora estão **0010, 0011 e 0012**. A 0012 é a dos leads: ela cria as tabelas `leads`, `etiquetas` e `leads_etiquetas`, e cria dois papéis novos de banco.
+---
 
-É o mesmo caminho da Parte 7.
+### Passo 1 — Criar as tabelas novas (1 minuto)
 
-> **Por que são dois papéis novos.** A página da feira é pública: ela roda num servidor que qualquer um alcança pela internet. Se ela usasse a senha de banco dos outros três sites, quem invadisse aquele servidor viraria operador e leria a carteira inteira. Então ela ganhou uma credencial que **só sabe criar lead** — não consegue ler nem o lead que acabou de criar, nem conta, nem conversa, nem cobrança. É o Postgres que recusa, não o nosso código.
-
-### 12.2 Dar uma senha para o papel da captação
-
-A migration cria o papel `marketize_captura_app` **sem senha** — de propósito, porque senha não entra em arquivo que vai para o GitHub.
-
-1. Abra o Supabase → **SQL Editor**.
-2. Gere uma senha forte (o próprio gerenciador de senhas do seu navegador serve; 30 caracteres, sem espaço).
-3. Rode, trocando `SUA_SENHA_AQUI` pela que você gerou:
-
-   ```sql
-   alter role marketize_captura_app with login password 'SUA_SENHA_AQUI';
-   ```
-
-4. **Guarde essa senha no seu gerenciador.** Você vai precisar dela no passo seguinte, e ela não aparece em lugar nenhum depois.
-
-### 12.3 Pôr a conexão no site da feira
-
-Monte a string de conexão igual à `DATABASE_URL` que já existe nos outros sites, trocando **só o usuário e a senha**:
+No terminal do VS Code, rode:
 
 ```
-postgresql://marketize_captura_app.SEU_PROJECT_REF:SUA_SENHA@aws-1-sa-east-1.pooler.supabase.com:6543/postgres
+pnpm db:migrate
 ```
 
-O `SEU_PROJECT_REF` e o endereço do servidor são os mesmos da `DATABASE_URL` que está no site `app.semarketize.com` — copie de lá e troque só a parte do usuário e da senha.
+**O que vai aparecer:** algumas linhas, e no fim uma dizendo quantas migrations foram aplicadas. Devem entrar a **0010**, a **0011** e a **0012** — as três que estavam esperando.
 
-Depois: Hostinger → **Sites** → `finc.semarketize.com` → **Node.js** → **Variáveis de ambiente** → **Adicionar variável**, com o nome `DATABASE_URL`. Salve e clique em **Implantar**.
+**Deu certo se:** a última linha diz `OK` e não aparece a palavra `error`.
 
-> **Não copie a `DATABASE_URL` dos outros sites para cá.** Aquela é a credencial que enxerga tudo. Pôr ela no servidor público desfaz exatamente a proteção que a 12.1 montou.
+> **O que esse comando faz, em português:** cria no banco as três tabelas onde os leads vão morar, e cria dois "crachás" de acesso novos. O crachá da página da feira é o mais fechado que existe no sistema: ele só sabe criar lead. Explico no passo 2 por que isso importa.
 
-**Como saber que funcionou:** abra `finc.semarketize.com` no celular e faça um cadastro de teste com o seu próprio número. Me avise — eu confiro no banco se a linha entrou e apago o teste.
+---
 
-### 12.4 Trazer os leads que ficaram no arquivo
+### Passo 2 — Gerar a senha da página da feira (1 minuto)
 
-Se alguém se cadastrou entre a página subir e você fazer os passos acima, essas pessoas estão no arquivo e não no banco. **Elas não se perderam.** Me avise quando terminar o 12.3 e eu rodo o script que leva o arquivo para a tabela — repetir é seguro, ninguém duplica.
+No mesmo terminal:
 
-### 12.5 O CRM no painel
+```
+pnpm senha:captacao
+```
 
-A tela de leads do painel (**Marketing → Leads**) já está pronta e testada, mas o `gestor.semarketize.com` publica a partir da branch `main`, e o código está em `fase-3/agente-com-ia`.
+**O que vai aparecer:** uma caixa com uma linha longa começando em `postgresql://`. Essa linha é o endereço com senha que a página da feira vai usar para falar com o banco.
 
-Então ela só aparece quando essa branch for para a `main` — que é a mesma decisão que leva o resto do trabalho das últimas semanas junto. **Me diga quando quiser que eu prepare isso**, porque é hora de olhar o que mais vai junto.
+**Copie essa linha inteira agora.** Ela aparece uma vez só — não fica salva em lugar nenhum.
+
+Guarde também no seu gerenciador de senhas, por garantia.
+
+> **Por que a página tem uma senha só dela.** Os três sites (app, gestor, worker) usam uma senha que enxerga o banco inteiro. A página da feira é pública — qualquer pessoa do mundo alcança ela. Se alguém invadisse aquele servidor com a senha dos outros, leria toda a sua carteira de clientes.
+>
+> Com a senha nova, o que essa pessoa conseguiria fazer é: **criar lead**. Só isso. Eu testei uma por uma — ela não lê os leads (nem os que ela mesma criou), não lê contas, não lê conversas, não lê cobranças, não lê a auditoria, e não consegue trocar de crachá. O banco recusa.
+
+---
+
+### Passo 3 — Colar a senha na Hostinger (5 minutos)
+
+1. Entre na [Hostinger](https://hpanel.hostinger.com).
+2. **Sites** → clique em **`finc.semarketize.com`**.
+3. No menu da esquerda, **Node.js**.
+4. Aba **Variáveis de ambiente**.
+5. Botão **Adicionar variável**:
+   - **Nome:** `DATABASE_URL`
+   - **Valor:** a linha que você copiou no passo 2
+6. **Salvar**.
+7. Volte para a aba principal do Node.js e clique em **Implantar** (ou **Rebuild**).
+
+Espere uns dois minutos até terminar.
+
+> **Atenção, e esse é o único jeito de errar feio aqui:** não copie a `DATABASE_URL` que está nos outros sites. Aquela é a que enxerga tudo. Usar ela aqui desfaz justamente a proteção do passo 2. Use **só** a linha que o comando do passo 2 imprimiu.
+
+---
+
+### Passo 4 — Me avisar
+
+Me diga "fiz os três passos". Eu então:
+
+- confiro no banco se a conexão está funcionando;
+- trago para a tabela qualquer lead que tenha caído no arquivo enquanto isso;
+- e te digo quando o painel estiver pronto para você ver a lista.
+
+---
+
+### Uma coisa que ainda não aparece, e por quê
+
+A tela do CRM (**Marketing → Leads** no painel) está pronta e testada, mas o `gestor.semarketize.com` publica a partir da branch `main`, e o código está em `fase-3/agente-com-ia`.
+
+Então ela aparece quando essa branch for para a `main` — o que leva junto todo o trabalho das últimas semanas. **Me diga quando quiser que eu prepare isso**, porque vale a gente olhar o que mais vai no pacote antes de apertar o botão.
+
+---
+
+### Se der errado
+
+| O que aconteceu | O que fazer |
+|---|---|
+| O passo 1 diz `error` | Me mande a mensagem inteira. Não tente de novo. |
+| O passo 2 diz que o papel não existe | O passo 1 não funcionou. Rode ele de novo e me avise. |
+| A página da feira parou de abrir | Me avise na hora. Ela volta tirando a variável `DATABASE_URL` que você acabou de pôr — sem ela a página funciona, só volta a gravar no arquivo. |
+| Fiz um cadastro de teste sem querer | Me avise. **Não existe botão de apagar lead** (foi decisão de desenho: exclusão passa por um caminho que registra quem apagou). Eu removo pelo banco. |

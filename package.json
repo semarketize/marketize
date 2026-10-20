@@ -17,6 +17,7 @@
     "typecheck": "turbo run typecheck",
     "db:migrate": "pnpm --filter @marketize/db migrate",
     "db:check-rls": "pnpm --filter @marketize/db check-rls",
+    "senha:captacao": "node --env-file-if-exists=.env scripts/senha-da-captacao.mjs",
     "check:conexao-direta": "node scripts/check-conexao-direta.mjs",
     "dev:completo": "node scripts/dev-completo.mjs",
     "implantar:cliente": "npm run build --prefix apps/cliente && node scripts/preparar-standalone.mjs cliente",
