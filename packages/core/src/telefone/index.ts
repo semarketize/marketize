@@ -16,3 +16,23 @@ export function grafiasDoNumero(e164: string): string[] {
   if (numero.length === 8 && /^[6-9]/.test(numero)) return [e164, `+55${ddd}9${numero}`];
   return [e164];
 }
+
+/**
+ * O número que a pessoa **digitou**, em E.164.
+ *
+ * Não confundir com o `paraE164` do `@marketize/whatsapp`: aquele recebe o
+ * `wa_id` da Meta, que já vem com o código do país. Quem digita escreve
+ * "(31) 99999-8888", e passar isso pelo `paraE164` dava `+31999998888` — um
+ * número da Holanda. Sem código do país, o número é do Brasil: é o público do
+ * produto inteiro.
+ */
+export function telefoneDigitado(texto: string): string {
+  const digitos = texto.replace(/\D/g, '').replace(/^0+/, '');
+
+  // DDD + 8 ou 9 dígitos: número nacional, sem o 55.
+  if (digitos.length === 10 || digitos.length === 11) return `+55${digitos}`;
+  // Com o código do país: o 55 e outros, até o máximo do E.164.
+  if (digitos.length >= 12 && digitos.length <= 15) return `+${digitos}`;
+
+  throw new Error('O número precisa do DDD.');
+}
