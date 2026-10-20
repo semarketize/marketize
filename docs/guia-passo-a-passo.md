@@ -347,3 +347,40 @@ Duas variáveis novas, que só existem enquanto a análise do app durar (`docs/a
 Depois de salvar as duas, clique em **Implantar**. Para conferir, abra num navegador anônimo o endereço `app.semarketize.com/entrar/revisor-meta/` seguido do token: tem de abrir a tela **Conectar a conta de anúncios** já logado, sem pedir código. Se cair na tela de entrar, alguma das duas variáveis saiu diferente do `.env` — um espaço a mais no começo ou no fim é o erro comum.
 
 **Quando a análise terminar, apague as duas.** Sem elas a porta deixa de existir.
+
+---
+
+## Parte 11 — O DNS da página da feira (5 minutos, e é o último passo dela)
+
+**A página já está no ar.** Ela foi publicada na Hostinger, o build passou, e ela responde certo no servidor. O que falta é uma linha no Cloudflare, e essa eu não consigo fazer: o DNS do `semarketize.com` está lá, e eu não tenho acesso.
+
+**Por que ela ainda não abre.** Existe um registro curinga (`*`) no Cloudflare que pega qualquer subdomínio que não tenha registro próprio e manda para um lugar que não responde — por isso `finc.semarketize.com` devolve **erro 522** hoje. Um registro só para o `finc` tem prioridade sobre o curinga e resolve.
+
+### O que fazer
+
+1. Entre no [Cloudflare](https://dash.cloudflare.com) → clique em **semarketize.com** → **DNS**.
+2. Clique em **Add record** e preencha exatamente assim:
+
+   | Campo | Valor |
+   |---|---|
+   | Type | `CNAME` |
+   | Name | `finc` |
+   | Target | `finc.semarketize.com.cdn.hstgr.net` |
+   | Proxy status | **DNS only** (a nuvem **cinza**, não a laranja) |
+   | TTL | Auto |
+
+3. Salve.
+
+> **A nuvem tem de ficar cinza.** É assim que o `app`, o `gestor` e o `worker` estão configurados. Com a nuvem laranja o Cloudflare passa a atender no lugar da Hostinger, e o certificado de segurança da página não consegue ser emitido — o sintoma é o cadeado quebrado, ou um erro 526.
+
+### Depois de salvar
+
+O endereço leva de **2 a 30 minutos** para começar a funcionar. Quando funcionar, me avise: o certificado de segurança (o cadeado) é emitido sozinho pela Hostinger assim que o endereço apontar para lá, e eu confiro se saiu. Se não sair em uma hora, eu peço a emissão de novo — é um clique do meu lado.
+
+**Como saber que deu certo:** abra `https://finc.semarketize.com` no celular. Tem de aparecer a primeira pergunta — "Primeiro, como a gente te chama?" — com o logotipo em cima.
+
+### Enquanto isso, duas coisas sobre a página
+
+**Onde os leads caem hoje.** Num arquivo no servidor, `/home/u255142883/leads/finc.jsonl`, uma linha por pessoa. Isso é provisório e combinado: o destino final (a tabela no banco e o CRM no painel) a gente decide depois da feira, e nenhum lead se perde no caminho — o arquivo já guarda o telefone no formato que o banco vai querer.
+
+**O endereço do QR.** Se o material da feira for impresso com `finc.semarketize.com`, ele só funciona depois do passo acima. Faça o registro **antes** de mandar imprimir, e teste no seu próprio celular.
