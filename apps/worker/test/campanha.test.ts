@@ -74,6 +74,8 @@ const PEDIDO = {
   dias: 7,
   cidade: 'Belo Horizonte',
   raio_km: 3,
+  so_a_cidade: null as boolean | null,
+  cep: null as string | null,
   idade_minima: 25,
   idade_maxima: 55,
   post: null as number | null,
@@ -166,7 +168,16 @@ function metaDublê(): typeof fetch {
       });
     }
     if (caminho === 'search' && url.searchParams.get('type') === 'adgeolocation') {
-      return json({ data: [{ key: '267730', country_code: 'BR' }] });
+      // A chave do CEP vem da Meta, nunca montada por nós — então o dublê
+      // devolve um formato diferente do que a gente escreveria à mão.
+      const porCep = (url.searchParams.get('location_types') ?? '').includes('zip');
+      return json({
+        data: [
+          porCep
+            ? { key: 'BR:44001-000', country_code: 'BR' }
+            : { key: '267730', country_code: 'BR' },
+        ],
+      });
     }
     if (metodo === 'POST' && caminho.endsWith('/campaigns')) return json({ id: 'camp_1' });
     if (metodo === 'GET' && caminho === 'camp_1') {
@@ -1192,5 +1203,77 @@ describe('a recusa da Meta volta como contraproposta', () => {
     // Este, sim, acorda um humano: é o único que a gente não sabe resolver.
     const fila = await conexao`select 1 from excecoes where tipo = 'campanha_falhou'`;
     expect(fila.length).toBeGreaterThan(0);
+  });
+});
+
+/*
+  Marco, em 20/10/2026: "nas configurações da campanha da Meta tem a questão de
+  eu poder escolher anunciar somente naquela cidade que eu selecionei, e não na
+  cidade e mais um raio. E se eu só quiser anunciar dentro de um raio de 5 km do
+  CEP da minha loja, tem que ter tudo isso também."
+*/
+describe('o cliente escolhe a mira, e a escolha dele ganha do nosso palpite', () => {
+  it('"só em Belo Horizonte" vira a cidade sem raio, mesmo com a Página tendo endereço', async () => {
+    // A Página desta conexão tem endereço em BH, que é o degrau mais preciso
+    // que existe. A escolha dela passa na frente de propósito.
+    await conectar();
+    await isentar();
+    // Duas voltas, como toda proposta: a primeira traz a lista de posts.
+    const soACidade = { ...PEDIDO, so_a_cidade: true };
+    modelo.responder(proposta(soACidade, 'Vou te mostrar seus posts.'));
+    await webhook()(post('quero anunciar, mas só em Belo Horizonte mesmo'));
+    modelo.responder(proposta({ ...soACidade, post: 1 }));
+    await webhook()(post('o 1'));
+
+    expect(enviadas.at(-1)).toContain('só ela — sem as cidades em volta');
+
+    await webhook()(post('SIM'));
+    const alvo = escritas()
+      .find((c) => c.caminho.endsWith('/adsets'))
+      ?.corpo.get('targeting');
+    expect(alvo).toContain('"cities":[{"key":"267730"}]');
+    expect(alvo).not.toContain('radius');
+  });
+
+  it('o CEP vira CEP, e a Meta recebe a chave que ela mesma devolveu', async () => {
+    await conectar();
+    await isentar();
+    const comCep = { ...PEDIDO, cep: '44001-000' };
+    modelo.responder(proposta(comCep, 'Vou te mostrar seus posts.'));
+    await webhook()(post('quero anunciar no CEP 44001-000'));
+    modelo.responder(proposta({ ...comCep, post: 1 }));
+    await webhook()(post('o 1'));
+
+    expect(enviadas.at(-1)).toContain('o CEP 44001000');
+
+    await webhook()(post('SIM'));
+    const alvo = escritas()
+      .find((c) => c.caminho.endsWith('/adsets'))
+      ?.corpo.get('targeting');
+    expect(alvo).toContain('"zips":[{"key":"BR:44001-000"}]');
+  });
+
+  it('CEP com número errado é recusado antes de a Meta ver', async () => {
+    await conectar();
+    await isentar();
+    modelo.responder(proposta({ ...PEDIDO, post: 1, cep: '123' }, 'Vou montar.'));
+    await webhook()(post('no CEP 123'));
+
+    expect(enviadas.at(-1)).toContain('O CEP tem oito números');
+    const propostas = await conexao`select 1 from propostas_de_campanha`;
+    expect(propostas).toHaveLength(0);
+  });
+
+  it('toda campanha sai com a expansão da Meta desligada por escrito', async () => {
+    await conectar();
+    await isentar();
+    await chegarAProposta();
+    await webhook()(post('SIM'));
+
+    const alvo = escritas()
+      .find((c) => c.caminho.endsWith('/adsets'))
+      ?.corpo.get('targeting');
+    expect(alvo).toContain('"advantage_audience":0');
+    expect(alvo).toContain('"individual_setting":{"geo":0}');
   });
 });

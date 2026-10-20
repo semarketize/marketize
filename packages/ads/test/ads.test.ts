@@ -401,3 +401,61 @@ describe('o raio que a Meta aceita', () => {
     expect(conjunto?.corpo['targeting']).toContain('"key":"267730"');
   });
 });
+
+describe('as miras que a Meta aceita, e o que ela não pode expandir', () => {
+  async function targetingDe(local: EspecificacaoDaCampanha['local']) {
+    const { graph, chamadas } = metaDeMentira(respostasNormais);
+    await subirCampanha(graph, 't', { ...ESPEC, local }, {}, async () => {});
+    return chamadas.find((c) => c.caminho.endsWith('/adsets'))?.corpo['targeting'] ?? '';
+  }
+
+  it('cidade com raio manda o raio; cidade sem raio não manda campo de raio nenhum', async () => {
+    const comRaio = await targetingDe({ tipo: 'cidade', chave: '267730', raioKm: 20 });
+    expect(comRaio).toContain('"radius":20');
+
+    // "Anuncia só em Feira de Santana": a cidade e mais nada. Mandar raio
+    // aqui é entregar as cidades vizinhas sem ninguém ter pedido.
+    const soACidade = await targetingDe({ tipo: 'cidade', chave: '267730' });
+    expect(soACidade).toContain('"cities":[{"key":"267730"}]');
+    expect(soACidade).not.toContain('radius');
+    expect(soACidade).not.toContain('undefined');
+  });
+
+  it('CEP vai como CEP, sem raio, porque a Meta não aceita raio em CEP', async () => {
+    const alvo = await targetingDe({ tipo: 'cep', chave: 'BR:44001-000' });
+    expect(alvo).toContain('"zips":[{"key":"BR:44001-000"}]');
+    expect(alvo).not.toContain('radius');
+  });
+
+  it('endereço escrito vira ponto com raio, e aceita raio de bairro', async () => {
+    const alvo = await targetingDe({
+      tipo: 'endereco',
+      endereco: 'Centro, Feira de Santana',
+      raioKm: 2,
+    });
+    expect(alvo).toContain('"address_string":"Centro, Feira de Santana"');
+    expect(alvo).toContain('"radius":2');
+  });
+
+  /*
+    O que o Marco pediu em 20/10/2026: "para não acontecer de a gente colocar a
+    localização que é para ser em um determinado local e a campanha acabar
+    expandindo para outras localizações, porque tem alguma dessas
+    funcionalidades advantage que estão ativas."
+  */
+  it('os dois botões de expansão vão desligados por escrito, em toda campanha', async () => {
+    for (const local of [
+      { tipo: 'raio', latitude: -12.2, longitude: -38.9, raioKm: 3 },
+      { tipo: 'endereco', endereco: 'Centro, Feira de Santana', raioKm: 2 },
+      { tipo: 'cidade', chave: '267730' },
+      { tipo: 'cep', chave: 'BR:44001-000' },
+    ] as EspecificacaoDaCampanha['local'][]) {
+      const alvo = await targetingDe(local);
+      // `advantage_audience` vale 1 por omissão desde a v23.0, e ligado zera a
+      // faixa de idade confirmada. `individual_setting.geo` é o que entrega o
+      // anúncio fora do lugar escolhido.
+      expect(alvo).toContain('"advantage_audience":0');
+      expect(alvo).toContain('"individual_setting":{"geo":0}');
+    }
+  });
+});

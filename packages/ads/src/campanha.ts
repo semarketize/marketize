@@ -28,8 +28,22 @@ export type Local =
    * o mesmo piso de 1 km do ponto exato.
    */
   | { tipo: 'endereco'; endereco: string; raioKm: number }
-  /** A cidade inteira, por chave da Meta. É o último recurso: o piso aqui é 17 km. */
-  | { tipo: 'cidade'; chave: string; raioKm: number };
+  /**
+   * A cidade, por chave da Meta.
+   *
+   * **Com `raioKm`, é a cidade mais um raio em volta dela** — e aí o piso da
+   * Meta é 17 km. **Sem `raioKm`, é só a cidade**, que é o que a pessoa quer
+   * dizer com "anuncia só em Feira de Santana": nada de cidade vizinha.
+   */
+  | { tipo: 'cidade'; chave: string; raioKm?: number | undefined }
+  /**
+   * Um CEP, exatamente ele.
+   *
+   * A Meta não aceita raio em CEP (`zips` não tem o campo), então aqui não há
+   * o que configurar: é a área daquele CEP e pronto. Quem quer "5 km da minha
+   * loja" não quer isto — quer o endereço com raio, que é o `endereco`.
+   */
+  | { tipo: 'cep'; chave: string };
 
 /**
  * O raio em volta de uma **cidade** começa em 17 km na Meta.
@@ -52,8 +66,11 @@ export type Local =
 export const RAIO_MINIMO_DA_CIDADE_KM = 17;
 
 /** O raio que a Meta aceita para este jeito de mirar o lugar. */
-export function raioValido(local: Local): number {
-  return local.tipo === 'cidade' ? Math.max(local.raioKm, RAIO_MINIMO_DA_CIDADE_KM) : local.raioKm;
+export function raioValido(local: Local): number | undefined {
+  if (local.tipo === 'cep') return undefined;
+  if (local.tipo !== 'cidade') return local.raioKm;
+  // Cidade sem raio é a cidade e mais nada — e isso é escolha, não omissão.
+  return local.raioKm === undefined ? undefined : Math.max(local.raioKm, RAIO_MINIMO_DA_CIDADE_KM);
 }
 
 export type Criativo =
@@ -253,9 +270,29 @@ function publico(espec: EspecificacaoDaCampanha): Parametros[string] {
     age_min: espec.idadeMinima,
     age_max: espec.idadeMaxima,
     geo_locations: local,
-    // Público fixo no que o agente propôs e o cliente confirmou: sem expansão
-    // automática da Meta, que trocaria a idade e a região confirmadas.
-    targeting_automation: { advantage_audience: 0 },
+    /*
+      **Os dois botões de expansão da Meta, desligados por escrito.** Eles são
+      duas coisas diferentes, e só um deles mexe no lugar:
+
+      `advantage_audience` **vale 1 por omissão desde a v23.0** — não é que a
+      Meta expanda se a gente pedir, é que ela expande se a gente não disser
+      nada. Ele não mexe na localização (a Meta trata o lugar como restrição
+      não-negociável), mas, ligado, **zera o `age_min` e o `age_max`** e
+      prende o máximo em 65. Ou seja: a faixa de idade que a pessoa confirmou
+      no resumo deixaria de valer, em silêncio.
+
+      `individual_setting.geo` é o que mexe no lugar. É o "alcançar pessoas
+      interessadas nas cidades e regiões selecionadas", que entrega o anúncio
+      a quem **não está** ali mas demonstrou intenção de ir, comprar ou se
+      interessar — dentro do mesmo país. Para um negócio de bairro, isso é
+      verba indo para outra cidade. A Meta documenta 1 para entrar e 0 para
+      sair, e não documenta o padrão: então a gente escreve o 0.
+
+      As duas linhas valem o custo de existir porque o produto inteiro promete
+      que a campanha é o que foi aprovado na conversa. Expansão automática é a
+      plataforma reescrevendo o que a pessoa confirmou.
+    */
+    targeting_automation: { advantage_audience: 0, individual_setting: { geo: 0 } },
   };
 }
 
@@ -279,8 +316,17 @@ function geoDe(local: Local): object {
       ],
     };
   }
+  if (local.tipo === 'cep') return { zips: [{ key: local.chave }] };
+
+  const raio = raioValido(local);
+  // Sem `radius` e sem `distance_unit`: mandá-los com `undefined` viraria
+  // string "undefined" no corpo do formulário, e a Meta recusa.
   return {
-    cities: [{ key: local.chave, radius: raioValido(local), distance_unit: 'kilometer' }],
+    cities: [
+      raio === undefined
+        ? { key: local.chave }
+        : { key: local.chave, radius: raio, distance_unit: 'kilometer' },
+    ],
   };
 }
 

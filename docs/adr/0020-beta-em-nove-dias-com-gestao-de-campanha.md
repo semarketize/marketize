@@ -333,3 +333,60 @@ Três decisões que sustentam isso:
    `teto_nao_confere` continuam abrindo exceção — o segundo porque é parada de
    segurança sobre o dinheiro do cliente, e ali a resposta certa é um humano
    conferir, não o cliente tentar de novo.
+
+## Emenda — 20/10/2026: o lugar é escolha do cliente, e a Meta não reescreve
+
+Pedido do Marco: *"eu posso escolher anunciar somente naquela cidade que
+selecionei, e não na cidade e mais um raio. E se eu só quiser anunciar dentro de
+um raio de 5 km do CEP da minha loja, tem que ter tudo isso também. E tem as
+funcionalidades advantage que a Meta deixa ativas — para a gente não colocar a
+localização que é para ser em um determinado local e a campanha acabar
+expandindo para outras localizações."*
+
+### Os dois botões de expansão, desligados por escrito
+
+São duas coisas diferentes, e só uma mexe no lugar:
+
+`targeting_automation.advantage_audience` **vale 1 por omissão desde a v23.0** —
+não é que a Meta expanda se a gente pedir, é que ela expande se a gente não
+disser nada. A documentação afirma que ele não expande localização (lugar é
+"restrição não-negociável"), mas, ligado, **zera `age_min` e `age_max`** e prende
+o máximo em 65: a faixa de idade que a pessoa confirmou no resumo deixaria de
+valer, em silêncio. Já estava em 0 desde a construção; agora há teste.
+
+`targeting_automation.individual_setting.geo` é o que mexe no lugar. É o
+"alcançar pessoas interessadas nas cidades e regiões selecionadas", que entrega
+o anúncio a quem **não está** ali mas demonstrou intenção de ir ou comprar,
+dentro do mesmo país. Para um negócio de bairro é verba indo para outra cidade.
+A Meta documenta 1 para entrar e 0 para sair, e **não documenta o padrão** —
+então a gente escreve o 0. Era a suspeita do Marco, e estava certa: faltava.
+
+### Cinco miras, e a escolha do cliente passa na frente
+
+| Mira | Como vai para a Meta | Raio |
+|---|---|---|
+| ponto da Página | `custom_locations` lat/long | 1 a 80 km |
+| endereço do briefing | `custom_locations` `address_string` | 1 a 80 km |
+| cidade **com** raio | `cities` com `radius` | 17 a 80 km |
+| cidade **e só ela** | `cities` sem `radius` | — |
+| CEP | `zips` | não existe na API |
+
+As duas últimas são novas. **Cidade sem raio é escolha, não omissão**: quem diz
+"só em Feira de Santana" não quer as cidades vizinhas, e até hoje não tinha como
+pedir isso. E CEP **não aceita raio** — `zips` não tem o campo —, então "5 km do
+CEP da minha loja" se atende pelo endereço com raio, não pelo CEP; o CEP serve
+para mirar exatamente aquela área.
+
+Três decisões no caminho:
+
+1. **A chave do CEP é perguntada à Meta, nunca montada.** Os exemplos da
+   documentação são americanos (`US:94304`), e inventar `BR:` mais oito dígitos
+   é o mesmo palpite que fez a Meta recusar duas campanhas por raio nesta mesma
+   tarde. `chaveDoCep` busca e usa a chave que voltou.
+2. **O que a pessoa escolheu ganha de qualquer palpite nosso.** CEP e
+   cidade-e-só-ela são conferidos **antes** dos três degraus de confiança — a
+   Página tem endereço preciso, mas passar na frente da escolha dela seria o
+   sistema decidindo o lugar por quem já decidiu.
+3. **O CEP é conferido aqui, não na Meta.** Oito dígitos, com ou sem traço;
+   qualquer outra coisa viraria busca sem resultado, e o cliente leria "não
+   encontrei" sem saber que o problema era o número que ele digitou.

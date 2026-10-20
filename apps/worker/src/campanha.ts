@@ -3,6 +3,7 @@ import {
   TetoNaoConfere,
   apagarCampanha,
   chaveDaCidade,
+  chaveDoCep,
   RAIO_MINIMO_DA_CIDADE_KM,
   decifrar,
   metricasDaCampanha,
@@ -421,7 +422,13 @@ async function mostrarPosts(ctx: Contexto, conexao: ConexaoMeta): Promise<void> 
 }
 
 /**
- * Onde o anúncio aparece — e a ordem aqui é a ordem da confiança.
+ * Onde o anúncio aparece.
+ *
+ * **Primeiro o que a pessoa escolheu**, quando ela escolheu: um CEP, ou a
+ * cidade e só ela. Essas duas não são palpite, são pedido — e passar na frente
+ * delas seria o sistema decidindo o lugar por quem já decidiu.
+ *
+ * Quando ela não disse onde, três degraus, na ordem da confiança:
  *
  *  1. **O endereço da Página**, quando ela tem um e é da cidade que o cliente
  *     acabou de dizer. É o único ponto que a Meta já devolveu geocodificado,
@@ -442,6 +449,36 @@ async function localDa(
   conexao: ConexaoMeta,
   valores: ValoresDaCampanha,
 ): Promise<{ local: Local; descricao: string } | undefined> {
+  const token = decifrar(conexao.tokenCifrado, ctx.meta.chaveDosTokens);
+
+  /*
+    **O que a pessoa escolheu ganha de qualquer palpite nosso.** Os três
+    degraus de confiança abaixo existem para quando ela não disse onde — e
+    passar na frente deles seria o sistema decidindo o lugar por quem já
+    decidiu.
+  */
+  if (valores.cep !== null) {
+    const chave = await chaveDoCep(ctx.meta.graph, token, valores.cep);
+    if (chave === undefined) {
+      await dizer(
+        ctx,
+        `Não encontrei o CEP ${valores.cep} na Meta. Pode conferir o número, ou me dizer o bairro?`,
+      );
+      return undefined;
+    }
+    // Sem raio: a Meta não aceita raio em CEP. É a área daquele CEP e pronto.
+    return { local: { tipo: 'cep', chave }, descricao: `o CEP ${valores.cep}` };
+  }
+
+  if (valores.soACidade) {
+    const chave = await chaveDaCidade(ctx.meta.graph, token, valores.cidade);
+    if (chave === undefined) return undefined;
+    return {
+      local: { tipo: 'cidade', chave },
+      descricao: `${valores.cidade}, e só ela — sem as cidades em volta`,
+    };
+  }
+
   const daPagina = conexao.local;
   if (daPagina?.cidade !== undefined && mesmaCidade(daPagina.cidade, valores.cidade)) {
     return {
@@ -463,7 +500,6 @@ async function localDa(
     };
   }
 
-  const token = decifrar(conexao.tokenCifrado, ctx.meta.chaveDosTokens);
   const chave = await chaveDaCidade(ctx.meta.graph, token, valores.cidade);
   if (chave === undefined) return undefined;
 

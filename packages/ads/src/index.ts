@@ -24,6 +24,7 @@ export {
   paginas,
   postsDoInstagram,
   chaveDaCidade,
+  chaveDoCep,
   type ContaDeAnuncio,
   type Pagina,
   type PostDoInstagram,

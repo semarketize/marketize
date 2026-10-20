@@ -121,6 +121,8 @@ export const SaidaDaConversa = z.object({
       dias: z.number().nullable(),
       cidade: campoDeTexto,
       raio_km: z.number().nullable(),
+      so_a_cidade: z.boolean().nullable(),
+      cep: campoDeTexto,
       idade_minima: z.number().nullable(),
       idade_maxima: z.number().nullable(),
       post: z.number().nullable(),
@@ -183,7 +185,11 @@ Quando a pessoa quer anunciar, você monta a campanha com ela, seguindo as diret
 2. o objetivo — só um destes três: "mensagens" (conversas no WhatsApp), "alcance" (ser visto por quem está perto) ou "visitas_ao_perfil" (visitas ao perfil do Instagram);
 3. quanto investir por dia, em reais. Se ela disser por mês, divida por 30 e confirme o valor por dia;
 4. por quantos dias, de 1 a 30;
-5. a cidade, e o raio em km se ela tiver preferência;
+5. **onde o anúncio aparece.** Sempre a cidade. E, se ela tiver preferência, um destes três jeitos:
+   - um raio em volta do negócio, em km — "quero 5 km em volta da loja" → "raio_km": 5;
+   - **só a cidade, sem nada em volta** — "só em Feira de Santana", "não quero as cidades vizinhas" → "so_a_cidade": true;
+   - um CEP — "no CEP 44001-000" → "cep": "44001-000".
+   Sem preferência, deixe os três null e o sistema decide o melhor com o que sabe do negócio. Nunca pergunte os três: pergunte a cidade, e só aprofunde se ela mesma falar de distância, de bairro ou de CEP.
 6. a idade do público, se ela tiver preferência;
 7. qual post do Instagram vira o anúncio — pelo número da lista que o sistema mostrou.
 
@@ -383,6 +389,8 @@ function paraPedido(extraido: SaidaDaConversa['campanha'] | undefined): PedidoDe
     dias: extraido?.dias ?? null,
     cidade: extraido?.cidade ?? null,
     raioKm: extraido?.raio_km ?? null,
+    soACidade: extraido?.so_a_cidade ?? null,
+    cep: extraido?.cep ?? null,
     idadeMinima: extraido?.idade_minima ?? null,
     idadeMaxima: extraido?.idade_maxima ?? null,
     post: extraido?.post ?? null,

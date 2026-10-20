@@ -127,3 +127,33 @@ export async function chaveDaCidade(
   );
   return (data ?? []).find((c) => c.country_code === 'BR')?.key ?? data?.[0]?.key;
 }
+
+/**
+ * A chave de um CEP na Meta — `BR:40000-000`, ou o que ela devolver.
+ *
+ * **O formato da chave é perguntado, nunca montado.** Os exemplos da
+ * documentação são americanos (`US:94304`), e inventar `BR:` mais os oito
+ * dígitos é o mesmo tipo de palpite que fez a Meta recusar duas campanhas por
+ * raio em 20/10/2026. Então a busca devolve a chave e a gente usa a que veio.
+ *
+ * `country_code` filtra o Brasil porque CEP numérico colide com código postal
+ * de outros países na busca por texto.
+ */
+export async function chaveDoCep(
+  graph: Graph,
+  token: string,
+  cep: string,
+): Promise<string | undefined> {
+  const { data } = await graph.ler<{ data?: { key: string; country_code?: string }[] }>(
+    'search',
+    token,
+    {
+      type: 'adgeolocation',
+      location_types: ['zip'],
+      q: cep,
+      country_code: 'BR',
+      limit: 5,
+    },
+  );
+  return (data ?? []).find((c) => c.country_code === 'BR')?.key ?? data?.[0]?.key;
+}

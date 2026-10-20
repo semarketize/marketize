@@ -47,6 +47,14 @@ export type PedidoDeCampanha = {
   dias: number | null;
   cidade: string | null;
   raioKm: number | null;
+  /**
+   * `true` quando a pessoa disse **só** a cidade — "anuncia só em Feira de
+   * Santana", "não quero as cidades vizinhas". Sem isso, cidade sempre vinha
+   * com raio em volta, e ela não tinha como pedir o contrário.
+   */
+  soACidade: boolean | null;
+  /** O CEP, quando ela mirou um: "no CEP 44001-000". Oito dígitos. */
+  cep: string | null;
   idadeMinima: number | null;
   idadeMaxima: number | null;
   /** O número do post na lista que o sistema mostrou ("1, 2 ou 3?"). */
@@ -63,6 +71,9 @@ export type ValoresDaCampanha = {
   dias: number;
   cidade: string;
   raioKm: number;
+  soACidade: boolean;
+  /** Só os oito dígitos, sem máscara. `null` quando ela não mirou um CEP. */
+  cep: string | null;
   idadeMinima: number;
   idadeMaxima: number;
   post: number;
@@ -154,6 +165,20 @@ export function avaliarPedido(pedido: PedidoDeCampanha): PedidoAvaliado {
   const post = Math.round(pedido.post as number);
   if (post < 1) return { tipo: 'faltando', campos: ['post'] };
 
+  /*
+    O CEP, conferido aqui porque o modelo extrai texto livre.
+
+    Oito dígitos é o CEP brasileiro, com ou sem o traço. Qualquer outra coisa
+    seria mandada à Meta como busca e voltaria sem resultado — e o cliente
+    leria "não encontrei" sem entender que o problema era o número que ele
+    digitou. Recusar aqui diz o que está errado.
+  */
+  const digitosDoCep = pedido.cep?.replace(/\D/g, '') ?? '';
+  if (pedido.cep !== null && pedido.cep.trim() !== '' && digitosDoCep.length !== 8) {
+    return { tipo: 'recusado', motivo: 'O CEP tem oito números. Pode conferir e mandar de novo?' };
+  }
+  const cep = digitosDoCep.length === 8 ? digitosDoCep : null;
+
   return {
     tipo: 'pronto',
     valores: {
@@ -164,6 +189,10 @@ export function avaliarPedido(pedido: PedidoDeCampanha): PedidoAvaliado {
       dias,
       cidade: (pedido.cidade as string).trim(),
       raioKm,
+      // O CEP ganha do "só a cidade": quem dá o CEP está mirando mais fino,
+      // e as duas coisas juntas é a pessoa se corrigindo no meio da frase.
+      soACidade: cep === null && pedido.soACidade === true,
+      cep,
       idadeMinima,
       idadeMaxima,
       post,
