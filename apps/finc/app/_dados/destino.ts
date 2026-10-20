@@ -105,21 +105,58 @@ async function escrever(caminho: string, linha: string): Promise<void> {
   const pasta = dirname(caminho);
   await mkdir(pasta, { recursive: true, mode: 0o700 });
 
-  const info = await lstat(pasta);
-  if (info.isSymbolicLink() || !info.isDirectory()) {
-    throw new Error(`${pasta} não é um diretório de verdade; não vou escrever lead aí.`);
+  /*
+    **`mkdir` recursivo não reclama do que já estava lá**, e é aí que mora o
+    ataque: quem criar `…/marketize-leads` antes de nós — como diretório de
+    verdade, com o modo que quiser — recebe a escrita sem nada falhar. O
+    `lstat` por si só não basta, porque um diretório alheio continua sendo um
+    diretório. Por isso a conferência é de dono e de modo, não só de tipo.
+  */
+  const pastaInfo = await lstat(pasta);
+  if (pastaInfo.isSymbolicLink() || !pastaInfo.isDirectory()) {
+    throw new Error(`${pasta} não é um diretório de verdade.`);
+  }
+  if (!meuEModoFechado(pastaInfo)) {
+    throw new Error(`${pasta} não é meu ou está aberto para outros. Não escrevo lead aí.`);
   }
 
+  // `O_NOFOLLOW` recusa abrir se o próprio arquivo virou link simbólico.
   const arquivo = await open(
     caminho,
     constants.O_WRONLY | constants.O_APPEND | constants.O_CREAT | constants.O_NOFOLLOW,
     0o600,
   );
   try {
+    /*
+      A conferência acontece **com o arquivo já aberto**, e não antes: entre
+      olhar o caminho e abri-lo há uma janela em que ele pode ser trocado.
+      Aqui o que se examina é o arquivo que a escrita vai usar.
+
+      `nlink` maior que 1 quer dizer que alguém pendurou um segundo nome no
+      mesmo conteúdo — a versão de link rígido do mesmo ataque, que o
+      `O_NOFOLLOW` não vê.
+    */
+    const info = await arquivo.stat();
+    if (!meuEModoFechado(info) || info.nlink !== 1) {
+      throw new Error(`${caminho} não é meu, está aberto para outros, ou tem mais de um nome.`);
+    }
     await arquivo.write(linha, null, 'utf8');
   } finally {
     await arquivo.close();
   }
+}
+
+/**
+ * É meu e fechado para os outros?
+ *
+ * `process.getuid` não existe no Windows. Lá a pergunta de dono não se
+ * responde assim, e o servidor roda em Linux — então a ausência dela faz a
+ * conferência de dono ser pulada, e não a escrita ser recusada.
+ */
+function meuEModoFechado(info: { uid: number; mode: number }): boolean {
+  const meu = process.getuid === undefined || info.uid === process.getuid();
+  const fechado = (info.mode & 0o077) === 0;
+  return meu && fechado;
 }
 
 export type Gravacao = { ok: true; suspeito: boolean } | { ok: false; motivo: 'enxurrada' };
