@@ -51,6 +51,8 @@ export type Graph = {
     maximoDePaginas?: number,
   ): Promise<T[]>;
   escrever<T>(caminho: string, token: string, parametros: Parametros): Promise<T>;
+  /** `DELETE` — hoje só a devolução das permissões (`{usuário}/permissions`). */
+  apagar<T>(caminho: string, token: string, parametros?: Parametros): Promise<T>;
 };
 
 export function criarGraph(configuracao: ConfiguracaoDaGraph): Graph {
@@ -131,6 +133,17 @@ export function criarGraph(configuracao: ConfiguracaoDaGraph): Graph {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: corpo(token, parametros).toString(),
+      });
+    },
+
+    apagar<T>(caminho: string, token: string, parametros: Parametros = {}) {
+      const url = new URL(`${base}/${caminho.replace(/^\//, '')}`);
+      corpo('', parametros).forEach((valor, chave) => {
+        if (chave !== 'access_token') url.searchParams.set(chave, valor);
+      });
+      return chamar<T>(url.toString(), {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
       });
     },
   };

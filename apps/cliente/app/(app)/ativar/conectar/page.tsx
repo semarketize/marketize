@@ -45,6 +45,7 @@ const RESULTADOS: readonly Resultado[] = [
   'recusado',
   'falhou',
   'indisponivel',
+  'desconectado',
 ];
 
 export default async function Conectar({
@@ -52,9 +53,11 @@ export default async function Conectar({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const bruto = (await searchParams)['resultado'];
+  const parametros = await searchParams;
+  const bruto = parametros['resultado'];
   const resultado = RESULTADOS.find((r) => r === bruto);
   const conexao = await lerConexao();
+  const pausadas = Number(parametros['pausadas'] ?? '0');
 
   return (
     <div className="flex max-w-(--medida-largura-de-leitura) flex-col gap-10">
@@ -82,8 +85,12 @@ export default async function Conectar({
       <Conexao
         resultado={resultado}
         disponivel={conexaoDisponivel()}
+        revogada={conexao.estado === 'revogada'}
+        campanhasPausadas={Number.isFinite(pausadas) ? pausadas : 0}
         conectada={
-          conexao.resumo === undefined || conexao.resumo.contaDeAnuncioNome === null
+          conexao.estado !== 'ligada' ||
+          conexao.resumo === undefined ||
+          conexao.resumo.contaDeAnuncioNome === null
             ? undefined
             : {
                 conta: conexao.resumo.contaDeAnuncioNome,

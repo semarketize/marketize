@@ -6,14 +6,21 @@ import {
   cifrar,
   contasDeAnuncio,
   criarGraph,
+  decifrar,
   inspecionar,
+  pausar,
   paginas,
+  revogarAcesso,
   trocarCodigo,
   urlDeAutorizacao,
   type AppDeLogin,
 } from '@marketize/ads';
 import {
+  apagarConexaoMeta,
+  campanhasDaConta,
   codigosConferem,
+  conexaoMetaDaConta,
+  definirEstadoDaCampanha,
   escolherAtivosDaMeta,
   gravarConexaoMeta,
   resumoDaConexaoMeta,
@@ -49,7 +56,14 @@ const PERMISSOES_ESSENCIAIS = ['ads_management', 'pages_show_list'] as const;
  */
 const CAMINHO_DE_RETORNO = '/instagram/callback';
 
-function appDeLogin(origem: string): AppDeLogin | undefined {
+/**
+ * As credenciais do app de login.
+ *
+ * `origem` só serve ao `redirectUri`, e ele só vale no caminho do OAuth — quem
+ * confere o token (`debug_token`) ou devolve as permissões usa apenas o
+ * `appId` e o `appSecret`, e chama sem argumento.
+ */
+function appDeLogin(origem = ''): AppDeLogin | undefined {
   const appId = process.env['META_LOGIN_APP_ID']?.trim() ?? '';
   const appSecret = process.env['META_LOGIN_APP_SECRET']?.trim() ?? '';
   if (appId === '' || appSecret === '') return undefined;
@@ -179,24 +193,137 @@ export async function concluirConexao(
 }
 
 export type ConexaoNoPortal = {
+  /**
+   * `revogada` é o estado que faltava: a pessoa tirou a Marketize da lista de
+   * aplicativos dela na Meta, o token morreu lá, e aqui a linha continuava —
+   * a tela dizia "conectada" para uma conexão que não existia mais.
+   */
+  estado: 'nenhuma' | 'ligada' | 'revogada';
   resumo: ResumoDaConexao | undefined;
   /** As opções que a pessoa pode escolher: contas ativas e Páginas com Instagram. */
   contas: OpcoesDaMeta['contas'];
   paginas: OpcoesDaMeta['paginas'];
 };
 
+const SEM_CONEXAO: ConexaoNoPortal = {
+  estado: 'nenhuma',
+  resumo: undefined,
+  contas: [],
+  paginas: [],
+};
+
 export async function lerConexao(): Promise<ConexaoNoPortal> {
   const sessao = await abrirSessao();
-  if (sessao === undefined) return { resumo: undefined, contas: [], paginas: [] };
+  if (sessao === undefined) return SEM_CONEXAO;
   const resumo = await resumoDaConexaoMeta(banco(), {
     accountId: sessao.accountId,
     userId: sessao.userId,
   });
+  if (resumo === undefined) return SEM_CONEXAO;
+
   return {
+    estado: (await aindaValeNaMeta(sessao.accountId)) ? 'ligada' : 'revogada',
     resumo,
-    contas: (resumo?.opcoes.contas ?? []).filter((c) => c.status === 1),
-    paginas: (resumo?.opcoes.paginas ?? []).filter((p) => p.instagram !== undefined),
+    contas: (resumo.opcoes.contas ?? []).filter((c) => c.status === 1),
+    paginas: (resumo.opcoes.paginas ?? []).filter((p) => p.instagram !== undefined),
   };
+}
+
+/**
+ * A Meta ainda reconhece o nosso token? Uma chamada a `debug_token` por visita.
+ *
+ * **Na dúvida, responde que vale.** Só a resposta explícita da Meta — token
+ * inválido, ou sem as permissões essenciais — derruba a conexão na tela. Meta
+ * fora do ar, rede ruim ou chave faltando mandariam a pessoa reconectar uma
+ * conexão que está de pé, e reconectar é a tela que ela mais teme.
+ */
+async function aindaValeNaMeta(accountId: string): Promise<boolean> {
+  const app = appDeLogin();
+  const chave = process.env['CHAVE_DOS_TOKENS_META']?.trim() ?? '';
+  if (app === undefined || chave === '') return true;
+
+  try {
+    const conexao = await conexaoMetaDaConta(banco(), accountId);
+    if (conexao === undefined) return true;
+    const graph = criarGraph({ versao: VERSAO });
+    const token = decifrar(conexao.tokenCifrado, chave);
+    const inspecionado = await inspecionar(graph, app, token);
+    return (
+      inspecionado.valido && PERMISSOES_ESSENCIAIS.every((p) => inspecionado.escopos.includes(p))
+    );
+  } catch (erro) {
+    // `ErroDaMeta` de tipo `token` também é resposta explícita, mas chega como
+    // exceção. Tudo o mais aqui é problema nosso, e problema nosso não
+    // desconecta ninguém.
+    const tipo = (erro as { tipo?: string }).tipo;
+    if (tipo === 'token') return false;
+    console.error('[conectar-meta] não consegui conferir o token', erro);
+    return true;
+  }
+}
+
+export type Desconexao = { ok: boolean; campanhasPausadas: number; revogadoNaMeta: boolean };
+
+/**
+ * Desconectar de verdade — o que a tela promete desde o primeiro texto dela
+ * ("você nos remove do acesso quando quiser, sem falar com ninguém").
+ *
+ * A ordem importa, e é esta: **pausa o que está no ar primeiro**, enquanto o
+ * token ainda vive; depois devolve as permissões na Meta; só então apaga a
+ * linha daqui. Invertida, a revogação mataria o token que a pausa precisa, e
+ * o cliente ficaria sem acesso a campanha gastando a verba dele.
+ *
+ * Cada passo é melhor-esforço e nenhum impede o seguinte: quem chega aqui
+ * depois de já ter revogado na Meta tem o token morto, a pausa falha, e apagar
+ * a linha continua sendo o resultado certo.
+ */
+export async function desconectar(): Promise<Desconexao> {
+  const sessao = await abrirSessao();
+  if (sessao === undefined) return { ok: false, campanhasPausadas: 0, revogadoNaMeta: false };
+
+  const chave = process.env['CHAVE_DOS_TOKENS_META']?.trim() ?? '';
+  const conexao = await conexaoMetaDaConta(banco(), sessao.accountId);
+  let pausadas = 0;
+  let revogado = false;
+
+  if (conexao !== undefined && chave !== '') {
+    const graph = criarGraph({ versao: VERSAO });
+    const token = decifrar(conexao.tokenCifrado, chave);
+
+    const noAr = (
+      await campanhasDaConta(
+        banco(),
+        { papel: 'cliente', userId: sessao.userId, accountId: sessao.accountId },
+        sessao.accountId,
+      )
+    ).filter((c) => c.estado === 'no_ar' && c.idNaMeta !== undefined);
+    for (const campanha of noAr) {
+      try {
+        await pausar(graph, token, campanha.idNaMeta!);
+        await definirEstadoDaCampanha(banco(), {
+          campanhaId: campanha.id,
+          accountId: sessao.accountId,
+          estado: 'pausada',
+        });
+        pausadas += 1;
+      } catch (erro) {
+        console.error(`[conectar-meta] não consegui pausar ${campanha.id} ao desconectar`, erro);
+      }
+    }
+
+    try {
+      // `undefined` vira `me`: o token já identifica o dono, e o id do usuário
+      // na Meta não está no tipo da conexão.
+      await revogarAcesso(graph, token, undefined);
+      revogado = true;
+    } catch (erro) {
+      // Já revogado na Meta é o caso comum aqui, e não é erro para a pessoa.
+      console.error('[conectar-meta] não consegui revogar as permissões na Meta', erro);
+    }
+  }
+
+  await apagarConexaoMeta(banco(), sessao.accountId);
+  return { ok: true, campanhasPausadas: pausadas, revogadoNaMeta: revogado };
 }
 
 /** A escolha da pessoa — conferida no banco contra as opções que a Meta mostrou. */

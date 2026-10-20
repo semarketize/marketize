@@ -1,8 +1,16 @@
 'use client';
 
-import { useActionState, useEffect, useState } from 'react';
+import { useActionState, useEffect, useState, useTransition } from 'react';
 import Link from 'next/link';
-import { Alerta, Botao, GrupoDeOpcoes, Icone, aparenciaDeBotao, elo } from '@marketize/ui';
+import {
+  Alerta,
+  Botao,
+  Confirmacao,
+  GrupoDeOpcoes,
+  Icone,
+  aparenciaDeBotao,
+  elo,
+} from '@marketize/ui';
 import {
   Conexao as IconeDeConexao,
   Gerenciagram,
@@ -10,7 +18,7 @@ import {
   Seguranca,
 } from '@marketize/ui/icones';
 import { BotaoDeAjuda } from '../../_componentes/PedirAjuda';
-import { escolherAtivos, type EstadoDaEscolha } from './acoes';
+import { desconectarDaMeta, escolherAtivos, type EstadoDaEscolha } from './acoes';
 
 /** O que o retorno da Meta (`/conectar/meta/retorno`) devolve na URL. */
 export type Resultado =
@@ -21,9 +29,10 @@ export type Resultado =
   | 'sem_pagina'
   | 'recusado'
   | 'falhou'
-  | 'indisponivel';
+  | 'indisponivel'
+  | 'desconectado';
 
-type Desfecho = 'inicio' | Resultado;
+type Desfecho = 'inicio' | 'revogada' | Resultado;
 
 /**
  * Os cinco desfechos nomeados do ADR-0003 §8, exigidos pelo §7.
@@ -90,6 +99,8 @@ type Opcao = { id: string; nome: string };
 export function Conexao({
   resultado,
   disponivel,
+  revogada,
+  campanhasPausadas,
   conectada,
   contas,
   paginas,
@@ -97,13 +108,25 @@ export function Conexao({
   resultado: Resultado | undefined;
   /** O servidor tem as chaves do app de login e a dos tokens. */
   disponivel: boolean;
+  /** A Meta não reconhece mais o nosso token: a pessoa nos removeu lá. */
+  revogada: boolean;
+  /** Quantas campanhas o "desconectar" acabou de pausar. */
+  campanhasPausadas: number;
   /** O que já está escolhido, quando está. */
   conectada: { conta: string; pagina: string; instagram: string } | undefined;
   contas: Opcao[];
   paginas: (Opcao & { instagram: string })[];
 }) {
+  // `revogada` ganha de tudo menos do desfecho de desconectar: a conexão que a
+  // Meta não reconhece mais não é "escolher a conta" nem "conectada", e um
+  // `?resultado=sucesso` que ficou na barra de endereço não pode ressuscitá-la.
   const desfecho: Desfecho =
-    resultado ?? (conectada !== undefined ? 'sucesso' : contas.length > 0 ? 'escolher' : 'inicio');
+    resultado === 'desconectado'
+      ? 'desconectado'
+      : revogada
+        ? 'revogada'
+        : (resultado ??
+          (conectada !== undefined ? 'sucesso' : contas.length > 0 ? 'escolher' : 'inicio'));
   const [tentativas, setTentativas] = useState(0);
 
   const falha =
@@ -146,6 +169,40 @@ export function Conexao({
           </Link>
           .
         </Alerta>
+      ) : null}
+
+      {desfecho === 'desconectado' ? (
+        <Alerta tom="atencao">
+          Pronto: a Marketize não tem mais acesso à sua conta de anúncios.{' '}
+          {campanhasPausadas > 0
+            ? `${String(campanhasPausadas)} ${campanhasPausadas === 1 ? 'campanha foi pausada' : 'campanhas foram pausadas'} antes de desconectar, e continua na sua conta — nada foi apagado.`
+            : 'Nada foi apagado: o que estava na sua conta de anúncios continua lá.'}{' '}
+          Para voltar a anunciar com a gente, é só conectar de novo.
+        </Alerta>
+      ) : null}
+
+      {/*
+        O estado que faltava, e que fazia a tela mentir: a pessoa removeu a
+        Marketize na Meta (ou a autorização venceu), e aqui a linha do banco
+        continuava — então a tela dizia "conectada" para uma conexão que não
+        existia mais. Agora a validade é conferida com a Meta a cada visita.
+      */}
+      {desfecho === 'revogada' ? (
+        <div className="rounded-container border border-line bg-paper p-6">
+          <h2 className="text-titulo-de-card font-medium text-ink">
+            O acesso à sua conta de anúncios foi removido
+          </h2>
+          <p className="mt-2 max-w-[62ch] text-corpo text-muted">
+            A Meta não reconhece mais a nossa autorização — ou você nos removeu da sua lista de
+            aplicativos, ou ela venceu. Enquanto estiver assim, o agente não consegue ler resultados
+            nem subir campanha. O que já está na sua conta de anúncios continua lá, intacto.
+          </p>
+          <div className="mt-5">
+            <a href="/conectar/meta" className={aparenciaDeBotao({ variante: 'primaria' })}>
+              Conectar com a Meta de novo
+            </a>
+          </div>
+        </div>
       ) : null}
 
       {desfecho === 'escolher' ? <Escolha contas={contas} paginas={paginas} /> : null}
@@ -280,13 +337,16 @@ export function Conexao({
       ) : null}
 
       {desfecho === 'sucesso' && conectada !== undefined ? (
-        <p className="text-apoio text-muted">
-          Conectou com o perfil errado?{' '}
-          <a href="/conectar/meta" className={elo}>
-            Conectar de novo
-          </a>
-          .
-        </p>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+          <p className="text-apoio text-muted">
+            Conectou com o perfil errado?{' '}
+            <a href="/conectar/meta" className={elo}>
+              Conectar de novo
+            </a>
+            .
+          </p>
+          <Desconectar conta={conectada.conta} />
+        </div>
       ) : null}
     </div>
   );
@@ -346,5 +406,39 @@ function Escolha({
         </Botao>
       </div>
     </form>
+  );
+}
+
+/**
+ * O "sem falar com ninguém" da primeira garantia desta tela, cumprido.
+ *
+ * Era texto sem botão: a página prometia que a pessoa nos remove do acesso
+ * quando quiser, e o único caminho era ir à Meta à mão. A confirmação nomeia a
+ * conta (§4) porque é a conta de anúncio dela que para de ser gerenciada.
+ */
+function Desconectar({ conta }: { conta: string }) {
+  const [perguntando, setPerguntando] = useState(false);
+  const [saindo, iniciar] = useTransition();
+
+  return (
+    <>
+      <button type="button" onClick={() => setPerguntando(true)} className={`${elo} text-apoio`}>
+        Desconectar a Meta
+      </button>
+
+      <Confirmacao
+        aberto={perguntando}
+        acao="Desconectar"
+        objeto={`a conta ${conta}`}
+        descricao="As campanhas no ar são pausadas antes, para não gastarem sem ninguém acompanhando, e a autorização é devolvida na Meta. Nada é apagado: tudo continua na sua conta de anúncios, e dá para conectar de novo quando quiser."
+        aoConfirmar={() => {
+          iniciar(async () => {
+            await desconectarDaMeta();
+          });
+        }}
+        aoFechar={() => setPerguntando(false)}
+        carregando={saindo}
+      />
+    </>
   );
 }

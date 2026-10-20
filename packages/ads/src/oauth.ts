@@ -120,3 +120,25 @@ export async function inspecionar(
     usuarioId: data.user_id,
   };
 }
+
+/**
+ * Devolve as permissões: a Meta tira a Marketize da lista de "Aplicativos e
+ * sites" da pessoa, e o token morre na hora.
+ *
+ * **É o que faz "desconectar" significar a mesma coisa nos dois lados.** Sem
+ * esta chamada, apagar a conexão aqui deixaria a Marketize autorizada lá —
+ * a pessoa veria o nosso app na lista dela depois de ter clicado em
+ * desconectar, e teria razão em não acreditar na tela.
+ *
+ * `me` resolve o dono do token quando não se sabe o id do usuário.
+ */
+export async function revogarAcesso(
+  graph: Graph,
+  token: string,
+  usuarioId: string | undefined,
+): Promise<void> {
+  await graph.apagar(
+    `${usuarioId === undefined || usuarioId === '' ? 'me' : usuarioId}/permissions`,
+    token,
+  );
+}

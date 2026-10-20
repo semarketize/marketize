@@ -14,6 +14,7 @@ export {
   trocarCodigo,
   estender,
   inspecionar,
+  revogarAcesso,
   type AppDeLogin,
   type TokenRecebido,
   type TokenInspecionado,

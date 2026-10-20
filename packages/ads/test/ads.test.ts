@@ -9,6 +9,7 @@ import {
   type Progresso,
 } from '../src/campanha';
 import { nomeNaMeta } from '../src/nomenclatura';
+import { revogarAcesso } from '../src/oauth';
 
 type Chamada = { metodo: string; caminho: string; corpo: Record<string, string> };
 
@@ -335,5 +336,32 @@ describe('o nome na Meta', () => {
 
   it('assunto vazio não deixa o nome terminar no separador', () => {
     expect(nomeNaMeta({ ...BASE, assunto: '   ' }).endsWith('| campanha')).toBe(true);
+  });
+});
+
+describe('devolver as permissões', () => {
+  it('apaga as permissões do dono do token, e `me` quando não se sabe quem é', async () => {
+    const { graph, chamadas } = metaDeMentira(() => ({ success: true }));
+
+    await revogarAcesso(graph, 't', '1234');
+    await revogarAcesso(graph, 't', undefined);
+    await revogarAcesso(graph, 't', '');
+
+    expect(chamadas.map((c) => `${c.metodo} ${c.caminho}`)).toEqual([
+      'DELETE 1234/permissions',
+      'DELETE me/permissions',
+      'DELETE me/permissions',
+    ]);
+  });
+
+  it('token já morto chega como ErroDaMeta de token, não como erro genérico', async () => {
+    const { graph } = metaDeMentira(() => ({
+      error: { code: 190, message: 'Error validating access token' },
+    }));
+
+    await expect(revogarAcesso(graph, 't', 'me')).rejects.toMatchObject({
+      name: 'ErroDaMeta',
+      tipo: 'token',
+    });
   });
 });

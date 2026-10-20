@@ -178,6 +178,20 @@ export async function conexaoMetaDaConta(
   });
 }
 
+/**
+ * Apaga a conexão do negócio — o "desconectar" do portal.
+ *
+ * Apagar, e não marcar como inativa: a linha guarda o token cifrado, e token
+ * que ninguém mais vai usar é risco sem contrapartida. As campanhas não
+ * dependem desta linha (não há chave estrangeira para cá) — elas continuam na
+ * conta do cliente, que é o que a tela promete.
+ */
+export async function apagarConexaoMeta(banco: Banco, accountId: string): Promise<void> {
+  await comContexto(banco, { papel: 'sistema', motivo: 'apagar conexão com a Meta' }, (tx) =>
+    tx.delete(conexoesMeta).where(eq(conexoesMeta.accountId, accountId)),
+  );
+}
+
 export type ResumoDaConexao = {
   contaDeAnuncioNome: string | null;
   paginaNome: string | null;

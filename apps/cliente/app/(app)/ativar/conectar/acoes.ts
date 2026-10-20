@@ -1,7 +1,7 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { escolher } from '../../../_dados/meta';
+import { desconectar, escolher } from '../../../_dados/meta';
 
 export type EstadoDaEscolha = { erro?: string };
 
@@ -24,4 +24,20 @@ export async function escolherAtivos(
   );
   if (!resultado.ok) return { erro: MOTIVOS[resultado.motivo] };
   redirect('/ativar/conectar?resultado=sucesso');
+}
+
+/**
+ * Desconectar a Meta: pausa o que está no ar, devolve as permissões lá e apaga
+ * a conexão daqui.
+ *
+ * O desfecho vai na URL porque a página inteira muda de estado — e porque um
+ * `revalidate` sozinho deixaria a pessoa olhando uma tela nova sem nenhuma
+ * frase dizendo o que aconteceu com as campanhas dela.
+ */
+export async function desconectarDaMeta(): Promise<never> {
+  const resultado = await desconectar();
+  if (!resultado.ok) redirect('/entrar');
+  redirect(
+    `/ativar/conectar?resultado=desconectado&pausadas=${String(resultado.campanhasPausadas)}`,
+  );
 }
