@@ -210,6 +210,16 @@ async function anotar(deps: Dependencias, aviso: AvisoDeEntrega): Promise<void> 
     `[whatsapp:nao-entregue] erro ${String(aviso.erro?.codigo ?? 0)} para o contato ${linha.contatoId}: ${motivo}`,
   );
 
+  /*
+    **O aviso de que falhou nunca gera outro aviso.** Sem esta linha, a
+    tentativa de contar ao cliente que uma mensagem se perdeu também pode se
+    perder — e aí o `failed` dela entraria aqui, mandaria outra, e a conversa
+    viraria um laço de desculpas. O marcador é o que corta o laço, e é
+    deliberadamente explícito: a dedução pelo texto quebraria no dia em que
+    alguém mudasse a frase.
+  */
+  if (linha.texto.startsWith(`[sistema: ${MARCADOR_DE_REENVIO}`)) return;
+
   const quem = await quemE(deps.banco, aviso.telefone);
   await excecao.mensagemNaoChegou(deps.banco, {
     ...donoDaExcecao(quem, linha.contatoId),
@@ -217,6 +227,49 @@ async function anotar(deps: Dependencias, aviso: AvisoDeEntrega): Promise<void> 
     codigo: aviso.erro?.codigo ?? 0,
     motivo,
   });
+
+  await recuperar(deps, aviso.telefone, linha);
+}
+
+const MARCADOR_DE_REENVIO = 'avisei que uma mensagem não chegou';
+
+/**
+ * O que o **cliente** recebe quando uma mensagem nossa não chegou nele.
+ *
+ * O código do erro e a frase da Meta ficam no painel do gestor, onde alguém
+ * sabe lê-los. Para cá vem o que ele pode fazer, e nada mais: ninguém precisa
+ * saber que existe um erro 131036 para entender que uma mensagem se perdeu.
+ *
+ * **Texto de verdade é reenviado na íntegra.** O histórico guarda o texto, e
+ * reenviá-lo é melhor que descrevê-lo. O que não dá para reenviar é o que foi
+ * gravado como marcador — o link de conectar, o código do PIX: o link é
+ * credencial e não fica no banco (ADR-0014 §4), e um código de PIX velho pode
+ * já ter expirado. Nesses, o convite é a pessoa pedir de novo, que é o caminho
+ * que regenera o que ela precisa.
+ *
+ * Melhor-esforço: se nem isso chegar, o `failed` dele cai no corte do laço
+ * acima e a exceção na fila continua sendo o caminho de volta.
+ */
+async function recuperar(
+  deps: Dependencias,
+  telefone: string,
+  linha: { texto: string; contatoId: string },
+): Promise<void> {
+  const marcador = linha.texto.startsWith('[sistema:');
+  const texto = marcador
+    ? 'Acho que uma mensagem minha não chegou até você — o WhatsApp recusou a entrega. Me diga o que você estava esperando e eu mando de novo agora.'
+    : `Acho que esta mensagem não chegou até você. Mando de novo:\n\n${linha.texto}`;
+
+  try {
+    // O id vai gravado: vale saber se até a desculpa se perdeu. O laço quem
+    // corta é o marcador, não a ausência de id.
+    const id = await enviarTexto(deps.configuracao.envio, { para: telefone, texto });
+    await registrarMarcador(deps, linha.contatoId, MARCADOR_DE_REENVIO, id);
+  } catch (erro) {
+    // A fila do operador já tem a exceção; o aviso ao cliente era o segundo
+    // dever. Falhar aqui não pode derrubar o que já foi registrado.
+    console.error('[whatsapp:nao-entregue] não consegui avisar o cliente', erro);
+  }
 }
 
 async function atender(deps: Dependencias, mensagem: MensagemRecebida): Promise<void> {

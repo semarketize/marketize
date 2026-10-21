@@ -20,10 +20,17 @@
  *  - **`sua_vez`** — é do lado dele na Meta, e ninguém aqui consegue fazer:
  *    cartão na conta de anúncio, permissão na Página. Diz o que fazer e onde.
  *
- * Só o que não cai em nenhum dos três é `nao_sei`, e mesmo ali a mensagem
- * **cita o que a Meta disse** e oferece uma saída. Exceção para a fila do
- * operador sai só nesse caso: recusa que o cliente resolve em duas mensagens
- * não é trabalho de operador, é conversa (ADR-0010).
+ * Só o que não cai em nenhum dos três é `nao_sei`, e mesmo ali a conversa segue
+ * aberta: o cliente é convidado a mudar a verba, o raio ou o post. Exceção
+ * para a fila do operador sai só nesse caso: recusa que o cliente resolve em
+ * duas mensagens não é trabalho de operador, é conversa (ADR-0010).
+ *
+ * **O que a Meta disse viaja em `nao_sei`, e é para o operador.** A primeira
+ * versão mandava a frase crua ao cliente, com o argumento de que ela é
+ * específica. Está errado: a Meta responde em inglês com frequência, e
+ * "Invalid parameter (#100), subcode 1815946" chegando ao dono de uma clínica
+ * não informa — assusta, e faz parecer que o problema é ele. Quem decide o que
+ * o cliente lê é `mensagemDeFalha`; este módulo só não joga a evidência fora.
  */
 
 /** O que mudar na especificação para a Meta aceitar. Dado, não função: quem aplica é o worker. */
@@ -43,6 +50,7 @@ export type Diagnostico =
   | { destino: 'ajuste'; porque: string; oQueMuda: string; remedio: Remedio }
   | { destino: 'me_diga'; porque: string; oQuePedir: string }
   | { destino: 'sua_vez'; porque: string; oQueFazer: string }
+  /** `oQueAMetaDisse` é para o log e para a fila do operador, nunca para o cliente. */
   | { destino: 'nao_sei'; oQueAMetaDisse: string };
 
 /**

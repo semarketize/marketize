@@ -1274,12 +1274,21 @@ describe('a recusa da Meta volta como contraproposta', () => {
     expect(ditas).not.toContain('a equipe já foi avisada');
   });
 
-  it('o erro que a gente não sabe ler mostra a frase da Meta e segue aberto', async () => {
-    await recusarCom('Erro novo que ninguém mapeou');
+  it('o erro que a gente não sabe ler segue aberto, e o técnico fica na fila', async () => {
+    await recusarCom('Invalid parameter (#100), subcode 1815946');
 
     const ditas = enviadas.join('\n');
-    expect(ditas).toContain('Erro novo que ninguém mapeou');
+    // O cliente não lê o erro da Meta: em inglês, com subcódigo, ele não
+    // informa — assusta, e faz parecer que o problema é ele.
+    expect(ditas).not.toContain('Invalid parameter');
+    expect(ditas).not.toContain('1815946');
+    expect(ditas).toContain('a equipe já está com o detalhe técnico');
     expect(ditas).toContain('Me diga uma verba, um raio ou um post diferente');
+
+    // E o detalhe técnico está onde alguém sabe lê-lo.
+    const [naFila] = await conexao`
+      select detalhe from excecoes where tipo = 'campanha_falhou'`;
+    expect(JSON.stringify(naFila?.['detalhe'])).toContain('1815946');
     // Este, sim, acorda um humano: é o único que a gente não sabe resolver.
     const fila = await conexao`select 1 from excecoes where tipo = 'campanha_falhou'`;
     expect(fila.length).toBeGreaterThan(0);
@@ -1456,5 +1465,70 @@ describe('saber se a mensagem chegou', () => {
 
     const fila = await conexao`select 1 from excecoes where tipo = 'mensagem_nao_chegou'`;
     expect(fila).toHaveLength(0);
+  });
+});
+
+describe('a mensagem que não chegou, contada ao cliente', () => {
+  /*
+    Marco, em 20/10/2026: "o código de erro deve ser enviado apenas para nós no
+    painel do gestor, e para o cliente deve ser enviada uma mensagem amigável."
+  */
+  it('texto de verdade é reenviado na íntegra, e o código fica só na fila', async () => {
+    modelo.responder(conversa('O clareamento pode render bem no seu bairro.'));
+    await webhook()(post('oi'));
+    enviadas = [];
+
+    await webhook()(
+      avisoDeEntrega('wamid.1', 'failed', {
+        code: 131036,
+        title: 'Message failed to be delivered',
+      }),
+    );
+
+    const dita = enviadas.join('\n');
+    expect(dita).toContain('Acho que esta mensagem não chegou até você');
+    expect(dita).toContain('O clareamento pode render bem no seu bairro.');
+    // Nada de código nem de inglês da Meta para quem só quer anunciar.
+    expect(dita).not.toContain('131036');
+    expect(dita).not.toContain('Message failed');
+
+    const [naFila] = await conexao`
+      select resumo, detalhe from excecoes where tipo = 'mensagem_nao_chegou'`;
+    expect(String(naFila?.['resumo'])).toContain('131036');
+    expect(JSON.stringify(naFila?.['detalhe'])).toContain('Message failed');
+  });
+
+  it('o que foi marcador — link, código do PIX — convida a pedir de novo', async () => {
+    // O link é credencial e não fica no banco (ADR-0014 §4), e código de PIX
+    // velho pode ter expirado: não há o que reenviar na íntegra.
+    //
+    // Sem `conectar()`: é exatamente o caso real de 20/10/2026 — o link para
+    // conectar a conta da Meta, que foi a mensagem que se perdeu.
+    modelo.responder(proposta(PEDIDO, 'Vou te mandar o link para conectar.'));
+    await webhook()(post('quero anunciar o clareamento'));
+    enviadas = [];
+
+    // A segunda mensagem foi o link, gravado como marcador.
+    await webhook()(
+      avisoDeEntrega('wamid.2', 'failed', { code: 131026, title: 'Message undeliverable' }),
+    );
+
+    const dita = enviadas.join('\n');
+    expect(dita).toContain('Me diga o que você estava esperando e eu mando de novo');
+    expect(dita).not.toContain('131026');
+  });
+
+  it('a desculpa que também se perde não vira um laço de desculpas', async () => {
+    modelo.responder(conversa('Oi!'));
+    await webhook()(post('oi'));
+    await webhook()(avisoDeEntrega('wamid.1', 'failed', { code: 131036, title: 'falhou' }));
+    const depoisDaPrimeira = enviadas.length;
+
+    // O reenvio foi a wamid.2. Se ele também falhar, nada de novo sai.
+    await webhook()(avisoDeEntrega('wamid.2', 'failed', { code: 131036, title: 'falhou' }));
+
+    expect(enviadas).toHaveLength(depoisDaPrimeira);
+    const fila = await conexao`select 1 from excecoes where tipo = 'mensagem_nao_chegou'`;
+    expect(fila).toHaveLength(1);
   });
 });

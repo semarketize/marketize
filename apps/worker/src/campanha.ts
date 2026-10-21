@@ -1193,13 +1193,20 @@ function mensagemDeFalha(erro: unknown, diagnostico: Diagnostico): string {
   }
 
   /*
-    O caso que a gente não sabe ler. Mesmo aqui, duas coisas que antes não
-    existiam: a frase da Meta vai inteira para o cliente, porque ela costuma
-    ser específica e às vezes ele entende na hora o que é; e a conversa segue
-    aberta, porque "me diga o que mudar" é um movimento e "a equipe te chama"
-    não é.
+    O caso que a gente não sabe ler.
+
+    **A frase da Meta não vem para cá.** Ela chegou a vir, no primeiro desenho
+    deste diagnóstico, com o argumento de que é específica e o cliente podia
+    entender na hora. Está errado: a Meta responde em inglês com frequência, e
+    "Invalid parameter (#100), subcode 1815946" chegando ao dono de uma
+    clínica não informa — assusta, e faz parecer que o problema é ele. O código
+    e a frase crua vão para a fila do operador, que é quem sabe lê-los
+    (`excecao.campanhaFalhou`, com o erro inteiro no detalhe).
+
+    O que fica para o cliente é o que ele pode fazer: a conversa segue aberta,
+    porque "me diga o que mudar" é um movimento e "a equipe te chama" não é.
   */
-  return `Não consegui subir a campanha, e nada foi ligado nem gasto. A Meta recusou com esta mensagem:\n\n_${diagnostico.oQueAMetaDisse}_\n\nEssa eu ainda não sei consertar sozinho. Me diga uma verba, um raio ou um post diferente e eu monto a proposta de novo — ou responda *EQUIPE* que alguém olha isso agora.`;
+  return 'Não consegui subir a campanha, e nada foi ligado nem gasto. A Meta recusou a configuração e esse motivo eu ainda não sei consertar sozinho — a equipe já está com o detalhe técnico.\n\nMe diga uma verba, um raio ou um post diferente e eu monto a proposta de novo. Se preferir que alguém olhe junto com você, responda *EQUIPE*.';
 }
 
 /**
