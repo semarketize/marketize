@@ -68,6 +68,8 @@ let andaime: Andaime;
 let falharEm: string | undefined;
 /** A frase exata com que a Meta recusa o conjunto — é ela que o diagnóstico lê. */
 let recusaDoAdset: string | undefined;
+/** Campanha que nunca entregou: a Meta devolve `data: []`, não uma linha zerada. */
+let semEntrega: boolean;
 
 const SEM_BRIEFING = {
   nome_do_negocio: null,
@@ -177,6 +179,7 @@ function metaDublê(): typeof fetch {
       });
     }
     if (caminho === 'camp_1/insights') {
+      if (semEntrega) return json({ data: [] });
       return json({
         data: [
           {
@@ -548,6 +551,7 @@ beforeEach(async () => {
   chamadasMeta = [];
   falharEm = undefined;
   recusaDoAdset = undefined;
+  semEntrega = false;
   modelo = modeloFalso();
   andaime = provedorDeAndaime();
   for (const tabela of [
@@ -968,6 +972,20 @@ describe('pausar, retomar e ver resultados pela conversa (B9, B10)', () => {
     expect(enviadas[0]).toContain('9 conversas iniciadas');
     expect(enviadas[0]).toContain('R$ 4,13 cada');
     expect(escritas()).toHaveLength(0);
+  });
+
+  it('a campanha pausada que nunca entregou mostra os números zerados, sem o modelo', async () => {
+    await campanhaNoAr();
+    await webhook({ comModelo: false })(post('PAUSAR'));
+    semEntrega = true;
+    enviadas = [];
+
+    await webhook({ comModelo: false })(post('como estão os meus anúncios?'));
+
+    expect(enviadas[0]).toContain('Os últimos 7 dias da *Padaria Souza*');
+    expect(enviadas[0]).toContain('(pausada)');
+    expect(enviadas[0]).toContain('R$ 0,00 gastos');
+    expect(enviadas[0]).toContain('0 pessoas viram');
   });
 
   it('o pedido de pausa pergunta, nomeando campanha e negócio, e nada muda', async () => {

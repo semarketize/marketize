@@ -340,7 +340,7 @@ export function comandoDeCampanha(texto: string): ComandoDeCampanha | undefined 
   }
 
   if (
-    /\bcomo (estao|esta|vao|vai|anda|andam|ta|tao) (os |as |o |a |meus |minhas |meu |minha )?(anuncio|anuncios|campanha|campanhas)\b/.test(
+    /\bcomo (estao|esta|vao|vai|anda|andam|ta|tao) ((os|as|o|a|meus|minhas|meu|minha) ){0,2}(anuncio|anuncios|campanha|campanhas)\b/.test(
       t,
     ) ||
     /\b(resultado|resultados|relatorio|desempenho|numeros) (d[oa]s? )?(meus |minhas |meu |minha )?(anuncio|anuncios|campanha|campanhas)\b/.test(

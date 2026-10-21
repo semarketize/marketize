@@ -221,6 +221,9 @@ describe('pausar, retomar e ver resultados pela conversa', () => {
   it('a pergunta pelos números', () => {
     for (const frase of [
       'Como estão meus anúncios?',
+      'como estão os meus anúncios?',
+      'como está a minha campanha',
+      'como andam as minhas campanhas',
       'como ta a campanha',
       'resultado da campanha',
       'relatório',
