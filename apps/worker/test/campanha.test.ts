@@ -1495,7 +1495,15 @@ describe('a mensagem que não chegou, contada ao cliente', () => {
     const [naFila] = await conexao`
       select resumo, detalhe from excecoes where tipo = 'mensagem_nao_chegou'`;
     expect(String(naFila?.['resumo'])).toContain('131036');
-    expect(JSON.stringify(naFila?.['detalhe'])).toContain('Message failed');
+    // O resumo diz **qual** mensagem se perdeu: é o que o operador quer de
+    // relance, e o rótulo do tipo já disse a categoria.
+    expect(String(naFila?.['resumo'])).toContain('O clareamento pode render');
+    // Duas chaves nomeadas pelo significado: o cartão do gestor as rotula, e
+    // `mensagem` já quer dizer "o que a pessoa escreveu" em outra exceção.
+    expect(naFila?.['detalhe']).toMatchObject({
+      oQueAMetaDisse: expect.stringContaining('Message failed') as unknown as string,
+      oQueNaoChegou: expect.stringContaining('O clareamento pode render bem') as unknown as string,
+    });
   });
 
   it('o que foi marcador — link, código do PIX — convida a pedir de novo', async () => {

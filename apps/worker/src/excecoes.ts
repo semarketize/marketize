@@ -361,12 +361,30 @@ export async function mensagemNaoChegou(
     chave: `mensagem_nao_chegou:${chaveDoDono(dono)}:${String(dono.codigo)}`,
     tipo: 'mensagem_nao_chegou',
     severidade: 'alta',
-    resumo: `A Meta não entregou uma mensagem nossa (erro ${String(dono.codigo)})`,
+    /*
+      O resumo diz o que o rótulo do tipo **não** diz. "A Meta não entregou uma
+      mensagem nossa" já é o rótulo no cartão; repetir isso aqui gastaria a
+      linha mais visível da fila com a informação que o operador acabou de ler.
+      O que ele quer de relance é **qual** mensagem se perdeu.
+    */
+    resumo: `Erro ${String(dono.codigo)} — não chegou: "${primeiraLinha(dono.texto, 70)}"`,
+    /*
+      As duas chaves são nomeadas pelo que significam, não pelo que são.
+      `mensagem` já quer dizer "o que a **pessoa** escreveu" em `pediu_pessoa`,
+      e reaproveitá-la aqui para o que **a gente** mandou faria o rótulo do
+      cartão mentir em metade da fila.
+    */
     detalhe: {
-      motivo: dono.motivo,
-      mensagem: dono.texto.slice(0, 300),
+      oQueAMetaDisse: dono.motivo,
+      oQueNaoChegou: dono.texto.slice(0, 300),
     },
     accountId: dono.accountId,
     contatoId: dono.contatoId,
   });
+}
+
+/** O começo de um texto, numa linha, para caber no resumo da fila. */
+function primeiraLinha(texto: string, limite: number): string {
+  const limpo = texto.replace(/\s+/g, ' ').trim();
+  return limpo.length <= limite ? limpo : `${limpo.slice(0, limite - 1).trimEnd()}…`;
 }

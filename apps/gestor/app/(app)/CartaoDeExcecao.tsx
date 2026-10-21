@@ -7,7 +7,7 @@ import { Prazo, Ver } from '@marketize/ui/icones';
 import type { Conta, Excecao } from '@marketize/core/dominio';
 import { fecharExcecaoDaFila } from './acoes';
 import { idadeLegivel } from './idade';
-import { rotuloDoTipo } from './tipo-de-excecao';
+import { linhasDoDetalhe, rotuloDoTipo } from './tipo-de-excecao';
 
 /**
  * Um item da caixa de entrada, com o que o operador precisa para decidir sem
@@ -116,21 +116,26 @@ export function CartaoDeExcecao({
           {excecao.vezes > 1 ? ` · aconteceu ${String(excecao.vezes)} vezes` : null}
         </p>
         <p className="mt-1 max-w-[68ch] text-corpo text-ink">{excecao.resumo}</p>
-        {detalheLegivel(excecao.detalhe) !== undefined ? (
-          <p className="mt-2 max-w-[68ch] text-apoio text-muted">
-            {detalheLegivel(excecao.detalhe)}
-          </p>
-        ) : null}
+
         {/*
-          O número só vem no detalhe de quem **não tem conta** — e é justamente
-          quem não tem tela de conversa no painel. Mostrá-lo aqui é o que torna
-          o "responda pelo WhatsApp" uma instrução e não um conselho.
+          **Todo o detalhe, com rótulo, numa lista.** Antes o cartão mostrava
+          **uma** chave entre três que ele sabia ler — e o motivo que a Meta
+          deu, o que o agente afirmou e o porquê de um estorno falhar ficavam
+          invisíveis. A exceção chegava na fila sem o que ela existe para
+          carregar, e o operador ia abrir outra aba: exatamente o que o cartão
+          existe para evitar.
         */}
-        {typeof excecao.detalhe['telefone'] === 'string' ? (
-          <p className="mt-2 text-apoio text-ink tabular-nums">
-            WhatsApp {excecao.detalhe['telefone']}
-          </p>
-        ) : null}
+        {linhasDoDetalhe(excecao.detalhe).map((linha) => (
+          <div key={linha.chave} className="mt-2 max-w-[68ch]">
+            <p className="text-micro text-muted">{linha.rotulo}</p>
+            {/*
+              `whitespace-pre-wrap` porque a mensagem perdida e a resposta do
+              agente têm parágrafos, e colapsá-los junta frases que a pessoa
+              leu separadas.
+            */}
+            <p className="whitespace-pre-wrap text-apoio text-ink tabular-nums">{linha.valor}</p>
+          </div>
+        ))}
       </div>
 
       {/*
@@ -204,21 +209,4 @@ export function CartaoDeExcecao({
       </div>
     </Card>
   );
-}
-
-/**
- * A linha de contexto, quando há uma que caiba.
- *
- * Só os campos que ajudam a decidir sem abrir outra aba. O `detalhe` é `jsonb`
- * e pode trazer qualquer coisa; despejá-lo inteiro na tela faria o cartão
- * crescer sem a leitura melhorar.
- */
-function detalheLegivel(detalhe: Record<string, unknown>): string | undefined {
-  const descricao = detalhe['descricao'];
-  if (typeof descricao === 'string' && descricao.trim() !== '') return descricao;
-  const mensagem = detalhe['mensagem'];
-  if (typeof mensagem === 'string' && mensagem.trim() !== '') return `"${mensagem}"`;
-  const erro = detalhe['erro'];
-  if (typeof erro === 'string' && erro.trim() !== '') return erro.slice(0, 240);
-  return undefined;
 }
