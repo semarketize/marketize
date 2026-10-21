@@ -11,7 +11,7 @@
  * A reserva é o modelo que o OpenRouter tenta quando o principal falha (erro,
  * sobrecarga, limite de uso, moderação). Cobra-se o que respondeu.
  */
-export type Tarefa = 'conversa' | 'estrategista' | 'gestor_de_midia';
+export type Tarefa = 'conversa' | 'estrategista' | 'gestor_de_midia' | 'transcricao';
 
 export const MODELOS_POR_TAREFA: Record<Tarefa, { principal: string; reserva: string }> = {
   /**
@@ -26,6 +26,26 @@ export const MODELOS_POR_TAREFA: Record<Tarefa, { principal: string; reserva: st
    * principal não é rede de segurança.
    */
   conversa: { principal: 'openai/gpt-6-luna', reserva: 'google/gemini-2.5-flash-lite' },
+  /**
+   * Ouvir a mensagem de voz — ADR-0022.
+   *
+   * **A escolha é por capacidade, não por preço: quase nenhum modelo aceita
+   * áudio.** Dos 46 que aceitam no OpenRouter, o `gemini-2.5-flash-lite` é o
+   * mais barato que também serve a conversa — e já era a reserva dela, então
+   * nenhum fornecedor novo entra na conta. O `gpt-6-luna`, principal da
+   * conversa, **não aceita áudio**: por isso a transcrição é tarefa própria, e
+   * não um parâmetro da conversa.
+   *
+   * Medido em 20/10/2026 com fala de 11 segundos em português: US$ 0,0001 por
+   * mensagem de voz, transcrição e extração juntas.
+   *
+   * A reserva é o irmão maior, não outro fornecedor: trocar de fornecedor aqui
+   * trocaria também quem pode ler o áudio, e a lista de quem pode é curta.
+   */
+  transcricao: {
+    principal: 'google/gemini-2.5-flash-lite',
+    reserva: 'google/gemini-3.1-flash-lite',
+  },
   estrategista: { principal: 'anthropic/claude-opus-5.5', reserva: 'anthropic/claude-sonnet-5.5' },
   gestor_de_midia: {
     principal: 'anthropic/claude-opus-5.5',
@@ -37,6 +57,7 @@ const VARIAVEL_DA_TAREFA: Record<Tarefa, string> = {
   conversa: 'MODELO_CONVERSA',
   estrategista: 'MODELO_ESTRATEGISTA',
   gestor_de_midia: 'MODELO_GESTOR_DE_MIDIA',
+  transcricao: 'MODELO_TRANSCRICAO',
 };
 
 /**

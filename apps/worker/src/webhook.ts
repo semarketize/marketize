@@ -1,9 +1,12 @@
 import {
   assinaturaConfere,
-  enviarTexto,
-  marcarComoLida,
   avisosDe,
+  baixarMidia,
+  enviarTexto,
+  formatoDoAudio,
+  marcarComoLida,
   mensagensDe,
+  MidiaGrandeDemais,
   responderVerificacao,
   type AvisoDeEntrega,
   type ConfiguracaoDeEnvio,
@@ -32,6 +35,7 @@ import {
 } from '@marketize/db';
 import {
   escreverPlano,
+  ouvirAudio,
   responderNaConversa,
   type CampanhaNaConversa,
   type EstadoDoPlano,
@@ -295,19 +299,34 @@ async function atender(deps: Dependencias, mensagem: MensagemRecebida): Promise<
     },
   );
 
+  /*
+    **A voz vira texto aqui, antes de tudo** — ADR-0022.
+
+    Este é o ponto que faz o áudio atravessar o produto inteiro em vez de só a
+    conversa. Metade do que importa é decidida pelo código, **antes** de
+    qualquer IA: o SIM que sobe a campanha, o PAUSAR, o "como estão meus
+    anúncios". Transcrevendo antes, dizer "sim" num áudio sobe a campanha pelo
+    mesmo caminho que digitar SIM; ouvindo lá dentro da conversa, nada disso
+    funcionaria por voz.
+
+    Falha em ouvir devolve a mensagem como ela veio, e o andaime responde o que
+    já responderia — pedir que a pessoa escreva. O pior caso é o de hoje.
+  */
+  const ouvida = await comVozEmTexto(deps, mensagem);
+
   // Camada 1 do ADR-0014 §6: a conta vem do número, nunca da conversa.
-  const quem = await quemE(deps.banco, mensagem.telefone);
+  const quem = await quemE(deps.banco, ouvida.telefone);
 
   if (quem.situacao === 'desconhecido') {
     // O contato nasce aqui, e o id dele vai junto: quem chega já pedindo para
     // anunciar recebe o link de cadastro na mesma resposta, e o link precisa
     // saber de quem é.
     const contatoId = await registrarContato(deps.banco, {
-      telefone: mensagem.telefone,
-      nomeDoPerfil: mensagem.nome,
+      telefone: ouvida.telefone,
+      nomeDoPerfil: ouvida.nome,
     });
 
-    await responder(deps, mensagem, quem, contatoId);
+    await responder(deps, ouvida, quem, contatoId);
     return;
   }
 
@@ -315,7 +334,71 @@ async function atender(deps: Dependencias, mensagem: MensagemRecebida): Promise<
   // lê para saber quem sumiu.
   await marcarContatoAtivo(deps.banco, quem.contatoId);
 
-  await responder(deps, mensagem, quem, quem.contatoId);
+  await responder(deps, ouvida, quem, quem.contatoId);
+}
+
+/**
+ * A mensagem de voz, devolvida como mensagem de texto.
+ *
+ * **O que a pessoa disse passa a ser o texto dela**, e daí para frente nada no
+ * produto sabe que houve áudio: o histórico guarda a frase, a detecção de SIM
+ * funciona, a campanha sobe. É o que torna "sobe essa campanha" falado
+ * equivalente a SIM digitado.
+ *
+ * Três desfechos, e nenhum deles é silêncio:
+ *
+ *  - **ouviu** — segue como texto;
+ *  - **áudio sem fala** — toque sem querer no microfone, música, barulho: a
+ *    pessoa precisa saber que chegou vazio, senão ela espera resposta de algo
+ *    que não disse;
+ *  - **não deu para ouvir** — volta como áudio, e o andaime pede que escreva,
+ *    que é a resposta de hoje. Degradar para o comportamento antigo é melhor
+ *    que inventar um erro novo para a pessoa.
+ */
+async function comVozEmTexto(
+  deps: Dependencias,
+  mensagem: MensagemRecebida,
+): Promise<MensagemRecebida> {
+  if (mensagem.tipo !== 'audio' || deps.modelo === undefined) return mensagem;
+
+  const comoTexto = (texto: string): MensagemRecebida => ({
+    id: mensagem.id,
+    telefone: mensagem.telefone,
+    nome: mensagem.nome,
+    recebidaEm: mensagem.recebidaEm,
+    tipo: 'texto',
+    texto,
+  });
+
+  try {
+    const { bytes, mime } = await baixarMidia(deps.configuracao.envio, mensagem.midiaId);
+    const formato = formatoDoAudio(mime);
+    if (formato === undefined) {
+      console.error(`[agente:transcricao] formato que eu não sei mandar ao modelo: ${mime}`);
+      return mensagem;
+    }
+
+    const ouvido = await ouvirAudio(deps.modelo, {
+      base64: Buffer.from(bytes).toString('base64'),
+      formato,
+    });
+
+    if (ouvido.tipo === 'ouviu') return comoTexto(ouvido.texto);
+    if (ouvido.tipo === 'sem_fala') {
+      // Texto no lugar da fala, de propósito: ele entra no histórico e o
+      // modelo responde a ele como responderia a qualquer frase. Sem isso a
+      // pessoa manda um áudio mudo e não recebe nada.
+      return comoTexto('[a pessoa mandou um áudio em que não dá para ouvir nenhuma fala]');
+    }
+    console.error(`[agente:transcricao] não consegui ouvir: ${ouvido.detalhe}`);
+    return mensagem;
+  } catch (erro) {
+    if (erro instanceof MidiaGrandeDemais) {
+      return comoTexto('[a pessoa mandou um áudio longo demais para eu ouvir]');
+    }
+    console.error('[agente:transcricao] falhou ao baixar o áudio', erro);
+    return mensagem;
+  }
 }
 
 function estadoDe(quem: QuemFalou): EstadoDeQuemFala {

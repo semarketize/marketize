@@ -95,15 +95,19 @@ const NAO_SEI_LER =
   'Recebi, mas ainda não consigo abrir esse tipo de mensagem. Pode me mandar por escrito?';
 
 /**
- * Áudio ainda não é entendido — nem aqui nem pelo agente com IA.
+ * O áudio que **não deu** para ouvir — ADR-0022.
  *
- * A API do modelo não recebe áudio, e a transcrição (RF-63) depende de um
- * fornecedor que ainda não foi escolhido (`docs/AI-SPEC-agente.md`, "Fora deste
- * AI-SPEC"). Até lá, convidar a pessoa a mandar áudio seria pedir o que a gente
- * não consegue ouvir.
+ * Desde 21/10/2026 o agente ouve: a voz é transcrita antes de tudo e segue
+ * como texto. Esta frase deixou de ser a regra e virou a exceção, e por isso
+ * mudou de teor: ela não diz mais que a gente não ouve áudio (diria uma
+ * mentira, e ensinaria a pessoa a não mandar), e sim que **este** áudio não
+ * deu. O convite a escrever continua, porque é o que destrava a conversa agora.
+ *
+ * Vale sem chave de modelo, quando a Meta recusa o download, e quando o
+ * fornecedor não lê o formato que chegou.
  */
 export const NAO_OUVE_AUDIO =
-  'Ainda não consigo ouvir áudio por aqui. Pode me mandar por escrito? Pode ser curtinho.';
+  'Não consegui ouvir esse áudio agora. Pode escrever o que você precisa, ou mandar o áudio de novo?';
 
 /**
  * A decisão de resposta, pura.

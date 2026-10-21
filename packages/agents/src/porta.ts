@@ -37,6 +37,15 @@ export type PedidoAoModelo<T> = {
   /** O que varia por pessoa. Vem depois do ponto de cache. */
   sistemaVariavel: string;
   falas: Fala[];
+  /**
+   * O áudio da última fala da pessoa, quando ela mandou voz.
+   *
+   * Vai como parte de conteúdo na mensagem dela, ao lado do texto — e **só
+   * alguns modelos aceitam** (ver `MODELOS_POR_TAREFA.transcricao`). Mandar
+   * áudio para um modelo que não lê volta como recusa do OpenRouter, não como
+   * resposta ruim.
+   */
+  audio?: { base64: string; formato: string } | undefined;
   /** A forma da resposta. A API obriga o formato; o `zod` confere na chegada. */
   saida: z.ZodType<T>;
 };

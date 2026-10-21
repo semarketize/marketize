@@ -3,6 +3,7 @@ import { modelosDaTarefa, type Tarefa } from './modelo';
 import {
   aPartirDaPessoa,
   type Consumo,
+  type Fala,
   type Modelo,
   type PedidoAoModelo,
   type RespostaDoModelo,
@@ -101,10 +102,7 @@ export function corpoDoPedido<T>(pedido: PedidoAoModelo<T>, modelos: string[]) {
           { type: 'text', text: pedido.sistemaVariavel },
         ],
       },
-      ...aPartirDaPessoa(pedido.falas).map((fala) => ({
-        role: fala.papel === 'pessoa' ? 'user' : 'assistant',
-        content: fala.texto,
-      })),
+      ...comAudioNaUltima(aPartirDaPessoa(pedido.falas), pedido.audio),
     ],
     response_format: {
       type: 'json_schema',
@@ -233,4 +231,37 @@ function registrar(agente: Tarefa, parada: string | null, consumo: Consumo): voi
       ms: consumo.milissegundos,
     }),
   );
+}
+
+/**
+ * As falas em formato de mensagem, com o áudio pendurado na última da pessoa.
+ *
+ * **Na última, e não numa mensagem própria.** O áudio *é* a fala dela: posto
+ * separado, o modelo recebe duas mensagens da pessoa seguidas e passa a tratar
+ * o texto como contexto de um áudio sem contexto. Juntos, a legenda (quando
+ * existe) e a voz chegam como uma coisa só.
+ *
+ * Fala sem áudio continua com `content` em texto puro, e não em lista de uma
+ * parte: é o formato que todos os fornecedores aceitam, e mudá-lo para todo
+ * mundo por causa de um caso seria arriscar o roteamento da conversa inteira.
+ */
+function comAudioNaUltima(
+  falas: Fala[],
+  audio: { base64: string; formato: string } | undefined,
+): { role: string; content: unknown }[] {
+  const ultimaDaPessoa =
+    audio === undefined ? -1 : falas.findLastIndex((f) => f.papel === 'pessoa');
+
+  return falas.map((fala, indice) => {
+    const role = fala.papel === 'pessoa' ? 'user' : 'assistant';
+    if (indice !== ultimaDaPessoa || audio === undefined) return { role, content: fala.texto };
+
+    return {
+      role,
+      content: [
+        ...(fala.texto.trim() === '' ? [] : [{ type: 'text', text: fala.texto }]),
+        { type: 'input_audio', input_audio: { data: audio.base64, format: audio.formato } },
+      ],
+    };
+  });
 }

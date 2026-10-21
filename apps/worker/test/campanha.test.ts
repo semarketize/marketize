@@ -105,6 +105,17 @@ function proposta(campanha: object, texto = 'Vou montar a proposta.') {
 function whatsappDublê(): typeof fetch {
   return (async (url: string, opcoes: RequestInit) => {
     if (url.endsWith('/media')) return new Response(JSON.stringify({ id: 'media_1' }));
+    // Baixar a mídia são dois pedidos: a descrição com a URL, e o arquivo.
+    if (url.endsWith('/midia_1')) {
+      return new Response(
+        JSON.stringify({ url: 'https://lookaside.fb.example/audio', file_size: 4096 }),
+      );
+    }
+    if (url.includes('lookaside.fb.example')) {
+      return new Response(new Uint8Array([1, 2, 3, 4]), {
+        headers: { 'content-type': 'audio/ogg; codecs=opus' },
+      });
+    }
     const corpo = JSON.parse(opcoes.body as string) as {
       type: string;
       status?: string;
@@ -252,6 +263,48 @@ function conversa(texto: string) {
     },
     consumo: CONSUMO_DE_TESTE,
   };
+}
+
+/** Uma mensagem de voz, como a Cloud API entrega. */
+function postDeAudio(midiaId = 'midia_1'): Request {
+  const corpo = JSON.stringify({
+    object: 'whatsapp_business_account',
+    entry: [
+      {
+        id: '1',
+        changes: [
+          {
+            field: 'messages',
+            value: {
+              messaging_product: 'whatsapp',
+              contacts: [{ wa_id: TELEFONE, profile: { name: 'Marcos' } }],
+              messages: [
+                {
+                  from: TELEFONE,
+                  id: `wamid.${String(Math.random())}`,
+                  timestamp: '1759400000',
+                  type: 'audio',
+                  audio: { id: midiaId, mime_type: 'audio/ogg; codecs=opus', voice: true },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    ],
+  });
+  return new Request('https://worker.semarketize.com/whatsapp', {
+    method: 'POST',
+    headers: {
+      'x-hub-signature-256': `sha256=${createHmac('sha256', APP_SECRET).update(corpo).digest('hex')}`,
+    },
+    body: corpo,
+  });
+}
+
+/** A transcrição que o modelo devolve para um áudio. */
+function transcreveu(texto: string) {
+  return { tipo: 'ok' as const, saida: { transcricao: texto }, consumo: CONSUMO_DE_TESTE };
 }
 
 /** Um aviso de entrega da Meta sobre uma mensagem que a gente mandou. */
@@ -1538,5 +1591,83 @@ describe('a mensagem que não chegou, contada ao cliente', () => {
     expect(enviadas).toHaveLength(depoisDaPrimeira);
     const fila = await conexao`select 1 from excecoes where tipo = 'mensagem_nao_chegou'`;
     expect(fila).toHaveLength(1);
+  });
+});
+
+/*
+  Marco, em 21/10/2026: "eu gostaria muito que ele entendesse áudio. Que a
+  gente consiga mandar um áudio e ele entender e subir a campanha a partir
+  desse áudio."
+*/
+describe('a mensagem de voz', () => {
+  it('vira texto no histórico, e o modelo responde a ela como a qualquer frase', async () => {
+    modelo.responder(transcreveu('Quero anunciar o bolo de pote, 20 por dia por 7 dias em BH'));
+    modelo.responder(conversa('Boa! Deixa eu montar isso.'));
+
+    await webhook()(postDeAudio());
+
+    // O que a pessoa **disse** é o que fica gravado: a próxima volta da
+    // conversa continua de onde parou, sem precisar do áudio de novo.
+    const [dela] = await conexao`
+      select texto from conversa_mensagens where papel = 'pessoa' order by criado_em desc limit 1`;
+    expect(String(dela?.['texto'])).toContain('Quero anunciar o bolo de pote');
+    expect(enviadas.at(-1)).toBe('Boa! Deixa eu montar isso.');
+
+    // O áudio foi mandado ao modelo como áudio, com o formato do WhatsApp.
+    expect(modelo.pedidos[0]?.agente).toBe('transcricao');
+    expect(modelo.pedidos[0]?.audio?.formato).toBe('ogg');
+  });
+
+  /*
+    O ponto todo de transcrever **antes** do modelo da conversa: metade do
+    produto decide no código, sem IA. Com a voz já em texto, dizer "sim" sobe a
+    campanha pelo mesmo caminho que digitar SIM.
+  */
+  it('"sim" falado sobe a campanha, pelo mesmo caminho do SIM digitado', async () => {
+    await conectar();
+    await isentar();
+    await chegarAProposta();
+    enviadas = [];
+
+    modelo.responder(transcreveu('Sim'));
+    await webhook()(postDeAudio());
+
+    expect(escritas().map((c) => c.caminho)).toContain('act_111/campaigns');
+    expect(enviadas.join('\n')).toContain('está no ar');
+  });
+
+  it('PAUSAR falado pausa, sem passar pelo modelo da conversa', async () => {
+    await conectar();
+    await isentar();
+    await chegarAProposta();
+    await webhook()(post('SIM'));
+    enviadas = [];
+
+    modelo.responder(transcreveu('Pausar'));
+    await webhook()(postDeAudio());
+
+    expect(enviadas.join('\n')).toContain('pausada e parou de gastar');
+  });
+
+  it('áudio sem fala nenhuma não fica em silêncio', async () => {
+    modelo.responder(transcreveu('   '));
+    modelo.responder(conversa('Não consegui ouvir nada nesse áudio. Pode mandar de novo?'));
+
+    await webhook()(postDeAudio());
+
+    const [dela] = await conexao`
+      select texto from conversa_mensagens where papel = 'pessoa' order by criado_em desc limit 1`;
+    expect(String(dela?.['texto'])).toContain('não dá para ouvir nenhuma fala');
+    expect(enviadas.at(-1)).toContain('Não consegui ouvir nada');
+  });
+
+  it('transcrição que falha volta ao comportamento de hoje: pede que escreva', async () => {
+    modelo.responder({ tipo: 'falhou', motivo: 'erro', detalhe: 'o modelo recusou o formato' });
+
+    await webhook()(postDeAudio());
+
+    // O andaime, que é a resposta de antes do áudio existir. Nunca silêncio.
+    expect(enviadas.at(-1) ?? '').not.toBe('');
+    expect(enviadas.join('\n').toLowerCase()).toContain('ouvir esse áudio');
   });
 });

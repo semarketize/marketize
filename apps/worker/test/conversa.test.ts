@@ -94,7 +94,14 @@ describe('tipos de mensagem', () => {
   // Este público responde por áudio, e o RF-63 quer áudio. Mas nem o andaime
   // nem o agente com IA entendem áudio ainda — a transcrição depende de
   // fornecedor não escolhido. A resposta pede texto em vez de fingir que ouviu.
-  it('áudio recebe resposta, pedindo para escrever', () => {
+  /*
+    Desde o ADR-0022 o agente ouve: a voz é transcrita antes e chega aqui como
+    texto. Esta frase ficou para o áudio que **não deu** para ouvir — sem
+    chave, download recusado, formato que o modelo não lê — e por isso ela não
+    diz mais que a gente não ouve áudio, o que seria mentira e ensinaria a
+    pessoa a não mandar.
+  */
+  it('áudio que não deu para ouvir recebe resposta, e convida a escrever', () => {
     const resposta = decidirResposta({
       estado: CONTATO,
       mensagem: {
@@ -109,7 +116,7 @@ describe('tipos de mensagem', () => {
 
     expect(resposta).toMatchObject({
       tipo: 'texto',
-      texto: expect.stringContaining('por escrito'),
+      texto: expect.stringContaining('ouvir esse áudio'),
     });
   });
 

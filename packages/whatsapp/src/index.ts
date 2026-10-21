@@ -19,3 +19,10 @@ export {
   type ConfiguracaoDeEnvio,
 } from './envio';
 export { grafiasDoNumero, paraE164, telefoneDigitado } from './telefone';
+export {
+  baixarMidia,
+  formatoDoAudio,
+  MidiaGrandeDemais,
+  MAXIMO_DE_MIDIA_EM_BYTES,
+  type MidiaBaixada,
+} from './midia';

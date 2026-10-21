@@ -29,3 +29,4 @@ export {
   type RespostaDaConversa,
 } from './conversa';
 export { escreverPlano, type PlanoEscrito, type ResultadoDoEstrategista } from './estrategista';
+export { ouvirAudio, type Ouvido } from './transcricao';
