@@ -15,7 +15,7 @@
     "@marketize/core": "workspace:*",
     "@types/node": "^24.5.2",
     "typescript": "^5.9.2",
-    "vitest": "^4.1.11"
+    "vitest": "^4.1.12"
   },
   "dependencies": {
     "@marketize/core": "workspace:*"

@@ -100,7 +100,7 @@ com a verba de quem tem margem pequena.
 ## 2. Framework
 
 **SDK oficial `@anthropic-ai/sdk` 0.131.0**, sem framework de orquestração.
-`zod` 4.6.5 para o schema da saída.
+`zod` 4.6.7 para o schema da saída (era 4.6.5; subiu em 24/10/2026 pela GHSA-mrhx-c7xc-m3w5).
 
 **Por quê.** O ADR-0004 fixou chamada única com saída estruturada. LangChain e
 afins acrescentam uma camada entre o código e a API que só se paga quando há
@@ -145,7 +145,7 @@ arquitetura". O modelo mora numa constante só, em `packages/agents/src/modelo.t
 > **Desde 12/10/2026 o código não usa este SDK** (ADR-0019, ressalva): a única porta para os modelos é `packages/agents/src/openrouter.ts`, e `ANTHROPIC_API_KEY` deixou de existir. O exemplo abaixo fica como registro dos conceitos — saída estruturada, `cache_control`, `effort`, recusa com HTTP 200 —, que o adaptador do OpenRouter traduz para a chamada dele.
 
 ```bash
-pnpm --filter @marketize/agents add @anthropic-ai/sdk@0.131.0 zod@4.6.5
+pnpm --filter @marketize/agents add @anthropic-ai/sdk@0.131.0 zod@4.6.7
 ```
 
 ```typescript
