@@ -1,22 +1,15 @@
 import Image, { type StaticImageData } from 'next/image';
 import { Logotipo } from '@marketize/ui';
+import foto from './foto-de-entrada.webp';
 
 /**
- * A foto da coluna esquerda.
- *
- * Ainda não existe. Para ligá-la: solte o arquivo nesta pasta e troque as duas
- * linhas abaixo por
- *
- *     import foto from './foto-de-entrada.jpg';
- *     const FOTO: StaticImageData | undefined = foto;
+ * A foto da coluna esquerda: 1920×2160, em retrato, para a coluna de metade
+ * da janela por altura inteira.
  *
  * Import estático e não caminho em `/public`: assim o `next/image` conhece as
  * dimensões em tempo de build e a coluna não pisca enquanto decodifica.
- *
- * Nada mais precisa mudar. O véu, a posição da marca e o contraste já estão
- * dimensionados para a foto — é por isso que a caixa existe antes dela.
  */
-const FOTO: StaticImageData | undefined = undefined;
+const FOTO: StaticImageData | undefined = foto;
 
 /**
  * A coluna de mídia da tela de entrada.
