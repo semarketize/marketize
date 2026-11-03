@@ -251,7 +251,9 @@ describe('conta suspensa', () => {
     const abertas = await fila();
     expect(abertas).toHaveLength(1);
     expect(abertas[0]?.vezes).toBe(3);
-    expect(enviadas).toHaveLength(3);
+    // A frase sai uma vez só: a mesma frase fixa não se repete em meia hora
+    // (migration 0014). A insistência continua contando na fila.
+    expect(enviadas).toHaveLength(1);
   });
 });
 

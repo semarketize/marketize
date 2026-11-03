@@ -2,6 +2,7 @@ import {
   assinaturaConfere,
   avisosDe,
   baixarMidia,
+  bloquearNoWhatsApp,
   enviarTexto,
   formatoDoAudio,
   marcarComoLida,
@@ -13,11 +14,12 @@ import {
   type MensagemRecebida,
 } from '@marketize/whatsapp';
 import {
+  agenteDisseDesde,
+  anotarBloqueioNaMeta,
   anotarEntrega,
   atendimentoAbertoDoContato,
   concluirPlano,
   criarLink,
-  falasDaPessoaDesde,
   falharPlano,
   gravarBriefing,
   historicoDaConversa,
@@ -28,6 +30,9 @@ import {
   quemE,
   registrarContato,
   registrarFala,
+  silenciarContato,
+  sinaisDaConversa,
+  tentativaDeNumeroBloqueado,
   type Banco,
   type ConsumoDaChamada,
   type NegocioDoCliente,
@@ -57,6 +62,14 @@ import {
 import { decidirResposta, type EstadoDeQuemFala } from './conversa';
 import * as excecao from './excecoes';
 import { filaPorChave } from './fila';
+import {
+  FRASE_FIXA_UMA_VEZ_A_CADA_MINUTOS,
+  MENSAGENS_POR_HORA,
+  SILENCIO_POR_SUSPEITA_EM_HORAS,
+  descreverSinais,
+  pareceRobo,
+  sinaisDeRobo,
+} from './robos';
 
 export type Configuracao = {
   appSecret: string;
@@ -110,8 +123,7 @@ export type Dependencias = {
 /** As últimas falas que o modelo lê. Mais que isso pesa no custo sem mudar a resposta. */
 const FALAS_NO_HISTORICO = 20;
 
-/** Mensagens por número, por hora, que chegam ao modelo. Acima disso, frases fixas. */
-export const MENSAGENS_POR_HORA = 40;
+const UMA_HORA_EM_MS = 60 * 60 * 1000;
 
 /**
  * O endpoint do WhatsApp.
@@ -280,6 +292,22 @@ async function atender(deps: Dependencias, mensagem: MensagemRecebida): Promise<
   const { nova } = await deps.registrarMensagem(mensagem.id);
   if (!nova) return;
 
+  /*
+    **Número bloqueado não recebe nada — nem os dois tiques azuis.** Vem antes
+    do recibo de leitura de propósito: para um robô de atendimento, qualquer
+    sinal de vida é convite para a próxima mensagem. E também antes de virar
+    contato: número bloqueado não tem conversa para guardar.
+
+    O bloqueio é pedido à Meta **agora**, enquanto ela ainda não aceitou. A
+    Block Users API só bloqueia quem escreveu nas últimas 24 horas — e este
+    acabou de escrever. Aceito, o número não consegue mais nos escrever.
+  */
+  const bloqueio = await tentativaDeNumeroBloqueado(deps.banco, mensagem.telefone);
+  if (bloqueio !== undefined) {
+    if (bloqueio.naMetaEm === null) await bloquearNaMeta(deps, mensagem.telefone);
+    return;
+  }
+
   // **Os dois tiques azuis e o "digitando…", antes de qualquer trabalho.**
   //
   // Vem aqui, e não depois de resolver quem é, porque tudo o que vem a seguir
@@ -335,6 +363,25 @@ async function atender(deps: Dependencias, mensagem: MensagemRecebida): Promise<
   await marcarContatoAtivo(deps.banco, quem.contatoId);
 
   await responder(deps, ouvida, quem, quem.contatoId);
+}
+
+/**
+ * Pede à Meta o bloqueio de um número da nossa lista, e anota o que ela disse.
+ *
+ * **Nunca estoura.** A lista já silencia o número do nosso lado, a custo zero;
+ * o bloqueio na Meta é o segundo dever, o que faz o número parar de escrever.
+ * Recusa fica gravada e a próxima mensagem dele tenta de novo.
+ */
+async function bloquearNaMeta(deps: Dependencias, telefone: string): Promise<void> {
+  try {
+    const resultado = await bloquearNoWhatsApp(deps.configuracao.envio, telefone);
+    await anotarBloqueioNaMeta(deps.banco, telefone, resultado);
+    if (resultado.tipo === 'recusado') {
+      console.warn(`[bloqueio] a Meta recusou bloquear ${telefone}: ${resultado.motivo}`);
+    }
+  } catch (erro) {
+    console.error(`[bloqueio] não consegui pedir o bloqueio de ${telefone} à Meta`, erro);
+  }
 }
 
 /**
@@ -436,6 +483,11 @@ async function responder(
     return;
   }
 
+  // Logo depois do atendimento humano e antes de tudo o que responde — SIM,
+  // comandos, modelo, frases fixas. Um robô não distingue um caminho do outro,
+  // e qualquer resposta nossa puxa a próxima mensagem dele.
+  if (await caladoContraRobo(deps, mensagem, quem, contatoId)) return;
+
   const bloqueado = quem.situacao === 'cliente' && quem.bloqueado;
 
   // O SIM a uma proposta pendente sobe a campanha — **antes** do modelo, e
@@ -510,11 +562,96 @@ async function responder(
 type Envio = (texto: string) => Promise<string>;
 
 /**
+ * As regras contra laço com robô (`robos.ts`). Verdadeiro quando o agente cala.
+ *
+ * Três portas, nesta ordem:
+ *
+ *  1. **o silêncio que já está marcado** — de uma suspeita anterior, até vencer;
+ *  2. **o teto por hora** — nenhuma conversa de gente passa de 40 mensagens;
+ *  3. **dois sinais de robô juntos** — marca seis horas de silêncio.
+ *
+ * **A fala da pessoa fica gravada mesmo calado.** É o que a fila mostra a quem
+ * vai decidir se bloqueia o número, e é o que mantém o teto contando: um robô
+ * que continuasse escrevendo continuaria acima dele.
+ */
+async function caladoContraRobo(
+  deps: Dependencias,
+  mensagem: MensagemRecebida,
+  quem: QuemFalou,
+  contatoId: string,
+): Promise<boolean> {
+  const texto = mensagem.tipo === 'texto' ? mensagem.texto : undefined;
+  const agora = Date.now();
+  const sinais = await sinaisDaConversa(deps.banco, contatoId, {
+    texto,
+    desde: new Date(agora - UMA_HORA_EM_MS),
+  });
+
+  const gravar = async () => {
+    if (texto !== undefined) {
+      await registrarFala(deps.banco, { contatoId, papel: 'pessoa', texto });
+    }
+  };
+  const avisar = (motivo: string) =>
+    excecao.suspeitoDeRobo(deps.banco, {
+      ...donoDaExcecao(quem, contatoId),
+      contatoId,
+      nome: nomeDe(quem),
+      ehCliente: quem.situacao === 'cliente',
+      telefone: mensagem.telefone,
+      mensagem: texto,
+      motivo,
+    });
+
+  if (sinais.silenciadoAte !== null && sinais.silenciadoAte.getTime() > agora) {
+    await gravar();
+    return true;
+  }
+
+  if (sinais.falasDaPessoa >= MENSAGENS_POR_HORA) {
+    await gravar();
+    // Só na virada do teto. Depois dela a fila já sabe, e cada mensagem a mais
+    // contaria uma "vez" que não diz nada de novo.
+    if (sinais.falasDaPessoa === MENSAGENS_POR_HORA) {
+      console.warn(
+        `[robo:teto] o contato ${contatoId} passou de ${String(MENSAGENS_POR_HORA)} mensagens na hora.`,
+      );
+      await avisar(
+        `Passou de ${String(MENSAGENS_POR_HORA)} mensagens em uma hora. O agente fica calado até a hora virar.`,
+      );
+    }
+    return true;
+  }
+
+  if (texto === undefined) return false;
+  const encontrados = sinaisDeRobo({
+    texto,
+    recebidaEm: mensagem.recebidaEm,
+    vezesDesteTexto: sinais.vezesDesteTexto,
+    ultimaFalaDoAgenteEm: sinais.ultimaFalaDoAgenteEm,
+  });
+  if (!pareceRobo(encontrados)) return false;
+
+  await gravar();
+  await silenciarContato(
+    deps.banco,
+    contatoId,
+    new Date(agora + SILENCIO_POR_SUSPEITA_EM_HORAS * UMA_HORA_EM_MS),
+  );
+  console.warn(`[robo:sinais] o contato ${contatoId} parece robô: ${encontrados.join(', ')}`);
+  await avisar(
+    `${descreverSinais(encontrados)} O agente fica calado por ${String(SILENCIO_POR_SUSPEITA_EM_HORAS)} horas.`,
+  );
+  return true;
+}
+
+/**
  * As frases fixas de `decidirResposta` — o andaime.
  *
  * Vale quando não há chave de modelo, quando a mensagem não é texto, para
- * conta suspensa, e quando o modelo falha no meio da conversa. **O agente
- * nunca fica em silêncio**, e esta é a garantia.
+ * conta suspensa, e quando o modelo falha no meio da conversa. **A primeira
+ * mensagem nunca fica sem resposta**; a mesma frase repetida em meia hora, sim
+ * — ver abaixo.
  */
 async function responderComAndaime(
   deps: Dependencias,
@@ -537,21 +674,33 @@ async function responderComAndaime(
   const resposta = decidirResposta({ estado: estadoDe(quem), mensagem });
   if (resposta.tipo === 'silencio') return;
 
+  // **A mesma frase fixa não sai duas vezes em meia hora.** Gente não precisa
+  // ler "Recebi sua mensagem" de novo dois minutos depois; robô precisa dela
+  // para responder de novo. Foram 3.389 cópias dessa frase em outubro/2026.
+  const janela = new Date(Date.now() - FRASE_FIXA_UMA_VEZ_A_CADA_MINUTOS * 60 * 1000);
+  const jaDisse = await agenteDisseDesde(deps.banco, contatoId, resposta.texto, janela);
+
   // O histórico guarda o andaime também: quando o modelo voltar, ele precisa
-  // saber o que a pessoa já ouviu.
+  // saber o que a pessoa já ouviu. A pergunta entra mesmo sem resposta.
   if (gravarAPergunta && mensagem.tipo === 'texto') {
     await registrarFala(deps.banco, { contatoId, papel: 'pessoa', texto: mensagem.texto });
   }
-  await registrarFala(deps.banco, {
-    contatoId,
-    papel: 'agente',
-    texto: resposta.texto,
-    mensagemId: await enviar(resposta.texto),
-  });
+  if (!jaDisse) {
+    await registrarFala(deps.banco, {
+      contatoId,
+      papel: 'agente',
+      texto: resposta.texto,
+      mensagemId: await enviar(resposta.texto),
+    });
 
-  if (resposta.tipo === 'convite_de_cadastro') {
-    await enviarLinkDeCadastro(deps, contatoId, enviar);
+    if (resposta.tipo === 'convite_de_cadastro') {
+      await enviarLinkDeCadastro(deps, contatoId, enviar);
+    }
   }
+
+  // Os avisos abaixo correm **mesmo sem reenviar a frase**: não custam
+  // mensagem, e a insistência é informação para a fila — quem escreveu três
+  // vezes com a conta suspensa aparece com `vezes = 3`.
 
   // **As duas frases que prometem gente.** Até aqui elas diziam "a equipe já
   // foi avisada" e ninguém era avisado. As outras três não prometem ninguém —
@@ -652,18 +801,9 @@ async function responderComAgente(
 ): Promise<void> {
   const { texto, quem, contatoId, enviar } = entrada;
 
-  // O webhook é público, e cada mensagem é uma chamada paga. Acima do teto, o
-  // número volta para as frases fixas até a hora virar — uma conversa de
-  // verdade não chega perto disso, e um robô mandando mensagem em laço não
-  // vira conta de modelo.
-  const umaHoraAtras = new Date(Date.now() - 60 * 60 * 1000);
-  if ((await falasDaPessoaDesde(deps.banco, contatoId, umaHoraAtras)) >= MENSAGENS_POR_HORA) {
-    console.warn(
-      `[agente:teto] o contato ${contatoId} passou de ${String(MENSAGENS_POR_HORA)} mensagens na hora.`,
-    );
-    await responderComAndaime(deps, entrada);
-    return;
-  }
+  // O teto por hora mora em `caladoContraRobo`, antes de qualquer caminho que
+  // responde. Aqui ele só trocava o modelo pela frase fixa — e a frase fixa
+  // também é mensagem cobrada.
 
   // O histórico é lido antes de gravar a mensagem nova: ela vai para o modelo
   // separada, como a última fala.

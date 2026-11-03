@@ -18,6 +18,7 @@ export {
   type CodigoEnviado,
   type ConfiguracaoDeEnvio,
 } from './envio';
+export { bloquearNoWhatsApp, type ResultadoDoBloqueio } from './bloqueio';
 export { grafiasDoNumero, paraE164, telefoneDigitado } from './telefone';
 export {
   baixarMidia,

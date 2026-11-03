@@ -15,7 +15,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import EmbeddedPostgres from 'embedded-postgres';
 import { criarBanco, criarConexao, type Banco, type Conexao } from '@marketize/db';
 import { CONSUMO_DE_TESTE, modeloFalso, type ModeloFalso } from '@marketize/agents/teste';
-import { MENSAGENS_POR_HORA, criarWebhook } from '../src/webhook';
+import { criarWebhook } from '../src/webhook';
+import { MENSAGENS_POR_HORA } from '../src/robos';
 import { registrarMensagemEm } from '../src/registro-de-mensagens';
 import { NAO_OUVE_AUDIO } from '../src/conversa';
 
@@ -77,9 +78,45 @@ function resposta(texto: string, intencao = 'conversa', briefing: object = SEM_B
   };
 }
 
+/** Os números que o worker pediu à Meta para bloquear, e o que a Meta falsa responde. */
+let bloqueiosPedidos: string[];
+let metaAceitaBloqueio: boolean;
+let recibos: number;
+
 function buscarDublê(): typeof fetch {
-  return (async (_url: string, opcoes: RequestInit) => {
-    const corpo = JSON.parse(opcoes.body as string) as { to: string; text: { body: string } };
+  return (async (url: string, opcoes: RequestInit) => {
+    if (url.endsWith('/block_users')) {
+      const { block_users } = JSON.parse(opcoes.body as string) as {
+        block_users: { user: string }[];
+      };
+      const telefone = block_users[0]?.user ?? '';
+      bloqueiosPedidos.push(telefone);
+      return new Response(
+        JSON.stringify({
+          block_users: metaAceitaBloqueio
+            ? { added_users: [{ input: telefone }] }
+            : {
+                added_users: [],
+                failed_users: [
+                  {
+                    input: telefone,
+                    errors: [{ code: 131047, message: 'Re-engagement check failed' }],
+                  },
+                ],
+              },
+        }),
+        { status: metaAceitaBloqueio ? 200 : 400 },
+      );
+    }
+    const corpo = JSON.parse(opcoes.body as string) as {
+      status?: string;
+      to: string;
+      text: { body: string };
+    };
+    if (corpo.status === 'read') {
+      recibos += 1;
+      return new Response(JSON.stringify({ success: true }), { status: 200 });
+    }
     enviadas.push({ para: corpo.to, texto: corpo.text.body });
     return new Response(JSON.stringify({ messages: [{ id: idDoEnvio() }] }), {
       status: 200,
@@ -121,6 +158,12 @@ const texto = (corpo: string) => ({
   timestamp: '1759400000',
   type: 'text',
   text: { body: corpo },
+});
+
+/** Com o carimbo de agora — é o que a resposta rápida demais compara. */
+const textoAgora = (corpo: string) => ({
+  ...texto(corpo),
+  timestamp: String(Math.floor(Date.now() / 1000)),
 });
 
 function webhook(comModelo = true) {
@@ -181,7 +224,11 @@ afterAll(async () => {
 beforeEach(async () => {
   enviadas = [];
   enviosFeitos = 0;
+  bloqueiosPedidos = [];
+  metaAceitaBloqueio = true;
+  recibos = 0;
   modelo = modeloFalso();
+  await conexao`delete from numeros_bloqueados where telefone = ${`+${TELEFONE}`}`;
   await conexao`delete from whatsapp_mensagens`;
   await conexao`delete from links_magicos`;
   await conexao`delete from contatos`;
@@ -460,7 +507,12 @@ describe('o que nunca vai para o histórico, e o teto de custo', () => {
     expect(marcador).toHaveLength(1);
   });
 
-  it('acima do teto por hora, o número volta às frases fixas e o modelo não é chamado', async () => {
+  /**
+   * Até 03/11/2026, acima do teto o número voltava às frases fixas — e a frase
+   * fixa também é mensagem cobrada. Foi assim que o robô do gov.br recebeu
+   * 3.389 vezes "Recebi sua mensagem". Agora o agente cala.
+   */
+  it('acima do teto por hora, o agente cala, guarda a fala e avisa a fila', async () => {
     await tornarCliente();
     const [{ id: contatoId }] = (await conexao`select id from contatos`) as [{ id: string }];
     for (let i = 0; i < MENSAGENS_POR_HORA; i += 1) {
@@ -470,7 +522,12 @@ describe('o que nunca vai para o histórico, e o teto de custo', () => {
     await webhook()(post(texto('mais uma')));
 
     expect(modelo.pedidos).toHaveLength(0);
-    expect(enviadas).toHaveLength(1);
+    expect(enviadas).toHaveLength(0);
+    expect(await conexao`select 1 from conversa_mensagens where texto = 'mais uma'`).toHaveLength(
+      1,
+    );
+    const [suspeito] = await conexao`select detalhe from excecoes where tipo = 'suspeito_de_robo'`;
+    expect((suspeito?.['detalhe'] as { motivo: string }).motivo).toContain('40 mensagens');
   });
 
   it('mensagens antigas não contam para o teto', async () => {
@@ -484,5 +541,126 @@ describe('o que nunca vai para o histórico, e o teto de custo', () => {
     await webhook()(post(texto('oi')));
 
     expect(modelo.pedidos).toHaveLength(1);
+  });
+});
+
+describe('robôs e números bloqueados', () => {
+  const MENU = 'Digite a opção desejada: *1-* Segunda via *2-* Religação';
+
+  async function bloquear() {
+    await conexao`insert into numeros_bloqueados (telefone, motivo) values (${`+${TELEFONE}`}, 'robô de teste')`;
+  }
+
+  async function oBloqueio() {
+    const [linha] = await conexao`
+      select tentativas, na_meta_em, meta_recusou from numeros_bloqueados where telefone = ${`+${TELEFONE}`}`;
+    return linha;
+  }
+
+  /**
+   * Nem o recibo de leitura vai: os dois tiques azuis são o convite para o
+   * robô mandar a próxima. E o bloqueio é pedido à Meta **agora**, porque ela
+   * só aceita bloquear quem escreveu nas últimas 24 horas — e este acabou de
+   * escrever.
+   */
+  it('número da lista não recebe nada, e o bloqueio é pedido à Meta na hora', async () => {
+    await bloquear();
+
+    await webhook()(post(texto('Olá! Eu sou a assistente virtual.')));
+
+    expect(enviadas).toHaveLength(0);
+    expect(recibos).toBe(0);
+    expect(modelo.pedidos).toHaveLength(0);
+    expect(bloqueiosPedidos).toEqual([`+${TELEFONE}`]);
+    const bloqueio = await oBloqueio();
+    expect(bloqueio?.['tentativas']).toBe(1);
+    expect(bloqueio?.['na_meta_em']).not.toBeNull();
+    // Nem vira contato: número bloqueado não tem conversa para guardar.
+    expect(await conexao`select 1 from contatos`).toHaveLength(0);
+  });
+
+  it('com a Meta já tendo aceitado, não pede de novo — só conta', async () => {
+    await bloquear();
+    await webhook()(post(texto('primeira')));
+    await webhook()(post(texto('segunda')));
+
+    expect(bloqueiosPedidos).toHaveLength(1);
+    expect((await oBloqueio())?.['tentativas']).toBe(2);
+  });
+
+  it('a Meta recusando, a recusa fica guardada e o número continua ignorado', async () => {
+    await bloquear();
+    metaAceitaBloqueio = false;
+
+    await webhook()(post(texto('primeira')));
+    await webhook()(post(texto('segunda')));
+
+    expect(enviadas).toHaveLength(0);
+    // Recusou, então tenta de novo na próxima: pode ter sido a janela de 24 horas.
+    expect(bloqueiosPedidos).toHaveLength(2);
+    const bloqueio = await oBloqueio();
+    expect(bloqueio?.['na_meta_em']).toBeNull();
+    expect(bloqueio?.['meta_recusou']).toContain('131047');
+  });
+
+  /**
+   * O laço de outubro em miniatura: sem modelo, toda mensagem recebia a mesma
+   * frase fixa. Gente não precisa ler "Recebi sua mensagem" duas vezes em
+   * meia hora; robô precisa dela para responder de novo.
+   */
+  it('a mesma frase fixa não sai duas vezes em meia hora', async () => {
+    const semModelo = webhook(false);
+    await semModelo(post(texto('oi')));
+    await semModelo(post(texto('tudo bem?')));
+    await semModelo(post(texto('alô')));
+
+    expect(enviadas).toHaveLength(2);
+    const falas = await conexao`select 1 from conversa_mensagens where papel = 'pessoa'`;
+    expect(falas).toHaveLength(3);
+  });
+
+  it('dois sinais de robô juntos: silêncio de seis horas e suspeito na fila', async () => {
+    await conexao`insert into contatos (telefone) values (${`+${TELEFONE}`})`;
+    const [{ id: contatoId }] = (await conexao`select id from contatos`) as [{ id: string }];
+    await conexao`
+      insert into conversa_mensagens (contato_id, papel, texto, criado_em) values
+        (${contatoId}, 'pessoa', ${MENU}, now() - interval '3 minutes'),
+        (${contatoId}, 'pessoa', ${MENU}, now() - interval '2 minutes'),
+        (${contatoId}, 'agente', 'Aqui é a Marketize.', now() - interval '1 minute')`;
+
+    await webhook()(post(textoAgora(MENU)));
+
+    expect(enviadas).toHaveLength(0);
+    expect(modelo.pedidos).toHaveLength(0);
+    const [contato] = await conexao`select silenciado_ate from contatos`;
+    const silencio = new Date(contato?.['silenciado_ate'] as string).getTime() - Date.now();
+    expect(silencio).toBeGreaterThan(5.9 * 60 * 60 * 1000);
+    const [suspeito] = await conexao`select detalhe from excecoes where tipo = 'suspeito_de_robo'`;
+    expect((suspeito?.['detalhe'] as { telefone: string }).telefone).toBe(`+${TELEFONE}`);
+  });
+
+  it('silenciado, o agente não responde nem a uma mensagem comum, até o prazo vencer', async () => {
+    await conexao`insert into contatos (telefone, silenciado_ate) values (${`+${TELEFONE}`}, now() + interval '1 hour')`;
+
+    await webhook()(post(texto('oi, tudo bem?')));
+    expect(enviadas).toHaveLength(0);
+
+    await conexao`update contatos set silenciado_ate = now() - interval '1 minute'`;
+    modelo.responder(resposta('Oi! Tudo bem por aqui.'));
+    await webhook()(post(texto('oi de novo')));
+    expect(enviadas).toHaveLength(1);
+  });
+
+  it('gente conversando normalmente não aciona nada', async () => {
+    modelo.responder(resposta('Oi! O que o seu negócio vende?'));
+    modelo.responder(resposta('Boa! E onde fica?'));
+    modelo.responder(resposta('Perfeito.'));
+
+    await webhook()(post(textoAgora('oi')));
+    await webhook()(post(textoAgora('tenho uma padaria')));
+    await webhook()(post(textoAgora('fica na Savassi')));
+
+    expect(enviadas).toHaveLength(3);
+    expect(await conexao`select 1 from excecoes where tipo = 'suspeito_de_robo'`).toHaveLength(0);
   });
 });

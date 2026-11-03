@@ -286,6 +286,7 @@ const ROTULO_DA_ACAO: Record<string, string> = {
   'operador.devolveu_conversa': 'Devolveu a conversa ao agente',
   'atendimento.devolvido_por_prazo': 'Conversa devolvida pelo prazo',
   'operador.mandou_mensagem': 'Mandou mensagem no WhatsApp',
+  'operador.bloqueou_numero': 'Bloqueou um número no WhatsApp',
   'operador.pausou_escrita_global': 'Pausou a escrita em todas as contas',
   'operador.retomou_escrita_global': 'Retomou a escrita em todas as contas',
   'operador.reenviou_codigo': 'Reenviou o código de entrada',

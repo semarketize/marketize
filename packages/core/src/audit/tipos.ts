@@ -49,6 +49,9 @@ export type Acao =
   | 'operador.devolveu_conversa'
   | 'atendimento.devolvido_por_prazo'
   | 'operador.mandou_mensagem'
+  // O número que o agente passa a ignorar (migration 0014). Alvo é o contato
+  // de onde o bloqueio saiu; o número vai no metadata, porque o bloqueio é dele.
+  | 'operador.bloqueou_numero'
   | 'operador.listou_fila'
   | 'operador.pausou_escrita_global'
   | 'operador.retomou_escrita_global'

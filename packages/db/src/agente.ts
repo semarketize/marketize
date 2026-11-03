@@ -4,6 +4,7 @@ import type { Banco } from './client';
 import { comContexto } from './contexto';
 import {
   accounts,
+  contatos,
   contextosDoNegocio,
   conversaMensagens,
   planosEstrategicos,
@@ -140,27 +141,109 @@ export async function anotarEntrega(
   });
 }
 
+export type SinaisDaConversa = {
+  /** Quantas mensagens a pessoa mandou desde `desde`. É o teto por hora. */
+  falasDaPessoa: number;
+  /** Quantas vezes este mesmo texto já chegou desde `desde`, sem contar o de agora. */
+  vezesDesteTexto: number;
+  /** Quando o agente falou por último. É contra ela que se mede resposta rápida demais. */
+  ultimaFalaDoAgenteEm: Date | undefined;
+  /** O silêncio por suspeita de robô, se houver um marcado. */
+  silenciadoAte: Date | null;
+};
+
 /**
- * Quantas mensagens a pessoa mandou desde um instante. É o teto de chamadas
- * ao modelo por número — o webhook é público, e cada mensagem custa.
+ * O que o webhook precisa para decidir se do outro lado tem gente.
+ *
+ * **Contado no banco, e não em memória**, pelo mesmo motivo das tentativas do
+ * código de seis dígitos: o worker reinicia a cada deploy, e um laço de doze
+ * horas atravessa vários. Contador em memória zera no meio do laço.
+ *
+ * Uma transação com quatro leituras pequenas, todas pelo índice do contato. A
+ * mensagem de agora ainda não está gravada quando isto roda — por isso
+ * `vezesDesteTexto` conta só as anteriores.
  */
-export async function falasDaPessoaDesde(
+export async function sinaisDaConversa(
   banco: Banco,
   contatoId: string,
-  desde: Date,
-): Promise<number> {
-  return comContexto(banco, SISTEMA('contar mensagens recentes'), async (tx) => {
-    const [linha] = await tx
+  { texto, desde }: { texto?: string | undefined; desde: Date },
+): Promise<SinaisDaConversa> {
+  return comContexto(banco, SISTEMA('ler sinais da conversa'), async (tx) => {
+    const daPessoa = and(
+      eq(conversaMensagens.contatoId, contatoId),
+      eq(conversaMensagens.papel, 'pessoa'),
+      gte(conversaMensagens.criadoEm, desde),
+    );
+
+    const [falas] = await tx
       .select({ total: sql<number>`count(*)::int` })
+      .from(conversaMensagens)
+      .where(daPessoa);
+
+    const [repetidas] =
+      texto === undefined
+        ? [{ total: 0 }]
+        : await tx
+            .select({ total: sql<number>`count(*)::int` })
+            .from(conversaMensagens)
+            .where(and(daPessoa, eq(conversaMensagens.texto, texto)));
+
+    const [doAgente] = await tx
+      .select({ em: conversaMensagens.criadoEm })
+      .from(conversaMensagens)
+      .where(and(eq(conversaMensagens.contatoId, contatoId), eq(conversaMensagens.papel, 'agente')))
+      .orderBy(desc(conversaMensagens.criadoEm))
+      .limit(1);
+
+    const [contato] = await tx
+      .select({ silenciadoAte: contatos.silenciadoAte })
+      .from(contatos)
+      .where(eq(contatos.id, contatoId))
+      .limit(1);
+
+    return {
+      falasDaPessoa: falas?.total ?? 0,
+      vezesDesteTexto: repetidas?.total ?? 0,
+      ultimaFalaDoAgenteEm: doAgente?.em,
+      silenciadoAte: contato?.silenciadoAte ?? null,
+    };
+  });
+}
+
+/** Cala o agente com este contato até `ate`. Vence sozinho: quem lê compara com agora. */
+export async function silenciarContato(banco: Banco, contatoId: string, ate: Date): Promise<void> {
+  await comContexto(banco, SISTEMA('silenciar suspeito de robô'), async (tx) => {
+    await tx.update(contatos).set({ silenciadoAte: ate }).where(eq(contatos.id, contatoId));
+  });
+}
+
+/**
+ * Se o agente já mandou exatamente este texto ao contato desde `desde`.
+ *
+ * É o que impede a frase fixa de virar laço: robô responde a qualquer coisa,
+ * e "Recebi sua mensagem" repetida 3.389 vezes foi quase toda a fatura de
+ * outubro/2026.
+ */
+export async function agenteDisseDesde(
+  banco: Banco,
+  contatoId: string,
+  texto: string,
+  desde: Date,
+): Promise<boolean> {
+  return comContexto(banco, SISTEMA('conferir frase repetida'), async (tx) => {
+    const [linha] = await tx
+      .select({ id: conversaMensagens.id })
       .from(conversaMensagens)
       .where(
         and(
           eq(conversaMensagens.contatoId, contatoId),
-          eq(conversaMensagens.papel, 'pessoa'),
+          eq(conversaMensagens.papel, 'agente'),
+          eq(conversaMensagens.texto, texto),
           gte(conversaMensagens.criadoEm, desde),
         ),
-      );
-    return linha?.total ?? 0;
+      )
+      .limit(1);
+    return linha !== undefined;
   });
 }
 

@@ -91,6 +91,47 @@ export async function agenteSemModelo(
 }
 
 /**
+ * O agente parou de responder a este número: parece robô (`robos.ts`).
+ *
+ * **A fila é o caminho de volta de quem foi silenciado por engano.** O
+ * silêncio vence sozinho, mas uma pessoa de verdade calada por seis horas
+ * precisa de alguém olhando antes disso — e o robô de verdade precisa de
+ * alguém que aperte "Bloquear", porque o código nunca bloqueia de vez.
+ *
+ * **O número vai sempre, com ou sem conta**, ao contrário de `pediuPessoa`:
+ * aqui ele é o assunto da decisão. É o número que se bloqueia.
+ *
+ * Chave pelo contato, e não pela conta: o bloqueio é do número.
+ */
+export async function suspeitoDeRobo(
+  banco: Banco,
+  dono: Dono & {
+    contatoId: string;
+    nome: string | null;
+    ehCliente: boolean;
+    telefone: string;
+    mensagem: string | undefined;
+    motivo: string;
+  },
+): Promise<void> {
+  await registrar(banco, {
+    chave: `suspeito_de_robo:${dono.contatoId}`,
+    tipo: 'suspeito_de_robo',
+    // Cliente calado é cliente sem atendimento: alta. Quem só conversou pode
+    // esperar o operador olhar a fila.
+    severidade: dono.ehCliente ? 'alta' : 'media',
+    resumo: `${dono.nome ?? 'Um número'} parece um robô, e o agente parou de responder`,
+    detalhe: {
+      motivo: dono.motivo,
+      ...(dono.mensagem === undefined ? {} : { mensagem: dono.mensagem }),
+      telefone: dono.telefone,
+    },
+    accountId: dono.accountId,
+    contatoId: dono.contatoId,
+  });
+}
+
+/**
  * A pessoa pediu para falar com alguém.
  *
  * Era `console.warn` em `webhook.ts:426`, com o comentário "sem fila de

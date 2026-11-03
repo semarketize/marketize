@@ -357,7 +357,10 @@ virar régua.
 | Link inventado | `http` no texto do modelo | Remove o endereço, log |
 | Afirma execução | Verbo de execução no passado na resposta | Log com a mensagem, para a amostragem |
 | API fora ou sem chave | Erro de rede, 5xx, chave ausente | Resposta determinística; o log grita |
-| Teto de custo por número | Mais de 40 mensagens da mesma pessoa numa hora | Frases fixas até a hora virar; log com `[agente:teto]` |
+| Teto de custo por número | Mais de 40 mensagens da mesma pessoa numa hora | **Silêncio** até a hora virar, e exceção `suspeito_de_robo` na fila; log com `[robo:teto]`. Até 03/11/2026 eram frases fixas — que também são mensagem cobrada (migration 0014) |
+| Laço com robô | Dois sinais juntos em `apps/worker/src/robos.ts`: resposta em até 3 s, o mesmo texto pela 3ª vez na hora, frase de robô (menu, "assistente virtual", "digite o CPF"); o mesmo texto longo pela 5ª vez conta dobrado | Seis horas de silêncio e exceção na fila, onde o operador bloqueia o número ou devolve a conversa ("é gente"); log com `[robo:sinais]` |
+| Frase fixa repetida | A mesma frase fixa já enviada ao contato nos últimos 30 minutos | Não reenvia; a pergunta fica no histórico e a exceção da frase segue contando |
+| Número bloqueado | O número está em `numeros_bloqueados` | Nada sai — nem o recibo de leitura; o worker pede o bloqueio à Meta na hora (ela só aceita quem escreveu nas últimas 24 h) |
 | Link no histórico | Toda mensagem de link que o código manda | Grava só um marcador `[sistema: …]` — o link é credencial e o código não pode ficar em texto puro |
 
 ### Fora de linha

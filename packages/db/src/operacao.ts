@@ -6,6 +6,7 @@ import { comContexto } from './contexto';
 import type { Operador } from './acesso-operador';
 import {
   atendimentoHumano,
+  contatos,
   excecoes,
   controlesGlobais,
   users,
@@ -337,9 +338,24 @@ export async function fecharExcecao(
       // `estado = 'aberta'` no `where` é o que impede dois operadores de
       // fechar a mesma: o segundo não acha linha e recebe `false`.
       .where(and(eq(excecoes.id, excecaoId), eq(excecoes.estado, 'aberta')))
-      .returning({ id: excecoes.id, accountId: excecoes.accountId, tipo: excecoes.tipo });
+      .returning({
+        id: excecoes.id,
+        accountId: excecoes.accountId,
+        contatoId: excecoes.contatoId,
+        tipo: excecoes.tipo,
+      });
 
     if (linha === undefined) return false;
+
+    // **"Não era robô" devolve a conversa na hora.** O silêncio por suspeita
+    // venceria sozinho em seis horas, mas uma pessoa de verdade não pode
+    // esperar isso depois de alguém da equipe já ter olhado e visto que é gente.
+    if (como === 'dispensada' && linha.tipo === 'suspeito_de_robo' && linha.contatoId !== null) {
+      await tx
+        .update(contatos)
+        .set({ silenciadoAte: null })
+        .where(eq(contatos.id, linha.contatoId));
+    }
 
     await auditoriaEm(tx).registrar({
       ator: comoAtor(operador),

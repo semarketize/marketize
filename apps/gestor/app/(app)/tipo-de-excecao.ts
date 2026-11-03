@@ -19,6 +19,7 @@ const ROTULO_DO_TIPO: Record<string, string> = {
   agente_sem_modelo: 'O agente está nas frases fixas',
   agente_afirmou_execucao: 'O agente disse ter feito algo que não fez',
   mensagem_nao_chegou: 'A Meta não entregou uma mensagem nossa',
+  suspeito_de_robo: 'Parece robô — o agente parou de responder',
   escrita_pausada: 'Barrado pelo interruptor',
   cobranca_desligada: 'Quer pagar e a cobrança não está ligada',
   taxa_negociada: 'Verba acima de R$ 1 milhão',

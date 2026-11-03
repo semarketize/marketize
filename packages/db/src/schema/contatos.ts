@@ -26,6 +26,8 @@ export const contatos = pgTable(
       .references(() => users.id, { onDelete: 'set null' }),
     primeiroContatoEm: timestamptz('primeiro_contato_em').notNull().defaultNow(),
     ultimoContatoEm: timestamptz('ultimo_contato_em').notNull().defaultNow(),
+    /** Até quando o agente fica calado por suspeita de robô (migration 0014). Vence sozinho. */
+    silenciadoAte: timestamptz('silenciado_ate'),
   },
   (tabela) => [index('contatos_ultimo_contato_em').on(tabela.ultimoContatoEm)],
 );
