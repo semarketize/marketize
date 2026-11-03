@@ -465,6 +465,8 @@ Justificativa:
 - **Autonomia** fica enterrada no meio de propósito: é a configuração mais perigosa e a menos frequente. Posição de menor recall significa menos toque acidental.
 - Dois grupos, e não seis itens soltos, porque a fronteira Operação/Administração é real: o operador vive no primeiro, o administrador entra no segundo (proximidade e região comum, `design-system.md:178-179`).
 
+> **03/11/2026 — Suporte entra em Operação**, logo depois da Supervisão (o antigo item Fila). É a lista de **todo número que falou com o agente** — cliente, quem nunca se cadastrou e número bloqueado —, com a conversa ao lado, no jeito do WhatsApp Web (`/suporte` e `/suporte/{contatoId}`). Vem em segundo porque é para onde a Supervisão manda: quase toda exceção é uma conversa a abrir. **Sem contador**: quem pediu gente já está contado na Supervisão, e dois números para a mesma espera ensinariam a ignorar os dois. A conversa dentro da conta (§5.3) continua existindo; o Suporte é o que alcança quem não tem conta.
+
 ### 5.3 Navegação dentro do contexto de conta
 
 Ao entrar em `/contas/{id}`, a navegação global é **substituída** por um segundo nível — *Visão geral · Campanhas · Solicitações · Contexto · Autonomia · Auditoria*.

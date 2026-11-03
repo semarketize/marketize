@@ -56,6 +56,11 @@ function gruposGlobais(abertas: number): GrupoDeMenu[] {
       titulo: 'Operação',
       itens: [
         { rotulo: 'Supervisão', href: '/', icone: Fila, contador: abertas },
+        // **Logo depois da Supervisão**, porque é para onde ela manda: quase
+        // toda exceção é uma conversa a abrir. Sem contador — quem pediu gente
+        // já está contado na Supervisão, e dois números para a mesma espera
+        // ensinariam a ignorar os dois.
+        { rotulo: 'Suporte', href: '/suporte', icone: Conversa },
         { rotulo: 'Contas', href: '/contas', icone: Contas },
         { rotulo: 'Atividade dos agentes', href: '/atividade', icone: AtividadeDeAgente },
       ],

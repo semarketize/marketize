@@ -152,11 +152,10 @@ export default async function Fila() {
                   </div>
                   <div className="ml-auto flex items-center gap-3">
                     <Selo tom="pendente">Agente calado</Selo>
-                    {atendimento.accountId === null ? null : (
-                      <Link href={`/contas/${atendimento.accountId}/conversa`} className={elo}>
-                        Abrir a conversa
-                      </Link>
-                    )}
+                    {/* Pela aba Suporte, que alcança também quem não tem conta. */}
+                    <Link href={`/suporte/${atendimento.contatoId}`} className={elo}>
+                      Abrir a conversa
+                    </Link>
                   </div>
                 </Card>
               );

@@ -17,14 +17,10 @@ import {
   type EstadoDaEntrada,
   type FalaNaConversa,
 } from '@marketize/db';
-import {
-  FalhaDeEnvio,
-  bloquearNoWhatsApp,
-  enviarTexto,
-  type ConfiguracaoDeEnvio,
-} from '@marketize/whatsapp';
+import { FalhaDeEnvio, bloquearNoWhatsApp, enviarTexto } from '@marketize/whatsapp';
 import { banco } from './banco';
 import { operadorDaSessao } from './excecoes';
+import { configuracaoDeEnvio } from './whatsapp';
 
 /**
  * O suporte: ler a conversa, responder, destravar a entrada, corrigir cadastro.
@@ -32,14 +28,6 @@ import { operadorDaSessao } from './excecoes';
  * As regras moram em `@marketize/db`, cobertas contra Postgres real. Aqui fica
  * o que é da borda: a sessão, as chaves do WhatsApp e a tradução para a tela.
  */
-
-function configuracaoDeEnvio(): ConfiguracaoDeEnvio {
-  return {
-    phoneNumberId: process.env['WHATSAPP_PHONE_NUMBER_ID'] ?? '',
-    token: process.env['WHATSAPP_TOKEN'] ?? '',
-    versao: process.env['WHATSAPP_VERSAO'] ?? 'v23.0',
-  };
-}
 
 export type ConversaDaConta = {
   contatoId: string;
@@ -115,8 +103,9 @@ export async function mandarComoEquipe({
     return { tipo: 'fora_da_janela' };
   }
 
+  let mensagemId: string;
   try {
-    await enviarTexto(configuracaoDeEnvio(), { para: quem.telefone, texto });
+    mensagemId = await enviarTexto(configuracaoDeEnvio(), { para: quem.telefone, texto });
   } catch (erro) {
     console.error(
       `[suporte] a Meta recusou a mensagem da equipe para a conta ${accountId}`,
@@ -125,7 +114,12 @@ export async function mandarComoEquipe({
     return { tipo: 'fora_do_ar' };
   }
 
-  await registrarFalaDaEquipe(banco(), operador, { contatoId: quem.contatoId, accountId, texto });
+  await registrarFalaDaEquipe(banco(), operador, {
+    contatoId: quem.contatoId,
+    accountId,
+    texto,
+    mensagemId,
+  });
   return { tipo: 'enviado' };
 }
 

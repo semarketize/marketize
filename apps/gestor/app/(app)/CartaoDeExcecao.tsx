@@ -229,26 +229,28 @@ export function CartaoDeExcecao({
           **Leva à conversa, não à visão geral da conta.** O cartão diz que
           alguém precisa de gente; o lugar onde se responde é a conversa, e
           mandar para a visão geral obrigava a mais um clique para chegar
-          exatamente onde a ação está. A visão geral continua a um clique dali,
-          pelo menu da conta.
+          exatamente onde a ação está.
+
+          **Pela aba Suporte, quando há contato** — e é ela que alcança quem
+          ainda não se cadastrou, que antes não tinha tela nenhuma e só podia
+          ser respondido pelo WhatsApp do número. A conversa da conta fica
+          para a exceção que é da conta e não de um número.
         */}
-        {excecao.contaId !== null ? (
-          <Link href={`/contas/${excecao.contaId}/conversa`} className={elo}>
+        {excecao.contatoId !== null || excecao.contaId !== null ? (
+          <Link
+            href={
+              excecao.contatoId !== null
+                ? `/suporte/${excecao.contatoId}`
+                : `/contas/${excecao.contaId ?? ''}/conversa`
+            }
+            className={elo}
+          >
             <span className="inline-flex items-center gap-1.5">
               <Icone de={Ver} tamanho="acao" />
               Abrir a conversa
             </span>
           </Link>
-        ) : suspeitoDeRobo ? null : (
-          /*
-            Contato que ainda não se cadastrou **não tem conta**, e por isso não
-            tem tela. Dizer isso é melhor que não mostrar link nenhum e deixar o
-            operador procurando: o caminho existe, e é o WhatsApp.
-          */
-          <span className="text-apoio text-muted">
-            Sem conta ainda — responda pelo WhatsApp do número no detalhe.
-          </span>
-        )}
+        ) : null}
 
         {/* O vão empurra a destrutiva para longe da primária (§3, Fitts). */}
         <div className={cn('ml-auto')}>
