@@ -30,3 +30,4 @@ export * from './suporte';
 export * from './intervencao';
 export * from './leads';
 export * from './bloqueio';
+export * from './conversas';

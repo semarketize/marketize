@@ -305,10 +305,26 @@ export async function registrarFalaDaEquipe(
     contatoId,
     accountId,
     texto,
-  }: { contatoId: string; accountId?: string | undefined; texto: string },
+    mensagemId,
+  }: {
+    contatoId: string;
+    accountId?: string | undefined;
+    texto: string;
+    /** O id que a Meta devolveu. Com ele, a aba Suporte mostra se chegou e se foi lida. */
+    mensagemId?: string | undefined;
+  },
 ): Promise<void> {
   await comContexto(banco, { papel: 'sistema', motivo: 'fala da equipe' }, async (tx) => {
-    await tx.insert(conversaMensagens).values({ contatoId, papel: 'agente', texto });
+    // `operadorId` é o que separa "Ana, da equipe" de "o agente" na aba
+    // Suporte (migration 0015). O papel continua `agente`, pelo motivo acima.
+    await tx.insert(conversaMensagens).values({
+      contatoId,
+      papel: 'agente',
+      texto,
+      operadorId: operador.id,
+      mensagemId: mensagemId ?? null,
+      entrega: mensagemId === undefined ? null : 'enviada',
+    });
     await auditoriaEm(tx).registrar({
       ator: comoAtor(operador),
       acao: 'operador.mandou_mensagem',

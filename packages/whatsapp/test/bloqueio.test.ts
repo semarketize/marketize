@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { bloquearNoWhatsApp } from '../src/bloqueio';
+import { bloquearNoWhatsApp, desbloquearNoWhatsApp } from '../src/bloqueio';
 import { FalhaDeEnvio } from '../src/envio';
 
 const CONFIGURACAO = {
@@ -79,6 +79,24 @@ describe('bloqueio na Meta', () => {
       motivo:
         '131047 Re-engagement check failed — Failed to block due to re-engagement check failed',
     });
+  });
+
+  it('desbloquear é DELETE no mesmo endereço, e a Meta responde em removed_users', async () => {
+    const buscar = vi.fn().mockResolvedValue(
+      respostaDe({
+        block_users: { removed_users: [{ input: '+557140205353', wa_id: '557140205353' }] },
+      }),
+    );
+
+    const resultado = await desbloquearNoWhatsApp(
+      { ...CONFIGURACAO, buscar: buscar as unknown as typeof fetch },
+      '+557140205353',
+    );
+
+    expect(resultado).toEqual({ tipo: 'aceito' });
+    const [url, opcoes] = buscar.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('https://graph.facebook.com/v23.0/106540352242922/block_users');
+    expect(opcoes.method).toBe('DELETE');
   });
 
   it('erro sem a lista por número é falha de verdade, com o corpo junto', async () => {

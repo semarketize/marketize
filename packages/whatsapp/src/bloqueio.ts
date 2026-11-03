@@ -22,20 +22,45 @@ type ErroDoNumero = { message?: string; code?: number; error_data?: { details?: 
 type CorpoDoBloqueio = {
   block_users?: {
     added_users?: { input?: string }[];
+    removed_users?: { input?: string }[];
     failed_users?: { input?: string; errors?: ErroDoNumero[] }[];
   };
 };
 
-export async function bloquearNoWhatsApp(
+export function bloquearNoWhatsApp(
   configuracao: ConfiguracaoDeEnvio,
   telefone: string,
+): Promise<ResultadoDoBloqueio> {
+  return alterarBloqueio(configuracao, telefone, 'POST');
+}
+
+/**
+ * O caminho de volta: o número volta a conseguir escrever.
+ *
+ * **A documentação da Meta mostra a mesma recusa 131047 também no
+ * desbloqueio**, e um número bloqueado não consegue escrever para reabrir a
+ * janela de 24 horas. Se isso valer de verdade, o bloqueio na Meta pode não ter
+ * volta pela API — por isso a tela diz o que a Meta respondeu, em vez de
+ * prometer que desbloqueou.
+ */
+export function desbloquearNoWhatsApp(
+  configuracao: ConfiguracaoDeEnvio,
+  telefone: string,
+): Promise<ResultadoDoBloqueio> {
+  return alterarBloqueio(configuracao, telefone, 'DELETE');
+}
+
+async function alterarBloqueio(
+  configuracao: ConfiguracaoDeEnvio,
+  telefone: string,
+  metodo: 'POST' | 'DELETE',
 ): Promise<ResultadoDoBloqueio> {
   const buscar = configuracao.buscar ?? fetch;
 
   const resposta = await buscar(
     `https://graph.facebook.com/${configuracao.versao}/${configuracao.phoneNumberId}/block_users`,
     {
-      method: 'POST',
+      method: metodo,
       headers: {
         Authorization: `Bearer ${configuracao.token}`,
         'Content-Type': 'application/json',
@@ -58,7 +83,9 @@ export async function bloquearNoWhatsApp(
     mesmo corpo. Ler o status primeiro trataria o "esse número não escreveu
     nas últimas 24 horas" como pane — e é o desfecho mais comum.
   */
-  if (corpo.block_users?.added_users?.some((u) => u.input === telefone) === true) {
+  const aceitos =
+    metodo === 'POST' ? corpo.block_users?.added_users : corpo.block_users?.removed_users;
+  if (aceitos?.some((u) => u.input === telefone) === true) {
     return { tipo: 'aceito' };
   }
 

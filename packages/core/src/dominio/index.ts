@@ -48,6 +48,16 @@ export type {
   VerbaSemTaxa,
 } from './tipos';
 
+export { FILTROS_DO_SUPORTE } from './suporte';
+export type {
+  ContaNoSuporte,
+  ConversaAbertaNoSuporte,
+  ConversaNaListaDoSuporte,
+  EventoNoSuporte,
+  FalaNoSuporte,
+  FiltroDoSuporte,
+} from './suporte';
+
 export { ROTULO_DO_PERIODO, diagnosticar, leiturasDe, valorEmReais, emJanela } from './metricas';
 export type { Diagnostico } from './metricas';
 

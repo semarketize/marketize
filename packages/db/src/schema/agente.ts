@@ -1,6 +1,7 @@
 import { pgTable, uuid, text, jsonb, timestamptz, integer, index } from './colunas';
 import { accounts } from './accounts';
 import { contatos } from './contatos';
+import { users } from './users';
 
 /**
  * As três tabelas do agente — migration 0005 e `docs/AI-SPEC-agente.md` §4.
@@ -43,6 +44,8 @@ export const conversaMensagens = pgTable(
     entregaErroCodigo: integer('entrega_erro_codigo'),
     entregaErro: text('entrega_erro'),
     entregaEm: timestamptz('entrega_em'),
+    /** Quem da equipe mandou pelo painel (migration 0015). Nulo na fala do agente. */
+    operadorId: uuid('operador_id').references(() => users.id, { onDelete: 'set null' }),
     ...consumo,
     criadoEm: timestamptz('criado_em').notNull().defaultNow(),
   },

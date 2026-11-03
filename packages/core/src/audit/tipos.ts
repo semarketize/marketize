@@ -52,6 +52,12 @@ export type Acao =
   // O número que o agente passa a ignorar (migration 0014). Alvo é o contato
   // de onde o bloqueio saiu; o número vai no metadata, porque o bloqueio é dele.
   | 'operador.bloqueou_numero'
+  | 'operador.desbloqueou_numero'
+  // Tirou o silêncio de suspeita de robô de um contato: "é gente".
+  | 'operador.liberou_contato'
+  // A lista da aba Suporte nomeia cada pessoa que falou com o agente e mostra
+  // o começo da última mensagem dela — é leitura de dado de cliente.
+  | 'operador.listou_conversas'
   | 'operador.listou_fila'
   | 'operador.pausou_escrita_global'
   | 'operador.retomou_escrita_global'

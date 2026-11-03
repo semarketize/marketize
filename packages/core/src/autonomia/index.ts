@@ -43,6 +43,7 @@ export type Acao =
   | 'destravar_entrada'
   | 'corrigir_cadastro'
   | 'bloquear_numero'
+  | 'desbloquear_numero'
   // Operação
   | 'resolver_excecao'
   | 'pausar_escrita_global'
@@ -157,6 +158,9 @@ export const REGRAS: Readonly<Record<Acao, Regra>> = {
   // calar de vez uma pessoa de verdade é perder um cliente. Não pede admin:
   // quem lê a fila na hora do laço é quem precisa conseguir parar o gasto.
   bloquear_numero: { origens: ['operador'], seguraNoInterruptor: false, exigeAdmin: false },
+  // Desbloquear tem a mesma regra: errar um bloqueio é o caso que este caminho
+  // existe para consertar, e quem errou precisa conseguir desfazer na hora.
+  desbloquear_numero: { origens: ['operador'], seguraNoInterruptor: false, exigeAdmin: false },
 
   // --- Operação ---
   resolver_excecao: { origens: ['operador'], seguraNoInterruptor: false, exigeAdmin: false },
