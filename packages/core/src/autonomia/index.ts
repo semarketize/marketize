@@ -42,6 +42,7 @@ export type Acao =
   | 'reenviar_codigo'
   | 'destravar_entrada'
   | 'corrigir_cadastro'
+  | 'bloquear_numero'
   // Operação
   | 'resolver_excecao'
   | 'pausar_escrita_global'
@@ -151,6 +152,11 @@ export const REGRAS: Readonly<Record<Acao, Regra>> = {
   reenviar_codigo: { origens: ['operador'], seguraNoInterruptor: false, exigeAdmin: false },
   destravar_entrada: { origens: ['operador'], seguraNoInterruptor: false, exigeAdmin: false },
   corrigir_cadastro: { origens: ['operador'], seguraNoInterruptor: false, exigeAdmin: false },
+  // **Só de gente, nunca do agente nem do código** (migration 0014). O worker
+  // silencia por suspeita e o silêncio vence sozinho; o bloqueio é de vez, e
+  // calar de vez uma pessoa de verdade é perder um cliente. Não pede admin:
+  // quem lê a fila na hora do laço é quem precisa conseguir parar o gasto.
+  bloquear_numero: { origens: ['operador'], seguraNoInterruptor: false, exigeAdmin: false },
 
   // --- Operação ---
   resolver_excecao: { origens: ['operador'], seguraNoInterruptor: false, exigeAdmin: false },

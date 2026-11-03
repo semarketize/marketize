@@ -1,8 +1,10 @@
 import 'server-only';
 
 import {
+  anotarBloqueioNaMeta,
   assumirAtendimento,
   atendimentoAbertoDoContato,
+  bloquearNumeroDaExcecao,
   contatoDaConta,
   conversaDoContato,
   corrigirCadastro,
@@ -15,7 +17,12 @@ import {
   type EstadoDaEntrada,
   type FalaNaConversa,
 } from '@marketize/db';
-import { FalhaDeEnvio, enviarTexto, type ConfiguracaoDeEnvio } from '@marketize/whatsapp';
+import {
+  FalhaDeEnvio,
+  bloquearNoWhatsApp,
+  enviarTexto,
+  type ConfiguracaoDeEnvio,
+} from '@marketize/whatsapp';
 import { banco } from './banco';
 import { operadorDaSessao } from './excecoes';
 
@@ -176,6 +183,47 @@ export async function assumir({
   const quem = await contatoDaConta(banco(), accountId);
   if (quem === undefined) return undefined;
   return assumirAtendimento(banco(), operador, { contatoId: quem.contatoId, accountId, motivo });
+}
+
+export type BloqueioPelaFila =
+  /** Na lista. `naMeta` diz se a Meta aceitou já agora — se não, o worker tenta quando o número escrever. */
+  | { tipo: 'bloqueado'; naMeta: boolean }
+  /** Outro operador fechou primeiro, ou a exceção não era de suspeito de robô. */
+  | { tipo: 'ja_fechada' }
+  | { tipo: 'sem_sessao' };
+
+/**
+ * Bloqueia o número de um suspeito de robô, a partir do cartão da fila.
+ *
+ * **Tenta a Meta na hora, porque é a hora em que ela aceita.** A suspeita
+ * acabou de ser aberta pelo número escrevendo, então ele quase sempre está
+ * dentro das 24 horas da Block Users API. Se a Meta recusar, o número já está
+ * na nossa lista e o worker tenta de novo quando ele escrever.
+ */
+export async function bloquearPelaFila({
+  excecaoId,
+  motivo,
+}: {
+  excecaoId: string;
+  motivo: string;
+}): Promise<BloqueioPelaFila> {
+  const operador = await operadorDaSessao();
+  if (operador === undefined) return { tipo: 'sem_sessao' };
+
+  const bloqueado = await bloquearNumeroDaExcecao(banco(), operador, { excecaoId, motivo });
+  if (bloqueado === undefined) return { tipo: 'ja_fechada' };
+
+  try {
+    const resultado = await bloquearNoWhatsApp(configuracaoDeEnvio(), bloqueado.telefone);
+    await anotarBloqueioNaMeta(banco(), bloqueado.telefone, resultado);
+    return { tipo: 'bloqueado', naMeta: resultado.tipo === 'aceito' };
+  } catch (erro) {
+    console.error(
+      `[suporte] não consegui pedir o bloqueio de ${bloqueado.telefone} à Meta`,
+      erro instanceof FalhaDeEnvio ? erro.message : erro,
+    );
+    return { tipo: 'bloqueado', naMeta: false };
+  }
 }
 
 /** Devolve a conversa ao agente. `false` quando não havia atendimento aberto. */

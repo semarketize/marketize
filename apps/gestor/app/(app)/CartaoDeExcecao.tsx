@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { AreaDeTexto, Avatar, Botao, Card, Icone, Selo, cn, elo, useAvisos } from '@marketize/ui';
 import { Prazo, Ver } from '@marketize/ui/icones';
 import type { Conta, Excecao } from '@marketize/core/dominio';
-import { fecharExcecaoDaFila } from './acoes';
+import { bloquearNumeroDaFila, fecharExcecaoDaFila } from './acoes';
 import { idadeLegivel } from './idade';
 import { linhasDoDetalhe, rotuloDoTipo } from './tipo-de-excecao';
 
@@ -37,6 +37,42 @@ export function CartaoDeExcecao({
   const conta = excecao.contaId === null ? undefined : contas.get(excecao.contaId);
   const atrasada = excecao.idadeEmHoras > 4;
   const semDevolutiva = devolutiva.trim() === '';
+  /*
+    **O suspeito de robô tem outras duas saídas.** "Resolvi" não diz nada aqui
+    — a pergunta é se do outro lado tem gente. Robô: bloquear o número.
+    Gente: devolver a conversa, que o "Não era nada" já faz e ainda tira o
+    silêncio na hora (`fecharExcecao`).
+  */
+  const suspeitoDeRobo = excecao.tipo === 'suspeito_de_robo';
+
+  async function bloquear() {
+    setTrabalhando(true);
+    try {
+      const resultado = await bloquearNumeroDaFila({ excecaoId: excecao.id, motivo: devolutiva });
+      if (resultado.tipo === 'bloqueado') {
+        avisar({
+          tom: 'sucesso',
+          mensagem: 'Número bloqueado',
+          // A Meta só aceita bloquear quem escreveu nas últimas 24 horas. Dizer
+          // que ficou só do nosso lado evita alguém achar que falhou.
+          detalhe: resultado.naMeta
+            ? 'A Meta também bloqueou: ele não consegue mais escrever para o agente.'
+            : 'O agente ignora esse número. A Meta bloqueia na próxima vez que ele escrever.',
+        });
+        return;
+      }
+      avisar({
+        tom: 'atencao',
+        mensagem:
+          resultado.tipo === 'ja_fechada'
+            ? 'Alguém da equipe já fechou esta'
+            : 'Não deu para bloquear',
+        ...(resultado.tipo === 'recusada' ? { detalhe: resultado.porque } : {}),
+      });
+    } finally {
+      setTrabalhando(false);
+    }
+  }
 
   async function fechar(como: 'resolvida' | 'dispensada') {
     setTrabalhando(true);
@@ -150,7 +186,11 @@ export function CartaoDeExcecao({
         nem no `check` da migration, nem no motor.
       */}
       <AreaDeTexto
-        rotulo="O que você fez, ou por que não era nada"
+        rotulo={
+          suspeitoDeRobo
+            ? 'Por que é robô, ou por que é gente'
+            : 'O que você fez, ou por que não era nada'
+        }
         apoio="Vai para a auditoria junto com o seu nome."
         required
         value={devolutiva}
@@ -158,18 +198,33 @@ export function CartaoDeExcecao({
           setDevolutiva(evento.target.value);
         }}
         rows={2}
-        placeholder="Liguei para o cliente e reconectei a conta de anúncio."
+        placeholder={
+          suspeitoDeRobo
+            ? 'Menu numerado e a mesma mensagem a cada poucos segundos — é robô de operadora.'
+            : 'Liguei para o cliente e reconectei a conta de anúncio.'
+        }
       />
 
       <div className="flex flex-wrap items-center gap-3">
-        <Botao
-          variante="primaria"
-          carregando={trabalhando}
-          disabled={semDevolutiva}
-          onClick={() => void fechar('resolvida')}
-        >
-          Resolvi
-        </Botao>
+        {suspeitoDeRobo ? (
+          <Botao
+            variante="perigo"
+            carregando={trabalhando}
+            disabled={semDevolutiva}
+            onClick={() => void bloquear()}
+          >
+            Bloquear este número
+          </Botao>
+        ) : (
+          <Botao
+            variante="primaria"
+            carregando={trabalhando}
+            disabled={semDevolutiva}
+            onClick={() => void fechar('resolvida')}
+          >
+            Resolvi
+          </Botao>
+        )}
         {/*
           **Leva à conversa, não à visão geral da conta.** O cartão diz que
           alguém precisa de gente; o lugar onde se responde é a conversa, e
@@ -184,7 +239,7 @@ export function CartaoDeExcecao({
               Abrir a conversa
             </span>
           </Link>
-        ) : (
+        ) : suspeitoDeRobo ? null : (
           /*
             Contato que ainda não se cadastrou **não tem conta**, e por isso não
             tem tela. Dizer isso é melhor que não mostrar link nenhum e deixar o
@@ -198,12 +253,12 @@ export function CartaoDeExcecao({
         {/* O vão empurra a destrutiva para longe da primária (§3, Fitts). */}
         <div className={cn('ml-auto')}>
           <Botao
-            variante="perigo"
+            variante={suspeitoDeRobo ? 'secundaria' : 'perigo'}
             carregando={trabalhando}
             disabled={semDevolutiva}
             onClick={() => void fechar('dispensada')}
           >
-            Não era nada
+            {suspeitoDeRobo ? 'É gente — voltar a responder' : 'Não era nada'}
           </Botao>
         </div>
       </div>

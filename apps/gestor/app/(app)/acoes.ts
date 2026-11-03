@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { avaliar } from '@marketize/core/autonomia';
 import { alternarInterruptor } from '../_dados/controles';
 import { fechar, operadorDaSessao } from '../_dados/excecoes';
+import { bloquearPelaFila } from '../_dados/suporte';
 
 export type ResultadoDoFechamento =
   | { tipo: 'fechada' }
@@ -55,6 +56,45 @@ export async function fecharExcecaoDaFila({
 
   revalidatePath('/');
   return { tipo: 'fechada' };
+}
+
+export type ResultadoDoBloqueio =
+  | { tipo: 'bloqueado'; naMeta: boolean }
+  | { tipo: 'ja_fechada' }
+  | { tipo: 'recusada'; porque: string }
+  | { tipo: 'sem_sessao' };
+
+/**
+ * Bloqueia o número de um suspeito de robô e fecha a exceção.
+ *
+ * O motivo é a devolutiva, como em `fecharExcecaoDaFila`: a mesma frase que
+ * explica a decisão para a auditoria explica para o próximo operador por que o
+ * número sumiu. Qual número, quem decide é a exceção no banco — nunca o pedido.
+ */
+export async function bloquearNumeroDaFila({
+  excecaoId,
+  motivo,
+}: {
+  excecaoId: string;
+  motivo: string;
+}): Promise<ResultadoDoBloqueio> {
+  const operador = await operadorDaSessao();
+  if (operador === undefined) return { tipo: 'sem_sessao' };
+
+  const decisao = avaliar({
+    acao: 'bloquear_numero',
+    origem: 'operador',
+    papel: operador.papel,
+    motivo,
+    // Bloquear é parar de gastar com mensagem, não gastar: o interruptor não
+    // segura, como não segura pausar.
+    controles: { escritaPausadaNaConta: false, escritaPausadaNaPlataforma: false },
+  });
+  if (!decisao.pode) return { tipo: 'recusada', porque: decisao.explicacao };
+
+  const resultado = await bloquearPelaFila({ excecaoId, motivo });
+  if (resultado.tipo === 'bloqueado') revalidatePath('/');
+  return resultado;
 }
 
 export type ResultadoDoInterruptor =
